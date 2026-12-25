@@ -9,6 +9,7 @@ import { KnownWordService } from '../../packages/services/src/content/known-word
 import { ReviewCardService } from '../../packages/services/src/content/review-card-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { buildContentBlockId, buildContentItemId, normalizeSearchText, toDifficultyBadge } from '../../packages/domain/src/content/index.js'
 
@@ -98,6 +99,7 @@ describe('review card reactivation from known', () => {
     })
     const dailyReviewService = new DailyReviewService({
       repository,
+      settingsRepository: new SqliteSettingsRepository(database),
       now: () => createdAt + 2_000,
     })
 

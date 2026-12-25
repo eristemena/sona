@@ -1,0 +1,109 @@
+export interface Square {
+  /** Empty for a square that only fills its row. */
+  text: string
+  /** Where it starts in the sentence, or -1. */
+  start: number
+  kind: 'letter' | 'half' | 'sign' | 'space' | 'empty'
+}
+
+const MAX_COLUMNS = 20
+/** A phone always has this many. The squares get smaller. */
+const MIN_COLUMNS = 10
+/** On a card: the largest size with which the sentence needs at most two rows. */
+const SIZES = [61, 49, 41]
+const SMALLEST_SIZE = 41
+
+const EMPTY: Square = { text: '', start: -1, kind: 'empty' }
+
+// Dots in a row share one square. Small letters and digits stand two in one square, as on Korean paper.
+const PARTS = /[.…]{2,}|…|[\p{Ll}\p{Nd}]{1,2}|[^]/gu
+const letters = new Intl.Segmenter('ko', { granularity: 'grapheme' })
+
+export const hasKorean = (text: string) => /[가-힣ㄱ-ㆎ]/.test(text)
+
+function toSquares(word: string, wordStart: number): Square[] {
+  const squares: Square[] = []
+
+  for (const { segment, index } of letters.segment(word)) {
+    const last = squares.at(-1)
+    const joined = last ? last.text + segment : segment
+
+    if (last && (joined.match(PARTS) ?? []).length === 1) {
+      last.text = joined
+      continue
+    }
+
+    squares.push({
+      text: segment,
+      start: wordStart + index,
+      kind: /^[\p{Ll}\p{Nd}]/u.test(segment) ? 'half' : /^\p{L}/u.test(segment) ? 'letter' : 'sign',
+    })
+  }
+
+  return squares
+}
+
+/** One sentence in rows of squares. It breaks between words. Only a word that is longer than a row breaks inside. */
+export function layOutSquares(sentence: string, columns: number): Square[][] {
+  const rows: Square[][] = [[]]
+
+  for (const { 0: word, index } of sentence.matchAll(/\S+/g)) {
+    const squares = toSquares(word, index)
+    const row = rows.at(-1)!
+
+    if (row.length > 0 && row.length + 1 + squares.length <= columns) {
+      row.push({ text: ' ', start: index - 1, kind: 'space' }, ...squares)
+      continue
+    }
+
+    if (row.length > 0) {
+      rows.push([])
+    }
+    for (let from = 0; from < squares.length; from += columns) {
+      if (from > 0) {
+        rows.push([])
+      }
+      rows.at(-1)!.push(...squares.slice(from, from + columns))
+    }
+  }
+
+  return rows.length === 1 ? rows : rows.map((row) => [...row, ...Array(columns - row.length).fill(EMPTY)])
+}
+
+/** The size of the squares and their rows for this much free width. Without a width: as many as fit at most. */
+export function fitSquares(sentence: string, width: number): { size: number; rows: Square[][] } {
+  if (width === 0) {
+    return { size: SMALLEST_SIZE, rows: layOutSquares(sentence, MAX_COLUMNS) }
+  }
+
+  // Neighbours share a border of 1 px.
+  const columnsOf = (size: number) => Math.min(MAX_COLUMNS, Math.floor((width - 1) / (size - 1)))
+
+  for (const size of SIZES) {
+    if (columnsOf(size) >= MIN_COLUMNS) {
+      const rows = layOutSquares(sentence, columnsOf(size))
+      if (rows.length <= 2 || size === SMALLEST_SIZE) {
+        return { size, rows }
+      }
+    }
+  }
+
+  return { size: (width - 1) / MIN_COLUMNS + 1, rows: layOutSquares(sentence, MIN_COLUMNS) }
+}
+
+/** The parts of a row, with the squares of the marked place together. Signs at its ends stay outside. */
+export function splitRow(row: Square[], from: number, to: number): Array<{ squares: Square[]; isMarked: boolean }> {
+  const isLetter = ({ kind, start }: Square) =>
+    (kind === 'letter' || kind === 'half') && start >= from && start < to
+  const first = row.findIndex(isLetter)
+  if (first === -1) {
+    return [{ squares: row, isMarked: false }]
+  }
+
+  const end = row.length - [...row].reverse().findIndex(isLetter)
+  return [
+    { squares: row.slice(0, first), isMarked: false },
+    { squares: row.slice(first, end), isMarked: true },
+    { squares: row.slice(end), isMarked: false },
+  ]
+}

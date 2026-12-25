@@ -83,9 +83,11 @@ export class KnownWordService {
       }
     }
 
+    // Undo in Review names its card. It was active, so it is active again.
     const activationState =
+      !input.reviewCardId &&
       this.options.repository.countReviewCards(['active']) >=
-      this.activeReviewCardLimit
+        this.activeReviewCardLimit
         ? 'deferred'
         : 'active'
 

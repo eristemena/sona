@@ -158,6 +158,8 @@ These are the largest sizes. For a long word use `min(size, free width / number 
 | Letter | 66% of the square, Gowun Batang 700 | same |
 | Space between rows | 11 px | 8 px |
 
+On a review card and on Today the squares can be larger: 61 or 49 px, when the sentence then needs at most two rows. A sentence of one row has no empty squares at its end.
+
 Rules for laying out a sentence:
 
 - One syllable in each square. A space is one empty square.
@@ -455,7 +457,8 @@ Edit opens [Edit lesson](#edit-lesson).
 - The sound button is always there. Without a clip it is at 45%, and the reason stands under the sentence.
 - While a new clip is made, the sound button is at 45%, and after 500 ms "Loading..." stands under the sentence in `--soft`. The ratings work as normal. (NOT DRAWN)
 - Phone: "Edit card" and "I know this word" stand at the bottom of the sheet. An error or a message takes their place for that card.
-- On a short window, the content scrolls and the buttons stay at the bottom.
+- On a short window, the content scrolls and the buttons stay at the bottom. Below 600 px high they scroll too. Nothing that you can click may be hidden under them: "Edit card" and "I know this word" are in the header.
+- The signs for keys ("space", 1 to 4) show from 1200 px.
 
 **When something is not saved.** Never use a green box, and never the place of a success text. The card stays open as it was.
 
@@ -632,8 +635,8 @@ The message stands under the address, in `--red`. Every text ends with "You can 
 | Width | Layout |
 |---|---|
 | 1440 px and more | The full layout. The content is at most 1344 px wide and stays in the middle. Reading uses the full width. |
-| 1200 to 1439 px | The same layout. In Reading, the word note shrinks from 510 px to 360 px, and the text keeps 20 columns. On Home, the calendar text goes under the squares. |
-| 641 to 1199 px | One column on every screen, 32 px page edge. A Library row has two lines. On a review card, the explanation goes under the sentence. In Reading, the word note is a sheet at the bottom, and the text uses as many 41 px columns as fit, up to 20. The top menu stays. |
+| 1200 to 1439 px | The same layout. In Reading, the word note shrinks from 510 px to 360 px, and the text keeps 20 columns. On Today, the calendar text is shorter: it does not show the last study day. |
+| 641 to 1199 px | One column on every screen, 32 px page edge. A Library row has two lines. On a review card, the explanation goes under the sentence. In Reading, the word note is a sheet at the bottom, and the text uses as many 41 px columns as fit, up to 20. The top menu stays. Below 740 px it has no date, and the header of Review shows only the cross for "Stop for now". |
 | 640 px and less | Phone layout with the bottom menu. Reading has 10 columns and no sentence numbers. |
 
 Check 375, 768, 1280 and 1440 px in the real app, in both themes. There must be no sideways scrolling.

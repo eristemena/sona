@@ -36,3 +36,20 @@ Start as above: restored backup, no keys, count all rows.
 18. **Parts of today**: import a text, read it, look up a saved word, add a card, rate it, edit and delete the lesson.
 19. Count all rows again. Start the version before on the same data.
 20. One picture of each page for the owner. The pictures do not go into the repo.
+
+## Part 3
+
+Start as above. The backup has due cards and more than 20 active cards.
+
+21. **Today**: the first card, its sentence, the number of cards of the round, the lesson with its sentence, the
+    calendar. Compare the study days with the table.
+22. **Two keys**: reload, space, 3. One rating is saved, and the next card shows (SC-001).
+23. **A round**: do one with all four ratings. The squares, the strip, the end, the number in the menu.
+24. **I know this word and Undo**: the word is the next card, and the number is right again.
+25. **5 more words**, Stop for now, Done for today, and Read from sentence: the lesson opens at that sentence.
+26. **Setting**: 1, 5 and 50. Today and Review follow it.
+27. **Nothing due, no lessons, no known words**: with a copy of the data that is changed for it, and with an empty one.
+28. **Widths**: 375, 768, 1280 and 1440 px in both themes, 640, 641, 1199, 1200, page zoom 200%, a window of 550 px
+    height. No sideways scrolling, nothing is covered.
+29. **Stopped server** on Today, on the front, on an answer and at the end. Then start it again.
+30. Copy a sentence from the squares. Count all rows. Start the version before on the same data.

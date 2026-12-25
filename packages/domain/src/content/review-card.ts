@@ -30,6 +30,8 @@ export interface ReviewCardBack {
   sentenceContext: string | null;
   sentenceTranslation: string | null;
   provenance: ReviewCardProvenance;
+  /** The lesson the word comes from. */
+  lessonTitle: string | null;
 }
 
 export interface ReviewQueueCard {
@@ -41,7 +43,8 @@ export interface ReviewQueueCard {
 export interface ReviewQueueSnapshot {
   generatedAt: number;
   dueCount: number;
-  sessionLimit: number;
+  /** How many cards a round has. */
+  roundSize: number;
   cards: ReviewQueueCard[];
 }
 
@@ -223,32 +226,6 @@ export function createReviewCardRecord(
     activationState: input.activationState,
     createdAt: input.createdAt,
     updatedAt: input.createdAt,
-  };
-}
-
-export function createReviewQueueCard(card: ReviewCardRecord): ReviewQueueCard {
-  return {
-    front: {
-      id: card.id,
-      surface: card.surface,
-      canonicalForm: card.canonicalForm,
-      dueAt: card.dueAt,
-      fsrsState: card.fsrsState,
-    },
-    back: {
-      meaning: card.meaning,
-      grammarPattern: card.grammarPattern,
-      grammarDetails: card.grammarDetails,
-      romanization: card.romanization,
-      sentenceContext: card.sentenceContext,
-      sentenceTranslation: card.sentenceTranslation,
-      provenance: {
-        sourceBlockId: card.sourceBlockId,
-        sourceContentItemId: card.sourceContentItemId,
-        sentenceContextHash: card.sentenceContextHash,
-      },
-    },
-    activationState: card.activationState,
   };
 }
 

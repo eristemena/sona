@@ -103,3 +103,41 @@ sentences.
 **Decision**: a small helper outside the repo passes a local Sona on, without that one rule, and shows it in a frame
 of the wanted size. It runs only on this computer, on the restored backup. A width inside a frame works like a
 window of that width.
+
+## Part 3
+
+### What a round counts
+**Decision**: the page remembers which cards were rated in the round. The number of squares is what was rated plus what
+is still there, and never more than at the start.
+**Why**: today the page counts how many due cards went away. A card with "Again" is due again after some minutes, so
+that number goes up during a round.
+**Rejected**: a fixed list of cards from the start. A card can be rated in another tab, and a known word would leave a
+hole.
+
+### Undo of a known word
+**Seen**: Undo puts a card to "waits" when 20 or more cards are active. The real data has more than 20. So Undo in
+Review took the card away for good.
+**Decision**: a card that comes with the request was in Review, so it is active again. Undo in a lesson gives no card
+and works as before.
+
+### Where the study days come from
+**Decision**: `study_days` of part 1, as it is. The first rating of a day adds its day, so "Stop for now" and
+"5 more words" need nothing extra.
+
+### Setting
+**Decision**: a new row `study.roundSize` with `{ value, updatedAt }`. It is written only when it changes. Reading gives
+5 without it.
+**The daily goal**: no code reads or writes it any more. Its row stays, so the version before finds its own value.
+
+### Squares of a sentence
+**Decision**: a plain function makes rows of squares from a sentence and a number of columns. The page measures the free
+width. The squares are inline, so copying gives normal text.
+**Size on a card**: 61, 49 or 41 px. The largest one with which the sentence needs at most two rows. The pictures of
+the guide have 61 and 49, its table has 41.
+**One row** has no empty squares at its end.
+**Rejected**: only CSS. It cannot keep the empty squares at the end of a row.
+
+### Buttons that are never covered
+**Decision**: the sheet of a card scrolls inside itself, and the buttons stand below it. Under 600 px of height the page
+scrolls as one. The version of part 2 put the ratings over the sheet, which can hide what is under them.
+

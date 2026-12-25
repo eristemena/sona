@@ -1,0 +1,34 @@
+import { Play } from 'lucide-react'
+
+import type { LessonToContinue } from '@sona/domain/content/home-dashboard'
+
+import { cn } from '../../lib/utils'
+import { Button, type ButtonProps } from '../ui/button'
+import { SentenceSquares } from '../ui/progress-squares'
+import { hasKorean } from '../../lib/text-squares'
+
+/** Its name, the sentence of now and how far it is. */
+export function LessonPlace({ className, lesson }: { className?: string; lesson: LessonToContinue }) {
+  return (
+    <div className={className}>
+      <h2 className="line-clamp-2 font-ko text-[24px] font-bold leading-[1.3] tablet:text-[27px]">{lesson.title}</h2>
+      <p
+        className="mb-4 mt-3 line-clamp-3 font-ko text-[19px] leading-[1.65] tablet:text-[20px]"
+        lang={hasKorean(lesson.sentence) ? 'ko' : undefined}
+      >
+        {lesson.sentence}
+      </p>
+      <SentenceSquares done={lesson.sentenceNumber - 1} total={lesson.sentenceCount} />
+    </div>
+  )
+}
+
+/** The main button that opens a lesson. */
+export function ReadButton({ className, lesson, ...props }: ButtonProps & { lesson: LessonToContinue }) {
+  return (
+    <Button className={cn('max-tablet:w-full', className)} variant="primary" {...props}>
+      <Play aria-hidden="true" className="size-[17px] fill-current" />
+      Read from sentence {lesson.sentenceNumber}
+    </Button>
+  )
+}

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardActivationState, ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -24,7 +25,7 @@ function createRepository() {
 
   const database = createSqliteConnection({ databasePath: path.join(directory, 'sona.db') })
   runShellMigrations(database)
-  return new SqliteContentLibraryRepository(database)
+  return { database, repository: new SqliteContentLibraryRepository(database) }
 }
 
 function createReviewCardFixture(
@@ -111,14 +112,17 @@ function seedReviewSource(repository: SqliteContentLibraryRepository, index: num
 describe('review backlog recovery', () => {
   it('surfaces the remaining overdue cards in the next bounded session after part of a larger backlog is reviewed', () => {
     const now = 1_716_720_000_000
-    const repository = createRepository()
+    const { database, repository } = createRepository()
 
     for (let index = 0; index < 80; index += 1) {
       seedReviewSource(repository, index, now)
       repository.saveReviewCard(createReviewCardFixture(index, now))
     }
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     const firstQueue = service.getQueue()
 
     expect(firstQueue.dueCount).toBe(80)

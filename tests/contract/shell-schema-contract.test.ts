@@ -75,44 +75,29 @@ describe('shell schema contract', () => {
     expect(JSON.parse(storedSetting.value_json)).toEqual({ mode: 'system' })
   })
 
-  it("seeds and repairs the study.dailyGoal setting through the repository", () => {
+  it("keeps the cards of a round, and does not touch the daily goal of the version before", () => {
     const database = createTestDatabase();
     const repository = new SqliteSettingsRepository(database);
+    const read = (key: string) =>
+      database.prepare("SELECT value_json FROM settings WHERE key = ?").pluck().get(key);
+    const write = (key: string, value: unknown) =>
+      database
+        .prepare("INSERT OR REPLACE INTO settings (key, value_json, updated_at) VALUES (?, ?, 1)")
+        .run(key, JSON.stringify(value));
+    const oldGoal = JSON.stringify({ target: 37, updatedAt: 1 });
+    write("study.dailyGoal", { target: 37, updatedAt: 1 });
 
-    expect(repository.getDailyStudyGoal()).toBe(20);
+    expect(repository.getRoundSize()).toBe(5);
+    expect(read("study.roundSize")).toBeUndefined();
 
-    let storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.dailyGoal") as { value_json: string };
+    for (const [value, expected] of [[8, 8], [0, 1], [900, 50], [2.7, 2], [Number.NaN, 5]] as const) {
+      repository.setRoundSize(value);
+      expect(repository.getRoundSize()).toBe(expected);
+    }
 
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ target: 20 }),
-    );
-
-    database
-      .prepare("UPDATE settings SET value_json = ? WHERE key = ?")
-      .run(JSON.stringify({ target: "nope" }), "study.dailyGoal");
-
-    expect(repository.getDailyStudyGoal()).toBe(20);
-
-    storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.dailyGoal") as { value_json: string };
-
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ target: 20 }),
-    );
-
-    repository.setDailyStudyGoal(37);
-    expect(repository.getDailyStudyGoal()).toBe(37);
-
-    storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.dailyGoal") as { value_json: string };
-
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ target: 37 }),
-    );
+    write("study.roundSize", { value: "nope" });
+    expect(repository.getRoundSize()).toBe(5);
+    expect(read("study.dailyGoal")).toBe(oldGoal);
   });
 
 })

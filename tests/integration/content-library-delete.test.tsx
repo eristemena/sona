@@ -78,7 +78,7 @@ describe('content library delete integration', () => {
         getQueue: vi.fn(async () => ({
           generatedAt: 1_716_750_000_000,
           dueCount: 0,
-          sessionLimit: 50,
+          roundSize: 5,
           cards: [],
         })),
         submitRating: vi.fn(),
@@ -136,8 +136,7 @@ describe('content library delete integration', () => {
 
     await user.click(screen.getByRole('button', { name: /review/i }))
 
-    expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
-    expect(screen.getByText('No words to review now.')).toBeInTheDocument()
+    expect(await screen.findByText('No words to review now.')).toBeInTheDocument()
   })
 
   it('does not say that the library is empty when it could not be loaded', async () => {

@@ -19,7 +19,7 @@ describe('window.sona home, library, and settings contract', () => {
       settings: {
         getStudyPreferences: () => Promise<unknown>;
         saveStudyPreferences: (input: {
-          dailyGoal: number;
+          roundSize: number;
           koreanLevel: string;
           annotationCacheDays: number;
         }) => Promise<unknown>;
@@ -35,7 +35,7 @@ describe('window.sona home, library, and settings contract', () => {
     await typedApi.shell.getHomeDashboard()
     await typedApi.settings.getStudyPreferences()
     await typedApi.settings.saveStudyPreferences({
-      dailyGoal: 20,
+      roundSize: 20,
       koreanLevel: "topik-i-core",
       annotationCacheDays: 14,
     });
@@ -56,7 +56,7 @@ describe('window.sona home, library, and settings contract', () => {
       3,
       "sona:settings:save-study-preferences",
       {
-        dailyGoal: 20,
+        roundSize: 20,
         koreanLevel: "topik-i-core",
         annotationCacheDays: 14,
       },
@@ -85,7 +85,7 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        dailyGoal: 0,
+        roundSize: 0,
         koreanLevel: "topik-i-core",
         annotationCacheDays: 14,
       }),
@@ -93,7 +93,7 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        dailyGoal: 20,
+        roundSize: 20,
         koreanLevel: "",
         annotationCacheDays: 14,
       }),
@@ -101,7 +101,7 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        dailyGoal: 20,
+        roundSize: 20,
         koreanLevel: "topik-i-core",
         annotationCacheDays: 0,
       }),

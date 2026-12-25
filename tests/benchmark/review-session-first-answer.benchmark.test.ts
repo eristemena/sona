@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -114,7 +115,10 @@ describe('review session first answer benchmark', () => {
       repository.saveReviewCard(createReviewCardFixture(index, now))
     }
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
 
     const startedAt = performance.now()
     const queue = service.getQueue()

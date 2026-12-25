@@ -17,6 +17,21 @@ that, a new row in one of these two tables adds its day. A day is never removed.
 
 `study.maxLlmCallsPerSession` is not used any more, but its row stays for the version before.
 
-## Parts 2 to 5
+## Part 2
+
+No change.
+
+## Part 3
+
+No migration. One new row in `settings`, written when the setting changes:
+
+| Key | Value |
+|---|---|
+| `study.roundSize` | `{ "value": 1 to 50, "updatedAt": time }`. Without it: 5 |
+
+`study.dailyGoal` is not used any more. Its row stays for the version before. Nothing of `study_sessions` is shown any
+more, but a finished round still adds its row, for the version before.
+
+## Parts 4 and 5
 
 Not planned yet.

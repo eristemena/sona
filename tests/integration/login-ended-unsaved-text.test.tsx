@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, loginEnded, pretendServer } from "../setup/pretend-server.js";
-import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
 
 const MESSAGE = "Your login ended. Copy your new text, then reload the page.";
 
@@ -91,7 +91,7 @@ async function editCard() {
   const { answers } = reviewAnswers([reviewCard("c1", "빵", "안녕")]);
   const server = pretendServer(answers);
   const user = userEvent.setup();
-  render(<ReviewScreen />);
+  render(<ReviewScreen {...reviewCalls()} />);
   await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
   await user.click(await screen.findByRole("button", { name: /edit card/i }));
   const field = screen.getByLabelText("Meaning");

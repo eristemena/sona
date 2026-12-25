@@ -4,7 +4,7 @@
 
 ## Summary
 
-Five parts, each one deploy. This plan has the details of parts 1 and 2. Parts 3 to 5 get theirs when the part
+Five parts, each one deploy. This plan has the details of parts 1 to 3. Parts 4 and 5 get theirs when the part
 before is live, because each one builds on what was learned.
 
 Part 1 fixes two problems, lets one rated card make a study day, adds the keys, and takes one setting out that
@@ -13,11 +13,14 @@ did nothing. The look stays.
 Part 2 gives all pages the look of the guide in one version: colours, fonts, shapes, menus, the login page and the
 texts. What a page can do, and the order of things on it, stays.
 
+Part 3 makes the start small: Today shows one card, and Review goes in rounds of five. The streak, the chart of seven
+days and the daily goal go away. A calendar shows the study days of this month.
+
 ## Technical Context
 
 **Language/Version**: TypeScript 5, Node 26, React 19 with Next.js static export  
 **New dependencies**: none in part 1. Part 2: three font packages, only for the build (`@fontsource/gowun-batang`,
-`@fontsource/ibm-plex-sans-kr`, `@fontsource/nanum-pen-script`, all with the Open Font License 1.1)  
+`@fontsource/ibm-plex-sans-kr`, `@fontsource/nanum-pen-script`, all with the Open Font License 1.1). Part 3 takes `recharts` out  
 **Storage**: SQLite, one new table with two triggers. No change to an existing table  
 **Testing**: Vitest with a pretend server; the container test; Edge on a restored backup  
 **Constraints**: the version before must open the data; the repo is public; no paid call in a test; every change
@@ -102,6 +105,36 @@ tests/integration/look.test.ts        NEW  contrast, and nothing of the old look
 See [research.md](./research.md), [contracts/part-2.md](./contracts/part-2.md) and
 [quickstart.md](./quickstart.md). [data-model.md](./data-model.md) does not change: no migration, no new setting.
 
+## Project Structure, part 3
+
+```text
+packages/domain/src/
+  content/home-dashboard.ts           the data of Today: first card, lesson, study days
+  content/review-card.ts              roundSize in the queue, the lesson name on a card
+  settings/study-preferences.ts       DEFAULT_ROUND_SIZE, MAX_ROUND_SIZE
+packages/data/src/sqlite/             the queries, the setting study.roundSize. No migration
+packages/services/src/content/
+  daily-review-service.ts             Today takes its first card and its number from getQueue
+  known-word-service.ts               Undo from Review
+apps/server/src/routes/, apps/desktop/src/preload/   the setting
+apps/renderer/
+  lib/text-squares.ts                 NEW  one sentence in rows of squares. Part 4 uses it for a lesson
+  lib/use-review-session.ts           the round
+  lib/use-free-width.ts               NEW  how wide the place for squares is
+  components/ui/{practice,text,progress}-squares.tsx, sound-button.tsx   NEW
+  components/review/home-dashboard-screen.tsx, study-calendar.tsx, lesson-to-continue.tsx   Today
+  components/review/review-*.tsx      Review, and review-end.tsx NEW for the end and for nothing due
+  components/shell/app-shell.tsx      no menu in a round, the number after Review
+```
+
+## Design, part 3
+
+See [contracts/part-3.md](./contracts/part-3.md), [research.md](./research.md) and [quickstart.md](./quickstart.md).
+
+**The lesson on Today, until part 4 knows "finished"**: the lesson that was open last and is not at its last sentence.
+Without one: the newest lesson that was never opened, at sentence 1. Without one: the lesson that was open last. A
+lesson without sentences is never offered.
+
 ## Risks, part 1
 
 | Risk | Answer |
@@ -122,6 +155,19 @@ See [research.md](./research.md), [contracts/part-2.md](./contracts/part-2.md) a
 | Another width than the four breaks | Also 640 and 641 px, 1199 and 1200 px, and page zoom of 200% |
 | The menu goes away in a lesson, and there is no way back | Each page without a menu has its own way back. A test checks it |
 | Real lesson texts get into the public repo with the guide or a picture | No picture goes into the repo. The guide gets made-up examples. A search before each commit |
+
+## Risks, part 3
+
+| Risk | Answer |
+|---|---|
+| Today and Review show different cards | One function gives both. Cards with the same due time have a fixed order. Today gives the id of its card to Review, and Review opens only this card |
+| A card is due again during its round, and the round never ends or counts wrong | The round counts ratings and remembers the rated cards. A test gives a card back at once |
+| Undo loses the card, because more than 20 cards are active. The real data has more | Undo from Review makes the card active again. A test has more than 20 active cards |
+| A page that was open during the deploy asks for the old data | A reload fixes it. Saving a setting with the old field is refused and says so, as in part 1 |
+| A way back: the version before does not know the new setting | It does not read it. The row of the daily goal stays. The version before is started on the same data |
+| The menu goes away in a round, and there is no way back | "Stop for now" is always there. The menu stands on the end, on nothing due, and when the cards cannot be loaded |
+| The date of the browser and of the server are not the same | Today uses the day of the server for the calendar and for the words "study day" |
+| Squares for a long sentence do not fit, or copy as single letters | Rules with tests, and a check by hand of copy, 200% zoom and a screen reader name |
 
 ## Complexity Tracking
 

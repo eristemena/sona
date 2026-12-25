@@ -1,3 +1,5 @@
+import type { ReviewQueueCard } from './review-card.js'
+
 export interface RecentVocabularyItem {
   reviewCardId: string
   surface: string
@@ -6,27 +8,32 @@ export interface RecentVocabularyItem {
   sourceContentItemId: string
 }
 
-export interface WeeklyActivityPoint {
-  date: string
-  cardsReviewed: number
-  minutesStudied: number
-  isToday: boolean
-}
-
-export interface ResumeContext {
+/** The lesson to go on with, at the sentence where the learner stopped. */
+export interface LessonToContinue {
   contentItemId: string
   title: string
-  provenanceLabel: string
-  activeBlockId: string | null
-  updatedAt: number
+  sentence: string
+  /** From 1. */
+  sentenceNumber: number
+  sentenceCount: number
+}
+
+/** All days are `YYYY-MM-DD` in the time zone of the server. */
+export interface StudyDays {
+  today: string
+  thisMonth: string[]
+  /** The last one before today. */
+  last: string | null
+  total: number
 }
 
 export interface HomeDashboardSnapshot {
   generatedAt: number
-  todayDueCount: number
-  streakDays: number
-  dailyGoal: number
+  dueCount: number
+  roundSize: number
+  /** The card that Review shows first. */
+  firstCard: ReviewQueueCard | null
   recentVocabulary: RecentVocabularyItem[]
-  weeklyActivity: WeeklyActivityPoint[]
-  resumeContext: ResumeContext | null
+  lesson: LessonToContinue | null
+  studyDays: StudyDays
 }

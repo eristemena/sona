@@ -15,42 +15,38 @@ function getReviewApi(): WindowSona['review'] | null {
   return window.sona.review
 }
 
-export function useReviewQueue(limit = 50) {
+export function useReviewQueue() {
   const [snapshot, setSnapshot] = useState<ReviewQueueSnapshot | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const latestRequest = useRef(0)
 
-  /** The cards that are open stay, also when this fails. */
-  const refresh = useCallback(async () => {
+  /** The cards that are open stay, also when this fails. Gives the new list when it came. */
+  const refresh = useCallback(async (): Promise<ReviewQueueSnapshot | null> => {
     const request = ++latestRequest.current
     const isLatest = () => request === latestRequest.current
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
       setErrorMessage(NOT_READY_MESSAGE)
-      setIsLoading(false)
-      return
+      return null
     }
 
-    setIsLoading(true)
     setErrorMessage(null)
 
     try {
-      const nextSnapshot = await reviewApi.getQueue(limit)
+      const nextSnapshot = await reviewApi.getQueue()
       if (isLatest()) {
         setSnapshot(nextSnapshot)
+        return nextSnapshot
       }
     } catch (error) {
       if (isLatest()) {
         setErrorMessage(explainError(error, 'The cards could not be loaded.'))
       }
-    } finally {
-      if (isLatest()) {
-        setIsLoading(false)
-      }
     }
-  }, [limit])
+
+    return null
+  }, [])
 
   useEffect(() => {
     void refresh()
@@ -77,7 +73,6 @@ export function useReviewQueue(limit = 50) {
 
   return {
     snapshot,
-    isLoading,
     errorMessage,
     refresh,
     changeCards,

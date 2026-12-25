@@ -1,211 +1,244 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { useReviewKeys } from '../../lib/use-review-keys'
-import { useReviewSession } from '../../lib/use-review-session'
-import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
-import { useKnownWordOnboarding } from '../../lib/use-known-word-onboarding'
+import { hasUnsavedText } from '../../lib/unsaved-text'
 import { usePageTitle } from '../../lib/use-page-title'
+import { useReviewKeys } from '../../lib/use-review-keys'
+import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
+import { useReviewSession } from '../../lib/use-review-session'
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
+import { KeyHint } from '../ui/key-hint'
 import { Loading } from '../ui/loading'
-import { KnownWordOnboarding } from './known-word-onboarding'
-import { ReviewCard } from './review-card'
+import { Question } from '../ui/question'
+import { ReviewCardBack } from './review-card-back'
+import { ReviewCardForm } from './review-card-form'
+import { ReviewCardFront } from './review-card-front'
+import { ReviewEnd } from './review-end'
+import { ReviewHeader } from './review-header'
 import { ReviewRatingGrid } from './review-rating-grid'
 
-export function ReviewScreen() {
-  usePageTitle('Review')
-  const {
-    status: onboardingStatus,
-    isLoading: isLoadingOnboarding,
-    isCompleting: isCompletingOnboarding,
-    message: onboardingMessage,
-    errorMessage: onboardingErrorMessage,
-    completeSeedPack,
-  } = useKnownWordOnboarding()
-  const {
-    snapshot,
-    currentCard,
-    cardsCompleted,
-    sessionCardTotal,
-    hasCompletedSession,
-    isLoading,
-    errorMessage,
-    isFlipped,
-    isEditing,
-    isSubmitting,
-    isSavingDetails,
-    isUpdatingKnownWord,
-    submissionMessage,
-    failure,
-    undoKnownWord,
-    revealAnswer,
-    startEditing,
-    stopEditing,
-    markCurrentCardKnown,
-    saveCardDetails,
-    submitRating,
-    undoMarkKnownWord,
-    reload,
-  } = useReviewSession();
-  const {
-    audioRef,
-    canReplay,
-    failureMessage: sentenceAudioMessage,
-    replay,
-  } = useReviewSentenceAudio(currentCard, isFlipped);
+interface ReviewScreenProps {
+  /** The card of Today. Its answer is open. */
+  firstOpenCardId?: string | null
+  onAddLesson: () => void
+  onDueCountChange: (dueCount: number | null) => void
+  onRead: (contentItemId: string) => void
+  /** A round uses the full page. It has its own way back. */
+  onRoundOpenChange: (isOpen: boolean) => void
+  /** Back to Today. */
+  onStop: () => void
+}
 
-  const progressValue =
-    sessionCardTotal > 0
-      ? Math.min(100, (cardsCompleted / sessionCardTotal) * 100)
-      : 0;
-  const dueCount = snapshot?.dueCount ?? 0;
-  const isBusy = isSubmitting || isSavingDetails || isUpdatingKnownWord;
-  const canRate = isFlipped && !isEditing && !isBusy;
-  const isWaitingForCards = !currentCard && !hasCompletedSession;
+export function ReviewScreen({
+  firstOpenCardId = null,
+  onAddLesson,
+  onDueCountChange,
+  onRead,
+  onRoundOpenChange,
+  onStop,
+}: ReviewScreenProps) {
+  usePageTitle('Review')
+  const session = useReviewSession(firstOpenCardId)
+  const { cardsDone, cardsInRound, currentCard, dueCount, errorMessage, failure, isBusy, isEditing, isFlipped } =
+    session
+  const { audioRef, ...sound } = useReviewSentenceAudio(currentCard, isFlipped)
+  const [isAskingToLeave, setIsAskingToLeave] = useState(false)
+
+  const isRoundOpen = session.isLoading || currentCard !== null
+  const canRate = isFlipped && !isEditing && !isBusy
+
+  // Before the page is painted, so the menu does not show for a moment.
+  useLayoutEffect(() => {
+    onRoundOpenChange(isRoundOpen)
+    return () => onRoundOpenChange(true)
+  }, [isRoundOpen, onRoundOpenChange])
+
+  const isUnknown = dueCount === null && errorMessage !== null
+  useEffect(() => {
+    if (dueCount !== null || isUnknown) {
+      onDueCountChange(dueCount)
+    }
+  }, [dueCount, isUnknown, onDueCountChange])
 
   useReviewKeys({
-    onOpen: currentCard && !isFlipped ? revealAnswer : null,
-    onRate: canRate ? (rating) => void submitRating(rating) : null,
-  });
+    onOpen: currentCard && !isFlipped ? session.revealAnswer : null,
+    onRate: canRate ? (rating) => void session.submitRating(rating) : null,
+  })
 
   // The keys work at once, and space never presses a button of the card before.
-  const answerRef = useRef<HTMLDivElement | null>(null);
-  const revealRef = useRef<HTMLButtonElement | null>(null);
-  const currentCardId = currentCard?.front.id;
+  const answerRef = useRef<HTMLParagraphElement | null>(null)
+  const revealRef = useRef<HTMLButtonElement | null>(null)
+  const currentCardId = currentCard?.front.id
   useEffect(() => {
     if (currentCardId && !isEditing) {
-      (isFlipped ? answerRef : revealRef).current?.focus({
-        preventScroll: true,
-      });
+      ;(isFlipped ? answerRef : revealRef).current?.focus({ preventScroll: true })
     }
-  }, [currentCardId, isEditing, isFlipped]);
+  }, [currentCardId, isEditing, isFlipped])
 
-  if (isWaitingForCards && errorMessage) {
+  if (!isRoundOpen && dueCount === null && errorMessage) {
     return (
       <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
         <h1 className="title mb-5">Review</h1>
-        <LoadError message={errorMessage} onRetry={() => void reload()} />
+        <LoadError message={errorMessage} onRetry={() => void session.reload()} />
       </section>
     )
   }
 
-  const undoButton = undoKnownWord ? (
-    <Button
-      disabled={isBusy || isEditing}
-      onClick={() => void undoMarkKnownWord()}
-      variant="plain"
-    >
+  const undoButton = session.canUndo ? (
+    <Button disabled={isBusy || isEditing} onClick={() => void session.undoMarkKnownWord()} variant="plain">
       Undo
     </Button>
   ) : null
 
   const message =
     failure && failure.place !== 'form' ? (
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage>
         {failure.place === 'undo' ? undoButton : null}
       </div>
-    ) : submissionMessage ? (
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3" role="status">
-        <p>{submissionMessage}</p>
+    ) : session.message ? (
+      <div className="flex min-h-11 items-center justify-between gap-x-3" role="status">
+        <p className="text-(--soft)">{session.message}</p>
         {undoButton}
       </div>
     ) : null
 
+  if (!isRoundOpen) {
+    return (
+      <ReviewEnd
+        cardsDone={cardsDone}
+        isStartingRound={session.isStartingRound}
+        message={message}
+        moreCards={Math.min(session.roundSize, dueCount ?? 0)}
+        onAddLesson={onAddLesson}
+        onMore={() => void session.startNextRound()}
+        onRead={onRead}
+        onStop={onStop}
+        roundFailure={session.roundFailure}
+      />
+    )
+  }
+
+  const editButton =
+    currentCard && isFlipped ? (
+      <Button className="font-medium tablet:text-(--soft)" disabled={isBusy || isEditing} onClick={session.startEditing} variant="plain">
+        Edit card
+      </Button>
+    ) : null
+  const knownWordButton = currentCard ? (
+    <Button
+      className="font-medium tablet:text-(--soft)"
+      disabled={(isBusy && !session.isUpdatingKnownWord) || isEditing}
+      onClick={() => void session.markCurrentCardKnown()}
+      variant="plain"
+      working={session.isUpdatingKnownWord && 'Saving...'}
+    >
+      I know this word
+    </Button>
+  ) : null
+
   return (
-    <section className="flex flex-col gap-5">
-      <header className="flex items-end justify-between gap-6">
-        <div>
-          <h1 className="title">Review</h1>
-          <p className="text-(--soft)">
-            {dueCount === 1 ? '1 card is ready' : `${dueCount} cards are ready`}
-          </p>
-        </div>
-        {sessionCardTotal > 0 ? (
-          <div className="flex w-[45%] max-w-[420px] items-center gap-4">
-            <div
-              aria-label="Session progress"
-              aria-valuemax={sessionCardTotal}
-              aria-valuemin={0}
-              aria-valuenow={cardsCompleted}
-              className="h-1.5 flex-1 border-b border-(--line)"
-              role="progressbar"
-            >
-              <div className="h-full bg-(--red)" style={{ width: `${progressValue}%` }} />
-            </div>
-            <p className="font-semibold">
-              {cardsCompleted} / {sessionCardTotal}
-            </p>
-          </div>
-        ) : null}
-      </header>
-
-      {!isLoadingOnboarding ? (
-        <KnownWordOnboarding
-          isCompleting={isCompletingOnboarding}
-          onComplete={completeSeedPack}
-          status={onboardingStatus}
-        />
-      ) : null}
-      {onboardingErrorMessage ? (
-        <ErrorMessage help="Try again.">{onboardingErrorMessage}</ErrorMessage>
-      ) : onboardingMessage ? (
-        <p role="status">{onboardingMessage}</p>
-      ) : null}
-
-      {isLoading && isWaitingForCards ? <Loading className="sheet h-[380px]" /> : null}
-
-      {hasCompletedSession || (!isLoading && !currentCard) ? (
-        <div className="sheet px-5 py-10 tablet:px-11 tablet:py-14">
-          <h2 className="section-title">
-            {hasCompletedSession ? describeEnd(sessionCardTotal) : 'No words to review now.'}
-          </h2>
-          <p className="mt-2 text-(--soft)">
-            {hasCompletedSession
-              ? 'The next cards come when it is time for them.'
-              : 'Words that you add while reading come here.'}
-          </p>
-          {message ? <div className="mt-6 border-t border-(--gridlo) pt-4">{message}</div> : null}
-        </div>
-      ) : null}
+    <section aria-label="Review" className="flex min-h-0 flex-1 flex-col">
+      <h1 className="sr-only">Review</h1>
+      <ReviewHeader
+        actions={
+          <>
+            {editButton}
+            {knownWordButton}
+          </>
+        }
+        cardsDone={cardsDone}
+        cardsInRound={cardsInRound}
+        isEditing={isEditing}
+        onCancelEdit={session.stopEditing}
+        onStop={() => (hasUnsavedText() ? setIsAskingToLeave(true) : onStop())}
+      />
 
       {currentCard ? (
         <>
-          <ReviewCard
-            answerRef={answerRef}
-            audioFailure={sentenceAudioMessage}
-            canReplaySentenceAudio={canReplay}
-            card={currentCard}
-            formFailure={
-              failure?.place === 'form' ? <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage> : null
-            }
-            isBusy={isBusy}
-            isEditing={isEditing}
-            isFlipped={isFlipped}
-            isMarkingKnown={isUpdatingKnownWord}
-            isSavingDetails={isSavingDetails}
-            message={message}
-            onCancelEdit={stopEditing}
-            onEdit={startEditing}
-            onFlip={revealAnswer}
-            onMarkKnown={markCurrentCardKnown}
-            onReplaySentenceAudio={replay}
-            onSaveDetails={saveCardDetails}
-            revealRef={revealRef}
-          />
-          <ReviewRatingGrid disabled={!canRate} onRate={(rating) => void submitRating(rating)} />
+          <article className="sheet mt-1 flex flex-1 flex-col tall:min-h-0">
+            <div
+              className="flex flex-1 flex-col tall:min-h-0 tall:overflow-y-auto"
+              // Another card, or its answer, starts at its top.
+              key={`${currentCardId}-${isFlipped}`}
+            >
+              {isFlipped ? (
+                <ReviewCardBack
+                  answerRef={answerRef}
+                  card={currentCard}
+                  form={
+                    isEditing ? (
+                      <ReviewCardForm
+                        card={currentCard}
+                        failure={
+                          failure?.place === 'form' ? (
+                            <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage>
+                          ) : null
+                        }
+                        isSaving={session.isSavingDetails}
+                        onCancel={session.stopEditing}
+                        onSave={session.saveCardDetails}
+                      />
+                    ) : null
+                  }
+                  isBusy={isBusy}
+                  onEdit={session.startEditing}
+                  sound={sound}
+                />
+              ) : (
+                <ReviewCardFront card={currentCard} sound={sound} />
+              )}
+            </div>
+            {message ? (
+              <div className="shrink-0 border-t border-(--gridlo) px-4 py-1.5 tablet:px-11 tablet:py-2.5 desktop:px-16">
+                {message}
+              </div>
+            ) : null}
+            {isEditing ? null : (
+              <div className="flex shrink-0 justify-between border-t border-(--gridlo) px-2 py-1 tablet:hidden">
+                {editButton}
+                <span className="ml-auto">{knownWordButton}</span>
+              </div>
+            )}
+          </article>
+
+          <div
+            className={cn('mt-3 h-[104px] shrink-0 tablet:mt-[22px] tablet:h-[122px]', isEditing && 'max-tablet:hidden')}
+          >
+            {isFlipped ? (
+              <ReviewRatingGrid disabled={!canRate} onRate={(rating) => void session.submitRating(rating)} />
+            ) : (
+              <Button
+                className="h-full w-full gap-4 tablet:text-[21px]"
+                onClick={session.revealAnswer}
+                ref={revealRef}
+                variant="primary"
+              >
+                Show the meaning
+                <KeyHint>space</KeyHint>
+              </Button>
+            )}
+          </div>
           {/* Its own player for each card, so the sound stops with the card. */}
           <audio key={currentCardId} ref={audioRef} preload="none" />
         </>
-      ) : null}
+      ) : (
+        <Loading className="sheet mt-1 flex-1" />
+      )}
+
+      <Question
+        noLabel="Keep editing"
+        onNo={() => setIsAskingToLeave(false)}
+        onYes={onStop}
+        open={isAskingToLeave}
+        title="Leave without saving?"
+        yesLabel="Discard changes"
+      >
+        Your new text will be lost.
+      </Question>
     </section>
   )
-}
-
-const NUMBER_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
-
-function describeEnd(count: number): string {
-  return count === 1 ? 'One word done.' : `${NUMBER_WORDS[count - 1] ?? count} words done.`
 }

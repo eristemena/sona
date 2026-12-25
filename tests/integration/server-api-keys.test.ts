@@ -50,7 +50,7 @@ function fill() {
   saveKey("openaiApiKey", OLD);
   saveKey("openaiApiKey", OPENAI);
   saveKey("openRouterApiKey", OPENROUTER);
-  new SqliteSettingsRepository(database).setDailyStudyGoal(33);
+  new SqliteSettingsRepository(database).setRoundSize(33);
   const insert = database.prepare("INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?)");
   // Enough rows to give the deleted parts pages of their own.
   for (let row = 0; row < 300; row += 1) {
@@ -80,7 +80,7 @@ describe("keys in the study data", () => {
 
     expect(findKeys()).toEqual([]);
     expect(database.prepare("SELECT key, value_json FROM settings").all()).toEqual(before);
-    expect(new SqliteSettingsRepository(database).getDailyStudyGoal()).toBe(33);
+    expect(new SqliteSettingsRepository(database).getRoundSize()).toBe(33);
     database.close();
     expect(findKeys()).toEqual([]);
     open();
@@ -202,7 +202,7 @@ describe("keys in answers and logs", () => {
     open();
     const server = await createTestServer();
     const input = {
-      dailyGoal: 15,
+      roundSize: 15,
       koreanLevel: "topik-i-core",
       annotationCacheDays: 14,
     };
@@ -213,7 +213,9 @@ describe("keys in answers and logs", () => {
       }
       // Gone in Phase 11. It did nothing.
       expect((await server.post("settings/saveStudyPreferences", { ...input, maxLlmCallsPerSession: 12 })).statusCode).toBe(400);
-      expect((await server.post("settings/getStudyPreferences")).body).not.toContain("maxLlmCalls");
+      const { roundSize, ...oldInput } = input;
+      expect((await server.post("settings/saveStudyPreferences", { ...oldInput, dailyGoal: roundSize })).statusCode).toBe(400);
+      expect((await server.post("settings/getStudyPreferences")).body).not.toMatch(/maxLlmCalls|dailyGoal/);
       expect((await server.post("settings/setOpenAiApiKey", OPENAI)).statusCode).toBe(404);
       expect(JSON.stringify(server.database.prepare("SELECT * FROM settings").all())).not.toContain("sk-");
     } finally {

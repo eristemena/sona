@@ -34,9 +34,13 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
   )
 
   return (
-    <div className="mt-7 space-y-6">
+    <div className="space-y-6">
+      <p className="font-ko text-[34px] font-bold leading-tight tablet:hidden" lang="ko">
+        {card.front.surface}
+      </p>
       <Field label="Meaning">
         <textarea
+          autoFocus
           className={cn(fieldClassName, 'min-h-14')}
           onChange={(event) => setMeaning(event.target.value)}
           rows={2}

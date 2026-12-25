@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { ReviewQueueCard, ReviewRating } from '@sona/domain/content'
+import type { ReviewQueueCard, ReviewQueueSnapshot, ReviewRating } from '@sona/domain/content'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { hasLoginEnded } from './unsaved-text'
@@ -49,56 +49,51 @@ function describeReturn(surface: string, days: number): string {
   return `${surface} comes back ${when}.`
 }
 
-export function useReviewSession(limit = 50) {
-  const { snapshot, isLoading, errorMessage, refresh, changeCards } = useReviewQueue(limit)
-  const [openCardId, setOpenCardId] = useState<string | null>(null)
+interface Round {
+  /** How many cards it had at the start. It never gets longer. */
+  size: number
+  /** They can be due again soon, but not in this round. */
+  ratedIds: string[]
+  startedAt: number
+}
+
+const startRound = ({ cards, roundSize }: ReviewQueueSnapshot): Round => ({
+  size: Math.min(roundSize, cards.length),
+  ratedIds: [],
+  startedAt: Date.now(),
+})
+
+/** Rounds of cards. `firstOpenCardId` is a card that starts with its answer open. */
+export function useReviewSession(firstOpenCardId: string | null = null) {
+  const { snapshot, errorMessage, refresh, changeCards } = useReviewQueue()
+  const [round, setRound] = useState<Round | null>(null)
+  const [openCardId, setOpenCardId] = useState<string | null>(firstOpenCardId)
+  const [nextCardId, setNextCardId] = useState<string | null>(null)
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSavingDetails, setIsSavingDetails] = useState(false)
   const [isUpdatingKnownWord, setIsUpdatingKnownWord] = useState(false)
+  const [isStartingRound, setIsStartingRound] = useState(false)
+  const [hasRoundFailed, setHasRoundFailed] = useState(false)
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null)
   const [failure, setFailure] = useState<ReviewFailure | null>(null)
-  const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null)
-  const [sessionStartDueCount, setSessionStartDueCount] = useState<
-    number | null
-  >(null);
-  const [undoKnownWord, setUndoKnownWord] = useState<{
-    canonicalForm: string
-    reviewCardId: string
-    surface: string
-  } | null>(null)
+  const [undoKnownWord, setUndoKnownWord] = useState<ReviewQueueCard | null>(null)
   const isBusy = useRef(false)
 
   useEffect(() => {
-    if (snapshot && sessionStartDueCount === null) {
-      setSessionStartDueCount(snapshot.dueCount);
+    if (snapshot && !round) {
+      setRound(startRound(snapshot))
     }
-  }, [sessionStartDueCount, snapshot]);
+  }, [round, snapshot])
 
-  useEffect(() => {
-    if (snapshot && snapshot.dueCount > 0 && sessionStartedAt === null) {
-      setSessionStartedAt(Date.now())
-    }
-  }, [sessionStartedAt, snapshot])
-
-  const cards = snapshot?.cards ?? []
-  const sessionCardTotal = Math.min(
-    sessionStartDueCount ?? 0,
-    snapshot?.sessionLimit ?? limit,
-  );
-  const cardsCompleted =
-    sessionStartDueCount === null || !snapshot
-      ? 0
-      : Math.min(
-          sessionCardTotal,
-          Math.max(0, sessionStartDueCount - snapshot.dueCount),
-        );
-  const hasCompletedSession =
-    sessionCardTotal > 0 && cardsCompleted >= sessionCardTotal;
+  const cards = snapshot?.cards.filter((card) => !round?.ratedIds.includes(card.front.id)) ?? []
+  const cardsDone = round?.ratedIds.length ?? 0
+  // A known word leaves the round. The next card takes its place, when there is one.
+  const cardsInRound = round ? Math.min(round.size, cardsDone + cards.length) : 0
+  const find = (id: string | null) => cards.find((card) => card.front.id === id)
   // A card with an open answer stays, also when the new list starts with another card.
-  const currentCard: ReviewQueueCard | null = hasCompletedSession
-    ? null
-    : (cards.find((card) => card.front.id === openCardId) ?? cards[0] ?? null);
+  const currentCard: ReviewQueueCard | null =
+    cardsDone < cardsInRound ? (find(openCardId) ?? find(nextCardId) ?? cards[0] ?? null) : null
   const isFlipped = currentCard !== null && currentCard.front.id === openCardId
   const isEditing = isFlipped && currentCard.front.id === editingCardId
 
@@ -140,10 +135,7 @@ export function useReviewSession(limit = 50) {
     }
 
     const { id: reviewCardId, dueAt: expectedDueAt, surface } = currentCard.front
-    const reachedSessionEnd =
-      sessionStartedAt !== null &&
-      sessionCardTotal > 0 &&
-      cardsCompleted + 1 >= sessionCardTotal
+    const isLastCard = round !== null && cardsDone + 1 >= cardsInRound
 
     await run(
       setIsSubmitting,
@@ -152,19 +144,18 @@ export function useReviewSession(limit = 50) {
           reviewCardId,
           rating,
           expectedDueAt,
-          ...(reachedSessionEnd
+          ...(isLastCard
             ? {
                 sessionCompletion: {
-                  startedAt: sessionStartedAt,
-                  cardsReviewed: sessionCardTotal,
+                  startedAt: round.startedAt,
+                  cardsReviewed: cardsInRound,
                 },
               }
             : {}),
         })
+        setRound((current) => current && { ...current, ratedIds: [...current.ratedIds, reviewCardId] })
         closeCard(reviewCardId)
-        if (reachedSessionEnd) {
-          setSessionStartedAt(null)
-        }
+        setUndoKnownWord(null)
         setSubmissionMessage(describeReturn(surface, result.scheduledDays))
         void refresh()
       },
@@ -225,7 +216,7 @@ export function useReviewSession(limit = 50) {
           reviewCardId,
         })
         closeCard(reviewCardId)
-        setUndoKnownWord({ canonicalForm, reviewCardId, surface })
+        setUndoKnownWord(currentCard)
         void refresh()
       },
       (error) => describeFailure('card', error, 'This word was not saved.', 'Try again.'),
@@ -237,37 +228,58 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const { canonicalForm, reviewCardId } = undoKnownWord
+    const { canonicalForm, id: reviewCardId } = undoKnownWord.front
 
     await run(
       setIsUpdatingKnownWord,
       async (reviewApi) => {
         await reviewApi.clearKnownWord({ canonicalForm, reviewCardId })
         setUndoKnownWord(null)
+        setNextCardId(reviewCardId)
+        changeCards((current) => [undoKnownWord, ...current.filter(({ front }) => front.id !== reviewCardId)])
         void refresh()
       },
       (error) => describeFailure('undo', error, 'Undo did not work.', 'Try again.'),
     )
   }
 
+  async function startNextRound() {
+    setIsStartingRound(true)
+    setFailure(null)
+    const next = await refresh()
+    setIsStartingRound(false)
+    setHasRoundFailed(!next)
+
+    if (next) {
+      setSubmissionMessage(null)
+      setUndoKnownWord(null)
+      setOpenCardId(null)
+      setNextCardId(null)
+      setRound(startRound(next))
+    }
+  }
+
   return {
-    snapshot,
-    currentCard,
-    cardsCompleted,
-    sessionCardTotal,
-    hasCompletedSession,
-    isLoading,
+    /** All cards that are due now. `null` until they are loaded. */
+    dueCount: snapshot?.dueCount ?? null,
+    roundSize: snapshot?.roundSize ?? 0,
+    isLoading: round === null && !errorMessage,
     errorMessage,
+    currentCard,
+    cardsDone,
+    cardsInRound,
     isFlipped,
     isEditing,
-    isSubmitting,
+    isBusy: isSubmitting || isSavingDetails || isUpdatingKnownWord || isStartingRound,
     isSavingDetails,
     isUpdatingKnownWord,
-    // Undo stays until another word is known.
-    submissionMessage:
-      submissionMessage ?? (undoKnownWord ? `You know ${undoKnownWord.surface}. It does not come back.` : null),
+    isStartingRound,
+    /** Why the next round did not start. */
+    roundFailure: hasRoundFailed ? errorMessage : null,
+    message:
+      submissionMessage ?? (undoKnownWord ? `You know ${undoKnownWord.front.surface}. It does not come back.` : null),
     failure,
-    undoKnownWord,
+    canUndo: undoKnownWord !== null,
     revealAnswer: () => setOpenCardId(currentCard?.front.id ?? null),
     startEditing: () => setEditingCardId(currentCard?.front.id ?? null),
     stopEditing: () => {
@@ -278,6 +290,7 @@ export function useReviewSession(limit = 50) {
     saveCardDetails,
     submitRating,
     undoMarkKnownWord,
+    startNextRound,
     reload: refresh,
-  };
+  }
 }

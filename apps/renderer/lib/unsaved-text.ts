@@ -29,6 +29,8 @@ export function reportLogin(works: boolean) {
 
 export const hasLoginEnded = () => loginEnded
 
+export const hasUnsavedText = () => forms.size > 0
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => void listeners.delete(listener)

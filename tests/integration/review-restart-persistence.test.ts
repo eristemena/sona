@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -113,7 +114,10 @@ describe('review restart persistence', () => {
     seedReviewSource(repository, initialNow - 15_000)
     repository.saveReviewCard(createReviewCardFixture({ createdAt: initialNow - 15_000, updatedAt: initialNow - 15_000 }))
 
-    const service = new DailyReviewService({ repository, now: () => reviewNow })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => reviewNow })
     const beforeReviewQueue = service.getQueue()
     expect(beforeReviewQueue.cards).toHaveLength(1)
 
@@ -122,7 +126,10 @@ describe('review restart persistence', () => {
 
     const reopenedDatabase = createSqliteConnection({ databasePath })
     const reopenedRepository = new SqliteContentLibraryRepository(reopenedDatabase)
-    const reopenedService = new DailyReviewService({ repository: reopenedRepository, now: () => afterRestartNow })
+    const reopenedService = new DailyReviewService({
+      repository: reopenedRepository,
+      settingsRepository: new SqliteSettingsRepository(reopenedDatabase),
+      now: () => afterRestartNow })
 
     const afterRestartQueue = reopenedService.getQueue()
     const persistedCard = reopenedRepository.getReviewCard('card-1')

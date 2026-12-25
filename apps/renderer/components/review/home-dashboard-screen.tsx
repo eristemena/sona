@@ -1,123 +1,267 @@
 'use client'
 
-import { getSourceLabel } from '../../lib/content-library-filters'
+import { Play, Plus } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
+
+import type {
+  HomeDashboardSnapshot,
+  LessonToContinue,
+  RecentVocabularyItem,
+  StudyDays,
+} from '@sona/domain/content/home-dashboard'
+import type { ReviewQueueCard } from '@sona/domain/content/review-card'
+
+import { useFreeWidth } from '../../lib/use-free-width'
 import { useHomeDashboard } from '../../lib/use-home-dashboard'
 import { usePageTitle } from '../../lib/use-page-title'
+import { useReviewKeys } from '../../lib/use-review-keys'
+import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { LoadError } from '../ui/error-message'
+import { KeyHint } from '../ui/key-hint'
 import { Loading } from '../ui/loading'
-import { WeeklyActivityChart } from './weekly-activity-chart'
+import { PracticeSquares } from '../ui/practice-squares'
+import { SentenceSquares } from '../ui/progress-squares'
+import { SoundButton } from '../ui/sound-button'
+import { TextSquares } from '../ui/text-squares'
+import { BasicWords } from './basic-words'
+import { LessonPlace, ReadButton } from './lesson-place'
+import { SentenceSoundText } from './sentence-sound-text'
+import { SentenceWithWord } from './sentence-with-word'
+import { StudyCalendar } from './study-calendar'
 
 interface HomeDashboardScreenProps {
-  onStartReview: () => void
-  onContinueReading: (contentItemId: string) => void
-  onOpenLibrary: () => void
+  onAddLesson: () => void
+  onDueCountChange: (dueCount: number | null) => void
+  onRead: (contentItemId: string) => void
+  /** Opens Review with the answer of this card. */
+  onShowMeaning: (reviewCardId: string) => void
 }
 
-const SHEET = 'sheet px-5 py-7 tablet:px-10 tablet:py-9'
-
+/** One thing to start with. All other things are smaller. */
 export function HomeDashboardScreen({
-  onContinueReading,
-  onOpenLibrary,
-  onStartReview,
+  onAddLesson,
+  onDueCountChange,
+  onRead,
+  onShowMeaning,
 }: HomeDashboardScreenProps) {
-  const { snapshot, isLoading, errorMessage, reload } = useHomeDashboard()
+  const { snapshot, errorMessage, reload } = useHomeDashboard()
   usePageTitle('Today')
+
+  useEffect(() => {
+    if (snapshot || errorMessage) {
+      onDueCountChange(errorMessage ? null : snapshot!.dueCount)
+    }
+  }, [errorMessage, onDueCountChange, snapshot])
 
   if (errorMessage) {
     return (
-      <section className={SHEET}>
+      <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
         <h1 className="title mb-5">Today</h1>
         <LoadError message={errorMessage} onRetry={() => void reload()} />
       </section>
     )
   }
 
-  if (isLoading || !snapshot) {
+  if (!snapshot) {
     return <Loading className="sheet h-[60vh]" />
   }
 
-  const { resumeContext, streakDays, todayDueCount } = snapshot
-  const hasWeeklyActivity = snapshot.weeklyActivity.some((point) => point.cardsReviewed > 0)
-  // One main button: what makes sense to do next.
-  const mainAction = todayDueCount > 0 ? 'review' : resumeContext ? 'read' : 'library'
-  const look = (action: typeof mainAction) =>
-    action === mainAction ? ({ variant: 'primary' } as const) : ({ className: 'min-h-[54px]' } as const)
+  const { firstCard, lesson, recentVocabulary, studyDays } = snapshot
+  const hasSideSheets = Boolean(!lesson || firstCard || recentVocabulary.length > 0)
 
   return (
-    <div className="grid gap-4 tablet:gap-6 desktop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <section className={`${SHEET} desktop:col-span-2`}>
-        <h1 className="title">
-          {todayDueCount === 0
-            ? 'No words to review now.'
-            : todayDueCount === 1
-              ? '1 card is ready for review.'
-              : `${todayDueCount} cards are ready for review.`}
-        </h1>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Button onClick={onStartReview} {...look('review')}>
-            Start review
-          </Button>
-          {resumeContext ? (
-            <Button onClick={() => onContinueReading(resumeContext.contentItemId)} {...look('read')}>
-              Continue reading
-            </Button>
-          ) : null}
-          <Button onClick={onOpenLibrary} {...look('library')}>
-            Open library
-          </Button>
-        </div>
-        <p className="mt-7 text-(--soft)">
-          Daily goal: {snapshot.dailyGoal} cards. {streakDays} {streakDays === 1 ? 'day' : 'days'} in a row.
-        </p>
-      </section>
-
-      <section className={`${SHEET} self-start`}>
-        <h2 className="section-title mb-5">The last 7 days</h2>
-        {hasWeeklyActivity ? (
-          <WeeklyActivityChart points={snapshot.weeklyActivity} />
-        ) : (
-          <p className="text-(--soft)">No reviews in these 7 days. They show here after your next card.</p>
+    <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px)]">
+      <div
+        className={cn(
+          'grid flex-1 content-start gap-4 tablet:gap-6 desktop:items-start desktop:tall:content-stretch desktop:tall:items-stretch',
+          hasSideSheets && 'desktop:grid-cols-[minmax(0,1fr)_380px] min-[1440px]:grid-cols-[minmax(0,1fr)_412px]',
         )}
-      </section>
+      >
+        {firstCard ? (
+          <FirstCard card={firstCard} onShowMeaning={onShowMeaning} snapshot={snapshot} />
+        ) : lesson ? (
+          <FirstLesson lesson={lesson} onRead={onRead} />
+        ) : (
+          <FirstUse onAddLesson={onAddLesson} />
+        )}
 
-      <div className="grid content-start gap-4 tablet:gap-6">
-        <section className={SHEET}>
-          <h2 className="section-title mb-4">Newest words</h2>
-          {snapshot.recentVocabulary.length > 0 ? (
-            <ul>
-              {snapshot.recentVocabulary.map((item) => (
-                <li
-                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-(--gridlo) py-3"
-                  key={item.reviewCardId}
-                >
-                  <span className="font-ko text-[22px]" lang="ko">
-                    {item.surface}
+        {hasSideSheets ? (
+          <div className="flex min-w-0 flex-col gap-4 tablet:gap-6">
+            {firstCard && lesson ? (
+              <section className="sheet px-5 py-6 tablet:px-8 tablet:py-7">
+                <p className="mb-1 text-(--soft)">Or keep reading</p>
+                <LessonPlace lesson={lesson} />
+                <div className="mt-5 flex items-center justify-between gap-4">
+                  <Button onClick={() => onRead(lesson.contentItemId)}>
+                    <Play aria-hidden="true" className="size-[15px] fill-current" />
+                    Continue
+                  </Button>
+                  <span className="text-(--soft)">
+                    sentence {lesson.sentenceNumber} of {lesson.sentenceCount}
                   </span>
-                  <span className="text-(--soft)">{item.meaning ?? 'No meaning yet.'}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-(--soft)">Words that you add while reading show here.</p>
-          )}
-        </section>
-
-        <section className={SHEET}>
-          <h2 className="section-title mb-4">Or keep reading</h2>
-          {resumeContext ? (
-            <>
-              <p className="lesson-name">{resumeContext.title}</p>
-              <p className="mt-1 text-(--soft)">{getSourceLabel(resumeContext.provenanceLabel)}</p>
-              <Button className="mt-5" onClick={() => onContinueReading(resumeContext.contentItemId)}>
-                Continue
-              </Button>
-            </>
-          ) : (
-            <p className="text-(--soft)">Open a lesson in the Library. Your place in it shows here.</p>
-          )}
-        </section>
+                </div>
+              </section>
+            ) : null}
+            {!firstCard && !lesson ? <BasicWords /> : null}
+            {recentVocabulary.length > 0 ? <LastWords words={recentVocabulary} /> : null}
+          </div>
+        ) : null}
       </div>
+      <StudyCalendar studyDays={studyDays} />
     </div>
   )
+}
+
+/** The large sheet: a line at the top, the content in the middle, one button at the bottom. */
+function MainSheet({ action, children, title }: { action: ReactNode; children: ReactNode; title: string }) {
+  return (
+    <section className="sheet flex min-w-0 flex-col px-5 py-6 tablet:px-9 tablet:py-9 desktop:px-14 desktop:py-11">
+      <h1 className="text-[17px] tablet:text-[19px]">{title}</h1>
+      <div className="my-auto py-5 tablet:py-9">{children}</div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">{action}</div>
+    </section>
+  )
+}
+
+function FirstCard({
+  card,
+  onShowMeaning,
+  snapshot,
+}: {
+  card: ReviewQueueCard
+  onShowMeaning: (reviewCardId: string) => void
+  snapshot: HomeDashboardSnapshot
+}) {
+  const { audioRef, ...sound } = useReviewSentenceAudio(card, false)
+  const { lessonTitle, sentenceContext } = card.back
+  const cards = Math.min(snapshot.roundSize, snapshot.dueCount)
+  const otherCards = snapshot.dueCount - cards
+  const minutes = Math.max(1, Math.round(cards * 0.4))
+  const open = () => onShowMeaning(card.front.id)
+
+  useReviewKeys({ onOpen: open, onRate: null })
+
+  return (
+    <MainSheet
+      action={
+        <>
+          <Button className="max-tablet:w-full" onClick={open} variant="primary">
+            Show the meaning
+            <KeyHint>space</KeyHint>
+          </Button>
+          <p className="max-tablet:w-full max-tablet:text-center">
+            {cards} {cards === 1 ? 'card' : 'cards'}, about {minutes} {minutes === 1 ? 'minute' : 'minutes'}.
+            {otherCards > 0 ? (
+              <span className="block text-(--soft)">
+                {otherCards === 1 ? 'The other one can wait.' : `The other ${otherCards} can wait.`}
+              </span>
+            ) : null}
+          </p>
+        </>
+      }
+      title={describeWelcome(snapshot.studyDays)}
+    >
+      <h2>
+        <PracticeSquares size="clamp(77px, min(13vw, 24dvh), 186px)" word={card.front.surface} />
+      </h2>
+      {sentenceContext ? (
+        <div className="mt-5 flex items-start gap-1 tablet:mt-7">
+          <SoundButton
+            className="-ml-2.5 tablet:mt-0.5"
+            disabled={!sound.canPlay}
+            onClick={() => void sound.play()}
+          />
+          <div className="min-w-0 pt-1.5">
+            <p className="font-ko text-[20px] leading-[1.6] tablet:text-[27px]" lang="ko">
+              <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
+            </p>
+            {lessonTitle ? <p className="mt-1 text-(--soft)">from {lessonTitle}</p> : null}
+            <SentenceSoundText className="mt-2" sound={sound} />
+          </div>
+        </div>
+      ) : null}
+      <audio ref={audioRef} preload="none" />
+    </MainSheet>
+  )
+}
+
+function FirstLesson({ lesson, onRead }: { lesson: LessonToContinue; onRead: (contentItemId: string) => void }) {
+  const [widthRef, width] = useFreeWidth<HTMLDivElement>()
+
+  return (
+    <MainSheet
+      action={
+        <>
+          <ReadButton lesson={lesson} onClick={() => onRead(lesson.contentItemId)} />
+          <span className="text-(--soft)">
+            {lesson.sentenceNumber} of {lesson.sentenceCount}
+          </span>
+        </>
+      }
+      title="No words to review now. Here is your lesson."
+    >
+      <h2 className="line-clamp-2 font-ko text-[27px] font-bold leading-[1.25] tablet:text-[46px]">{lesson.title}</h2>
+      <div className="mt-6 tablet:mt-8" ref={widthRef}>
+        <TextSquares sentence={lesson.sentence} width={width} />
+        <SentenceSquares className="mt-6" done={lesson.sentenceNumber - 1} total={lesson.sentenceCount} />
+      </div>
+    </MainSheet>
+  )
+}
+
+function FirstUse({ onAddLesson }: { onAddLesson: () => void }) {
+  return (
+    <MainSheet
+      action={
+        <>
+          <Button className="max-tablet:w-full" onClick={onAddLesson} variant="primary">
+            <Plus aria-hidden="true" className="size-5" />
+            Add your first lesson
+          </Button>
+          <p className="max-w-[300px]">Sona can write one for you, or you bring your own Korean text.</p>
+        </>
+      }
+      title="Welcome to Sona."
+    >
+      <PracticeSquares size="clamp(77px, min(13vw, 24dvh), 186px)" word="시작" />
+      <p className="pen mt-6 text-[60px] tablet:text-[92px]">start</p>
+    </MainSheet>
+  )
+}
+
+function LastWords({ words }: { words: RecentVocabularyItem[] }) {
+  return (
+    <section className="sheet px-5 py-6 max-tablet:hidden tablet:px-8 tablet:py-7 desktop:flex-1">
+      <h2 className="mb-1.5 text-(--soft)">Words you saved last</h2>
+      <ul>
+        {words.map(({ meaning, reviewCardId, surface }) => (
+          <li
+            className="flex items-baseline justify-between gap-6 border-b border-(--gridlo) py-2.5"
+            key={reviewCardId}
+          >
+            <span className="shrink-0 font-ko text-[20px] font-bold" lang="ko">
+              {surface}
+            </span>
+            <span className="min-w-0 truncate text-(--soft)" title={meaning ?? undefined}>
+              {meaning ?? 'No meaning yet.'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function describeWelcome({ last, thisMonth, today }: StudyDays): string {
+  if (thisMonth.includes(today)) {
+    return 'Here is your next card.'
+  }
+  if (!last) {
+    return 'Here is your first card.'
+  }
+
+  const daysAgo = (Date.parse(today) - Date.parse(last)) / 86_400_000
+  return daysAgo === 1 ? 'Here is your next card.' : 'Welcome back. Here is your first card.'
 }

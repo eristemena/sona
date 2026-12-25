@@ -22,7 +22,7 @@ const saved: Record<string, unknown> = {
     voiceKeyStatus: key,
     textKeyStatus: key,
     voiceName: "Hyunsu",
-    dailyGoal: 20,
+    roundSize: 20,
     koreanLevel: "topik-i-core",
     annotationCacheDays: 14,
   },

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { reviewCalls } from '../setup/review-cards.js'
 
 function installReviewWindowSona() {
   let queueVersion = 0
@@ -49,7 +50,7 @@ function installReviewWindowSona() {
     return {
       generatedAt: 1_716_530_000_000 + queueVersion,
       dueCount: 1,
-      sessionLimit: 50,
+      roundSize: 5,
       cards: [
         {
           front: {
@@ -115,7 +116,7 @@ describe('review card detail edit', () => {
     const user = userEvent.setup()
     const { updateCardDetails, getQueue } = installReviewWindowSona()
 
-    render(<ReviewScreen />)
+    render(<ReviewScreen {...reviewCalls()} />)
 
     await screen.findByRole('heading', { name: '천천히' })
     await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))

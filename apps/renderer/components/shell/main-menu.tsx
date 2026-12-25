@@ -53,7 +53,7 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
               <button
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'grid min-h-14 justify-items-center content-center gap-[3px] rounded-[3px] text-[13px] font-medium focus-visible:-outline-offset-2 tablet:flex tablet:min-h-11 tablet:items-center tablet:text-[16px] tablet:focus-visible:outline-offset-0',
+                  'grid min-h-14 justify-items-center content-center gap-[3px] whitespace-nowrap rounded-[3px] text-[13px] font-medium focus-visible:-outline-offset-2 tablet:flex tablet:min-h-11 tablet:items-center tablet:text-[16px] tablet:focus-visible:outline-offset-0',
                   isActive ? 'text-(--red) tablet:font-semibold tablet:text-(--ink)' : 'text-(--soft) hover:text-(--ink)',
                 )}
                 key={id}
@@ -73,7 +73,7 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
             )
           })}
         </nav>
-        <Today className="ml-auto hidden text-(--soft) tablet:block" />
+        <Today className="ml-auto hidden whitespace-nowrap text-(--soft) min-[740px]:block" />
       </div>
     </header>
   )

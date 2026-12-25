@@ -19,29 +19,24 @@ interface ReviewRatingGridProps {
 
 export function ReviewRatingGrid({ disabled = false, onRate }: ReviewRatingGridProps) {
   return (
-    // The marks stay in view below a long card, but not when the window is very low.
-    <div
-      aria-label="Recall rating"
-      className="grid grid-cols-4 gap-2 bg-(--desk) -mt-5 pb-3 pt-5 tablet:gap-4 [@media(min-height:600px)]:sticky [@media(min-height:600px)]:bottom-0"
-      role="group"
-    >
+    <div aria-label="Recall rating" className="grid h-full grid-cols-4 gap-2 tablet:gap-4" role="group">
       {RATING_BUTTONS.map(({ rating, labelKo, labelEn }, index) => (
         <button
           aria-label={`${labelEn} ${labelKo}`}
-          className="sheet relative flex min-h-[112px] flex-col items-center justify-center gap-x-6 gap-y-2 rounded-[3px] enabled:hover:bg-(--gridlo) disabled:text-(--ink)/45 disabled:[&_svg]:opacity-45 tablet:min-h-[116px] desktop:flex-row"
+          className="sheet flex flex-col items-center justify-center gap-x-6 gap-y-1.5 rounded-[3px] enabled:hover:bg-(--gridlo) disabled:text-(--ink)/45 disabled:[&_svg]:opacity-45 desktop:flex-row desktop:justify-start desktop:px-[30px]"
           disabled={disabled}
           key={rating}
           onClick={() => onRate(rating)}
           type="button"
         >
-          <RatingMark rating={rating} />
+          <RatingMark className="size-10 tablet:size-[46px]" rating={rating} />
           <span className="text-center leading-tight desktop:text-left">
             <span className="block font-ko text-[18px] font-bold tablet:text-[24px]" lang="ko">
               {labelKo}
             </span>
             <span className="block text-[14px] tablet:text-[16px]">{labelEn}</span>
           </span>
-          <span className="absolute right-4 top-4">
+          <span className="hidden desktop:ml-auto desktop:block">
             <KeyHint>{String(index + 1)}</KeyHint>
           </span>
         </button>

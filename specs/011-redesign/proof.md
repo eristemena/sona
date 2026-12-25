@@ -72,3 +72,41 @@
 - On the real server: the login page by eye (it answers, with its font and logo), a phone size, and a rating.
 - The desktop app was built, not opened. A real phone, and other browsers than Edge. A screen reader.
 - New AI answers and new audio, because these cost money.
+
+## Part 3: Today and Review
+
+### On the Mac (2026-12-25)
+
+- 490 tests in 112 files, type check and build are good. Container test: 94 good, 0 wrong. `npm audit --omit=dev`: 0
+  problems.
+- When the Mac is very busy, a few tests can run out of their 5 seconds. Alone they need about 1 second.
+- New tests: `today-data`, `today-page`, `review-round` and `text-squares`. Gone, because their page is gone:
+  `home-dashboard-summary`, `home-dashboard-resume-reading` and `known-word-onboarding-first-launch`. Other tests
+  changed only in texts, places and data.
+- SC-001: on Today, space and one number rate the first card. A full round and "5 more words" work with keys only.
+- By hand in Edge on a restored backup: Today, Review and the end of a round at 375, 642, 768, 900, 1200, 1280 and
+  1440 px, a window of 550 px height, and 720 x 450 for a page zoom of 200%. Light and dark. Nothing is wider than the
+  page. Also rounds of 1, 3, 5, 12 and "50", nothing due, no lessons, no known words, and a stopped server on Today,
+  on an answer and at the end.
+- A copy from the squares gives the normal sentence, also over two or three rows. The sound of a sentence plays.
+- Rows before and after a round of 3 with one known word: 3 ratings, 1 study day, 1 session, 1 known word and 1
+  setting more. All other tables are the same.
+- The server of the version before starts on the data of the new version and gives its old daily goal.
+- Found by hand and corrected: the calendar at 768 px, the menu and the header of Review at 641 px, the header with a
+  round of more than 10 cards, and a failed "more words", which had its message below the screen.
+- No key, server name or real sentence in the changed files.
+
+### On the real server (2026-12-25, 21:11)
+
+- The owner saw pictures of Today, Review and the end of a round, and said yes in the chat. A backup was made first. The
+  new version and the version before both opened a copy of the data, with 14 lessons.
+- The number of rows in all tables is the same before the deploy, after it, and after the look at the pages.
+- Before the deploy, the live site already had 8 new ratings of today. So a rating with a real card works there, with
+  the pages of part 2.
+- At the public address in Edge, computer size: Today in the dark theme, Review with an answer in the light one, "Stop
+  for now", Library and Settings. No error on a page or in the log. Memory: 50 MB.
+
+### Not tested
+
+- On the real server: a rating, a full round and a known word with the new pages. The sound was not pressed.
+- A real phone, and other browsers than Edge. A screen reader. The desktop app was built, not opened.

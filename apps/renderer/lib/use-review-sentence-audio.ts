@@ -1,100 +1,100 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content/review-card'
-import type { ReviewSentenceAudioAsset } from '@sona/domain/contracts/content-review'
-import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
-import { explainError } from './web-api'
+import { explainError, NOT_READY_MESSAGE } from './web-api'
 
-function getReviewApi(): WindowSona['review'] | null {
-  if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-    return null
-  }
+type State = 'none' | 'loading' | 'slow' | 'ready'
 
-  return window.sona.review
-}
-
+/** The sound of the sentence of a card. It plays by itself when the answer opens, and with a click before that. */
 export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: boolean) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const [asset, setAsset] = useState<ReviewSentenceAudioAsset | null>(null)
+  const audioUrl = useRef<string | null>(null)
+  const latestRequest = useRef(0)
+  const [state, setState] = useState<State>('none')
   const [failureMessage, setFailureMessage] = useState<string | null>(null)
+  const cardId = card?.front.id
+  const hasSentence = Boolean(card?.back.sentenceContext)
 
-  useEffect(() => {
-    setAsset(null)
+  const play = useCallback(async () => {
+    if (audioUrl.current) {
+      return playAudio(audioRef.current, audioUrl.current)
+    }
+
+    if (!cardId || !hasSentence) {
+      return
+    }
+
+    const request = ++latestRequest.current
+    const isLatest = () => request === latestRequest.current
+    const slow = window.setTimeout(() => isLatest() && setState('slow'), 500)
+    setState('loading')
     setFailureMessage(null)
-  }, [card?.front.id])
 
-  useEffect(() => {
-    if (!isFlipped || !card?.back.sentenceContext) {
-      return
-    }
+    try {
+      if (!window.sona?.review) {
+        throw new Error(NOT_READY_MESSAGE)
+      }
 
-    const reviewApi = getReviewApi()
-    if (!reviewApi) {
-      return
-    }
-
-    let cancelled = false
-
-    void reviewApi.ensureSentenceAudio({ reviewCardId: card.front.id }).then(async (nextAsset) => {
-      if (cancelled) {
+      const asset = await window.sona.review.ensureSentenceAudio({ reviewCardId: cardId })
+      if (!isLatest()) {
         return
       }
 
-      setAsset(nextAsset)
-      setFailureMessage(nextAsset.failureMessage ?? null)
-      if (nextAsset.state === 'ready' && nextAsset.audioUrl) {
-        await playAudio(audioRef.current, nextAsset.audioUrl)
+      const isReady = asset.state === 'ready' && Boolean(asset.audioUrl)
+      setState(isReady ? 'ready' : 'none')
+      setFailureMessage(asset.failureMessage ?? (isReady ? null : 'Audio is unavailable right now.'))
+      if (isReady) {
+        audioUrl.current = asset.audioUrl
+        await playAudio(audioRef.current, asset.audioUrl!)
       }
-    }).catch((error) => {
-      if (!cancelled) {
+    } catch (error) {
+      if (isLatest()) {
+        setState('none')
         setFailureMessage(explainError(error, 'Audio is unavailable right now.'))
       }
-    })
-
-    return () => {
-      cancelled = true
+    } finally {
+      window.clearTimeout(slow)
     }
-  }, [card?.back.sentenceContext, card?.front.id, isFlipped])
+  }, [cardId, hasSentence])
 
-  const canReplay = asset?.state === 'ready' && Boolean(asset.audioUrl)
+  useEffect(() => {
+    return () => {
+      latestRequest.current += 1
+      audioUrl.current = null
+      setState('none')
+      setFailureMessage(null)
+    }
+  }, [cardId])
+
+  useEffect(() => {
+    if (isFlipped) {
+      void play()
+    }
+  }, [isFlipped, play])
 
   return {
     audioRef,
-    canReplay,
+    canPlay: hasSentence && !failureMessage && state !== 'loading' && state !== 'slow',
     failureMessage,
-    replay: async () => {
-      if (!canReplay || !asset?.audioUrl) {
-        return
-      }
-
-      await playAudio(audioRef.current, asset.audioUrl, true)
-    },
+    isSlow: state === 'slow',
+    play,
   }
 }
 
-async function playAudio(audio: HTMLAudioElement | null, audioUrl: string, restart = false) {
+async function playAudio(audio: HTMLAudioElement | null, url: string) {
   if (!audio) {
     return
   }
 
-  if (audio.src !== audioUrl) {
-    audio.src = audioUrl
+  if (audio.getAttribute('src') !== url) {
+    audio.src = url
     audio.load()
   }
+  audio.currentTime = 0
 
-  if (restart) {
-    audio.currentTime = 0
-  }
-
-  try {
-    const result = audio.play()
-    if (typeof result?.catch === 'function') {
-      await result.catch(() => undefined)
-    }
-  } catch {
-    return
-  }
+  // The browser can refuse to play without a click. The button still works then.
+  await Promise.resolve(audio.play()).catch(() => undefined)
 }

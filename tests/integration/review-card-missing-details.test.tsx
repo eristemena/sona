@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { reviewCalls } from '../setup/review-cards.js'
 
 function installReviewWindowSona() {
   window.sona = {
@@ -39,7 +40,7 @@ function installReviewWindowSona() {
       getQueue: vi.fn(async () => ({
         generatedAt: 1_716_530_000_000,
         dueCount: 1,
-        sessionLimit: 50,
+        roundSize: 5,
         cards: [
           {
             front: {
@@ -55,6 +56,7 @@ function installReviewWindowSona() {
               romanization: 'cheoncheonhi',
               sentenceContext: '오늘도 천천히 읽어요',
               sentenceTranslation: null,
+              lessonTitle: 'Morning Reading',
               provenance: {
                 sourceBlockId: 'block-1',
                 sourceContentItemId: 'item-1',
@@ -84,13 +86,14 @@ describe('review card missing details', () => {
     const user = userEvent.setup()
     installReviewWindowSona()
 
-    render(<ReviewScreen />)
+    render(<ReviewScreen {...reviewCalls()} />)
 
     await screen.findByRole('heading', { name: '천천히' })
     await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
 
     expect(await screen.findByText('No meaning yet.')).toBeInTheDocument()
     expect(screen.getByText('Saved while reading')).toBeInTheDocument()
-    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '오늘도 천천히 읽어요')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit card, add a meaning' })).toBeInTheDocument()
+    expect(screen.getByText('오늘도 천천히 읽어요')).toBeInTheDocument()
   })
 })

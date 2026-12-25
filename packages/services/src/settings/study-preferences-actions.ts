@@ -5,6 +5,7 @@ import type {
 } from "@sona/domain/contracts/window-sona";
 import {
   isStudyKoreanLevel,
+  MAX_ROUND_SIZE,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
@@ -19,7 +20,7 @@ export function saveStudyPreferences(
 ) {
   const normalizedInput = normalizeStudyPreferencesInput(input);
 
-  settingsRepository.setDailyStudyGoal(normalizedInput.dailyGoal);
+  settingsRepository.setRoundSize(normalizedInput.roundSize);
   settingsRepository.setStudyKoreanLevel(
     normalizedInput.koreanLevel,
   );
@@ -30,7 +31,7 @@ export function saveStudyPreferences(
   return {
     voiceKeyStatus: voiceSettingsService.getProviderKeyStatus(),
     textKeyStatus: textSettingsService.getProviderKeyStatus(),
-    dailyGoal: settingsRepository.getDailyStudyGoal(),
+    roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
     annotationCacheDays:
       settingsRepository.getAnnotationCacheDays(),
@@ -46,7 +47,7 @@ export function createStudyPreferencesSnapshot(
     voiceKeyStatus: voiceSettingsService.getProviderKeyStatus(),
     textKeyStatus: textSettingsService.getProviderKeyStatus(),
     voiceName: voiceSettingsService.voiceName,
-    dailyGoal: settingsRepository.getDailyStudyGoal(),
+    roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
     annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
   };
@@ -62,14 +63,14 @@ function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {
   }
 
   if (
-    typeof input.dailyGoal !== "number" ||
-    !Number.isFinite(input.dailyGoal)
+    typeof input.roundSize !== "number" ||
+    !Number.isFinite(input.roundSize)
   ) {
-    throw new Error("Invalid daily study goal.");
+    throw new Error("Invalid round size.");
   }
 
   return {
-    dailyGoal: Math.max(1, Math.min(500, Math.trunc(input.dailyGoal))),
+    roundSize: Math.max(1, Math.min(MAX_ROUND_SIZE, Math.trunc(input.roundSize))),
     koreanLevel: input.koreanLevel as StudyKoreanLevel,
     annotationCacheDays: Math.max(
       1,

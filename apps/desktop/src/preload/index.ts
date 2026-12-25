@@ -89,9 +89,9 @@ function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesI
   const candidate = value as Partial<SaveStudyPreferencesInput>
 
   return (
-    typeof candidate.dailyGoal === "number" &&
-    Number.isInteger(candidate.dailyGoal) &&
-    candidate.dailyGoal > 0 &&
+    typeof candidate.roundSize === "number" &&
+    Number.isInteger(candidate.roundSize) &&
+    candidate.roundSize > 0 &&
     typeof candidate.koreanLevel === "string" &&
     candidate.koreanLevel.trim().length > 0 &&
     typeof candidate.annotationCacheDays === "number" &&

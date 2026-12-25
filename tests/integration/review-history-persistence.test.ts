@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -112,7 +113,10 @@ describe('review history persistence', () => {
     const card = createReviewCardFixture({ createdAt: now - 200_000, updatedAt: now - 200_000, lastReviewAt: now - 86_400_000 })
     repository.saveReviewCard(card)
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     service.submitRating({ reviewCardId: card.id, rating: 'easy' })
     database.close()
 
@@ -150,7 +154,10 @@ describe('review history persistence', () => {
     repository.saveReviewCard(card)
 
     let now = firstReviewAt
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     service.submitRating({ reviewCardId: card.id, rating: 'good' })
     now = secondReviewAt
     service.submitRating({ reviewCardId: card.id, rating: 'hard' })

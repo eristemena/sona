@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
+import { SqliteSettingsRepository } from "../../packages/data/src/sqlite/settings-repository.js";
 import { DailyReviewService } from "../../packages/services/src/content/daily-review-service.js";
 
 type Database = ReturnType<typeof createSqliteConnection>;
@@ -63,11 +64,8 @@ const addSession = (day: string, cards: number) =>
 const days = () =>
   database.prepare("SELECT study_date FROM study_days ORDER BY study_date").pluck().all();
 
-const home = (day: string) =>
-  new SqliteContentLibraryRepository(database).getHomeDashboardSnapshot({
-    now: noon(day),
-    dailyGoal: 20,
-  });
+const studyDays = (day: string) =>
+  new SqliteContentLibraryRepository(database).getStudyDays(noon(day));
 
 describe("study days", () => {
   it("keeps the days of finished reviews and adds days that only have a rating", () => {
@@ -92,12 +90,18 @@ describe("study days", () => {
     addCards("a", "b");
     const service = new DailyReviewService({
       repository: new SqliteContentLibraryRepository(database),
+      settingsRepository: new SqliteSettingsRepository(database),
       now: () => noon("2026-04-24"),
     });
 
     service.submitRating({ reviewCardId: "a", rating: "good" });
     expect(days()).toEqual(["2026-04-24"]);
-    expect(home("2026-04-24").streakDays).toBe(1);
+    expect(studyDays("2026-04-24")).toEqual({
+      today: "2026-04-24",
+      thisMonth: ["2026-04-24"],
+      last: null,
+      total: 1,
+    });
 
     service.submitRating({
       reviewCardId: "b",
@@ -105,10 +109,6 @@ describe("study days", () => {
       sessionCompletion: { startedAt: noon("2026-04-24") - 60_000, cardsReviewed: 2 },
     });
     expect(days()).toEqual(["2026-04-24"]);
-    expect(home("2026-04-24").weeklyActivity.at(-1)).toMatchObject({
-      date: "2026-04-24",
-      cardsReviewed: 2,
-    });
   });
 
   it("does not count a rating that was refused", () => {
@@ -116,6 +116,7 @@ describe("study days", () => {
     addCards("a");
     const service = new DailyReviewService({
       repository: new SqliteContentLibraryRepository(database),
+      settingsRepository: new SqliteSettingsRepository(database),
       now: () => noon("2026-04-24"),
     });
 
@@ -125,33 +126,33 @@ describe("study days", () => {
     expect(days()).toEqual([]);
   });
 
-  it("stays when the card is deleted, on Home too", () => {
+  it("stays when the card is deleted, on Today too", () => {
     runShellMigrations(database);
     addCards("a");
     addRating("a", noon("2026-04-23"));
     addRating("a", noon("2026-04-24"));
-    expect(home("2026-04-24").weeklyActivity.at(-1)!.cardsReviewed).toBe(1);
 
     database.exec("DELETE FROM review_cards");
 
     expect(database.prepare("SELECT count(*) FROM review_events").pluck().get()).toBe(0);
     expect(days()).toEqual(["2026-04-23", "2026-04-24"]);
-    const { streakDays, weeklyActivity } = home("2026-04-24");
-    expect(streakDays).toBe(2);
-    expect(weeklyActivity.map(({ cardsReviewed }) => cardsReviewed)).toEqual([0, 0, 0, 0, 0, 1, 1]);
+    expect(studyDays("2026-04-24").total).toBe(2);
   });
 
-  it("shows ratings outside a finished review, and never counts a card twice", () => {
+  it("shows the days of this month, the last day before today, and all of them as a number", () => {
     runShellMigrations(database);
     addCards("a");
-    addSession("2026-04-23", 5);
-    addRating("a", noon("2026-04-23"));
-    addRating("a", noon("2026-04-24"));
-    addRating("a", noon("2026-04-24") + 1);
+    for (const day of ["2025-12-30", "2026-03-31", "2026-04-02", "2026-04-23", "2026-04-24"]) {
+      addRating("a", noon(day));
+    }
 
-    expect(
-      home("2026-04-24").weeklyActivity.slice(-2).map(({ cardsReviewed }) => cardsReviewed),
-    ).toEqual([5, 2]);
+    expect(studyDays("2026-04-24")).toEqual({
+      today: "2026-04-24",
+      thisMonth: ["2026-04-02", "2026-04-23", "2026-04-24"],
+      last: "2026-04-23",
+      total: 5,
+    });
+    expect(studyDays("2026-05-01")).toEqual({ today: "2026-05-01", thisMonth: [], last: "2026-04-24", total: 5 });
   });
 
   it("uses the day of the server around midnight, also where the clock is not UTC", () => {

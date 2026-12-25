@@ -8,15 +8,16 @@ import {
 } from "@sona/domain/settings/theme-preference";
 import {
   DEFAULT_ANNOTATION_CACHE_DAYS,
-  DEFAULT_DAILY_STUDY_GOAL,
+  DEFAULT_ROUND_SIZE,
   DEFAULT_STUDY_KOREAN_LEVEL,
+  MAX_ROUND_SIZE,
   normalizeStudyKoreanLevelRecord,
+  ROUND_SIZE_SETTING_KEY,
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
-const DAILY_STUDY_GOAL_SETTING_KEY = 'study.dailyGoal'
 export const KNOWN_WORD_ONBOARDING_SETTING_KEY =
   "study.knownWords.onboardingComplete";
 
@@ -49,18 +50,13 @@ export class SqliteSettingsRepository {
     return parsed.value;
   }
 
-  getDailyStudyGoal(): number {
-    const existing = this.getSetting(DAILY_STUDY_GOAL_SETTING_KEY);
+  getRoundSize(): number {
+    const existing = this.getSetting(ROUND_SIZE_SETTING_KEY);
     const parsed = existing
-      ? normalizeDailyStudyGoalRecord(JSON.parse(existing.value_json))
+      ? normalizePositiveIntegerSettingRecord(JSON.parse(existing.value_json))
       : null;
 
-    if (!existing || !parsed) {
-      this.setDailyStudyGoal(DEFAULT_DAILY_STUDY_GOAL);
-      return DEFAULT_DAILY_STUDY_GOAL;
-    }
-
-    return parsed.target;
+    return normalizeRoundSize(parsed?.value ?? DEFAULT_ROUND_SIZE);
   }
 
   getStudyKoreanLevel(): StudyKoreanLevel {
@@ -114,10 +110,9 @@ export class SqliteSettingsRepository {
     });
   }
 
-  setDailyStudyGoal(target: number) {
-    const normalizedTarget = normalizeDailyStudyGoal(target);
-    this.setJsonSetting(DAILY_STUDY_GOAL_SETTING_KEY, {
-      target: normalizedTarget,
+  setRoundSize(cards: number) {
+    this.setJsonSetting(ROUND_SIZE_SETTING_KEY, {
+      value: normalizeRoundSize(cards),
       updatedAt: Date.now(),
     });
   }
@@ -211,12 +206,12 @@ function normalizeKnownWordOnboardingSettingRecord(
   };
 }
 
-function normalizeDailyStudyGoal(value: number): number {
+function normalizeRoundSize(value: number): number {
   if (!Number.isFinite(value)) {
-    return DEFAULT_DAILY_STUDY_GOAL;
+    return DEFAULT_ROUND_SIZE;
   }
 
-  return Math.max(1, Math.min(500, Math.trunc(value)));
+  return Math.max(1, Math.min(MAX_ROUND_SIZE, Math.trunc(value)));
 }
 
 function normalizeAnnotationCacheDays(value: number): number {
@@ -225,27 +220,6 @@ function normalizeAnnotationCacheDays(value: number): number {
   }
 
   return Math.max(1, Math.min(90, Math.trunc(value)));
-}
-
-function normalizeDailyStudyGoalRecord(
-  value: unknown,
-): { target: number; updatedAt: number } | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-
-  const record = value as { target?: unknown; updatedAt?: unknown };
-  if (typeof record.target !== "number" || !Number.isFinite(record.target)) {
-    return null;
-  }
-
-  const target = normalizeDailyStudyGoal(record.target);
-  const updatedAt =
-    typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
-      ? record.updatedAt
-      : Date.now();
-
-  return { target, updatedAt };
 }
 
 function normalizePositiveIntegerSettingRecord(

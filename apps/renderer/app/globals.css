@@ -12,6 +12,9 @@
   --breakpoint-desktop: 1200px;
 }
 
+/* A window with room for buttons that stay in view. */
+@custom-variant tall (@media (min-height: 600px));
+
 /* The computer chooses, unless the learner did. */
 :root {
   color-scheme: light dark;

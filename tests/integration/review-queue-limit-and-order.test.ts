@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -24,7 +25,7 @@ function createRepository() {
 
   const database = createSqliteConnection({ databasePath: path.join(directory, 'sona.db') })
   runShellMigrations(database)
-  return new SqliteContentLibraryRepository(database)
+  return { database, repository: new SqliteContentLibraryRepository(database) }
 }
 
 function createReviewCardFixture(index: number, now: number, overrides: Partial<ReviewCardRecord> = {}): ReviewCardRecord {
@@ -107,18 +108,21 @@ function seedReviewSource(repository: SqliteContentLibraryRepository, index: num
 describe('review queue limit and order', () => {
   it('loads the oldest due active cards first and clamps the queue size to fifty', () => {
     const now = 1_716_520_000_000
-    const repository = createRepository()
+    const { database, repository } = createRepository()
 
     for (let index = 0; index < 55; index += 1) {
       seedReviewSource(repository, index, now)
       repository.saveReviewCard(createReviewCardFixture(index, now))
     }
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     const queue = service.getQueue(999)
 
     expect(queue.dueCount).toBe(55)
-    expect(queue.sessionLimit).toBe(50)
+    expect(queue.roundSize).toBe(5)
     expect(queue.cards).toHaveLength(50)
     expect(queue.cards[0]?.front.id).toBe('card-1')
     expect(queue.cards[1]?.front.id).toBe('card-2')
@@ -127,7 +131,7 @@ describe('review queue limit and order', () => {
 
   it('counts only active due cards and excludes future, deferred, and known work from the backlog', () => {
     const now = 1_716_520_000_000
-    const repository = createRepository()
+    const { database, repository } = createRepository()
 
     for (let index = 0; index < 6; index += 1) {
       seedReviewSource(repository, index, now)
@@ -140,7 +144,10 @@ describe('review queue limit and order', () => {
     repository.saveReviewCard(createReviewCardFixture(4, now, { activationState: 'known' }))
     repository.saveReviewCard(createReviewCardFixture(5, now, { activationState: 'duplicate-blocked' }))
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     const queue = service.getQueue()
 
     expect(queue.dueCount).toBe(2)

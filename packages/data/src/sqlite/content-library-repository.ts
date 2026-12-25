@@ -1,6 +1,10 @@
 import type Database from "better-sqlite3";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
-import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
+import type {
+  LessonToContinue,
+  RecentVocabularyItem,
+  StudyDays,
+} from '@sona/domain/content/home-dashboard'
 
 import {
   buildContentBlockId,
@@ -139,19 +143,8 @@ interface KnownWordRow {
   updated_at: number;
 }
 
-interface StudySessionRow {
-  study_date: string
-  cards_reviewed: number
-  minutes_studied: number
-}
-
-interface ResumeContextRow {
-  content_item_id: string
-  title: string
-  provenance_label: string
-  active_block_id: string | null
-  updated_at: number
-}
+/** With the name of the lesson that the word comes from. */
+export type DueReviewCard = ReviewCardRecord & { lessonTitle: string | null };
 
 export interface SaveContentDraft {
   item: ContentLibraryItem;
@@ -1153,123 +1146,83 @@ export class SqliteContentLibraryRepository {
     return row.total;
   }
 
-  getHomeDashboardSnapshot(input: {
-    now: number;
-    dailyGoal: number;
-  }): HomeDashboardSnapshot {
-    const generatedAt = input.now;
-    const todayKey = toLocalDateKey(generatedAt);
-    const weeklyKeys = buildRollingDateKeys(todayKey, 7);
-    const weeklyRows = this.database
+  listRecentVocabulary(limit: number): RecentVocabularyItem[] {
+    return this.database
       .prepare(
         `
           SELECT
-            study_date,
-            SUM(cards_reviewed) AS cards_reviewed,
-            SUM(minutes_studied) AS minutes_studied
-          FROM study_sessions
-          WHERE study_date BETWEEN ? AND ?
-          GROUP BY study_date
-          ORDER BY study_date ASC
-        `,
-      )
-      .all(
-        weeklyKeys[0],
-        weeklyKeys[weeklyKeys.length - 1],
-      ) as StudySessionRow[];
-    const weeklyByDate = new Map(
-      weeklyRows.map((row) => [row.study_date, row]),
-    );
-    // Also the cards of a review that was not finished.
-    const ratingsByDate = new Map(
-      this.database
-        .prepare(
-          `
-            SELECT date(reviewed_at / 1000, 'unixepoch', 'localtime') AS study_date, COUNT(*)
-            FROM review_events
-            GROUP BY study_date
-          `,
-        )
-        .raw()
-        .all() as Array<[string, number]>,
-    );
-
-    const recentVocabulary = this.database
-      .prepare(
-        `
-          SELECT id, surface, meaning, source_content_item_id, created_at
+            id AS reviewCardId,
+            surface,
+            meaning,
+            created_at AS createdAt,
+            source_content_item_id AS sourceContentItemId
           FROM review_cards
           ORDER BY created_at DESC
-          LIMIT 5
+          LIMIT ?
         `,
       )
-      .all() as Array<{
-      id: string;
-      surface: string;
-      meaning: string | null;
-      source_content_item_id: string;
-      created_at: number;
-    }>;
+      .all(limit) as RecentVocabularyItem[];
+  }
 
-    const resumeRow = this.database
+  /**
+   * The lesson that was open last and is not at its last sentence.
+   * Without one: the newest lesson that was never open. Without one: the lesson that was open last.
+   */
+  getLessonToContinue(): LessonToContinue | null {
+    const lesson = this.database
       .prepare(
         `
+          WITH sentences AS (
+            SELECT
+              id,
+              content_item_id,
+              korean,
+              ROW_NUMBER() OVER (PARTITION BY content_item_id ORDER BY sentence_ordinal) AS number,
+              COUNT(*) OVER (PARTITION BY content_item_id) AS total
+            FROM content_blocks
+          )
           SELECT
-            reading_progress.content_item_id,
-            content_library_items.title,
-            content_library_items.provenance_label,
-            reading_progress.active_block_id,
-            reading_progress.updated_at
-          FROM reading_progress
-          INNER JOIN content_library_items
-            ON content_library_items.id = reading_progress.content_item_id
-          ORDER BY reading_progress.updated_at DESC
+            lessons.id AS contentItemId,
+            lessons.title,
+            sentences.korean AS sentence,
+            sentences.number AS sentenceNumber,
+            sentences.total AS sentenceCount
+          FROM content_library_items AS lessons
+          LEFT JOIN reading_progress AS place ON place.content_item_id = lessons.id
+          INNER JOIN sentences ON sentences.content_item_id = lessons.id
+            -- A place without its sentence starts at the first one.
+            AND CASE
+              WHEN place.active_block_id IS NULL THEN sentences.number = 1
+              ELSE sentences.id = place.active_block_id
+            END
+          ORDER BY
+            CASE
+              WHEN place.updated_at IS NULL THEN 1
+              WHEN sentences.number < sentences.total THEN 0
+              ELSE 2
+            END,
+            place.updated_at DESC,
+            lessons.created_at DESC
           LIMIT 1
         `,
       )
-      .get() as ResumeContextRow | undefined;
+      .get() as LessonToContinue | undefined;
 
-    const studyDays = new Set(
-      this.database.prepare("SELECT study_date FROM study_days").pluck().all() as string[],
-    );
+    return lesson ?? null;
+  }
+
+  getStudyDays(now: number): StudyDays {
+    const today = toLocalDateKey(now);
+    const days = this.database
+      .prepare("SELECT study_date FROM study_days ORDER BY study_date")
+      .pluck()
+      .all() as string[];
 
     return {
-      generatedAt,
-      todayDueCount: this.countDueReviewCards(generatedAt),
-      streakDays: countStudyStreak(studyDays, todayKey),
-      dailyGoal: input.dailyGoal,
-      recentVocabulary: recentVocabulary.map((row) => ({
-        reviewCardId: row.id,
-        surface: row.surface,
-        meaning: row.meaning,
-        createdAt: row.created_at,
-        sourceContentItemId: row.source_content_item_id,
-      })),
-      weeklyActivity: weeklyKeys.map((date) => {
-        const row = weeklyByDate.get(date);
-
-        return {
-          date,
-          // A finished review has its ratings too, so never add the two.
-          cardsReviewed: Math.max(
-            row?.cards_reviewed ?? 0,
-            ratingsByDate.get(date) ?? 0,
-            // The card can be deleted, but it was a study day.
-            studyDays.has(date) ? 1 : 0,
-          ),
-          minutesStudied: row?.minutes_studied ?? 0,
-          isToday: date === todayKey,
-        };
-      }),
-      resumeContext: resumeRow
-        ? {
-            contentItemId: resumeRow.content_item_id,
-            title: resumeRow.title,
-            provenanceLabel: resumeRow.provenance_label,
-            activeBlockId: resumeRow.active_block_id,
-            updatedAt: resumeRow.updated_at,
-          }
-        : null,
+      today,
+      thisMonth: days.filter((day) => day.slice(0, 7) === today.slice(0, 7)),
+      last: days.filter((day) => day < today).at(-1) ?? null,
+      total: days.length,
     };
   }
 
@@ -1314,7 +1267,7 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  listDueReviewCards(now: number, limit: number): ReviewCardRecord[] {
+  listDueReviewCards(now: number, limit: number): DueReviewCard[] {
     const rows = this.database
       .prepare(
         `
@@ -1342,17 +1295,19 @@ export class SqliteContentLibraryRepository {
           last_review_at,
           activation_state,
           created_at,
-          updated_at
+          updated_at,
+          (SELECT title FROM content_library_items WHERE id = source_content_item_id) AS lesson_title
         FROM review_cards
         WHERE activation_state = 'active'
           AND due_at <= ?
-        ORDER BY due_at ASC
+        -- Cards of the same moment always have the same order.
+        ORDER BY due_at ASC, created_at ASC, id ASC
         LIMIT ?
       `,
       )
-      .all(now, limit) as ReviewCardRow[];
+      .all(now, limit) as Array<ReviewCardRow & { lesson_title: string | null }>;
 
-    return rows.map(mapReviewCardRow);
+    return rows.map((row) => ({ ...mapReviewCardRow(row), lessonTitle: row.lesson_title }));
   }
 
   updateReviewCardDetails(
@@ -1916,63 +1871,4 @@ function toLocalDateKey(timestamp: number): string {
   const day = `${date.getDate()}`.padStart(2, '0')
 
   return `${year}-${month}-${day}`
-}
-
-function buildRollingDateKeys(todayKey: string, days: number): string[] {
-  const { year, month, day } = parseDateKey(todayKey)
-  const anchor = new Date(year, month - 1, day)
-  const keys: string[] = []
-
-  for (let offset = days - 1; offset >= 0; offset -= 1) {
-    const date = new Date(anchor)
-    date.setDate(anchor.getDate() - offset)
-    keys.push(toLocalDateKey(date.getTime()))
-  }
-
-  return keys
-}
-
-function countStudyStreak(studyDays: Set<string>, todayKey: string): number {
-  if (studyDays.size === 0) {
-    return 0
-  }
-
-  const { year, month, day } = parseDateKey(todayKey)
-  const today = new Date(year, month - 1, day)
-  const yesterday = new Date(today)
-  yesterday.setDate(today.getDate() - 1)
-
-  const anchor = studyDays.has(todayKey)
-    ? today
-    : studyDays.has(toLocalDateKey(yesterday.getTime()))
-      ? yesterday
-      : null
-
-  if (!anchor) {
-    return 0
-  }
-
-  let streakDays = 0
-  const cursor = new Date(anchor)
-
-  while (studyDays.has(toLocalDateKey(cursor.getTime()))) {
-    streakDays += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-
-  return streakDays
-}
-
-function parseDateKey(dateKey: string): {
-  year: number
-  month: number
-  day: number
-} {
-  const [yearText = '1970', monthText = '01', dayText = '01'] = dateKey.split('-')
-
-  return {
-    year: Number(yearText),
-    month: Number(monthText),
-    day: Number(dayText),
-  }
 }

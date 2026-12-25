@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AppShell } from "../../apps/renderer/components/shell/app-shell.js";
+import { ThemeProvider } from "../../apps/renderer/lib/theme-provider.js";
+import type { HomeDashboardSnapshot } from "../../packages/domain/src/content/home-dashboard.js";
+import { KNOWN_WORD_SEED_PACKS_BY_ID } from "../../packages/domain/src/content/known-word-seeds.js";
+import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
+import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+
+// The real pages with the real web client. Only the server is made up.
+const WORDS = ["빵", "물", "집", "문", "책", "밥", "산"];
+const cards = (count: number) =>
+  WORDS.slice(0, count).map((word, index) => {
+    const card = reviewCard(`c${index + 1}`, word, `meaning ${index + 1}`);
+    return { ...card, back: { ...card.back, romanization: "latin", sentenceContext: `이 ${word} 좋아요` } };
+  });
+
+afterEach(() => {
+  cleanup();
+  endPretendServer();
+});
+
+async function openToday(count: number, change: Partial<HomeDashboardSnapshot> = {}, roundSize = 5) {
+  const review = reviewAnswers(cards(count), roundSize);
+  const today = review.answers["shell/getHomeDashboard"]!;
+  const server = pretendServer({
+    ...review.answers,
+    "shell/getHomeDashboard": () => ({ ...(today({}) as HomeDashboardSnapshot), ...change }),
+    "content/listLibraryItems": () => [],
+    "settings/getThemePreference": () => "system",
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const user = userEvent.setup();
+  render(
+    <ThemeProvider>
+      <AppShell />
+    </ThemeProvider>,
+  );
+  await screen.findByRole("region", { name: "Study days" });
+  return { ...review, ...server, user };
+}
+
+const menu = () => within(screen.getByRole("navigation", { name: "Main menu" }));
+const reviewInMenu = () => menu().getByRole("button", { name: /^Review/ }).textContent;
+const days = (last: string | null, ...thisMonth: string[]) => ({
+  studyDays: { today: "2026-12-25", thisMonth, last, total: thisMonth.length + (last ? 13 : 0) },
+});
+
+describe("Today with cards", () => {
+  it("shows one word in its sentence, no meaning, and no count as a title", async () => {
+    await openToday(7);
+
+    expect(screen.getByRole("heading", { name: "빵" })).toBeVisible();
+    expect(screen.getByText("from At the bakery")).toBeVisible();
+    expect(screen.queryByText("meaning 1")).toBeNull();
+    expect(screen.queryByText("latin")).toBeNull();
+    expect(screen.getByText(/^5 cards, about 2 minutes\./)).toBeVisible();
+    expect(screen.getByText("The other 2 can wait.")).toBeVisible();
+    for (const heading of screen.getAllByRole("heading")) {
+      expect(heading.textContent).not.toMatch(/\d/);
+    }
+    expect(document.body.textContent).not.toMatch(/in a row|goal|7 days/i);
+    await waitFor(() => expect(reviewInMenu()).toBe("Review7"));
+  });
+
+  it.each([
+    [1, 5, "1 card, about 1 minute."],
+    [3, 5, "3 cards, about 1 minute."],
+    [6, 5, "The other one can wait."],
+    [7, 1, "The other 6 can wait."],
+  ])("%i due cards and rounds of %i", async (count, roundSize, text) => {
+    await openToday(count, {}, roundSize);
+    expect(screen.getByText(text)).toBeVisible();
+  });
+
+  it.each([
+    ["never studied", days(null), "Here is your first card."],
+    ["studied today", days("2026-08-29", "2026-12-25"), "Here is your next card."],
+    ["studied yesterday", days("2026-12-24", "2026-12-24"), "Here is your next card."],
+    ["studied long ago", days("2026-08-29"), "Welcome back. Here is your first card."],
+  ])("%s", async (_, change, text) => {
+    await openToday(2, change);
+    expect(screen.getByRole("heading", { level: 1, name: text })).toBeVisible();
+  });
+
+  it("needs two keys for one rating", async () => {
+    const { saved, user } = await openToday(3);
+
+    await user.keyboard(" ");
+    expect(await screen.findByText("meaning 1")).toBeVisible();
+    await user.keyboard("3");
+
+    await waitFor(() => expect(saved).toEqual([{ reviewCardId: "c1", rating: "good" }]));
+    expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
+    expect(screen.queryByText("meaning 2")).toBeNull();
+  });
+
+  it("opens the answer only of its own card", async () => {
+    const { take, user } = await openToday(3);
+    take("c1"); // Rated on another device.
+
+    await user.click(screen.getByRole("button", { name: /^Show the meaning/ }));
+
+    expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
+    expect(screen.queryByText("meaning 2")).toBeNull();
+  });
+
+  it("goes on with the lesson", async () => {
+    const { requests, user } = await openToday(2);
+    expect(screen.getByText("sentence 7 of 30")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requests.map(({ method }) => method)).toContain("content/listLibraryItems"));
+  });
+});
+
+describe("Today without cards", () => {
+  it("shows the lesson and its sentence", async () => {
+    await openToday(0);
+
+    expect(screen.getByRole("heading", { name: "No words to review now. Here is your lesson." })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "At the bakery" })).toBeVisible();
+    expect(screen.getByText("빵 주세요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Read from sentence 7" })).toBeVisible();
+    expect(screen.queryByText("Or keep reading")).toBeNull();
+    await waitFor(() => expect(reviewInMenu()).toBe("Review"));
+  });
+
+  it("starts with a lesson, and offers the basic words of the level", async () => {
+    const { answers, requests, user } = await openToday(0, { lesson: null, ...days(null) });
+    answers["review/getKnownWordOnboardingStatus"] = () => ({ shouldOnboard: true, availableSeedPacks: [] });
+    await user.click(menu().getByRole("button", { name: "Settings" }));
+    await user.click(menu().getByRole("button", { name: "Today" }));
+
+    expect(await screen.findByText("Do you know some words already?")).toBeVisible();
+    expect(screen.getByText("A day counts after your first card.")).toBeVisible();
+
+    answers["settings/getStudyPreferences"] = () => new Refusal(500, "Something went wrong in Sona.");
+    await user.click(screen.getByRole("button", { name: "Add basic words" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The words were not added.");
+
+    answers["settings/getStudyPreferences"] = () => ({ koreanLevel: "topik-ii-core" });
+    answers["review/completeKnownWordOnboarding"] = () => ({ insertedCount: 16, onboardingCompletedAt: 1 });
+    await user.click(screen.getByRole("button", { name: "Add basic words" }));
+    expect(await screen.findByText("16 words added. Sona does not make cards for them.")).toBeVisible();
+    expect(requests.at(-1)!.input).toEqual({
+      seedPackId: "topik-ii-core",
+      selectedWords: KNOWN_WORD_SEED_PACKS_BY_ID.get("topik-ii-core")!.words,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Add your first lesson" }));
+    expect(await screen.findByRole("dialog", { name: "Add a lesson" })).toBeVisible();
+  });
+});
+
+it("the calendar shows today and the study days", async () => {
+  await openToday(1, days("2026-12-24", "2026-12-02", "2026-12-24"));
+
+  const calendar = within(screen.getByRole("region", { name: "Study days" }));
+  expect(calendar.getByRole("heading", { name: "December" })).toBeVisible();
+  const squares = calendar.getAllByRole("listitem");
+  expect(squares).toHaveLength(31);
+  expect(squares.filter((day) => /studied/.test(day.textContent!)).map((day) => parseInt(day.textContent!))).toEqual([2, 24]);
+  expect(squares.find((day) => day.getAttribute("aria-current") === "date")).toHaveTextContent("25");
+  expect(calendar.getByText(/^15 study days so far\./)).toHaveTextContent("Last study 24 December.");
+});
+
+it("the number in the menu follows each rating, a known word and Undo", async () => {
+  const { user } = await openToday(3, {}, 1);
+  await waitFor(() => expect(reviewInMenu()).toBe("Review3"));
+
+  await user.keyboard(" 3");
+  expect(await screen.findByText("One word done.")).toBeVisible();
+  await waitFor(() => expect(reviewInMenu()).toBe("Review2"));
+
+  await user.click(screen.getByRole("button", { name: "1 more word" }));
+  await user.click(await screen.findByRole("button", { name: "I know this word" }));
+  await screen.findByRole("heading", { name: "집" });
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
+
+  await user.keyboard(" 3");
+  await screen.findByText("One word done.");
+  await waitFor(() => expect(reviewInMenu()).toBe("Review1"));
+});

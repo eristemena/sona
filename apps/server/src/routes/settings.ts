@@ -51,7 +51,7 @@ export function registerSettingsRoutes(
     app,
     "settings/saveStudyPreferences",
     object({
-      dailyGoal: integer,
+      roundSize: integer,
       koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
       annotationCacheDays: integer,
     }),

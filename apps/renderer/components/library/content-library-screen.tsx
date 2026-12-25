@@ -131,12 +131,15 @@ interface ContentLibraryScreenProps {
   onAutoOpenHandled?: () => void
   /** Reading and Edit use the full page. */
   onLessonOpenChange?: (isOpen: boolean) => void
+  /** Add a lesson is open at once. */
+  startsWithAdd?: boolean
 }
 
 export function ContentLibraryScreen({
   autoOpenContentItemId = null,
   onAutoOpenHandled,
   onLessonOpenChange,
+  startsWithAdd = false,
 }: ContentLibraryScreenProps = {}) {
   const {
     blocksErrorMessage,
@@ -159,7 +162,7 @@ export function ContentLibraryScreen({
     setSort,
     updateContent,
   } = useContentLibrary()
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(startsWithAdd)
   const [pendingDelete, setPendingDelete] = useState<LibraryItemSummary | null>(null)
   const [openedItemId, setOpenedItemId] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)

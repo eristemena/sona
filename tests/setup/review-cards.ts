@@ -1,3 +1,6 @@
+import { vi } from "vitest";
+
+import type { HomeDashboardSnapshot } from "../../packages/domain/src/content/home-dashboard.js";
 import type { ReviewQueueCard } from "../../packages/domain/src/content/review-card.js";
 
 export const reviewCard = (id: string, surface: string, meaning: string): ReviewQueueCard => ({
@@ -10,28 +13,60 @@ export const reviewCard = (id: string, surface: string, meaning: string): Review
     sentenceContext: null,
     sentenceTranslation: null,
     provenance: { sourceBlockId: "b", sourceContentItemId: "l", sentenceContextHash: "h" },
+    lessonTitle: "At the bakery",
   },
   activationState: "active",
 });
 
+/** What the page around Review does. */
+export const reviewCalls = () => ({
+  onAddLesson: vi.fn(),
+  onDueCountChange: vi.fn(),
+  onRead: vi.fn(),
+  onRoundOpenChange: vi.fn(),
+  onStop: vi.fn(),
+});
+
+const LESSON = {
+  contentItemId: "l",
+  title: "At the bakery",
+  sentence: "빵 주세요",
+  sentenceNumber: 7,
+  sentenceCount: 30,
+};
+
 /** The answers of a server with these due cards. A rated or known card is not due any more. */
-export function reviewAnswers(cards: ReviewQueueCard[]) {
+export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
   let due = [...cards];
   let loaded = 0;
   const saved: Array<{ reviewCardId: string; rating: string }> = [];
+  /** The card is due again. */
+  const giveBack = (card: ReviewQueueCard) => {
+    due = [...due, card];
+  };
   const take = (id: string) => {
     due = due.filter(({ front }) => front.id !== id);
   };
 
   return {
     saved,
+    giveBack,
     take,
     answers: {
       "review/getQueue": () => ({
         generatedAt: ++loaded,
         dueCount: due.length,
-        sessionLimit: 50,
+        roundSize,
         cards: due,
+      }),
+      "shell/getHomeDashboard": (): HomeDashboardSnapshot => ({
+        generatedAt: 1,
+        dueCount: due.length,
+        roundSize,
+        firstCard: due[0] ?? null,
+        recentVocabulary: [],
+        lesson: LESSON,
+        studyDays: { today: "2026-12-25", thisMonth: ["2026-12-25"], last: "2026-08-29", total: 14 },
       }),
       "review/getKnownWordOnboardingStatus": () => ({ shouldOnboard: false, availableSeedPacks: [] }),
       "review/submitRating": (input: { reviewCardId: string; rating: string }) => {

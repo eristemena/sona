@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { reviewCalls } from '../setup/review-cards.js'
 
 const playMock = vi.fn().mockResolvedValue(undefined);
 const loadMock = vi.fn();
@@ -60,7 +61,7 @@ function installReviewWindowSona(failureMessage?: string) {
       getQueue: vi.fn(async () => ({
         generatedAt: 1_716_530_000_000,
         dueCount: 1,
-        sessionLimit: 50,
+        roundSize: 5,
         cards: [
           {
             front: {
@@ -116,7 +117,7 @@ describe('review card flip', () => {
     const user = userEvent.setup()
     const { ensureSentenceAudio, submitRating } = installReviewWindowSona();
 
-    render(<ReviewScreen />)
+    render(<ReviewScreen {...reviewCalls()} />)
 
     expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '천천히' })).toBeInTheDocument()
@@ -127,7 +128,7 @@ describe('review card flip', () => {
     expect(await screen.findByText('slowly')).toBeInTheDocument()
     expect(screen.getByText('Even today, I read slowly.')).toBeInTheDocument()
     expect(
-      await screen.findByRole("button", { name: "Replay sentence audio" }),
+      await screen.findByRole("button", { name: "Listen to the sentence" }),
     ).toBeInTheDocument();
     expect(ensureSentenceAudio).toHaveBeenCalledWith({
       reviewCardId: "card-1",
@@ -135,7 +136,7 @@ describe('review card flip', () => {
     expect(playMock).toHaveBeenCalled();
 
     await user.click(
-      screen.getByRole("button", { name: "Replay sentence audio" }),
+      screen.getByRole("button", { name: "Listen to the sentence" }),
     );
     expect(playMock).toHaveBeenCalledTimes(2);
 
@@ -153,7 +154,7 @@ describe('review card flip', () => {
     const reason = "The voice service has no key yet. You can still read the text.";
     installReviewWindowSona(reason);
 
-    render(<ReviewScreen />);
+    render(<ReviewScreen {...reviewCalls()} />);
 
     expect(
       await screen.findByRole("heading", { name: "Review" }),
@@ -165,7 +166,7 @@ describe('review card flip', () => {
 
     expect(await screen.findByText("slowly")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Replay sentence audio" }),
+      screen.getByRole("button", { name: "Listen to the sentence" }),
     ).toBeDisabled();
     expect(await screen.findByText(reason)).toBeInTheDocument();
     expect(playMock).not.toHaveBeenCalled();

@@ -108,7 +108,7 @@ describe('import-to-study-to-review boundary', () => {
         getQueue: vi.fn(async () => ({
           generatedAt: 1_716_760_000_000,
           dueCount: 0,
-          sessionLimit: 50,
+          roundSize: 5,
           cards: [],
         })),
         submitRating: vi.fn(),
@@ -148,10 +148,7 @@ describe('import-to-study-to-review boundary', () => {
     await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
     await user.click(screen.getByRole('button', { name: /review/i }))
 
-    expect(
-      await screen.findByRole("heading", { name: "Review" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('No words to review now.')).toBeInTheDocument();
+    expect(await screen.findByText('No words to review now.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /library/i }))
     const returnedResults = await screen.findByRole('region', { name: 'Lessons' })

@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md),
 [data-model.md](./data-model.md), [contracts/part-1.md](./contracts/part-1.md),
-[contracts/part-2.md](./contracts/part-2.md)
+[contracts/part-2.md](./contracts/part-2.md), [contracts/part-3.md](./contracts/part-3.md)
 
 No commit, no push and no branch without the owner's word. `[P]` = can run in parallel. **Mark a task done only
 when all of it was really done.** **[YES]** = changes the server or the live data: show the exact step and wait
@@ -77,7 +77,39 @@ FR-007 to FR-011, FR-023 to FR-026, FR-028. Texts and pages: [contracts/part-2.m
 
 ## Part 3: Today and Review (User Story 3)
 
-Not planned yet. FR-012 to FR-015.
+FR-012 to FR-015, FR-023 to FR-026, SC-001. API, rules of a round and texts: [contracts/part-3.md](./contracts/part-3.md).
+
+### Start
+
+- [x] T037 A restored backup outside the repo, all rows counted
+- [x] T038 `DESIGN.md`: only the lines of this part from the newest guide
+
+### Tests first
+
+- [x] T039 [P] [US3] `tests/integration/today-data.test.ts`: study days of the month, total and last day, also around midnight; the lesson and its sentence; the first card is the first card of Review; an old daily goal does not matter and stays (FR-013, FR-014, FR-024)
+- [x] T040 [P] [US3] `tests/integration/review-round.test.tsx`: a round of the setting and of fewer cards; a card that is due again after "Again"; "I know this word" and Undo; "5 more words"; nothing left; the next cards cannot be loaded; Stop (FR-012)
+- [x] T041 [P] [US3] `tests/integration/today-page.test.tsx`: all cases of Today, no streak and no full number as a title, space then a number (SC-001), the menu number after a rating, a known word and Undo
+- [x] T042 [P] [US3] `tests/integration/text-squares.test.ts`: all rules of the guide for a sentence in squares
+- [x] T043 See them fail
+
+### Build
+
+- [x] T044 [US3] `settings-repository.ts`, `study-preferences*.ts`, the routes, the desktop bridge and Settings: the round in, the daily goal out (FR-012, FR-015)
+- [x] T045 [US3] `home-dashboard.ts`, `content-library-repository.ts`, `daily-review-service.ts`: the data of Today, the lesson name on a card, a fixed order for cards with the same time
+- [x] T046 [US3] `known-word-service.ts`: Undo from Review makes the card active again
+- [x] T047 [US3] The shared parts: practice squares, text squares, progress squares, calendar, sound button
+- [x] T048 [US3] Today, with first use and "Add basic words"
+- [x] T049 [US3] Review: the round, header, front, answer, form, strip, end and nothing due; the menu number
+- [x] T050 [US3] Take the week chart, `recharts` and the old known words box out
+- [x] T051 [US3] Existing tests: only new texts, places and data. List them
+
+### Check
+
+- [x] T052 [US3] All tests, type check, build, container test, `npm audit`; search for keys, server names and real sentences
+- [x] T053 [US3] By hand in Edge on the restored backup, quickstart steps 21 to 30. Count all rows (SC-001, SC-003, FR-023 to FR-026)
+- [x] T054 [US3] Pictures of Today, Review and the end of a round for the owner
+- [x] T055 [US3] **[YES]** `npm run deploy`. Then the live site, no card rated
+- [x] T056 [US3] `proof.md`, the changed screens and texts to the designer session, a hand-over note
 
 ## Part 4: Reading and Edit (User Story 4)
 

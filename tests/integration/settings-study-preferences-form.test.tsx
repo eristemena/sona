@@ -40,7 +40,7 @@ beforeEach(() => {
       lastValidationState: 'idle',
     },
     voiceName: 'Hyunsu',
-    dailyGoal: 20,
+    roundSize: 20,
     koreanLevel: 'topik-i-core',
     annotationCacheDays: 14,
   })
@@ -55,7 +55,7 @@ beforeEach(() => {
       lastValidatedAt: null,
       lastValidationState: 'idle',
     },
-    dailyGoal: 35,
+    roundSize: 35,
     koreanLevel: 'topik-ii-core',
     annotationCacheDays: 10,
   })
@@ -115,7 +115,7 @@ describe('study preferences form', () => {
     expect(screen.getByText('Hyunsu, a Korean man')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /alloy|nova/i })).toBeNull()
 
-    const goalInput = screen.getByLabelText('Daily goal')
+    const goalInput = screen.getByLabelText('First cards on Today')
     await user.clear(goalInput)
     await user.type(goalInput, '35')
 
@@ -129,7 +129,7 @@ describe('study preferences form', () => {
 
     await waitFor(() => {
       expect(saveStudyPreferences).toHaveBeenCalledWith({
-        dailyGoal: 35,
+        roundSize: 35,
         koreanLevel: 'topik-ii-core',
         annotationCacheDays: 14,
       })
@@ -142,7 +142,7 @@ describe('study preferences form', () => {
       voiceKeyStatus: isSet,
       textKeyStatus: isSet,
       voiceName: 'Hyunsu',
-      dailyGoal: 20,
+      roundSize: 20,
       koreanLevel: 'topik-i-core',
       annotationCacheDays: 14,
     })

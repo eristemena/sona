@@ -37,12 +37,18 @@ const KEY = { configured: true, lastValidatedAt: null, lastValidationState: "idl
 const ANSWERS: Record<string, unknown> = {
   "shell/getHomeDashboard": {
     generatedAt: 1,
-    todayDueCount: 3,
-    streakDays: 0,
-    dailyGoal: 20,
+    dueCount: 0,
+    roundSize: 5,
+    firstCard: null,
     recentVocabulary: [],
-    weeklyActivity: [],
-    resumeContext: null,
+    lesson: {
+      contentItemId: LESSON.id,
+      title: LESSON.title,
+      sentence: BLOCK.korean,
+      sentenceNumber: 1,
+      sentenceCount: 1,
+    },
+    studyDays: { today: "2026-12-25", thisMonth: [], last: null, total: 0 },
   },
   "content/listLibraryItems": [LESSON],
   "content/getContentBlocks": [{ ...BLOCK, annotations: {}, difficulty: 1, sourceType: "article", createdAt: 1 }],
@@ -69,14 +75,14 @@ const ANSWERS: Record<string, unknown> = {
     fromCache: false,
     failureMessage: "Sona has no key for the voice service yet.",
   },
-  "review/getQueue": { dueCount: 0, cards: [] },
+  "review/getQueue": { dueCount: 0, roundSize: 5, cards: [] },
   "review/getKnownWordOnboardingStatus": { shouldShow: false },
   "settings/getThemePreference": "system",
   "settings/getStudyPreferences": {
     voiceKeyStatus: KEY,
     textKeyStatus: KEY,
     voiceName: "Hyunsu",
-    dailyGoal: 20,
+    roundSize: 5,
     koreanLevel: "topik-i-core",
     annotationCacheDays: 14,
   },
@@ -113,7 +119,7 @@ async function openPage(name: string) {
       <AppShell />
     </ThemeProvider>,
   );
-  await screen.findByRole("heading", { name: isServerRunning ? /3 cards/ : "Today" });
+  await screen.findByRole("heading", { name: isServerRunning ? /Here is your lesson/ : "Today" });
   if (name !== "Today") {
     await user.click(within(screen.getByRole("navigation")).getByRole("button", { name: new RegExp(name) }));
   }
@@ -131,10 +137,10 @@ async function openLesson() {
 
 describe("the server has stopped", () => {
   it.each([
-    ["Today", "3 cards are ready for review.", /0 cards|No reviews/],
+    ["Today", "No words to review now. Here is your lesson.", /No words|Welcome/],
     ["Library", "1 lesson", /No lessons yet|0 lessons/],
     ["Review", "No words to review now.", /0 cards|No words/],
-    ["Settings", "Daily goal", /The key is not set/],
+    ["Settings", "First cards on Today", /The key is not set/],
   ])("%s gives the reason in the page, and 'Try again' works", async (name, content, untrue) => {
     isServerRunning = false;
     const user = await openPage(name);
@@ -200,7 +206,7 @@ describe("Log out", () => {
   it("is not there in the desktop app, which has no login", async () => {
     delete (window.sona as { account?: unknown }).account;
     await openPage("Settings");
-    await screen.findByText("Daily goal");
+    await screen.findByText("First cards on Today");
     expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
   });
 });

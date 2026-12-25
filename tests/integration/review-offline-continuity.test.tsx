@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -115,7 +116,10 @@ describe('review offline continuity', () => {
 
     const reopenedDatabase = createSqliteConnection({ databasePath })
     const reopenedRepository = new SqliteContentLibraryRepository(reopenedDatabase)
-    const service = new DailyReviewService({ repository: reopenedRepository, now: () => reopenedNow })
+    const service = new DailyReviewService({
+      repository: reopenedRepository,
+      settingsRepository: new SqliteSettingsRepository(reopenedDatabase),
+      now: () => reopenedNow })
 
     const queue = service.getQueue()
     expect(queue.dueCount).toBe(1)

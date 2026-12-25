@@ -5,7 +5,11 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 
 import { KNOWN_WORD_SEED_PACKS_BY_ID } from '@sona/domain/content/known-word-seeds'
 import type { SaveStudyPreferencesInput } from '@sona/domain/contracts/window-sona'
-import { STUDY_KOREAN_LEVEL_OPTIONS, type StudyKoreanLevel } from '@sona/domain/settings/study-preferences'
+import {
+  MAX_ROUND_SIZE,
+  STUDY_KOREAN_LEVEL_OPTIONS,
+  type StudyKoreanLevel,
+} from '@sona/domain/settings/study-preferences'
 import type { ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
 import { usePageTitle } from '../../lib/use-page-title'
@@ -25,7 +29,7 @@ const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
 ]
 
 interface SettingsDraft {
-  dailyGoal: number
+  roundSize: number
   koreanLevel: StudyKoreanLevel
   annotationCacheDays: number
 }
@@ -75,7 +79,7 @@ export function ThemeSettings() {
       }
 
       const loaded: SettingsDraft = {
-        dailyGoal: snapshot.dailyGoal,
+        roundSize: snapshot.roundSize,
         koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
         annotationCacheDays: snapshot.annotationCacheDays,
       }
@@ -115,7 +119,7 @@ export function ThemeSettings() {
       try {
         const result = await window.sona.settings.saveStudyPreferences(draft satisfies SaveStudyPreferencesInput)
         const normalized: SettingsDraft = {
-          dailyGoal: result.dailyGoal,
+          roundSize: result.roundSize,
           koreanLevel: result.koreanLevel as StudyKoreanLevel,
           annotationCacheDays: result.annotationCacheDays,
         }
@@ -218,14 +222,14 @@ export function ThemeSettings() {
         </div>
         <div className="space-y-11">
           <Group title="Study">
-            <Row text={ok('Cards in one day')} title="Daily goal">
+            <Row text={ok('A small number is easier')} title="First cards on Today">
               <Stepper
-                label="Daily goal"
-                max={500}
+                label="First cards on Today"
+                max={MAX_ROUND_SIZE}
                 min={1}
-                onChange={(dailyGoal) => change({ dailyGoal })}
+                onChange={(roundSize) => change({ roundSize })}
                 suffix="cards"
-                value={draft.dailyGoal}
+                value={draft.roundSize}
               />
             </Row>
             <Row text={ok('Used for words you already know')} title="My Korean level">

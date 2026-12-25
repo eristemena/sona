@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DailyReviewService } from '../../packages/services/src/content/daily-review-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
 
@@ -24,7 +25,7 @@ function createRepository() {
 
   const database = createSqliteConnection({ databasePath: path.join(directory, 'sona.db') })
   runShellMigrations(database)
-  return new SqliteContentLibraryRepository(database)
+  return { database, repository: new SqliteContentLibraryRepository(database) }
 }
 
 function createReviewCardFixture(overrides: Partial<ReviewCardRecord> = {}): ReviewCardRecord {
@@ -106,12 +107,15 @@ function seedReviewSource(repository: SqliteContentLibraryRepository, createdAt:
 describe('review fsrs next update', () => {
   it('updates the due card schedule after a learner submits a rating', () => {
     const now = 1_716_500_000_000
-    const repository = createRepository()
+    const { database, repository } = createRepository()
     seedReviewSource(repository, now - 86_400_000)
     const card = createReviewCardFixture({ createdAt: now - 86_400_000, updatedAt: now - 86_400_000, lastReviewAt: now - 86_400_000 })
     repository.saveReviewCard(card)
 
-    const service = new DailyReviewService({ repository, now: () => now })
+    const service = new DailyReviewService({
+      repository,
+      settingsRepository: new SqliteSettingsRepository(database),
+      now: () => now })
     const result = service.submitRating({ reviewCardId: card.id, rating: 'good' })
     const storedCard = repository.getReviewCard(card.id)
 

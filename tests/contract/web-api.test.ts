@@ -262,7 +262,7 @@ describe("web API: settings", () => {
     const api = createWebSonaApi();
     const snapshot = await api.settings.getStudyPreferences();
     await api.settings.saveStudyPreferences({
-      dailyGoal: 15,
+      roundSize: 15,
       koreanLevel: "topik-i-core",
       annotationCacheDays: 14,
     });
@@ -270,7 +270,7 @@ describe("web API: settings", () => {
     expect((await server.post("settings/getStudyPreferences")).body).not.toContain("secret-value");
     expect(snapshot.voiceKeyStatus.configured).toBe(true);
     expect(snapshot.textKeyStatus.configured).toBe(false);
-    expect((await api.settings.getStudyPreferences()).dailyGoal).toBe(15);
+    expect((await api.settings.getStudyPreferences()).roundSize).toBe(15);
   });
 
   it("follows the browser theme while the choice is system", async () => {

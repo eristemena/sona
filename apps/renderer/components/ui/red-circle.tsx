@@ -1,9 +1,14 @@
+import { cn } from '../../lib/utils'
+
 /** A circle with the red pen. The word around it needs `relative`. */
-export function RedCircle() {
+export function RedCircle({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
-      className="draw-circle pointer-events-none absolute -inset-x-[9px] -inset-y-[2px] h-[calc(100%+4px)] w-[calc(100%+18px)] overflow-visible"
+      className={cn(
+        'draw-circle pointer-events-none absolute -inset-x-[9px] -inset-y-[2px] h-[calc(100%+4px)] w-[calc(100%+18px)] overflow-visible',
+        className,
+      )}
       fill="none"
       preserveAspectRatio="none"
       stroke="var(--red)"

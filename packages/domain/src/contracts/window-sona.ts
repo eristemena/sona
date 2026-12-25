@@ -72,13 +72,15 @@ export interface StudyPreferencesSnapshot {
   textKeyStatus: ProviderKeyStatus;
   /** The one voice of all audio. */
   voiceName: string;
-  dailyGoal: number;
+  /** The cards of one round. */
+  roundSize: number;
   koreanLevel: string;
   annotationCacheDays: number;
 }
 
 export interface SaveStudyPreferencesInput {
-  dailyGoal: number;
+  /** The cards of one round. */
+  roundSize: number;
   koreanLevel: string;
   annotationCacheDays: number;
 }
@@ -86,7 +88,8 @@ export interface SaveStudyPreferencesInput {
 export interface SaveStudyPreferencesResult {
   voiceKeyStatus: ProviderKeyStatus;
   textKeyStatus: ProviderKeyStatus;
-  dailyGoal: number;
+  /** The cards of one round. */
+  roundSize: number;
   koreanLevel: string;
   annotationCacheDays: number;
 }

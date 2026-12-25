@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { Card, State, fsrs } from 'ts-fsrs'
 
 import type {
-  ReviewQueueCard,
   ReviewCardRecord,
+  ReviewQueueCard,
   ReviewRating,
   ReviewQueueSnapshot,
   SubmitReviewRatingInput,
@@ -13,7 +13,10 @@ import type {
   UpdateReviewCardDetailsResult,
 } from '@sona/domain/content/review-card'
 import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
-import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
+import type {
+  DueReviewCard,
+  SqliteContentLibraryRepository,
+} from '@sona/data/sqlite/content-library-repository'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 
 interface DailyReviewServiceOptions {
@@ -40,25 +43,33 @@ export class DailyReviewService {
 
   getQueue(limit?: number): ReviewQueueSnapshot {
     const generatedAt = this.now()
-    const sessionLimit = clampReviewQueueLimit(limit)
     const dueCount = this.options.repository.countDueReviewCards(generatedAt)
     const cards = this.options.repository
-      .listDueReviewCards(generatedAt, sessionLimit)
+      .listDueReviewCards(generatedAt, clampReviewQueueLimit(limit))
       .map(toReviewQueueCard)
 
     return {
       generatedAt,
       dueCount,
-      sessionLimit,
+      roundSize: this.options.settingsRepository.getRoundSize(),
       cards,
     }
   }
 
   getHomeDashboard(): HomeDashboardSnapshot {
-    return this.options.repository.getHomeDashboardSnapshot({
-      now: this.now(),
-      dailyGoal: this.options.settingsRepository.getDailyStudyGoal(),
-    })
+    const { repository } = this.options
+    // The same question as Review asks, so both show the same card.
+    const { cards, dueCount, generatedAt, roundSize } = this.getQueue(1)
+
+    return {
+      generatedAt,
+      dueCount,
+      roundSize,
+      firstCard: cards[0] ?? null,
+      recentVocabulary: repository.listRecentVocabulary(5),
+      lesson: repository.getLessonToContinue(),
+      studyDays: repository.getStudyDays(generatedAt),
+    }
   }
 
   submitRating(input: SubmitReviewRatingInput): SubmitReviewRatingResult {
@@ -153,7 +164,7 @@ function clampReviewQueueLimit(limit?: number): number {
   return Math.max(1, Math.min(DEFAULT_QUEUE_LIMIT, Math.trunc(limit)))
 }
 
-function toReviewQueueCard(card: ReviewCardRecord): ReviewQueueCard {
+function toReviewQueueCard(card: DueReviewCard): ReviewQueueCard {
   return {
     front: {
       id: card.id,
@@ -174,6 +185,7 @@ function toReviewQueueCard(card: ReviewCardRecord): ReviewQueueCard {
         sourceContentItemId: card.sourceContentItemId,
         sentenceContextHash: card.sentenceContextHash,
       },
+      lessonTitle: card.lessonTitle,
     },
     activationState: card.activationState,
   }

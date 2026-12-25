@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { reviewCalls } from '../setup/review-cards.js'
 
 function installReviewWindowSona() {
   window.sona = {
@@ -38,7 +39,7 @@ function installReviewWindowSona() {
       getQueue: vi.fn(async () => ({
         generatedAt: 1_716_530_000_000,
         dueCount: 2,
-        sessionLimit: 50,
+        roundSize: 5,
         cards: [
           {
             front: {
@@ -79,22 +80,18 @@ describe('review rating buttons layout', () => {
     cleanup()
   })
 
-  it('keeps the four recall ratings present, visible, and disabled until the card is flipped', async () => {
+  it('keeps the four recall ratings together, and shows them only with the answer', async () => {
     const user = userEvent.setup()
     installReviewWindowSona()
 
-    render(<ReviewScreen />)
+    render(<ReviewScreen {...reviewCalls()} />)
 
     await screen.findByRole('heading', { name: '천천히' })
 
-    const ratingGrid = screen.getByRole('group', { name: 'Recall rating' })
-    expect(ratingGrid.className).toContain('grid-cols-4')
-
-    for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
-      expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeDisabled()
-    }
+    expect(screen.queryByRole('group', { name: 'Recall rating' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
+    expect(screen.getByRole('group', { name: 'Recall rating' }).className).toContain('grid-cols-4')
 
     for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeEnabled()
@@ -104,7 +101,7 @@ describe('review rating buttons layout', () => {
   it('keeps the card open when the server stops, and does not say that nothing is due', async () => {
     const user = userEvent.setup()
     installReviewWindowSona()
-    render(<ReviewScreen />)
+    render(<ReviewScreen {...reviewCalls()} />)
 
     await user.click(await screen.findByRole('button', { name: /^Show the meaning/ }))
     window.sona.review.submitRating = vi.fn(async () => Promise.reject(new Error('stopped')))

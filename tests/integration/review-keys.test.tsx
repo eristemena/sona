@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer } from "../setup/pretend-server.js";
-import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
 
 let review: ReturnType<typeof reviewAnswers>;
 let user: ReturnType<typeof userEvent.setup>;
@@ -19,7 +19,7 @@ beforeEach(async () => {
   ]);
   pretendServer(review.answers);
   user = userEvent.setup();
-  render(<ReviewScreen />);
+  render(<ReviewScreen {...reviewCalls()} />);
   await screen.findByRole("heading", { name: "빵" });
 });
 

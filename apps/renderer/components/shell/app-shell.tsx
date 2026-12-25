@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
 import { useActiveDestination } from '../../lib/use-active-destination'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
@@ -11,14 +13,35 @@ import { ReviewScreen } from '../review/review-screen'
 import { ThemeSettings } from '../settings/theme-settings'
 import { MainMenu } from './main-menu'
 
+/** What a page does first when another page opens it. */
+interface FirstStep {
+  openLessonId?: string
+  openCardId?: string
+  isAddingLesson?: boolean
+}
+
 export function AppShell() {
   const { ready, state } = useShellBootstrap()
   const { activeDestination, setActiveDestination } = useActiveDestination()
   const [reviewDueCount, setReviewDueCount] = useState<number | null>(null)
-  const [pendingResumeContentItemId, setPendingResumeContentItemId] = useState<string | null>(null)
+  const [firstStep, setFirstStep] = useState<FirstStep>({})
   /** A lesson uses the full page. It has its own way back. */
   const [isLessonOpen, setIsLessonOpen] = useState(false)
+  /** So does a round of cards. */
+  const [isRoundOpen, setIsRoundOpen] = useState(true)
+  const isInRound = ready && activeDestination === 'review' && isRoundOpen
   const mainRef = useRef<HTMLElement | null>(null)
+
+  const goTo = useCallback(
+    (destination: NavigationDestinationId, step: FirstStep = {}) => {
+      setFirstStep(step)
+      setActiveDestination(destination)
+    },
+    [setActiveDestination],
+  )
+  const clearFirstStep = useCallback(() => setFirstStep({}), [])
+  const openLesson = (openLessonId: string) => goTo('library', { openLessonId })
+  const addLesson = () => goTo('library', { isAddingLesson: true })
 
   useEffect(() => {
     if (isLessonOpen && mainRef.current) {
@@ -30,8 +53,10 @@ export function AppShell() {
     setActiveDestination(state.defaultDestination)
   }, [setActiveDestination, state.defaultDestination])
 
+  // Today and Review know the number themselves, and it changes there.
+  const needsDueCount = ready && (activeDestination === 'library' || activeDestination === 'settings')
   useEffect(() => {
-    if (!ready || typeof window.sona?.review === 'undefined') {
+    if (!needsDueCount || typeof window.sona?.review === 'undefined') {
       return
     }
 
@@ -44,18 +69,18 @@ export function AppShell() {
     return () => {
       active = false
     }
-  }, [activeDestination, ready])
+  }, [activeDestination, needsDueCount])
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <a className="skip-link" href="#main-content">
         Go to the content
       </a>
-      {isLessonOpen ? null : (
+      {isLessonOpen || isInRound ? null : (
         <MainMenu
           activeDestination={activeDestination}
           navigation={state.navigation}
-          onSelect={setActiveDestination}
+          onSelect={(destination) => goTo(destination)}
           reviewDueCount={reviewDueCount}
         />
       )}
@@ -71,28 +96,36 @@ export function AppShell() {
           className={cn(
             isLessonOpen
               ? 'flex min-h-full flex-col'
-              : 'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pt-1 desktop:px-12',
+              : isInRound
+                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-3 pb-3 tablet:px-8 tablet:pb-8 desktop:px-12 tall:h-full'
+                : 'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pt-1 desktop:px-12',
           )}
         >
           {!ready ? (
             <div className="sheet after-a-moment h-[60vh]" />
           ) : activeDestination === 'dashboard' ? (
             <HomeDashboardScreen
-              onContinueReading={(contentItemId) => {
-                setPendingResumeContentItemId(contentItemId)
-                setActiveDestination('library')
-              }}
-              onOpenLibrary={() => setActiveDestination('library')}
-              onStartReview={() => setActiveDestination('review')}
+              onAddLesson={addLesson}
+              onDueCountChange={setReviewDueCount}
+              onRead={openLesson}
+              onShowMeaning={(openCardId) => goTo('review', { openCardId })}
             />
           ) : activeDestination === 'library' ? (
             <ContentLibraryScreen
-              autoOpenContentItemId={pendingResumeContentItemId}
-              onAutoOpenHandled={() => setPendingResumeContentItemId(null)}
+              autoOpenContentItemId={firstStep.openLessonId ?? null}
+              onAutoOpenHandled={clearFirstStep}
               onLessonOpenChange={setIsLessonOpen}
+              startsWithAdd={firstStep.isAddingLesson === true}
             />
           ) : activeDestination === 'review' ? (
-            <ReviewScreen />
+            <ReviewScreen
+              firstOpenCardId={firstStep.openCardId ?? null}
+              onAddLesson={addLesson}
+              onDueCountChange={setReviewDueCount}
+              onRead={openLesson}
+              onRoundOpenChange={setIsRoundOpen}
+              onStop={() => goTo('dashboard')}
+            />
           ) : (
             <ThemeSettings />
           )}

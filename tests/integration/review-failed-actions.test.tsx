@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
-import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
 
 const UNREACHABLE = "Sona cannot reach the server. Check that it is running.";
 const broken = () => new Refusal(500, "Something went wrong in Sona.");
@@ -22,7 +22,7 @@ function openReview() {
   const server = pretendServer(review.answers);
   const good = { ...review.answers };
   const user = userEvent.setup();
-  render(<ReviewScreen />);
+  render(<ReviewScreen {...reviewCalls()} />);
   return { ...review, ...server, good, user };
 }
 

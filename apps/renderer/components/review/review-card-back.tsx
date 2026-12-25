@@ -1,127 +1,115 @@
 'use client'
 
-import { Volume2 } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
 
+import { useFreeWidth } from '../../lib/use-free-width'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import { ErrorMessage } from '../ui/error-message'
-import { RedCircle } from '../ui/red-circle'
+import { PracticeSquares } from '../ui/practice-squares'
+import { SoundButton } from '../ui/sound-button'
+import { TextSquares } from '../ui/text-squares'
+import { SentenceSoundText, type SentenceSound } from './sentence-sound-text'
 
 interface ReviewCardBackProps {
-  answerRef: RefObject<HTMLDivElement | null>
-  audioFailure: string | null
-  canReplaySentenceAudio: boolean
+  answerRef: RefObject<HTMLParagraphElement | null>
   card: ReviewQueueCard
+  /** Edit card. It stands in the place of the explanation. */
+  form: ReactNode
   isBusy: boolean
-  isMarkingKnown: boolean
   onEdit: () => void
-  onMarkKnown: () => Promise<void>
-  onReplaySentenceAudio: () => Promise<void>
+  sound: SentenceSound
 }
 
-export function ReviewCardBack({
-  answerRef,
-  audioFailure,
-  canReplaySentenceAudio,
-  card,
-  isBusy,
-  isMarkingKnown,
-  onEdit,
-  onMarkKnown,
-  onReplaySentenceAudio,
-}: ReviewCardBackProps) {
-  const { grammarDetails, grammarPattern, meaning, romanization, sentenceContext, sentenceTranslation } = card.back
+export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }: ReviewCardBackProps) {
+  const { grammarDetails, grammarPattern, lessonTitle, meaning, romanization, sentenceContext, sentenceTranslation } =
+    card.back
+  const [widthRef, width] = useFreeWidth<HTMLDivElement>()
 
   return (
-    <div className="fade-in mt-4 outline-none" ref={answerRef} tabIndex={-1}>
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        {meaning ? (
-          <p className={cn('pen', getMeaningSize(meaning))}>{meaning}</p>
-        ) : (
-          <p className="text-(--soft)">No meaning yet.</p>
-        )}
-        {romanization ? <p className="text-(--soft)">{romanization}</p> : null}
-      </div>
+    <div className="grid content-start gap-x-14 gap-y-7 px-4 py-6 tablet:px-11 tablet:py-9 desktop:min-h-full desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] desktop:content-stretch desktop:px-16 desktop:py-[52px]">
+      {/* On a phone, the form has the page for itself. */}
+      <div className={cn('min-w-0', form && 'max-tablet:hidden')}>
+        <h2>
+          <PracticeSquares size="clamp(77px, min(13vw, 21dvh), 168px)" word={card.front.surface} />
+        </h2>
 
-      {grammarPattern || grammarDetails ? (
-        <div className="mt-6 border-t border-(--gridlo) pt-5">
-          {grammarPattern ? (
+        <div className="fade-in mt-5 flex flex-wrap items-baseline gap-x-6 gap-y-1 tablet:mt-7">
+          {meaning ? (
+            <p className={cn('pen outline-none', getMeaningSize(meaning))} ref={answerRef} tabIndex={-1}>
+              {meaning}
+            </p>
+          ) : (
             <>
-              <p className="text-(--soft)">Pattern</p>
-              <p className="text-[17px] font-semibold">{grammarPattern}</p>
+              <p className="text-[19px] text-(--soft) outline-none" ref={answerRef} tabIndex={-1}>
+                No meaning yet.
+              </p>
+              {form ? null : (
+                <Button aria-label="Edit card, add a meaning" disabled={isBusy} onClick={onEdit}>
+                  Edit card
+                </Button>
+              )}
+            </>
+          )}
+          {romanization ? <p className="text-(--soft) tablet:text-[18px]">{romanization}</p> : null}
+        </div>
+
+        <div className="mt-6 tablet:mt-9" ref={widthRef}>
+          {sentenceContext ? (
+            <>
+              <TextSquares sentence={sentenceContext} width={width} word={card.front.surface} />
+              <div className="mt-3 flex items-start gap-1.5">
+                <SoundButton className="-ml-2.5" disabled={!sound.canPlay} onClick={() => void sound.play()} />
+                {sentenceTranslation ? (
+                  <p className="pt-2.5 tablet:pt-1.5 tablet:text-[21px]">{sentenceTranslation}</p>
+                ) : null}
+              </div>
+              <SentenceSoundText sound={sound} />
             </>
           ) : null}
-          {grammarDetails ? <p className="mt-2 max-w-[680px]">{grammarDetails}</p> : null}
         </div>
-      ) : null}
+      </div>
 
-      {sentenceContext ? (
-        <div className="mt-6 border-t border-(--gridlo) pt-5">
-          <p className="text-(--soft)">Saved while reading</p>
-          <p className="mt-2 font-ko text-[22px] leading-[1.75] tablet:text-[27px]" lang="ko">
-            <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
-          </p>
-          <div className="mt-2 flex items-center gap-2">
-            <button
-              aria-label="Replay sentence audio"
-              className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-[3px] text-(--red) enabled:hover:bg-(--gridlo) disabled:opacity-45"
-              disabled={!canReplaySentenceAudio}
-              onClick={() => void onReplaySentenceAudio()}
-              type="button"
-            >
-              <Volume2 aria-hidden="true" className="size-[22px]" />
-            </button>
-            {sentenceTranslation ? <p>{sentenceTranslation}</p> : null}
-          </div>
-          {audioFailure ? (
-            <ErrorMessage className="mt-2" help="You can still review.">
-              {audioFailure}
-            </ErrorMessage>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Button
-          disabled={isBusy && !isMarkingKnown}
-          onClick={() => void onMarkKnown()}
-          working={isMarkingKnown && 'Saving...'}
-        >
-          I know this word
-        </Button>
-        <Button disabled={isBusy} onClick={onEdit}>
-          Edit card
-        </Button>
+      <div
+        className={cn(
+          'min-w-0 border-(--gridlo) desktop:border-l desktop:border-t-0 desktop:pl-11 desktop:pt-0',
+          (form || grammarPattern || grammarDetails || lessonTitle) && 'tablet:border-t tablet:pt-7',
+          !form && 'max-tablet:border-t max-tablet:pt-6',
+        )}
+      >
+        {form ?? (
+          <>
+            {grammarPattern || grammarDetails ? (
+              <div className="mb-7 border-b border-(--gridlo) pb-6">
+                {grammarPattern ? (
+                  <>
+                    <p className="text-(--soft)">Pattern</p>
+                    <p className="mt-1 text-[18px] font-semibold tablet:text-[20px]">{grammarPattern}</p>
+                  </>
+                ) : null}
+                {grammarDetails ? (
+                  <p className="mt-4 leading-[1.7] first:mt-0 tablet:text-[17px]">{grammarDetails}</p>
+                ) : null}
+              </div>
+            ) : null}
+            {lessonTitle ? (
+              <>
+                <p className="text-(--soft)">Saved while reading</p>
+                <p className="mt-0.5 line-clamp-2 font-ko font-bold">{lessonTitle}</p>
+              </>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   )
 }
 
-function SentenceWithWord({ sentence, word }: { sentence: string; word: string }): ReactNode {
-  const start = sentence.indexOf(word)
-  if (start === -1 || word === sentence.trim()) {
-    return sentence
-  }
-
-  return (
-    <>
-      {sentence.slice(0, start)}
-      <span className="relative inline-block">
-        {word}
-        <RedCircle />
-      </span>
-      {sentence.slice(start + word.length)}
-    </>
-  )
-}
-
 function getMeaningSize(meaning: string): string {
   if (meaning.length > 28) {
-    return 'text-[38px] tablet:text-[52px]'
+    return 'text-[34px] tablet:text-[52px]'
   }
 
-  return meaning.length > 14 ? 'text-[48px] tablet:text-[64px]' : 'text-[64px] tablet:text-[92px]'
+  return meaning.length > 14 ? 'text-[44px] tablet:text-[64px]' : 'text-[56px] tablet:text-[84px]'
 }
