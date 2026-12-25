@@ -136,4 +136,40 @@ describe('review history persistence', () => {
 
     reopenedDatabase.close()
   })
+
+  it('keeps the earlier review events when the same card is rated again', () => {
+    const createdAt = 1_716_510_000_000
+    const firstReviewAt = createdAt + 200_000
+    const secondReviewAt = firstReviewAt + 30 * 86_400_000
+
+    const database = createSqliteConnection({ databasePath: createDatabasePath() })
+    runShellMigrations(database)
+    const repository = new SqliteContentLibraryRepository(database)
+    seedReviewSource(repository, createdAt)
+    const card = createReviewCardFixture({ createdAt, updatedAt: createdAt })
+    repository.saveReviewCard(card)
+
+    let now = firstReviewAt
+    const service = new DailyReviewService({ repository, now: () => now })
+    service.submitRating({ reviewCardId: card.id, rating: 'good' })
+    now = secondReviewAt
+    service.submitRating({ reviewCardId: card.id, rating: 'hard' })
+
+    const historyRows = database
+      .prepare('SELECT review_card_id, rating, reviewed_at FROM review_events ORDER BY reviewed_at ASC')
+      .all()
+    const storedCard = repository.getReviewCard(card.id)
+    database.close()
+
+    expect(historyRows).toEqual([
+      { review_card_id: 'card-1', rating: 'good', reviewed_at: firstReviewAt },
+      { review_card_id: 'card-1', rating: 'hard', reviewed_at: secondReviewAt },
+    ])
+    expect(storedCard).toMatchObject({
+      reps: card.reps + 2,
+      lastReviewAt: secondReviewAt,
+      updatedAt: secondReviewAt,
+      createdAt,
+    })
+  })
 })

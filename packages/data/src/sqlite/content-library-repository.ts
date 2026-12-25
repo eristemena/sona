@@ -1067,10 +1067,12 @@ export class SqliteContentLibraryRepository {
   }
 
   saveReviewCard(card: ReviewCardRecord): void {
+    // Never use INSERT OR REPLACE here: it deletes the old row first, and that
+    // also deletes the review history of the card (ON DELETE CASCADE).
     this.database
       .prepare(
         `
-          INSERT OR REPLACE INTO review_cards (
+          INSERT INTO review_cards (
             id,
             canonical_form,
             surface,
@@ -1121,6 +1123,29 @@ export class SqliteContentLibraryRepository {
             @created_at,
             @updated_at
           )
+          ON CONFLICT(id) DO UPDATE SET
+            canonical_form = excluded.canonical_form,
+            surface = excluded.surface,
+            meaning = excluded.meaning,
+            grammar_pattern = excluded.grammar_pattern,
+            grammar_details = excluded.grammar_details,
+            romanization = excluded.romanization,
+            sentence_context = excluded.sentence_context,
+            sentence_translation = excluded.sentence_translation,
+            source_block_id = excluded.source_block_id,
+            source_content_item_id = excluded.source_content_item_id,
+            sentence_context_hash = excluded.sentence_context_hash,
+            fsrs_state = excluded.fsrs_state,
+            due_at = excluded.due_at,
+            stability = excluded.stability,
+            difficulty = excluded.difficulty,
+            elapsed_days = excluded.elapsed_days,
+            scheduled_days = excluded.scheduled_days,
+            reps = excluded.reps,
+            lapses = excluded.lapses,
+            last_review_at = excluded.last_review_at,
+            activation_state = excluded.activation_state,
+            updated_at = excluded.updated_at
         `,
       )
       .run({
