@@ -14,6 +14,7 @@ interface ReadingAudioControlsProps {
   disabled: boolean
   isConfigured: boolean
   isUnavailable: boolean
+  unavailableReason?: string | undefined
   onPause: () => void
   onPlay: () => void
   onRateChange: (playbackRate: number) => void
@@ -99,7 +100,10 @@ export function ReadingAudioControls(props: ReadingAudioControlsProps) {
 
         {props.isUnavailable ? (
           <div className="flex items-center justify-between gap-3 text-[13px] text-(--text-secondary)">
-            <span>Audio unavailable</span>
+            <div aria-live="polite">
+              <p>Audio unavailable</p>
+              {props.unavailableReason ? <p>{props.unavailableReason}</p> : null}
+            </div>
             {props.onRetry ? (
               <Button className="h-8 rounded-md px-3 text-[13px]" onClick={props.onRetry} variant="ghost">
                 <RotateCcw aria-hidden="true" className="mr-2 h-4 w-4" />

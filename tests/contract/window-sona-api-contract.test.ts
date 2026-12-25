@@ -22,7 +22,6 @@ describe('window.sona preload contract', () => {
         getThemePreference: () => Promise<unknown>;
         setThemePreference: (mode: string) => Promise<unknown>;
         getOpenAiApiKeyStatus: () => Promise<unknown>;
-        setOpenAiApiKey: (apiKey: string | null) => Promise<unknown>;
         getReadingAudioMode: () => Promise<unknown>;
         setReadingAudioMode: (mode: string) => Promise<unknown>;
         getReadingAudioVoice: () => Promise<unknown>;
@@ -38,7 +37,7 @@ describe('window.sona preload contract', () => {
     await typedApi.shell.getBootstrapState()
     await typedApi.settings.getThemePreference()
     await typedApi.settings.getOpenAiApiKeyStatus();
-    await typedApi.settings.setOpenAiApiKey("sk-test");
+    expect(typedApi.settings).not.toHaveProperty('setOpenAiApiKey');
     await typedApi.settings.getReadingAudioMode();
     await typedApi.settings.setReadingAudioMode("learner-slow");
     await typedApi.settings.getReadingAudioVoice();
@@ -54,32 +53,24 @@ describe('window.sona preload contract', () => {
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       4,
-      "sona:settings:set-openai-api-key",
-      "sk-test",
-    );
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      5,
       "sona:settings:get-reading-audio-mode",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      6,
+      5,
       "sona:settings:set-reading-audio-mode",
       "learner-slow",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      7,
+      6,
       "sona:settings:get-reading-audio-voice",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      8,
+      7,
       "sona:settings:set-reading-audio-voice",
       "nova",
     );
 
     await expect(typedApi.settings.setThemePreference('sepia')).rejects.toThrow('Invalid theme preference mode.')
-    await expect(
-      typedApi.settings.setOpenAiApiKey({} as never),
-    ).rejects.toThrow("Invalid OpenAI API key value.");
     await expect(
       typedApi.settings.setReadingAudioMode("fast" as never),
     ).rejects.toThrow("Invalid reading audio mode.");

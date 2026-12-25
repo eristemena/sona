@@ -79,7 +79,7 @@ describe("web API: reading", () => {
     expect(asset.audioUrl).toBe(`/audio/${name}`);
     expect(asset).not.toHaveProperty("audioFilePath");
 
-    const part = await server.app.inject({
+    const part = await server.inject({
       url: asset.audioUrl!,
       headers: { host: HOST, range: "bytes=2-4" },
     });
@@ -99,7 +99,7 @@ describe("web API: reading", () => {
       "/audio/..%2Fsona.db",
       "/audio/sona.db",
     ]) {
-      const response = await server.app.inject({ url, headers: { host: HOST } });
+      const response = await server.inject({ url, headers: { host: HOST } });
       expect(response.statusCode, url).toBe(404);
     }
   });
@@ -251,11 +251,14 @@ describe("web API: content", () => {
 
 describe("web API: settings", () => {
   it("never sends a saved key back", async () => {
+    await server.close();
+    server = await createTestServer(undefined, undefined, {
+      services: { getOpenAiApiKey: () => "sk-secret-value" },
+    });
+    vi.stubGlobal("fetch", server.fetch);
     const api = createWebSonaApi();
-    await api.settings.setOpenAiApiKey("sk-secret-value");
     const snapshot = await api.settings.getStudyPreferences();
     await api.settings.saveStudyPreferences({
-      openRouterApiKey: "or-secret-value",
       selectedVoice: "nova",
       dailyGoal: 15,
       koreanLevel: "topik-i-core",
@@ -270,6 +273,7 @@ describe("web API: settings", () => {
       expect((await server.post(method)).body).not.toContain("secret-value");
     }
     expect(snapshot.openAiKeyStatus.configured).toBe(true);
+    expect(snapshot.openRouterKeyStatus.configured).toBe(false);
     expect((await api.settings.getStudyPreferences()).dailyGoal).toBe(15);
   });
 
@@ -363,5 +367,48 @@ describe("web API: every other screen action", () => {
     });
 
     expect(seeded.insertedCount).toBe(1);
+  });
+});
+
+describe("web API: login", () => {
+  const replace = vi.fn();
+  const sent: string[] = [];
+  let events: EventTarget;
+
+  beforeEach(() => {
+    replace.mockClear();
+    sent.length = 0;
+    events = new EventTarget();
+    Object.assign(window, {
+      location: { replace },
+      dispatchEvent: (event: Event) => events.dispatchEvent(event),
+    });
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push(url);
+      return server.fetch(url, init);
+    });
+  });
+
+  it("opens the login page when the login has ended, and does not say it saved", async () => {
+    server.database.prepare("DELETE FROM web_sessions").run();
+    const result = createWebSonaApi().content.createArticleFromPaste({ text: SENTENCE, difficulty: 1 });
+
+    await expect(result).rejects.toThrow("Log in to Sona first.");
+    expect(replace).toHaveBeenCalledWith("/login");
+    expect(server.services.contentRepository.listLibraryItems()).toEqual([]);
+  });
+
+  it("saves the open lesson before it logs out", async () => {
+    const api = createWebSonaApi();
+    const { id, blockId } = await saveLesson(api);
+    const progress = { contentItemId: id, activeBlockId: blockId, playbackState: "paused", currentTimeMs: 900, playbackRate: 1, highlightedTokenIndex: null } as const;
+    events.addEventListener("pagehide", () => void api.reading.saveReadingProgress(progress));
+
+    await api.account!.logOut();
+
+    expect(sent.slice(-2)).toEqual(["/api/reading/saveReadingProgress", "/api/logout"]);
+    expect(server.services.contentRepository.getReadingSession(id).progress).toMatchObject({ currentTimeMs: 900 });
+    expect(replace).toHaveBeenCalledWith("/login");
+    await expect(api.settings.getThemePreference()).rejects.toThrow("Log in to Sona first.");
   });
 });

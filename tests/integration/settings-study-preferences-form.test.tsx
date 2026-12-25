@@ -136,16 +136,12 @@ describe('study preferences form', () => {
 
     await user.click(screen.getByRole('button', { name: 'TOPIK II' }))
 
-    const openAiInput = screen.getByLabelText('OpenAI API Key (TTS)')
-    await user.type(openAiInput, ' sk-openai-user ')
-
-    const openRouterInput = screen.getByLabelText('OpenRouter API Key (LLM)')
-    await user.type(openRouterInput, '  sk-or-user  ')
+    // No field for a key, only whether it is set.
+    expect(screen.queryByPlaceholderText(/sk-/)).toBeNull()
+    expect(screen.getAllByText('The key is not set.')).toHaveLength(2)
 
     await waitFor(() => {
       expect(saveStudyPreferences).toHaveBeenCalledWith({
-        openAiApiKey: 'sk-openai-user',
-        openRouterApiKey: 'sk-or-user',
         selectedVoice: 'nova',
         dailyGoal: 35,
         koreanLevel: 'topik-ii-core',
@@ -164,8 +160,8 @@ describe('study preferences form', () => {
       expect(getStudyPreferences).toHaveBeenCalledTimes(1)
     })
 
-    await user.click(screen.getAllByRole('button', { name: 'Test' })[0])
-    await user.click(screen.getAllByRole('button', { name: 'Test' })[1])
+    await user.click(screen.getAllByRole('button', { name: /^Test / })[0])
+    await user.click(screen.getAllByRole('button', { name: /^Test / })[1])
     await user.click(screen.getByRole('button', { name: 'Preview' }))
 
     await waitFor(() => {

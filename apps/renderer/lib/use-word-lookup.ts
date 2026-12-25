@@ -11,6 +11,8 @@ import {
 import type { WordStudyStatus } from "@sona/domain/contracts/content-review";
 import type { WindowSona } from "@sona/domain/contracts/window-sona";
 
+import { explainError } from "./web-api";
+
 const GRAMMAR_EXPLANATION_FALLBACK =
   "A richer grammar explanation is unavailable right now. Continue reading and try again later.";
 
@@ -84,9 +86,16 @@ export function useWordLookup() {
         setResult(lookupResult);
         setStudyStatus(nextStudyStatus);
       }
-    } catch {
+    } catch (error) {
       if (requestIdRef.current === requestId) {
-        setResult(createLookupUnavailableResult(input.token));
+        const unavailable = createLookupUnavailableResult(input.token);
+        setResult({
+          ...unavailable,
+          sentenceTranslation: explainError(
+            error,
+            unavailable.sentenceTranslation,
+          ),
+        });
       }
     } finally {
       if (requestIdRef.current === requestId) {
@@ -132,17 +141,18 @@ export function useWordLookup() {
 
       const grammarResult = await readingApi.explainGrammar(grammarInput);
       setResult(grammarResult);
-    } catch {
+    } catch (error) {
+      const reason = explainError(error, GRAMMAR_EXPLANATION_FALLBACK);
       setResult((current) =>
         current
           ? {
               ...current,
               grammarExplanation:
-                current.grammarExplanation ?? GRAMMAR_EXPLANATION_FALLBACK,
+                current.grammarExplanation ?? reason,
             }
           : {
               ...createLookupUnavailableResult(target.token),
-              grammarExplanation: GRAMMAR_EXPLANATION_FALLBACK,
+              grammarExplanation: reason,
             },
       );
     } finally {

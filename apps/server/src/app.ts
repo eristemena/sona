@@ -1,9 +1,14 @@
+import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
+import type Database from "better-sqlite3";
 import Fastify, { type FastifyServerOptions } from "fastify";
 
 import type { SonaServices } from "@sona/services/create-services";
 
+import type { ServerConfig } from "./config.js";
 import { registerErrorHandler } from "./errors.js";
+import { registerLogin } from "./login.js";
+import { passwordId } from "./password.js";
 import { registerAudioRoute } from "./routes/audio.js";
 import { registerContentRoutes } from "./routes/content.js";
 import { registerReadingRoutes } from "./routes/reading.js";
@@ -11,16 +16,21 @@ import { registerReviewRoutes } from "./routes/review.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerShellRoutes } from "./routes/shell.js";
 import { registerSecurity } from "./security.js";
+import { SessionStore } from "./sessions.js";
 
 export interface BuildAppOptions {
   services: SonaServices;
+  database: Database.Database;
+  config: Pick<ServerConfig, "passwordHash" | "publicUrl">;
   rendererDirectory: string;
   audioDirectory: string;
   port: number;
   logger?: FastifyServerOptions["logger"];
+  now?: () => number;
 }
 
 export async function buildApp(options: BuildAppOptions) {
+  const { config, now, port, rendererDirectory } = options;
   const app = Fastify({
     logger: options.logger ?? false,
     bodyLimit: 2 * 1024 * 1024,
@@ -28,9 +38,28 @@ export async function buildApp(options: BuildAppOptions) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   });
 
-  registerSecurity(app, () => options.port);
+  registerSecurity(app, { port, publicUrl: config.publicUrl, rendererDirectory });
   registerErrorHandler(app);
-  await app.register(fastifyStatic, { root: options.rendererDirectory });
+  await app.register(fastifyCookie);
+  registerLogin(app, {
+    sessions: new SessionStore(options.database, passwordId(config.passwordHash), now),
+    passwordHash: config.passwordHash,
+    publicUrl: config.publicUrl,
+    now,
+  });
+  await app.register(fastifyStatic, {
+    root: rendererDirectory,
+    cacheControl: false,
+    setHeaders: (reply, file) => {
+      // Pages keep `no-store`.
+      if (file.includes("/_next/static/")) {
+        // The name changes with the content.
+        reply.header("cache-control", "private, max-age=31536000, immutable");
+      } else if (/\.(woff2|mp3)$/.test(file)) {
+        reply.header("cache-control", "private, max-age=604800");
+      }
+    },
+  });
 
   registerShellRoutes(app, options.services);
   registerSettingsRoutes(app, options.services);

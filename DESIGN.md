@@ -60,7 +60,7 @@ Pretendard is the primary font for all UI text. It handles Korean (Hangul) and L
 elegantly in a single typeface — critical for a mixed-language app.
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+/* The file is in apps/renderer/public/fonts. Nothing comes from another website. */
 
 font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 ```

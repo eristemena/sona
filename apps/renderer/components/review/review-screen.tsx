@@ -41,6 +41,7 @@ export function ReviewScreen() {
     audioRef,
     isConfigured: isSentenceAudioConfigured,
     canReplay,
+    failureMessage: sentenceAudioMessage,
     replay,
   } = useReviewSentenceAudio(currentCard, isFlipped);
 
@@ -188,6 +189,11 @@ export function ReviewScreen() {
             onReplaySentenceAudio={replay}
             onSaveDetails={saveCardDetails}
           />
+          {sentenceAudioMessage ? (
+            <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
+              {sentenceAudioMessage}
+            </p>
+          ) : null}
           <ReviewRatingGrid
             disabled={!isFlipped || isSubmitting}
             onRate={(rating) => void submitRating(rating)}

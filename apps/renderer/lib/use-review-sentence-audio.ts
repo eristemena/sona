@@ -6,6 +6,8 @@ import type { ReviewQueueCard } from '@sona/domain/content/review-card'
 import type { ReviewSentenceAudioAsset } from '@sona/domain/contracts/content-review'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { explainError } from './web-api'
+
 function getReviewApi(): WindowSona['review'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
     return null
@@ -26,6 +28,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isConfigured, setIsConfigured] = useState(false)
   const [asset, setAsset] = useState<ReviewSentenceAudioAsset | null>(null)
+  const [failureMessage, setFailureMessage] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -50,6 +53,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
 
   useEffect(() => {
     setAsset(null)
+    setFailureMessage(null)
   }, [card?.front.id])
 
   useEffect(() => {
@@ -70,8 +74,13 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
       }
 
       setAsset(nextAsset)
+      setFailureMessage(nextAsset.failureMessage ?? null)
       if (nextAsset.state === 'ready' && nextAsset.audioUrl) {
         await playAudio(audioRef.current, nextAsset.audioUrl)
+      }
+    }).catch((error) => {
+      if (!cancelled) {
+        setFailureMessage(explainError(error, 'Sentence audio is unavailable right now.'))
       }
     })
 
@@ -86,6 +95,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
     audioRef,
     isConfigured,
     canReplay,
+    failureMessage,
     replay: async () => {
       if (!canReplay || !asset?.audioUrl) {
         return

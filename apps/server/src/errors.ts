@@ -2,6 +2,7 @@ import type { FastifyError, FastifyInstance } from "fastify";
 
 import { ContentDeleteRefusedError } from "@sona/services/content/content-actions";
 import { ReviewAlreadyRecordedError } from "@sona/services/content/daily-review-service";
+import { PaidLimitError } from "@sona/services/limits/paid-limit";
 
 /** Answers with plain words. Paths, keys and program details stay in the log. */
 export function registerErrorHandler(app: FastifyInstance) {
@@ -14,6 +15,10 @@ export function registerErrorHandler(app: FastifyInstance) {
       error instanceof ContentDeleteRefusedError
     ) {
       return send(409, error.message);
+    }
+
+    if (error instanceof PaidLimitError) {
+      return send(429, error.message);
     }
 
     if (error.statusCode === 413) {

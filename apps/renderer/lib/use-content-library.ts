@@ -226,11 +226,11 @@ export function useContentLibrary() {
       }
 
       return result
-    } catch {
+    } catch (error) {
       const failure: SaveContentResult = {
         ok: false,
         reason: 'invalid-input',
-        message: 'Subtitle import could not be completed.',
+        message: explainError(error, 'Subtitle import could not be completed.'),
       }
       setErrorMessage(failure.message)
       return failure
@@ -265,11 +265,11 @@ export function useContentLibrary() {
       }
 
       return result
-    } catch {
+    } catch (error) {
       const failure: SaveContentResult = {
         ok: false,
         reason: 'invalid-input',
-        message: 'Article paste could not be completed.',
+        message: explainError(error, 'Article paste could not be completed.'),
       }
       setErrorMessage(failure.message)
       return failure
@@ -304,11 +304,11 @@ export function useContentLibrary() {
       }
 
       return result
-    } catch {
+    } catch (error) {
       const failure: SaveContentResult = {
         ok: false,
         reason: 'scrape-failed',
-        message: 'Article scrape could not be completed.',
+        message: explainError(error, 'Article scrape could not be completed.'),
       }
       setErrorMessage(failure.message)
       return failure
@@ -343,11 +343,11 @@ export function useContentLibrary() {
       }
 
       return result
-    } catch {
+    } catch (error) {
       const failure: SaveContentResult = {
         ok: false,
         reason: 'provider-unavailable',
-        message: 'Generated practice sentences could not be created.',
+        message: explainError(error, 'Generated practice sentences could not be created.'),
       }
       setErrorMessage(failure.message)
       return failure
@@ -382,11 +382,11 @@ export function useContentLibrary() {
       }
 
       return result
-    } catch {
+    } catch (error) {
       const failure: UpdateContentResult = {
         ok: false,
         reason: 'invalid-input',
-        message: 'Content update could not be completed.',
+        message: explainError(error, 'Content update could not be completed.'),
       }
       setErrorMessage(failure.message)
       return failure

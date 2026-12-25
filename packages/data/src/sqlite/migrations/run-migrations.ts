@@ -65,7 +65,7 @@ export interface MigrationOptions {
 
 export function runShellMigrations(database: Database.Database, options: MigrationOptions = {}) {
   const prefixes = options.web
-    ? [...SUPPORTED_MIGRATION_PREFIXES, 'web_audio']
+    ? [...SUPPORTED_MIGRATION_PREFIXES, 'web_']
     : SUPPORTED_MIGRATION_PREFIXES
 
   database.exec(

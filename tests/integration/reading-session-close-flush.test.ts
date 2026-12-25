@@ -81,6 +81,14 @@ function installReadingWindowSona() {
   return { flushExposureLog }
 }
 
+async function startPlayback(user: ReturnType<typeof userEvent.setup>) {
+  // The button is there, but disabled, while the clip is still loading.
+  const playButton = await screen.findByRole('button', { name: 'Play audio' })
+  await waitFor(() => expect(playButton).toBeEnabled())
+  await user.click(playButton)
+  expect(await screen.findByRole('button', { name: 'Pause audio' })).toBeInTheDocument()
+}
+
 describe('reading session close flush integration', () => {
   beforeEach(() => {
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
@@ -112,7 +120,7 @@ describe('reading session close flush integration', () => {
     Object.defineProperty(audio, 'duration', { configurable: true, value: 1.8 })
     fireEvent(audio, new Event('loadedmetadata'))
 
-    await user.click(await screen.findByRole('button', { name: 'Play audio' }))
+    await startPlayback(user)
 
     audio.currentTime = 0.2
     fireEvent(audio, new Event('timeupdate'))
@@ -150,7 +158,7 @@ describe('reading session close flush integration', () => {
     const { flushExposureLog } = installReadingWindowSona()
     const { container } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
 
-    await user.click(await screen.findByRole('button', { name: 'Play audio' }))
+    await startPlayback(user)
     const audio = container.querySelector('audio')!
     audio.currentTime = 0.9
     fireEvent(audio, new Event('timeupdate'))
@@ -161,9 +169,15 @@ describe('reading session close flush integration', () => {
     window.dispatchEvent(new Event('pagehide'))
 
     expect(window.sona.reading.saveReadingProgress).toHaveBeenLastCalledWith(
-      expect.objectContaining({ contentItemId: 'item-1', activeBlockId: 'block-1', currentTimeMs: 900 }),
+      expect.objectContaining({ contentItemId: 'item-1', activeBlockId: 'block-1', playbackState: 'playing', currentTimeMs: 900 }),
     )
     expect(flushExposureLog).toHaveBeenCalledTimes(1)
+    expect(flushExposureLog).toHaveBeenCalledWith({
+      entries: [
+        expect.objectContaining({ blockId: 'block-1', token: '안녕하세요' }),
+        expect.objectContaining({ blockId: 'block-1', token: '여러분' }),
+      ],
+    })
   })
 
   it('offers to play again after the page was closed during playback', async () => {

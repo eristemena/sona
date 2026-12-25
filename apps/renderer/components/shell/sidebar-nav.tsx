@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type {
   NavigationDestination,
@@ -34,6 +34,10 @@ export function SidebarNav({
     review: null,
     settings: null,
   });
+
+  // The page is built without a browser, so this is known only after it loads.
+  const [canLogOut, setCanLogOut] = useState(false);
+  useEffect(() => setCanLogOut(Boolean(window.sona?.account)), []);
 
   function handleArrowNavigate(direction: "next" | "previous") {
     const nextDestination = getNextNavigationDestination(
@@ -75,6 +79,19 @@ export function SidebarNav({
           />
         ))}
       </nav>
+
+      {canLogOut ? (
+        <button
+          className="mt-auto flex h-10 w-full items-center rounded-md px-4 text-left text-[14px] font-medium text-(--text-secondary) transition-colors duration-150 hover:bg-(--bg-elevated) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          onClick={() => {
+            // A server that does not answer shows its own message.
+            void window.sona.account?.logOut().catch(() => undefined);
+          }}
+          type="button"
+        >
+          Log out
+        </button>
+      ) : null}
     </aside>
   );
 }

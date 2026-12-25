@@ -9,6 +9,7 @@ import type { ReadingAudioMode, ReadingAudioVoice } from '@sona/domain/settings/
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import type { TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
 import { getDefaultOpenAiTtsModel } from '../providers/openai-tts-provider.js'
+import { PaidLimitError } from '../limits/paid-limit.js'
 import { buildContentAddressedAudioFileName, hasCachedAudioFile } from './audio-file-cache.js'
 import { resolveAudioFile } from './audio-file.js'
 
@@ -28,6 +29,8 @@ interface AudioCacheServiceOptions {
 
 export class AudioCacheService {
   private readonly cacheDirectory: string
+  /** One paid request, also when two devices ask for the same clip. */
+  private readonly inProgress = new Map<string, Promise<ReadingAudioAsset>>()
 
   constructor(private readonly options: AudioCacheServiceOptions) {
     this.cacheDirectory = options.cacheDirectory
@@ -42,7 +45,19 @@ export class AudioCacheService {
     return this.options.repository.getBlockAudioAsset(blockId)
   }
 
-  async ensureBlockAudio(blockId: string): Promise<ReadingAudioAsset> {
+  ensureBlockAudio(blockId: string): Promise<ReadingAudioAsset> {
+    const key = `${blockId}:${this.options.getReadingAudioMode?.()}:${this.options.getReadingAudioVoice?.()}`
+    const running = this.inProgress.get(key)
+    if (running) {
+      return running
+    }
+
+    const request = this.loadOrCreate(blockId).finally(() => this.inProgress.delete(key))
+    this.inProgress.set(key, request)
+    return request
+  }
+
+  private async loadOrCreate(blockId: string): Promise<ReadingAudioAsset> {
     const block = this.options.repository.getReadingBlock(blockId)
     if (!block) {
       return createUnavailableAsset(blockId, 'This reading block is no longer available.')
@@ -83,26 +98,11 @@ export class AudioCacheService {
       return asset
     }
 
-    if (cached && cached.state !== 'ready') {
-      return cached
-    }
-
     if (!this.options.provider) {
       const unavailable = createUnavailableAsset(blockId, 'Hosted block audio is unavailable. Reading stays in text-first mode.')
       this.savePersistedAsset(block, textHash, unavailable)
       return unavailable
     }
-
-    this.savePersistedAsset(block, textHash, {
-      blockId,
-      state: 'pending',
-      audioFilePath: null,
-      durationMs: null,
-      modelId: DEFAULT_MODEL_ID,
-      voice: readingAudioVoice,
-      timings: [],
-      fromCache: false,
-    })
 
     try {
       const startedAt = Date.now()
@@ -132,6 +132,10 @@ export class AudioCacheService {
       this.savePersistedAsset(block, textHash, asset, startedAt + response.latencyMs)
       return asset
     } catch (error) {
+      if (error instanceof PaidLimitError) {
+        throw error
+      }
+
       const message = error instanceof Error ? error.message : 'Block audio could not be created right now. Reading stays in text-first mode.'
       const state = message.toLowerCase().includes('unavailable') || message.toLowerCase().includes('api key') ? 'unavailable' : 'failed'
       const asset: ReadingAudioAsset = {

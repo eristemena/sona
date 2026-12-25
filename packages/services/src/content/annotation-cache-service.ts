@@ -14,6 +14,8 @@ import type {
   ReadingAnnotationResponse,
 } from '@sona/integrations/llm/provider-adapter'
 
+import { PaidLimitError } from '../limits/paid-limit.js'
+
 const DEFAULT_STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000
 const GRAMMAR_EXPLANATION_FALLBACK = 'A richer grammar explanation is unavailable right now. Continue reading and try again later.'
 
@@ -82,7 +84,10 @@ export class AnnotationCacheService {
 
       this.options.repository.saveAnnotationCacheEntry(entry)
       return toWordLookupResult(entry)
-    } catch {
+    } catch (error) {
+      if (error instanceof PaidLimitError) {
+        throw error
+      }
       return createLookupUnavailableResult(input.token)
     }
   }
@@ -125,7 +130,11 @@ export class AnnotationCacheService {
 
       this.options.repository.saveAnnotationCacheEntry(entry)
       return toWordLookupResult(entry)
-    } catch {
+    } catch (error) {
+      if (error instanceof PaidLimitError && !cached?.grammarExplanation) {
+        throw error
+      }
+
       if (cached) {
         const servedEntry = {
           ...cached,

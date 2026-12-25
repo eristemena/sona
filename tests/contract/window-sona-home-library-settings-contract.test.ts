@@ -19,8 +19,6 @@ describe('window.sona home, library, and settings contract', () => {
       settings: {
         getStudyPreferences: () => Promise<unknown>;
         saveStudyPreferences: (input: {
-          openAiApiKey: string | null;
-          openRouterApiKey: string | null;
           selectedVoice: string;
           dailyGoal: number;
           koreanLevel: string;
@@ -39,8 +37,6 @@ describe('window.sona home, library, and settings contract', () => {
     await typedApi.shell.getHomeDashboard()
     await typedApi.settings.getStudyPreferences()
     await typedApi.settings.saveStudyPreferences({
-      openAiApiKey: "sk-openai-test",
-      openRouterApiKey: "sk-or-test",
       selectedVoice: "nova",
       dailyGoal: 20,
       koreanLevel: "topik-i-core",
@@ -64,8 +60,6 @@ describe('window.sona home, library, and settings contract', () => {
       3,
       "sona:settings:save-study-preferences",
       {
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
@@ -98,20 +92,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: {} as never,
-        selectedVoice: "nova",
-        dailyGoal: 20,
-        koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 12,
-        annotationCacheDays: 14,
-      }),
-    ).rejects.toThrow("Invalid study preferences payload.");
-
-    await expect(
-      api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
@@ -122,8 +102,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "nova",
         dailyGoal: 0,
         koreanLevel: "topik-i-core",
@@ -134,8 +112,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "",
@@ -146,8 +122,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
@@ -158,8 +132,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        openAiApiKey: "sk-openai-test",
-        openRouterApiKey: "sk-or-test",
         selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",

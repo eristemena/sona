@@ -9,6 +9,7 @@ import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-l
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 import type { TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
 import { getDefaultOpenAiTtsModel } from '../providers/openai-tts-provider.js'
+import { PaidLimitError } from '../limits/paid-limit.js'
 import { buildContentAddressedAudioFileName, hasCachedAudioFile } from './audio-file-cache.js'
 
 const REVIEW_AUDIO_MODEL_ID = getDefaultOpenAiTtsModel()
@@ -20,6 +21,7 @@ interface ReviewAudioServiceOptions {
   settingsRepository: SqliteSettingsRepository
   cacheDirectory: string
   provider?: TtsProviderAdapter | null
+  hasOpenAiApiKey?: () => boolean
 }
 
 export class ReviewAudioService {
@@ -43,8 +45,9 @@ export class ReviewAudioService {
       return createUnavailableAsset(card.id, 'Source sentence audio is unavailable for this review card.')
     }
 
-    if (!this.options.provider || !this.options.settingsRepository.hasOpenAiApiKey()) {
-      return createUnavailableAsset(card.id, 'Source sentence audio is unavailable without an OpenAI API key in settings.')
+    const hasKey = this.options.hasOpenAiApiKey ?? (() => this.options.settingsRepository.hasOpenAiApiKey())
+    if (!this.options.provider || !hasKey()) {
+      return createUnavailableAsset(card.id, 'Source sentence audio is unavailable without an OpenAI API key.')
     }
 
     const readingAudioMode = this.options.settingsRepository.getReadingAudioMode()
@@ -82,6 +85,10 @@ export class ReviewAudioService {
         fromCache: false,
       }
     } catch (error) {
+      if (error instanceof PaidLimitError) {
+        throw error
+      }
+
       const message = error instanceof Error ? error.message : 'Source sentence audio is unavailable right now.'
 
       return {

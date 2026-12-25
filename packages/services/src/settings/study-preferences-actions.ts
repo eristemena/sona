@@ -21,16 +21,6 @@ export function saveStudyPreferences(
 ) {
   const normalizedInput = normalizeStudyPreferencesInput(input);
 
-  if ("openRouterApiKey" in normalizedInput) {
-    settingsRepository.setOpenRouterApiKey(
-      normalizedInput.openRouterApiKey,
-    );
-  }
-  if ("openAiApiKey" in normalizedInput) {
-    settingsRepository.setOpenAiApiKey(
-      normalizedInput.openAiApiKey,
-    );
-  }
   settingsRepository.setReadingAudioVoice(
     normalizedInput.selectedVoice,
   );
@@ -44,8 +34,6 @@ export function saveStudyPreferences(
   settingsRepository.setAnnotationCacheDays(
     normalizedInput.annotationCacheDays,
   );
-  openAiSettingsService.markConfigurationChanged();
-  openRouterSettingsService.markConfigurationChanged();
 
   return {
     openAiKeyStatus: openAiSettingsService.getProviderKeyStatus(),
@@ -109,23 +97,5 @@ function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {
       1,
       Math.min(90, Math.trunc(input.annotationCacheDays)),
     ),
-    ...(Object.prototype.hasOwnProperty.call(input, "openAiApiKey")
-      ? {
-          openAiApiKey:
-            typeof input.openAiApiKey === "string" &&
-            input.openAiApiKey.trim().length > 0
-              ? input.openAiApiKey.trim()
-              : null,
-        }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(input, "openRouterApiKey")
-      ? {
-          openRouterApiKey:
-            typeof input.openRouterApiKey === "string" &&
-            input.openRouterApiKey.trim().length > 0
-              ? input.openRouterApiKey.trim()
-              : null,
-        }
-      : {}),
   };
 }

@@ -1,7 +1,9 @@
 import { extractArticleSource, normalizeArticleUrl } from '@sona/domain/content'
 
+import { createPublicFetch, PublicFetchError, type PublicFetch } from './public-fetch.js'
+
 interface ArticleScraperRuntime {
-  fetch: typeof fetch
+  fetch: PublicFetch
 }
 
 export interface ScrapedArticle {
@@ -11,7 +13,7 @@ export interface ScrapedArticle {
 }
 
 export class ArticleScraper {
-  constructor(private readonly runtime: ArticleScraperRuntime = { fetch }) {}
+  constructor(private readonly runtime: ArticleScraperRuntime = { fetch: createPublicFetch() }) {}
 
   async scrape(url: string): Promise<ScrapedArticle> {
     const normalizedUrl = normalizeArticleUrl(url)
@@ -23,7 +25,10 @@ export class ArticleScraper {
           Accept: 'text/html,application/xhtml+xml',
         },
       })
-    } catch {
+    } catch (error) {
+      if (error instanceof PublicFetchError) {
+        throw new Error(`${error.message} You can paste the text instead.`)
+      }
       throw new Error('The article could not be retrieved. Paste the text instead or try again when the source is reachable.')
     }
 

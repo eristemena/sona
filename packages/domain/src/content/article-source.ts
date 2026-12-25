@@ -11,22 +11,79 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&gt;/gi, '>')
   }
 
+// A page can be made to be slow on purpose. These functions go over it once,
+// so 5 MB of open tags cannot keep Sona busy.
+
+interface HtmlElement {
+  start: number
+  end: number
+  inner: string
+}
+
+function* findElements(html: string, name: string): Generator<HtmlElement> {
+  const open = new RegExp(`<${name}\\b`, 'gi')
+  const close = new RegExp(`</${name}>`, 'gi')
+
+  for (let match = open.exec(html); match; match = open.exec(html)) {
+    const innerStart = html.indexOf('>', match.index) + 1
+    close.lastIndex = innerStart
+    const closing = innerStart > 0 ? close.exec(html) : null
+    if (!closing) {
+      return
+    }
+
+    yield { start: match.index, end: close.lastIndex, inner: html.slice(innerStart, closing.index) }
+    open.lastIndex = close.lastIndex
+  }
+}
+
+function firstElement(html: string, name: string): string | undefined {
+  return findElements(html, name).next().value?.inner
+}
+
+function removeElements(html: string, name: string): string {
+  const kept: string[] = []
+  let position = 0
+
+  for (const { start, end } of findElements(html, name)) {
+    kept.push(html.slice(position, start), ' ')
+    position = end
+  }
+
+  return kept.join('') + html.slice(position)
+}
+
+function removeTags(html: string): string {
+  // After the last ">" no tag can end, so there is nothing to look for.
+  const end = html.lastIndexOf('>') + 1
+  return html.slice(0, end).replace(/<[^>]+>/g, ' ') + html.slice(end)
+}
+
 function stripHtml(html: string): string {
+  const text = ['script', 'style', 'noscript'].reduce(removeElements, html)
+
   return decodeHtmlEntities(
-    html
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
-      .replace(/<br\s*\/?\s*>/gi, '\n')
-      .replace(/<\/p>/gi, '\n\n')
-      .replace(/<\/div>/gi, '\n')
-      .replace(/<[^>]+>/g, ' '),
+    removeTags(
+      text
+        .replace(/<br\s*(?:\/\s*)?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n\n')
+        .replace(/<\/div>/gi, '\n'),
+    ),
   )
 }
 
-function extractMetaContent(html: string, expression: RegExp): string | null {
-  const match = html.match(expression)
-  return match?.[1]?.trim() ?? null
+function findMetaTitle(html: string, property: RegExp): string | null {
+  for (const tag of html.split(/<meta(?=[^>])/i).slice(1)) {
+    const end = tag.indexOf('>')
+    const start = tag.slice(0, Math.max(end, 0)).search(property)
+    const content = start < 0 ? null : tag.slice(start).match(/content=["']([^"']+)["']/i)
+
+    if (content && start + content.index! < end) {
+      return content[1]!.trim()
+    }
+  }
+
+  return null
 }
 
 export function normalizeArticleUrl(url: string): string {
@@ -48,17 +105,15 @@ export function normalizeArticleUrl(url: string): string {
 }
 
 export function extractArticleSource(html: string): { title: string | null; text: string } {
-  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
-  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)
-  const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)
-
-  const candidateHtml = articleMatch?.[1] ?? mainMatch?.[1] ?? bodyMatch?.[1] ?? html
+  const candidateHtml =
+    firstElement(html, 'article') ?? firstElement(html, 'main') ?? firstElement(html, 'body') ?? html
   const text = normalizeArticleText(stripHtml(candidateHtml))
 
   const title =
-    extractMetaContent(html, /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i)
-    ?? extractMetaContent(html, /<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["'][^>]*>/i)
-    ?? extractMetaContent(html, /<title>([\s\S]*?)<\/title>/i)
+    findMetaTitle(html, /property=["']og:title["']/i)
+    ?? findMetaTitle(html, /name=["']twitter:title["']/i)
+    ?? firstElement(html, 'title')?.trim()
+    ?? null
 
   return {
     title,

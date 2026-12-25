@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarNav } from '../../apps/renderer/components/shell/sidebar-nav.js'
 import { DEFAULT_NAVIGATION_DESTINATIONS } from '../../packages/domain/src/contracts/shell-bootstrap.js'
 
 describe('sidebar navigation integration', () => {
+  afterEach(() => {
+    cleanup()
+    delete (window as Partial<Window>).sona
+  })
+
   it('renders the persistent shell destinations and reports pointer selection', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
@@ -60,5 +65,28 @@ describe('sidebar navigation integration', () => {
     );
 
     expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
+
+  it("logs out in the browser, and has no such button in the desktop app", async () => {
+    const show = () =>
+      render(
+        <SidebarNav
+          activeDestination="dashboard"
+          appName="Sona"
+          navigation={DEFAULT_NAVIGATION_DESTINATIONS}
+          reviewDueCount={0}
+          onSelect={vi.fn()}
+        />,
+      );
+
+    show();
+    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+    cleanup();
+
+    const logOut = vi.fn(async () => undefined);
+    window.sona = { account: { logOut } } as unknown as typeof window.sona;
+    show();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Log out" }));
+    expect(logOut).toHaveBeenCalledTimes(1);
   });
 })

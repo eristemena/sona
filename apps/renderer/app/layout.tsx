@@ -11,9 +11,20 @@ export const metadata: Metadata = {
   description: 'Private Korean study app.',
 }
 
+// Here and not in globals.css: this address works on the web and in the desktop app.
+const FONT = `@font-face {
+  font-family: Pretendard;
+  src: url(./fonts/PretendardVariable.woff2) format("woff2");
+  font-weight: 45 920;
+  font-display: swap;
+}`
+
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: FONT }} />
+      </head>
       <body>
         <WebApiBridge />
         <ThemeProvider>{children}</ThemeProvider>

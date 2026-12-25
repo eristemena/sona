@@ -11,6 +11,9 @@ import {
   type RequiredDifficultyLevel,
 } from "@sona/domain/content";
 
+import type { CountPaidCall } from "../limits/paid-limit.js";
+import { describeOpenRouterFailure } from "./openrouter-failure.js";
+
 export interface PracticeSentenceGenerator {
   generateSentences(input: {
     topic: string;
@@ -33,6 +36,7 @@ interface OpenRouterRuntime {
   endpoint: string;
   siteUrl?: string;
   appTitle?: string;
+  countPaidCall?: CountPaidCall | undefined;
   warn?: (message: string) => void;
 }
 
@@ -42,9 +46,6 @@ interface OpenRouterResponse {
       content?: string | Array<{ type?: string; text?: string }>
     }
   }>
-  error?: {
-    message?: string
-  }
 }
 
 export class OpenRouterContentGenerator implements PracticeSentenceGenerator {
@@ -236,6 +237,7 @@ export class OpenRouterContentGenerator implements PracticeSentenceGenerator {
       );
     }
 
+    this.runtime.countPaidCall?.();
     let response: Response;
     try {
       response = await this.runtime.fetch(this.runtime.endpoint, {
@@ -249,13 +251,13 @@ export class OpenRouterContentGenerator implements PracticeSentenceGenerator {
       );
     }
 
-    const payload = (await response.json()) as OpenRouterResponse;
     if (!response.ok) {
       throw new OpenRouterProviderUnavailableError(
-        payload.error?.message?.trim() ||
-          "Generated content could not be created right now. The local library remains available.",
+        describeOpenRouterFailure(response.status, "Generated content could not be created right now. The local library remains available."),
       );
     }
+
+    const payload = (await response.json()) as OpenRouterResponse;
 
     const content = this.extractMessageContent(payload);
     if (!content) {

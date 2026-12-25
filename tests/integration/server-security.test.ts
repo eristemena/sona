@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { createHash } from "node:crypto";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createTestServer, HOST } from "../setup/web-server.js";
@@ -14,7 +16,7 @@ describe("web server protection", () => {
   afterAll(() => server.close());
 
   const call = (headers: Record<string, string>, payload = "{}") =>
-    server.app.inject({
+    server.inject({
       method: "POST",
       url: "/api/shell/getHomeDashboard",
       headers: { "content-type": "application/json", ...headers },
@@ -22,7 +24,7 @@ describe("web server protection", () => {
     });
 
   it("serves the local page and its API", async () => {
-    const page = await server.app.inject({ url: "/", headers: { host: HOST } });
+    const page = await server.inject({ url: "/", headers: { host: HOST } });
     expect(page.statusCode).toBe(200);
     expect((await call({ host: HOST })).statusCode).toBe(200);
     expect(
@@ -59,6 +61,32 @@ describe("web server protection", () => {
     expect(server.services.contentRepository.listLibraryItems()).toEqual([]);
   });
 
+  it("sends the safety headers with every kind of answer", async () => {
+    const get = (url: string, headers = {}) =>
+      server.app.inject({ url, headers: { host: HOST, ...headers } });
+
+    for (const response of [
+      await server.inject({ url: "/" }),
+      await server.post("shell/getHomeDashboard"),
+      await server.post("nothing"),
+      await get("/login"),
+      await get("/api/nothing"),
+      await get("/", { accept: "text/html" }),
+      await get("/", { host: "sona.example.com" }),
+    ]) {
+      expect(response.headers).toMatchObject({
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+      });
+      const policy = String(response.headers["content-security-policy"]);
+      expect(policy).toContain("default-src 'self'");
+      expect(policy).toContain("frame-ancestors 'none'");
+      expect(policy).not.toMatch(/script-src[^;]*unsafe/);
+    }
+  });
+
   it("answers with plain words, without program details", async () => {
     const response = await server.post("reading/getReadingSession", "nothing");
 
@@ -78,7 +106,7 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
     it("loads every file it asks for", async () => {
       const server = await createTestServer(undefined, builtRenderer);
       const get = (url: string) =>
-        server.app.inject({ url, headers: { host: HOST } });
+        server.inject({ url, headers: { host: HOST } });
 
       try {
         const page = (await get("/")).body;
@@ -92,6 +120,32 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
         for (const file of files) {
           expect((await get(file)).statusCode, file).toBe(200);
         }
+      } finally {
+        await server.close();
+      }
+    });
+
+    it("runs only its own scripts and asks no other website for anything", async () => {
+      const server = await createTestServer(undefined, builtRenderer);
+      const get = async (url: string) => server.inject({ url });
+
+      try {
+        const page = await get("/");
+        const policy = String(page.headers["content-security-policy"]);
+        const scripts = [...page.body.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+        expect(scripts.length).toBeGreaterThan(0);
+        for (const [, script] of scripts) {
+          expect(policy).toContain(createHash("sha256").update(script!).digest("base64"));
+        }
+        expect(page.body).toContain("fonts/PretendardVariable.woff2");
+        expect((await get("/fonts/PretendardVariable.woff2")).statusCode).toBe(200);
+
+        const files = [...page.body.matchAll(/(?:src|href)="([^"#]+)"/g)].map((match) => match[1]!);
+        for (const file of files.filter((name) => name.endsWith(".css"))) {
+          const css = (await get(new URL(file, `http://${HOST}/`).pathname)).body;
+          expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/https?:|url\(["']?\/\//);
+        }
+        expect(page.body).not.toMatch(/(?:src|href)="(?:https?:)?\/\//);
       } finally {
         await server.close();
       }

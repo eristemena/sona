@@ -101,8 +101,6 @@ export interface StudyPreferencesSnapshot {
 }
 
 export interface SaveStudyPreferencesInput {
-  openAiApiKey?: string | null;
-  openRouterApiKey?: string | null;
   selectedVoice: string;
   dailyGoal: number;
   koreanLevel: string;
@@ -145,7 +143,6 @@ export interface WindowSona {
     getThemePreference(): Promise<ThemePreferenceMode>;
     setThemePreference(mode: ThemePreferenceMode): Promise<ThemeUpdateResult>;
     getOpenAiApiKeyStatus(): Promise<ApiKeyStatus>;
-    setOpenAiApiKey(apiKey: string | null): Promise<ApiKeyStatus>;
     validateOpenAiKey(): Promise<ValidateOpenAiKeyResult>;
     getReadingAudioMode(): Promise<ReadingAudioMode>;
     setReadingAudioMode(
@@ -216,6 +213,10 @@ export interface WindowSona {
     ): Promise<CompleteKnownWordOnboardingResult>;
     markKnownWord(input: MarkKnownWordInput): Promise<MarkKnownWordResult>;
     clearKnownWord(input: ClearKnownWordInput): Promise<ClearKnownWordResult>;
+  };
+  /** Only in the browser. The desktop app has no login. */
+  account?: {
+    logOut(): Promise<void>;
   };
 }
 

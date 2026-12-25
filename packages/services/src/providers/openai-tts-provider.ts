@@ -1,5 +1,7 @@
 import type { TtsProviderAdapter, TtsProviderRequest, TtsProviderResponse, TtsTimingEntry } from '@sona/integrations/tts/provider-adapter'
 
+import type { CountPaidCall } from '../limits/paid-limit.js'
+
 export class OpenAiTtsProviderUnavailableError extends Error {}
 
 const DEFAULT_OPENAI_TTS_MODEL = 'gpt-4o-mini-tts'
@@ -10,12 +12,8 @@ interface OpenAiTtsRuntime {
   getApiKey: () => string | null
   speechEndpoint: string
   transcriptionEndpoint: string
-}
-
-interface OpenAiErrorPayload {
-  error?: {
-    message?: string
-  }
+  /** One new clip counts as one, together with its word times. */
+  countPaidCall?: CountPaidCall | undefined
 }
 
 interface OpenAiVerboseJsonWord {
@@ -39,9 +37,10 @@ export class OpenAiTtsProvider implements TtsProviderAdapter {
   async synthesize(request: TtsProviderRequest): Promise<TtsProviderResponse> {
     const apiKey = this.runtime.getApiKey()?.trim() ?? ''
     if (!apiKey) {
-      throw new OpenAiTtsProviderUnavailableError('Hosted block audio is unavailable without an OpenAI API key in settings.')
+      throw new OpenAiTtsProviderUnavailableError('Hosted block audio is unavailable without an OpenAI API key.')
     }
 
+    this.runtime.countPaidCall?.()
     const startedAt = Date.now()
     let speechResponse: Response
 
@@ -65,7 +64,7 @@ export class OpenAiTtsProvider implements TtsProviderAdapter {
     }
 
     if (!speechResponse.ok) {
-      throw new OpenAiTtsProviderUnavailableError(await readOpenAiErrorMessage(speechResponse))
+      throw new OpenAiTtsProviderUnavailableError(describeOpenAiFailure(speechResponse.status, 'Audio is unavailable right now. You can still read the text.'))
     }
 
     const contentType = speechResponse.headers.get('content-type') ?? `audio/${request.format}`
@@ -135,10 +134,14 @@ export class OpenAiTtsProvider implements TtsProviderAdapter {
   }
 }
 
-export function createOpenAiTtsProvider(getApiKey: () => string | null): OpenAiTtsProvider {
+export function createOpenAiTtsProvider(
+  getApiKey: () => string | null,
+  countPaidCall?: CountPaidCall,
+): OpenAiTtsProvider {
   return new OpenAiTtsProvider({
     fetch,
     getApiKey,
+    countPaidCall,
     speechEndpoint: 'https://api.openai.com/v1/audio/speech',
     transcriptionEndpoint: 'https://api.openai.com/v1/audio/transcriptions',
   })
@@ -148,14 +151,13 @@ export function getDefaultOpenAiTtsModel(): string {
   return DEFAULT_OPENAI_TTS_MODEL
 }
 
-async function readOpenAiErrorMessage(response: Response): Promise<string> {
-  const contentType = response.headers.get('content-type') ?? ''
-  if (contentType.includes('application/json')) {
-    const payload = (await response.json()) as OpenAiErrorPayload
-    if (payload.error?.message?.trim()) {
-      return payload.error.message.trim()
-    }
+/** Sona's own words: the text of the service can hold a part of the key. */
+export function describeOpenAiFailure(status: number, fallback: string): string {
+  if (status === 401 || status === 403) {
+    return 'OpenAI refused the API key.'
   }
-
-  return 'Hosted block audio is unavailable right now. Reading stays in text-first mode.'
+  if (status === 429) {
+    return 'OpenAI refused the request: too many requests, or no credit left.'
+  }
+  return fallback
 }

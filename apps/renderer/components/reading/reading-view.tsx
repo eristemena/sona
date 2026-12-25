@@ -234,6 +234,7 @@ export function ReadingView({
           durationMs={durationMs}
           isConfigured={isAudioConfigured}
           isUnavailable={isAudioUnavailable}
+          unavailableReason={audioAsset?.failureMessage}
           onPause={() => {
             pause();
             persistProgress({ playbackState: "paused" });

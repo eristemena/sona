@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "web": "npm run build && npm run start --workspace @sona/server",
+    "web:setup": "npm run build --workspace @sona/domain && npm run build --workspace @sona/data && npm run build --workspace @sona/integrations && npm run build --workspace @sona/services && npm run build --workspace @sona/server && node apps/server/dist/setup-command.js",
     "web:copy-data": "node scripts/copy-desktop-data.mjs"
   },
   "workspaces": [
@@ -48,5 +49,10 @@
   },
   "engines": {
     "node": ">=26 <27"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    }
   }
 }

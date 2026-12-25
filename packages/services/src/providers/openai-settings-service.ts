@@ -1,6 +1,9 @@
 import type { ReadingAudioVoice } from '@sona/domain/settings/reading-audio-preference'
 import { STUDY_PREFERENCES_SAMPLE_TEXT } from '@sona/domain/settings/study-preferences'
 
+import type { CountPaidCall } from '../limits/paid-limit.js'
+import { describeOpenAiFailure } from './openai-tts-provider.js'
+
 type ProviderValidationState = 'idle' | 'success' | 'failed'
 
 export interface ProviderKeyStatus {
@@ -14,12 +17,7 @@ interface OpenAiSettingsRuntime {
   getApiKey: () => string | null
   modelsEndpoint: string
   speechEndpoint: string
-}
-
-interface OpenAiErrorPayload {
-  error?: {
-    message?: string
-  }
+  countPaidCall?: CountPaidCall | undefined
 }
 
 const DEFAULT_OPENAI_TTS_MODEL = 'gpt-4o-mini-tts'
@@ -44,11 +42,6 @@ export class OpenAiSettingsService {
       lastValidatedAt: this.lastValidatedAt,
       lastValidationState: this.lastValidationState,
     }
-  }
-
-  markConfigurationChanged() {
-    this.lastValidatedAt = null
-    this.lastValidationState = 'idle'
   }
 
   async validateStoredKey(): Promise<{
@@ -95,7 +88,7 @@ export class OpenAiSettingsService {
       return {
         ok: false,
         checkedAt,
-        message: await readOpenAiErrorMessage(response, 'OpenAI rejected the API key.'),
+        message: describeOpenAiFailure(response.status, 'OpenAI could not check the key right now.'),
       }
     }
 
@@ -125,6 +118,8 @@ export class OpenAiSettingsService {
         audioDataUrl: null,
       }
     }
+
+    this.runtime.countPaidCall?.()
 
     let response: Response
 
@@ -157,7 +152,7 @@ export class OpenAiSettingsService {
         ok: false,
         voice,
         sampleText: STUDY_PREFERENCES_SAMPLE_TEXT,
-        message: await readOpenAiErrorMessage(response, 'Voice preview is unavailable right now.'),
+        message: describeOpenAiFailure(response.status, 'Voice preview is unavailable right now.'),
         audioDataUrl: null,
       }
     }
@@ -182,19 +177,4 @@ export class OpenAiSettingsService {
       audioDataUrl: `data:${contentType};base64,${audioBuffer.toString('base64')}`,
     }
   }
-}
-
-async function readOpenAiErrorMessage(
-  response: Response,
-  fallbackMessage: string,
-): Promise<string> {
-  const contentType = response.headers.get('content-type') ?? ''
-  if (contentType.includes('application/json')) {
-    const payload = (await response.json()) as OpenAiErrorPayload
-    if (payload.error?.message?.trim()) {
-      return payload.error.message.trim()
-    }
-  }
-
-  return fallbackMessage
 }

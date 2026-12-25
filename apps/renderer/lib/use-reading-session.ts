@@ -136,9 +136,9 @@ export function useReadingSession(contentItemId: string | null) {
           setAudioAsset(asset)
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) {
-          setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, 'Block audio could not be loaded. Reading stays in text-first mode.'))
+          setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, 'Block audio could not be loaded. Reading stays in text-first mode.')))
         }
       })
       .finally(() => {
@@ -284,8 +284,8 @@ export function useReadingSession(contentItemId: string | null) {
       .then((asset) => {
         setAudioAsset(asset)
       })
-      .catch(() => {
-        setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, 'Block audio could not be loaded. Reading stays in text-first mode.'))
+      .catch((error) => {
+        setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, 'Block audio could not be loaded. Reading stays in text-first mode.')))
       })
       .finally(() => {
         setIsLoadingAudio(false)

@@ -26,7 +26,6 @@ const CHANNELS = {
   getThemePreference: "sona:settings:get-theme-preference",
   setThemePreference: "sona:settings:set-theme-preference",
   getOpenAiApiKeyStatus: "sona:settings:get-openai-api-key-status",
-  setOpenAiApiKey: "sona:settings:set-openai-api-key",
   validateOpenAiKey: "sona:settings:validate-openai-key",
   getReadingAudioMode: "sona:settings:get-reading-audio-mode",
   setReadingAudioMode: "sona:settings:set-reading-audio-mode",
@@ -158,14 +157,6 @@ export function registerSettingsHandlersWithRuntime(
     },
   );
 
-  runtime.ipcMain.handle(
-    CHANNELS.setOpenAiApiKey,
-    (_event, apiKey: string | null) => {
-      options.settingsRepository.setOpenAiApiKey(apiKey);
-      openAiSettingsService.markConfigurationChanged();
-      return { configured: options.settingsRepository.hasOpenAiApiKey() };
-    },
-  );
   runtime.ipcMain.handle(
     CHANNELS.setReadingAudioMode,
     (_event, mode: ReadingAudioMode) => {

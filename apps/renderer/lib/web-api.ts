@@ -24,6 +24,11 @@ interface CallOptions {
   keepalive?: boolean
 }
 
+/** The login page is outside the app, so everything on the screen is gone too. */
+function openLogin() {
+  globalThis.window?.location?.replace('/login')
+}
+
 async function call<Result>(method: string, input?: unknown, options: CallOptions = {}): Promise<Result> {
   let response: Response
   try {
@@ -44,9 +49,13 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
     | { result?: unknown; error?: { message?: string } }
     | null
 
+  if (response.status === 401) {
+    openLogin()
+  }
+
   if (!response.ok || !body) {
     const message = body?.error?.message ?? 'Something went wrong in Sona.'
-    throw [404, 409].includes(response.status) ? new ExplainedError(message) : new Error(message)
+    throw [401, 404, 409, 429].includes(response.status) ? new ExplainedError(message) : new Error(message)
   }
 
   return body.result as Result
@@ -73,6 +82,12 @@ export function createWebSonaApi(): WindowSona {
   type Listener = Parameters<Settings['subscribeThemeChanges']>[0]
 
   const themeListeners = new Set<Listener>()
+  const saves = new Set<Promise<unknown>>()
+  const save = <Result>(method: string, input: unknown) => {
+    const request: Promise<Result> = call<Result>(method, input, { keepalive: true }).finally(() => saves.delete(request))
+    saves.add(request)
+    return request
+  }
 
   return {
     shell: {
@@ -91,7 +106,6 @@ export function createWebSonaApi(): WindowSona {
         return update
       },
       getOpenAiApiKeyStatus: () => call('settings/getOpenAiApiKeyStatus'),
-      setOpenAiApiKey: (apiKey) => call('settings/setOpenAiApiKey', apiKey),
       validateOpenAiKey: () => call('settings/validateOpenAiKey'),
       getReadingAudioMode: () => call('settings/getReadingAudioMode'),
       setReadingAudioMode: (mode) => call('settings/setReadingAudioMode', mode),
@@ -136,8 +150,8 @@ export function createWebSonaApi(): WindowSona {
       explainGrammar: (input) => call('reading/explainGrammar', input),
       addToDeck: (input) => call('reading/addToDeck', input),
       getWordStudyStatus: (input) => call('reading/getWordStudyStatus', input),
-      saveReadingProgress: (input) => call('reading/saveReadingProgress', input, { keepalive: true }),
-      flushExposureLog: (input) => call('reading/flushExposureLog', input, { keepalive: true }),
+      saveReadingProgress: (input) => save('reading/saveReadingProgress', input),
+      flushExposureLog: (input) => save('reading/flushExposureLog', input),
     },
     review: {
       getQueue: (limit) => call<Awaited<ReturnType<Review['getQueue']>>>('review/getQueue', limit),
@@ -149,6 +163,15 @@ export function createWebSonaApi(): WindowSona {
       markKnownWord: (input) => call('review/markKnownWord', input),
       clearKnownWord: (input) => call('review/clearKnownWord', input),
     },
+    account: {
+      async logOut() {
+        // Lets the open lesson save its last changes while the login still works.
+        window.dispatchEvent(new Event('pagehide'))
+        await Promise.allSettled(saves)
+        await call('logout')
+        openLogin()
+      },
+    },
   }
 }
 
@@ -156,5 +179,12 @@ export function createWebSonaApi(): WindowSona {
 export function installWebSonaApi() {
   if (typeof window !== 'undefined' && typeof window.sona === 'undefined') {
     window.sona = createWebSonaApi()
+
+    // "Back" after a log out can show the old page from the browser's memory.
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        void call('settings/getThemePreference').catch(() => undefined)
+      }
+    })
   }
 }

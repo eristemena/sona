@@ -5,6 +5,9 @@ import type {
   ReadingGrammarExplanationRequest,
 } from '@sona/integrations/llm/provider-adapter'
 
+import type { CountPaidCall } from "../limits/paid-limit.js";
+import { describeOpenRouterFailure } from "./openrouter-failure.js";
+
 export class OpenRouterReadingAnnotationProviderUnavailableError extends Error {}
 
 interface OpenRouterRuntime {
@@ -14,6 +17,7 @@ interface OpenRouterRuntime {
   endpoint: string;
   siteUrl?: string;
   appTitle?: string;
+  countPaidCall?: CountPaidCall | undefined;
 }
 
 interface OpenRouterResponse {
@@ -22,9 +26,6 @@ interface OpenRouterResponse {
       content?: string | Array<{ type?: string; text?: string }>
     }
   }>
-  error?: {
-    message?: string
-  }
 }
 
 interface AnnotationPayload {
@@ -87,6 +88,7 @@ export class OpenRouterReadingAnnotationProvider implements ReadingAnnotationPro
       );
     }
 
+    this.runtime.countPaidCall?.();
     let response: Response;
     try {
       response = await this.runtime.fetch(this.runtime.endpoint, {
@@ -114,13 +116,13 @@ export class OpenRouterReadingAnnotationProvider implements ReadingAnnotationPro
       );
     }
 
-    const payload = (await response.json()) as OpenRouterResponse;
     if (!response.ok) {
       throw new OpenRouterReadingAnnotationProviderUnavailableError(
-        payload.error?.message?.trim() ||
-          "Word lookup is unavailable right now. Continue reading and try again later.",
+        describeOpenRouterFailure(response.status, "Word lookup is unavailable right now. Continue reading and try again later."),
       );
     }
+
+    const payload = (await response.json()) as OpenRouterResponse;
 
     const content = extractMessageContent(payload);
     if (!content) {

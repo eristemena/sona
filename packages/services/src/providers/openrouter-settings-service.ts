@@ -6,6 +6,8 @@ import type {
 import { STUDY_PREFERENCES_SAMPLE_TEXT } from '@sona/domain/settings/study-preferences'
 import { isReadingAudioVoice, type ReadingAudioVoice } from '@sona/domain/settings/reading-audio-preference'
 
+import { describeOpenRouterFailure } from './openrouter-failure.js'
+
 interface OpenRouterSettingsServiceOptions {
   fetch?: typeof fetch
   getApiKey: () => string | null
@@ -28,11 +30,6 @@ export class OpenRouterSettingsService {
     }
   }
 
-  markConfigurationChanged() {
-    this.lastValidatedAt = null
-    this.lastValidationState = 'idle'
-  }
-
   async validateStoredKey(): Promise<ValidateOpenRouterKeyResult> {
     const apiKey = this.options.getApiKey()
     const checkedAt = Date.now()
@@ -48,7 +45,8 @@ export class OpenRouterSettingsService {
     }
 
     try {
-      const response = await this.fetchImpl('https://openrouter.ai/api/v1/models', {
+      // The list of models is public, so only this address really checks the key.
+      const response = await this.fetchImpl('https://openrouter.ai/api/v1/key', {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -63,7 +61,7 @@ export class OpenRouterSettingsService {
         checkedAt,
         message: response.ok
           ? 'OpenRouter key is valid.'
-          : 'OpenRouter key validation failed.',
+          : describeOpenRouterFailure(response.status, 'OpenRouter could not check the key right now.'),
       }
     } catch {
       this.lastValidatedAt = checkedAt
@@ -71,7 +69,7 @@ export class OpenRouterSettingsService {
       return {
         ok: false,
         checkedAt,
-        message: 'OpenRouter key validation failed.',
+        message: 'OpenRouter could not be reached.',
       }
     }
   }

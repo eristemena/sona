@@ -14,10 +14,9 @@ import {
   saveStudyPreferences,
 } from "@sona/services/settings/study-preferences-actions";
 
-import { integer, nullable, object, oneOf, rpc, text } from "./rpc.js";
+import { integer, object, oneOf, rpc } from "./rpc.js";
 
 const voice = oneOf("alloy", "nova", "shimmer", "echo", "fable", "onyx");
-const apiKey = nullable(text(500));
 
 export function registerSettingsRoutes(
   app: FastifyInstance,
@@ -42,13 +41,8 @@ export function registerSettingsRoutes(
   );
   // Only whether a key is set ever leaves the server.
   rpc(app, "settings/getOpenAiApiKeyStatus", null, () => ({
-    configured: settingsRepository.hasOpenAiApiKey(),
+    configured: openAiSettingsService.getProviderKeyStatus().configured,
   }));
-  rpc<string | null>(app, "settings/setOpenAiApiKey", apiKey, (value) => {
-    settingsRepository.setOpenAiApiKey(value);
-    openAiSettingsService.markConfigurationChanged();
-    return { configured: settingsRepository.hasOpenAiApiKey() };
-  });
   rpc(app, "settings/validateOpenAiKey", null, () =>
     openAiSettingsService.validateStoredKey(),
   );
@@ -89,18 +83,13 @@ export function registerSettingsRoutes(
   rpc<SaveStudyPreferencesInput>(
     app,
     "settings/saveStudyPreferences",
-    object(
-      {
-        openAiApiKey: apiKey,
-        openRouterApiKey: apiKey,
-        selectedVoice: voice,
-        dailyGoal: integer,
-        koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
-        maxLlmCallsPerSession: integer,
-        annotationCacheDays: integer,
-      },
-      ["openAiApiKey", "openRouterApiKey"],
-    ),
+    object({
+      selectedVoice: voice,
+      dailyGoal: integer,
+      koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
+      maxLlmCallsPerSession: integer,
+      annotationCacheDays: integer,
+    }),
     (input) =>
       saveStudyPreferences(
         settingsRepository,

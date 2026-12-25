@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  Eye,
-  EyeOff,
   LaptopMinimal,
   LoaderCircle,
   Minus,
@@ -28,6 +26,7 @@ import {
 import type { ThemePreferenceMode } from "@sona/domain/settings/theme-preference";
 
 import { cn } from "../../lib/utils";
+import { explainError } from "../../lib/web-api";
 import { useThemePreference } from "../../lib/use-theme-preference";
 import { Button } from "../ui/button";
 import {
@@ -50,18 +49,11 @@ const THEME_OPTIONS: Array<{
 ];
 
 interface SettingsDraft {
-  openAiApiKey: string;
-  openRouterApiKey: string;
   selectedVoice: ReadingAudioVoice;
   dailyGoal: number;
   koreanLevel: StudyKoreanLevel;
   maxLlmCallsPerSession: number;
   annotationCacheDays: number;
-}
-
-interface KeyTouchState {
-  openAi: boolean;
-  openRouter: boolean;
 }
 
 export function ThemeSettings() {
@@ -70,10 +62,6 @@ export function ThemeSettings() {
   const [lastSavedSignature, setLastSavedSignature] = useState<string | null>(
     null,
   );
-  const [touchedKeys, setTouchedKeys] = useState<KeyTouchState>({
-    openAi: false,
-    openRouter: false,
-  });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingOpenAi, setIsTestingOpenAi] = useState(false);
@@ -81,8 +69,6 @@ export function ThemeSettings() {
   const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
   const [isReseedingWords, setIsReseedingWords] = useState(false);
   const [isClearingCache, setIsClearingCache] = useState(false);
-  const [showOpenAiKey, setShowOpenAiKey] = useState(false);
-  const [showOpenRouterKey, setShowOpenRouterKey] = useState(false);
   const [openAiStatusMessage, setOpenAiStatusMessage] = useState("");
   const [openRouterStatusMessage, setOpenRouterStatusMessage] = useState("");
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
@@ -106,8 +92,6 @@ export function ThemeSettings() {
         }
 
         const nextDraft: SettingsDraft = {
-          openAiApiKey: "",
-          openRouterApiKey: "",
           selectedVoice: snapshot.selectedVoice as ReadingAudioVoice,
           dailyGoal: snapshot.dailyGoal,
           koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
@@ -117,15 +101,13 @@ export function ThemeSettings() {
 
         setDraft(nextDraft);
         setLastSavedSignature(
-          getPayloadSignature(
-            buildSavePayload(nextDraft, { openAi: false, openRouter: false }),
-          ),
+          getPayloadSignature(nextDraft),
         );
         setOpenAiStatusMessage(
-          getKeyStatusMessage(snapshot.openAiKeyStatus, "OpenAI"),
+          getKeyStatusMessage(snapshot.openAiKeyStatus),
         );
         setOpenRouterStatusMessage(
-          getKeyStatusMessage(snapshot.openRouterKeyStatus, "OpenRouter"),
+          getKeyStatusMessage(snapshot.openRouterKeyStatus),
         );
       } catch {
         if (active) {
@@ -152,8 +134,7 @@ export function ThemeSettings() {
       return;
     }
 
-    const payload = buildSavePayload(draft, touchedKeys);
-    const signature = getPayloadSignature(payload);
+    const signature = getPayloadSignature(draft);
     if (signature === lastSavedSignature) {
       return;
     }
@@ -162,11 +143,10 @@ export function ThemeSettings() {
       setIsSaving(true);
       setSaveError(null);
 
-      const touchedState = touchedKeys;
       const activeDraft = draft;
 
       try {
-        const result = await window.sona.settings.saveStudyPreferences(payload);
+        const result = await window.sona.settings.saveStudyPreferences(activeDraft);
         const normalizedDraft: SettingsDraft = {
           ...activeDraft,
           selectedVoice: result.selectedVoice as ReadingAudioVoice,
@@ -175,34 +155,9 @@ export function ThemeSettings() {
           maxLlmCallsPerSession: result.maxLlmCallsPerSession,
           annotationCacheDays: result.annotationCacheDays,
         };
-        const resetTouchedKeys = {
-          openAi: false,
-          openRouter: false,
-        };
 
         setDraft(normalizedDraft);
-        setTouchedKeys(resetTouchedKeys);
-        setLastSavedSignature(
-          getPayloadSignature(
-            buildSavePayload(normalizedDraft, resetTouchedKeys),
-          ),
-        );
-
-        if (touchedState.openAi) {
-          setOpenAiStatusMessage(
-            normalizeApiKey(activeDraft.openAiApiKey)
-              ? "Saved locally. Test to verify."
-              : "OpenAI key removed.",
-          );
-        }
-
-        if (touchedState.openRouter) {
-          setOpenRouterStatusMessage(
-            normalizeApiKey(activeDraft.openRouterApiKey)
-              ? "Saved locally. Test to verify."
-              : "OpenRouter key removed.",
-          );
-        }
+        setLastSavedSignature(getPayloadSignature(normalizedDraft));
       } catch {
         setSaveError("Settings could not be saved locally.");
       } finally {
@@ -213,7 +168,7 @@ export function ThemeSettings() {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [draft, isLoading, lastSavedSignature, touchedKeys]);
+  }, [draft, isLoading, lastSavedSignature]);
 
   if (isLoading || !draft) {
     return (
@@ -270,52 +225,25 @@ export function ThemeSettings() {
 
         <SettingsSection label="API Keys">
           <ApiKeyRow
-            actionLabel={isTestingOpenAi ? "Testing..." : "Test"}
-            inputId="openai-api-key"
             isBusy={isTestingOpenAi}
             label="OpenAI API Key (TTS)"
             onTest={() => void handleOpenAiValidation()}
-            onToggleVisibility={() => setShowOpenAiKey((current) => !current)}
-            onValueChange={(value) => {
-              setDraft((current) =>
-                current ? { ...current, openAiApiKey: value } : current,
-              );
-              setTouchedKeys((current) => ({ ...current, openAi: true }));
-            }}
-            placeholder="sk-..."
-            showValue={showOpenAiKey}
             statusMessage={openAiStatusMessage}
-            toggleLabel={
-              showOpenAiKey ? "Hide OpenAI API key" : "Show OpenAI API key"
-            }
-            value={draft.openAiApiKey}
           />
 
           <ApiKeyRow
-            actionLabel={isTestingOpenRouter ? "Testing..." : "Test"}
-            inputId="openrouter-api-key"
             isBusy={isTestingOpenRouter}
             label="OpenRouter API Key (LLM)"
             onTest={() => void handleOpenRouterValidation()}
-            onToggleVisibility={() =>
-              setShowOpenRouterKey((current) => !current)
-            }
-            onValueChange={(value) => {
-              setDraft((current) =>
-                current ? { ...current, openRouterApiKey: value } : current,
-              );
-              setTouchedKeys((current) => ({ ...current, openRouter: true }));
-            }}
-            placeholder="sk-or-..."
-            showValue={showOpenRouterKey}
             statusMessage={openRouterStatusMessage}
-            toggleLabel={
-              showOpenRouterKey
-                ? "Hide OpenRouter API key"
-                : "Show OpenRouter API key"
-            }
-            value={draft.openRouterApiKey}
           />
+
+          {window.sona.account ? (
+            <p className="text-[13px] text-(--text-secondary)">
+              Keys stay on the server. To change one, run npm run web:setup
+              there and start Sona again.
+            </p>
+          ) : null}
         </SettingsSection>
 
         <SettingsSection label="TTS Voice">
@@ -590,6 +518,8 @@ export function ThemeSettings() {
     try {
       const result = await window.sona.settings.validateOpenAiKey();
       setOpenAiStatusMessage(result.message);
+    } catch (error) {
+      setOpenAiStatusMessage(explainError(error, "The key could not be tested."));
     } finally {
       setIsTestingOpenAi(false);
     }
@@ -601,6 +531,10 @@ export function ThemeSettings() {
     try {
       const result = await window.sona.settings.validateOpenRouterKey();
       setOpenRouterStatusMessage(result.message);
+    } catch (error) {
+      setOpenRouterStatusMessage(
+        explainError(error, "The key could not be tested."),
+      );
     } finally {
       setIsTestingOpenRouter(false);
     }
@@ -620,6 +554,10 @@ export function ThemeSettings() {
 
       setPreviewMessage(result.message);
       await playPreview(result);
+    } catch (error) {
+      setPreviewMessage(
+        explainError(error, "Voice preview is unavailable right now."),
+      );
     } finally {
       setIsPreviewingVoice(false);
     }
@@ -693,77 +631,34 @@ export function ThemeSettings() {
 }
 
 function ApiKeyRow({
-  actionLabel,
-  inputId,
   isBusy,
   label,
   onTest,
-  onToggleVisibility,
-  onValueChange,
-  placeholder,
-  showValue,
   statusMessage,
-  toggleLabel,
-  value,
 }: {
-  actionLabel: string;
-  inputId: string;
   isBusy: boolean;
   label: string;
   onTest: () => void;
-  onToggleVisibility: () => void;
-  onValueChange: (value: string) => void;
-  placeholder: string;
-  showValue: boolean;
   statusMessage: string;
-  toggleLabel: string;
-  value: string;
 }) {
   return (
-    <div className="space-y-2">
-      <label
-        className="text-[14px] font-medium text-(--text-primary)"
-        htmlFor={inputId}
-      >
-        {label}
-      </label>
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 items-center rounded-xl border border-(--border) bg-(--bg-base)">
-          <input
-            autoComplete="new-password"
-            className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-[14px] text-(--text-primary) outline-none placeholder:text-(--text-muted)"
-            id={inputId}
-            onChange={(event) => onValueChange(event.target.value)}
-            placeholder={placeholder}
-            type={showValue ? "text" : "password"}
-            value={value}
-          />
-          <button
-            aria-label={toggleLabel}
-            className="mr-2 inline-flex h-9 w-9 items-center justify-center rounded-full text-(--text-secondary) transition-colors duration-150 hover:bg-(--bg-elevated) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
-            onClick={onToggleVisibility}
-            type="button"
-          >
-            {showValue ? (
-              <EyeOff aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Eye aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-        <Button
-          className="rounded-full px-4"
-          disabled={isBusy}
-          onClick={onTest}
-          type="button"
-          variant="secondary"
-        >
-          {actionLabel}
-        </Button>
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-[14px] font-medium text-(--text-primary)">{label}</p>
+        <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
+          {statusMessage}
+        </p>
       </div>
-      <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
-        {statusMessage}
-      </p>
+      <Button
+        aria-label={`Test ${label}`}
+        className="rounded-full px-4"
+        disabled={isBusy}
+        onClick={onTest}
+        type="button"
+        variant="secondary"
+      >
+        {isBusy ? "Testing..." : "Test"}
+      </Button>
     </div>
   );
 }
@@ -858,49 +753,10 @@ function StepperField({
   );
 }
 
-function buildSavePayload(
-  draft: SettingsDraft,
-  touchedKeys: KeyTouchState,
-): SaveStudyPreferencesInput {
-  return {
-    selectedVoice: draft.selectedVoice,
-    dailyGoal: draft.dailyGoal,
-    koreanLevel: draft.koreanLevel,
-    maxLlmCallsPerSession: draft.maxLlmCallsPerSession,
-    annotationCacheDays: draft.annotationCacheDays,
-    ...(touchedKeys.openAi
-      ? { openAiApiKey: normalizeApiKey(draft.openAiApiKey) }
-      : {}),
-    ...(touchedKeys.openRouter
-      ? { openRouterApiKey: normalizeApiKey(draft.openRouterApiKey) }
-      : {}),
-  };
-}
-
 function getPayloadSignature(payload: SaveStudyPreferencesInput): string {
   return JSON.stringify(payload);
 }
 
-function getKeyStatusMessage(
-  status: ProviderKeyStatus,
-  providerLabel: string,
-): string {
-  if (!status.configured) {
-    return `${providerLabel} key not added yet.`;
-  }
-
-  if (status.lastValidationState === "success") {
-    return `${providerLabel} key is ready.`;
-  }
-
-  if (status.lastValidationState === "failed") {
-    return `${providerLabel} key needs attention.`;
-  }
-
-  return "Saved locally. Test to verify.";
-}
-
-function normalizeApiKey(value: string): string | null {
-  const trimmedValue = value.trim();
-  return trimmedValue.length > 0 ? trimmedValue : null;
+function getKeyStatusMessage(status: ProviderKeyStatus): string {
+  return status.configured ? "The key is set." : "The key is not set.";
 }

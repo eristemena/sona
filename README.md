@@ -17,7 +17,8 @@ The product direction is intentionally narrow:
 - **Unified audio cache** so reading and review share a single content-addressed TTS cache
 - **Known word tracking** with onboarding seed packs and manual marking
 - **Home dashboard** with daily review summary and resume-reading entry points
-- **Settings** for theme preference, API keys (OpenAI, OpenRouter), TTS voice and mode selection
+- **Settings** for theme preference, a test of the API keys, TTS voice and mode selection
+- **Login** with one password, with a limit on wrong passwords and on paid requests
 - Saved lessons and old audio work without API keys
 
 ## Prerequisites
@@ -46,13 +47,25 @@ Build all workspaces:
 npm run build
 ```
 
-Run the web app, then open <http://127.0.0.1:5003>:
+Set the password and the API keys, once:
+
+```bash
+npm run web:setup
+```
+
+It saves them in `~/.config/sona/sona.env`, which only you can read. Keys that are still in the web data are moved there. What you type is not shown.
+
+Run the web app, then open <http://127.0.0.1:5003> and log in:
 
 ```bash
 npm run web
 ```
 
-It listens on this computer only, because it has no login yet. Its data is in `~/Library/Application Support/sona-web/`. Set `PORT` or `SONA_DATA_DIR` to change them.
+It listens on this computer only. Its data is in `~/Library/Application Support/sona-web/`. Set `PORT`, `SONA_DATA_DIR` or `SONA_ENV_FILE` to change them.
+
+To change the password or a key, run `npm run web:setup` again and restart Sona. A new password logs out all devices.
+
+To open Sona from the Internet, put a web proxy with https in front of it and add its address to the file, for example `SONA_PUBLIC_URL="https://sona.example.com"`. The proxy must run on the same computer, keep `Host` as it is, and always set `X-Real-IP` to the visitor's address.
 
 To copy your desktop data into the web app (quit the desktop app first; the desktop data is only read):
 
@@ -60,7 +73,7 @@ To copy your desktop data into the web app (quit the desktop app first; the desk
 npm run web:copy-data
 ```
 
-Add `-- --replace` to copy again. The old web data is kept as a backup folder.
+Add `-- --replace` to copy again. The old web data is kept as a backup folder. The copy has the API keys of the desktop app in it, so run `npm run web:setup` after it. Sona takes them out of the web data at its next start, but a backup folder still has them: delete it when you do not need it.
 
 The desktop app is built for Electron's SQLite. After `npm run rebuild:native` in `apps/desktop`, run `npm rebuild better-sqlite3` before you use the web app or the tests again.
 
@@ -89,6 +102,7 @@ npm run dev:renderer
 - `npm run build` builds all packages, the renderer, the desktop app, and the server
 - `npm run typecheck` typechecks all workspaces
 - `npm run web` builds everything and starts the web server
+- `npm run web:setup` sets the password and the API keys of the web app
 - `npm run web:copy-data` copies the desktop data for the web app
 - `npm run dev:renderer` starts the renderer dev server
 - `npm run dev:desktop` builds all packages then starts the Electron app
@@ -129,6 +143,8 @@ specs/
   004-sync-reading-audio/
   005-daily-vocabulary-review/
   006-home-library-settings/
+  007-web-server/
+  008-login-and-safety/
 ```
 
 ## Specifications

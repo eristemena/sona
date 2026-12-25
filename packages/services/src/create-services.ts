@@ -16,6 +16,7 @@ import { ReadingSessionService } from "./content/reading-session-service.js";
 import { ReviewAudioService } from "./content/review-audio-service.js";
 import { ReviewCardService } from "./content/review-card-service.js";
 import { SrtImportService } from "./content/srt-import-service.js";
+import type { CountPaidCall } from "./limits/paid-limit.js";
 import { OpenAiSettingsService } from "./providers/openai-settings-service.js";
 import { createOpenAiTtsProvider } from "./providers/openai-tts-provider.js";
 import { OpenRouterContentGenerator } from "./providers/openrouter-content-generator.js";
@@ -28,6 +29,11 @@ export interface CreateServicesOptions {
   database: Database.Database;
   audioDirectory: string;
   appTitle: string;
+  /** The desktop app reads its keys from the database. */
+  getOpenRouterApiKey?: () => string | null;
+  getOpenAiApiKey?: () => string | null;
+  /** Called just before each request that costs money. */
+  countPaidCall?: CountPaidCall;
 }
 
 /** Builds every service from one database and one audio folder. */
@@ -35,17 +41,25 @@ export function createServices({
   database,
   audioDirectory,
   appTitle,
+  countPaidCall,
+  ...keys
 }: CreateServicesOptions) {
   const settingsRepository = new SqliteSettingsRepository(database);
+  const getOpenRouterApiKey =
+    keys.getOpenRouterApiKey ?? (() => settingsRepository.getOpenRouterApiKey());
+  const getOpenAiApiKey =
+    keys.getOpenAiApiKey ?? (() => settingsRepository.getOpenAiApiKey());
   const contentRepository = new SqliteContentLibraryRepository(database);
   const openRouterOptions = {
     fetch,
-    getApiKey: () => settingsRepository.getOpenRouterApiKey(),
+    getApiKey: getOpenRouterApiKey,
     endpoint: OPENROUTER_CHAT_ENDPOINT,
     appTitle,
+    countPaidCall,
   };
-  const openAiTtsProvider = createOpenAiTtsProvider(() =>
-    settingsRepository.getOpenAiApiKey(),
+  const openAiTtsProvider = createOpenAiTtsProvider(
+    getOpenAiApiKey,
+    countPaidCall,
   );
   const audioCacheService = new AudioCacheService({
     repository: contentRepository,
@@ -74,7 +88,8 @@ export function createServices({
     }),
     openAiSettingsService: new OpenAiSettingsService({
       fetch,
-      getApiKey: () => settingsRepository.getOpenAiApiKey(),
+      getApiKey: getOpenAiApiKey,
+      countPaidCall,
       modelsEndpoint: "https://api.openai.com/v1/models",
       speechEndpoint: "https://api.openai.com/v1/audio/speech",
     }),
@@ -87,13 +102,14 @@ export function createServices({
     srtImportService,
     generatedContentService,
     openRouterSettingsService: new OpenRouterSettingsService({
-      getApiKey: () => settingsRepository.getOpenRouterApiKey(),
+      getApiKey: getOpenRouterApiKey,
     }),
     reviewAudioService: new ReviewAudioService({
       repository: contentRepository,
       settingsRepository,
       cacheDirectory: audioDirectory,
       provider: openAiTtsProvider,
+      hasOpenAiApiKey: () => Boolean(getOpenAiApiKey()?.trim()),
     }),
     dailyReviewService: new DailyReviewService({
       repository: contentRepository,

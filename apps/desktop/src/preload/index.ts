@@ -52,7 +52,6 @@ const CHANNELS = {
   getThemePreference: "sona:settings:get-theme-preference",
   setThemePreference: "sona:settings:set-theme-preference",
   getOpenAiApiKeyStatus: "sona:settings:get-openai-api-key-status",
-  setOpenAiApiKey: "sona:settings:set-openai-api-key",
   validateOpenAiKey: "sona:settings:validate-openai-key",
   getReadingAudioMode: "sona:settings:get-reading-audio-mode",
   setReadingAudioMode: "sona:settings:set-reading-audio-mode",
@@ -95,10 +94,6 @@ function isThemePreferenceMode(value: unknown): value is ThemePreferenceMode {
   return value === "system" || value === "dark" || value === "light";
 }
 
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === "string";
-}
-
 function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesInput {
   if (!value || typeof value !== 'object') {
     return false
@@ -107,10 +102,6 @@ function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesI
   const candidate = value as Partial<SaveStudyPreferencesInput>
 
   return (
-    (typeof candidate.openAiApiKey === "undefined" ||
-      isNullableString(candidate.openAiApiKey)) &&
-    (typeof candidate.openRouterApiKey === "undefined" ||
-      isNullableString(candidate.openRouterApiKey)) &&
     typeof candidate.selectedVoice === "string" &&
     candidate.selectedVoice.trim().length > 0 &&
     typeof candidate.dailyGoal === "number" &&
@@ -209,16 +200,6 @@ export function createWindowSonaApi(
       getOpenAiApiKeyStatus() {
         return preloadIpc.invoke(
           CHANNELS.getOpenAiApiKeyStatus,
-        ) as Promise<ApiKeyStatus>;
-      },
-      setOpenAiApiKey(apiKey: string | null) {
-        if (!isNullableString(apiKey)) {
-          return Promise.reject(new Error("Invalid OpenAI API key value."));
-        }
-
-        return preloadIpc.invoke(
-          CHANNELS.setOpenAiApiKey,
-          apiKey,
         ) as Promise<ApiKeyStatus>;
       },
       validateOpenAiKey() {

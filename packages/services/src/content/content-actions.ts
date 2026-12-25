@@ -17,6 +17,7 @@ import {
   type GeneratedContentService,
 } from "./generated-content-service.js";
 import type { SrtImportService } from "./srt-import-service.js";
+import { PaidLimitError } from "../limits/paid-limit.js";
 
 interface ContentActionsOptions {
   contentRepository: SqliteContentLibraryRepository;
@@ -91,7 +92,10 @@ export function createContentActions({
         const draft = await generatedContentService.createFromTopic(input);
         return contentRepository.saveContent(draft);
       } catch (error) {
-        if (error instanceof GeneratedContentProviderUnavailableError) {
+        if (
+          error instanceof GeneratedContentProviderUnavailableError ||
+          error instanceof PaidLimitError
+        ) {
           return {
             ok: false,
             reason: "provider-unavailable",
