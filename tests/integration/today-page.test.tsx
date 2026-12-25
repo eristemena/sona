@@ -9,7 +9,7 @@ import { ThemeProvider } from "../../apps/renderer/lib/theme-provider.js";
 import type { HomeDashboardSnapshot } from "../../packages/domain/src/content/home-dashboard.js";
 import { KNOWN_WORD_SEED_PACKS_BY_ID } from "../../packages/domain/src/content/known-word-seeds.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
-import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+import { pretendLesson, reviewAnswers, reviewCard } from "../setup/review-cards.js";
 
 // The real pages with the real web client. Only the server is made up.
 const WORDS = ["빵", "물", "집", "문", "책", "밥", "산"];
@@ -115,6 +115,14 @@ describe("Today with cards", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(requests.map(({ method }) => method)).toContain("content/listLibraryItems"));
   });
+});
+
+it.each([0, 2])("Today offers to read again when each lesson is finished (%i cards)", async (count) => {
+  const { requests, user } = await openToday(count, { lesson: { ...pretendLesson, isFinished: true, sentenceNumber: 1 } });
+  expect(screen.queryAllByText("finished")).toHaveLength(count === 0 ? 0 : 1);
+  expect(screen.queryByText(/sentence 1/)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Read again" }));
+  await waitFor(() => expect(requests.map(({ method }) => method)).toContain("content/listLibraryItems"));
 });
 
 describe("Today without cards", () => {

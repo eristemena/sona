@@ -206,7 +206,7 @@ export function ReviewScreen({
           </article>
 
           <div
-            className={cn('mt-3 h-[104px] shrink-0 tablet:mt-[22px] tablet:h-[122px]', isEditing && 'max-tablet:hidden')}
+            className={cn('mt-3 h-[104px] shrink-0 tablet:mt-[22px] tablet:h-[122px]', isEditing && 'max-desktop:hidden')}
           >
             {isFlipped ? (
               <ReviewRatingGrid disabled={!canRate} onRate={(rating) => void session.submitRating(rating)} />

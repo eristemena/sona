@@ -14,6 +14,7 @@ import { ReadingSessionService } from '../../packages/services/src/content/readi
 import { ReviewCardService } from '../../packages/services/src/content/review-card-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { buildContentBlockId, buildContentItemId, normalizeSearchText, toDifficultyBadge } from '../../packages/domain/src/content/index.js'
 
@@ -121,6 +122,7 @@ describe('reading session startup benchmark', () => {
 
     const readingSessionService = new ReadingSessionService({
       repository,
+      settingsRepository: new SqliteSettingsRepository(database),
       readingProgressService: new ReadingProgressService(repository),
       audioCacheService,
       annotationCacheService: new AnnotationCacheService({

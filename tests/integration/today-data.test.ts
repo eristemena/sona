@@ -42,9 +42,10 @@ function addLesson(id: number, sentences: number) {
 function readTo(id: number, sentence: number | null, at: number) {
   database
     .prepare(
-      `INSERT OR REPLACE INTO reading_progress
+      `INSERT INTO reading_progress
          (content_item_id, active_block_id, playback_state, playback_rate, current_time_ms, highlighted_token_index, updated_at)
-       VALUES (?, ?, 'paused', 1, 0, NULL, ?)`,
+       VALUES (?, ?, 'paused', 1, 0, NULL, ?)
+       ON CONFLICT DO UPDATE SET active_block_id = excluded.active_block_id, updated_at = excluded.updated_at`,
     )
     .run(`l${id}`, sentence === null ? null : `l${id}:${sentence}`, at);
 }
@@ -63,7 +64,10 @@ function addCard(id: string, dueAt = 5, createdAt = 1) {
 
 const lesson = () => {
   const found = service.getHomeDashboard().lesson;
-  return found && `${found.title}: ${found.sentence} (${found.sentenceNumber} of ${found.sentenceCount})`;
+  return (
+    found &&
+    `${found.title}: ${found.sentence} (${found.sentenceNumber} of ${found.sentenceCount})${found.isFinished ? ", finished" : ""}`
+  );
 };
 
 describe("the first card of Today", () => {
@@ -128,7 +132,18 @@ describe("the lesson of Today", () => {
     expect(lesson()).toBe("Lesson 1: 문장 1 (1 of 3)");
   });
 
-  it("passes a lesson that is at its last sentence, as long as there is another one", () => {
+  it("does not offer a finished lesson after a look inside, only after sentence 2", () => {
+    addLesson(1, 3);
+    addLesson(2, 3);
+    readTo(1, 3, 100);
+    readTo(2, 2, 50);
+    readTo(1, 1, 200);
+    expect(lesson()).toBe("Lesson 2: 문장 2 (2 of 3)");
+    readTo(1, 2, 300);
+    expect(lesson()).toBe("Lesson 1: 문장 2 (2 of 3)");
+  });
+
+  it("passes a finished lesson, as long as there is another one", () => {
     addLesson(1, 3);
     addLesson(2, 3);
     addLesson(3, 3);
@@ -140,7 +155,7 @@ describe("the lesson of Today", () => {
     expect(lesson()).toBe("Lesson 3: 문장 1 (1 of 3)");
 
     readTo(3, 3, 350);
-    expect(lesson()).toBe("Lesson 2: 문장 3 (3 of 3)");
+    expect(lesson()).toBe("Lesson 2: 문장 1 (1 of 3), finished");
   });
 });
 

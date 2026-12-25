@@ -103,7 +103,7 @@ describe('offline content-library startup', () => {
       "review_cards",
       "study_sessions",
     ]);
-    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 11, 12]);
+    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 11, 12, 13]);
 
     migratedDatabase.close()
   })
@@ -235,6 +235,7 @@ describe('offline content-library startup', () => {
     });
     const readingSessionService = new ReadingSessionService({
       repository: contentRepository,
+      settingsRepository: new SqliteSettingsRepository(database),
       readingProgressService: new ReadingProgressService(contentRepository),
       audioCacheService,
       annotationCacheService: new AnnotationCacheService({

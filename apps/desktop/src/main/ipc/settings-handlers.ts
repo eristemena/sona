@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain, nativeTheme } from "electron";
 import type {
+  ReadingPreferences,
   SaveStudyPreferencesInput,
 } from "@sona/domain/contracts/window-sona";
 
@@ -10,6 +11,7 @@ import {
 
 import {
   createStudyPreferencesSnapshot,
+  saveReadingPreferences,
   saveStudyPreferences,
 } from "@sona/services/settings/study-preferences-actions";
 import type { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
@@ -21,6 +23,7 @@ const CHANNELS = {
   setThemePreference: "sona:settings:set-theme-preference",
   getStudyPreferences: "sona:settings:get-study-preferences",
   saveStudyPreferences: "sona:settings:save-study-preferences",
+  saveReadingPreferences: "sona:settings:save-reading-preferences",
   validateTextKey: "sona:settings:validate-text-key",
   validateVoiceKey: "sona:settings:validate-voice-key",
   previewVoice: "sona:settings:preview-voice",
@@ -118,6 +121,11 @@ export function registerSettingsHandlersWithRuntime(
         input,
       );
     },
+  );
+  runtime.ipcMain.handle(
+    CHANNELS.saveReadingPreferences,
+    (_event, input: Partial<ReadingPreferences>) =>
+      saveReadingPreferences(options.settingsRepository, input),
   );
   runtime.ipcMain.handle(CHANNELS.clearAnnotationCache, () => ({
     removedEntries: options.clearAnnotationCache

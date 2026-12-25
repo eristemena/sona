@@ -178,6 +178,16 @@
   animation: draw 250ms ease-out both;
 }
 
+.slide-up {
+  animation: slide-up 200ms ease-out both;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes draw {
   from {
     clip-path: inset(-10px 100% -10px -10px);

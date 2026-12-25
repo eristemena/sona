@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { findPlay, pretendMedia } from '../setup/media.js'
 
 function installReadingWindowSona() {
   const saveReadingProgress = vi.fn(async () => undefined)
@@ -32,6 +33,8 @@ function installReadingWindowSona() {
         itemTitle: 'Greeting practice',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for playback control validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',
@@ -81,14 +84,10 @@ function installReadingWindowSona() {
 }
 
 describe('synced reading audio integration', () => {
+  let media: ReturnType<typeof pretendMedia>
+
   beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
-      this.dispatchEvent(new Event('play'))
-      return Promise.resolve()
-    })
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function pause() {
-      this.dispatchEvent(new Event('pause'))
-    })
+    media = pretendMedia()
   })
 
   afterEach(() => {
@@ -96,47 +95,50 @@ describe('synced reading audio integration', () => {
     cleanup()
   })
 
-  it('supports play, pause, replay, speed changes, and scrubbing while keeping word highlighting in sync', async () => {
+  it('supports play, pause, repeat and speed changes while keeping word highlighting in sync', async () => {
     const user = userEvent.setup()
     const { saveReadingProgress } = installReadingWindowSona()
     const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
 
-    expect(await screen.findByText('안녕하세요')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '안녕하세요' })).toBeInTheDocument()
 
-    const playButton = await screen.findByRole('button', { name: 'Play audio' })
-    await waitFor(() => expect(playButton).toBeEnabled())
-
+    const playButton = screen.getByRole('button', { name: 'Play' })
     const audio = container.querySelector('audio')
     if (!audio) {
       throw new Error('Expected the reading audio element to render.')
     }
 
-    Object.defineProperty(audio, 'duration', { configurable: true, value: 1.8 })
-    fireEvent(audio, new Event('loadedmetadata'))
-
     await user.click(playButton)
-    expect(await screen.findByRole('button', { name: 'Pause audio' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument()
 
     audio.currentTime = 0.2
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
-      expect(screen.getByText('안녕하세요')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '안녕하세요' })).toHaveAttribute('data-highlighted', 'true')
     })
 
     await user.click(screen.getByRole('button', { name: '1.25×' }))
     expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.change(screen.getByRole('slider', { name: 'Audio progress' }), { target: { value: '1300' } })
+    expect(audio.playbackRate).toBe(1.25)
+
+    audio.currentTime = 1.3
     await waitFor(() => {
-      expect(screen.getByText('오늘')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '오늘' })).toHaveAttribute('data-highlighted', 'true')
     })
 
-    await user.click(screen.getByRole('button', { name: 'Pause audio' }))
-    await user.click(screen.getByRole('button', { name: 'Replay sentence' }))
-
-    await waitFor(() => {
-      expect(saveReadingProgress).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(saveReadingProgress).toHaveBeenLastCalledWith({
+      contentItemId: 'item-1',
+      activeBlockId: 'block-1',
+      playbackState: 'paused',
+      playbackRate: 1.25,
+      currentTimeMs: 1300,
+      highlightedTokenIndex: 2,
     })
+
+    await user.click(screen.getByRole('button', { name: 'Repeat this sentence' }))
+    expect(audio.currentTime).toBe(0)
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
   })
 
   it('does not play the clip of the sentence before while the clip of the new sentence is made', async () => {
@@ -162,15 +164,18 @@ describe('synced reading audio integration', () => {
     )
 
     const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
-    const playButton = await screen.findByRole('button', { name: 'Play audio' })
-    await waitFor(() => expect(playButton).toBeEnabled())
+    await user.click(await findPlay())
+    const audio = container.querySelector('audio')!
+    await waitFor(() => expect(audio).toHaveAttribute('src', '/tmp/greeting-practice.mp3'))
+    media.play.mockClear()
 
-    await user.click(screen.getByText('날씨가').closest('p')!)
-    await waitFor(() => expect(playButton).toBeDisabled())
-    expect(container.querySelector('audio')).not.toHaveAttribute('src')
+    await user.click(screen.getByRole('button', { name: 'Next sentence' }))
+    expect(media.pause).toHaveBeenCalled()
+    expect(media.play).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-highlighted]')).toBeNull()
 
     finish({ ...clip, blockId: 'block-2', audioUrl: '/tmp/weather.mp3' })
-    await waitFor(() => expect(playButton).toBeEnabled())
-    expect(container.querySelector('audio')).toHaveAttribute('src', '/tmp/weather.mp3')
+    await waitFor(() => expect(audio).toHaveAttribute('src', '/tmp/weather.mp3'))
+    expect(media.play).toHaveBeenCalledTimes(1)
   })
 })

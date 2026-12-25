@@ -1,0 +1,250 @@
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, X } from 'lucide-react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+
+import type { LessonPlayer } from '../../lib/use-lesson-player'
+import { cn } from '../../lib/utils'
+import { Button } from '../ui/button'
+
+const RATES = [0.75, 1, 1.25] as const
+const FOCUS = 'focus-visible:outline-(--bar-text)'
+/** More squares than this are too narrow to see. */
+const MAX_SQUARES = 80
+
+interface AudioBarProps {
+  blockIds: string[]
+  /** "7 of 30", "Loading..." or "finished". */
+  placeText: string
+  /** Null while the lesson itself is loading. */
+  player: LessonPlayer | null
+  isLongWait: boolean
+}
+
+export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarProps) {
+  const isOn = player !== null && blockIds.length > 0
+  const status = player?.status ?? 'idle'
+  const wantsToPlay = status === 'playing' || status === 'waiting'
+  const cannotPlay = !isOn || player.failure !== null
+  const index = player?.index ?? -1
+  const rate = RATES.reduce((closest, candidate) =>
+    Math.abs(candidate - (player?.rate ?? 1)) < Math.abs(closest - (player?.rate ?? 1)) ? candidate : closest,
+  )
+
+  return (
+    <section aria-label="Reading audio controls" className="relative z-30 shrink-0">
+      {player?.failure ? (
+        <Strip>
+          <p role="alert">
+            <span className="font-medium text-(--red)">{player.failure.message}</span>
+            {/saved audio/i.test(player.failure.message) ? null : (
+              <span className="ml-3 whitespace-nowrap text-(--soft)">Saved audio still plays.</span>
+            )}
+          </p>
+          {player.failure.isLimit ? (
+            <button
+              aria-label="Close this message"
+              className="-mr-3 grid size-11 shrink-0 place-items-center rounded-[3px] hover:bg-(--gridlo)"
+              onClick={player.closeFailure}
+              type="button"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          ) : (
+            <Button onClick={player.play}>Try again</Button>
+          )}
+        </Strip>
+      ) : isLongWait ? (
+        <Strip>
+          <p className="text-(--soft)" role="status">
+            New audio can take up to 20 seconds.
+          </p>
+        </Strip>
+      ) : null}
+
+      <div className="flex h-[78px] items-center bg-(--bar) text-(--bar-text) max-tablet:justify-center max-tablet:gap-[clamp(4px,3vw,16px)] tablet:h-[88px] tablet:gap-1.5 tablet:px-6 desktop:px-7">
+        <BarButton disabled={!isOn || index <= 0} label="Previous sentence" onClick={player?.previous}>
+          <SkipBack aria-hidden="true" className="size-[22px]" />
+        </BarButton>
+        <button
+          aria-label={wantsToPlay ? 'Pause' : 'Play'}
+          className={cn(
+            'mx-1 grid size-[50px] shrink-0 place-items-center rounded-full bg-(--hl) text-(--on-hl) disabled:opacity-45 tablet:size-[54px]',
+            FOCUS,
+          )}
+          disabled={cannotPlay}
+          onClick={wantsToPlay ? player?.pause : player?.play}
+          type="button"
+        >
+          {wantsToPlay ? (
+            <Pause aria-hidden="true" className="size-6" fill="currentColor" strokeWidth={0} />
+          ) : (
+            <Play aria-hidden="true" className="ml-1 size-6" fill="currentColor" strokeWidth={0} />
+          )}
+        </button>
+        <BarButton
+          disabled={!isOn || index === blockIds.length - 1}
+          label="Next sentence"
+          onClick={player?.next}
+        >
+          <SkipForward aria-hidden="true" className="size-[22px]" />
+        </BarButton>
+        <BarButton
+          className="max-tablet:order-first"
+          disabled={cannotPlay}
+          label="Repeat this sentence"
+          onClick={player?.repeat}
+        >
+          <RotateCcw aria-hidden="true" className="size-5" />
+        </BarButton>
+
+        <SentenceSlider blockIds={blockIds} player={player} />
+        {/* Its width is fixed, so the squares do not move when the text changes. */}
+        <p aria-hidden="true" className="ml-2 hidden w-[84px] shrink-0 whitespace-nowrap text-center tablet:block">
+          {placeText}
+        </p>
+
+        <div aria-label="Speed" className="ml-1 hidden shrink-0 rounded-[3px] border border-(--bar-line) desktop:flex" role="group">
+          {RATES.map((option) => (
+            <button
+              aria-pressed={rate === option}
+              className={cn(
+                'h-11 min-w-11 px-3.5 text-[16px] disabled:opacity-45',
+                FOCUS,
+                rate === option && 'bg-(--bar-text) font-semibold text-(--on-hl)',
+              )}
+              disabled={!isOn}
+              key={option}
+              onClick={() => player?.changeRate(option)}
+              type="button"
+            >
+              {option}×
+            </button>
+          ))}
+        </div>
+        <button
+          aria-label={`Speed ${rate}×. Change it`}
+          className={cn(
+            'h-11 min-w-[58px] shrink-0 border-(--bar-line) font-semibold disabled:opacity-45 tablet:rounded-[3px] tablet:border desktop:hidden',
+            FOCUS,
+          )}
+          disabled={!isOn}
+          onClick={() => player?.changeRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]!)}
+          type="button"
+        >
+          {rate}×
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function Strip({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-[60px] items-center justify-between gap-4 border-t border-(--line) bg-(--paper) px-5 py-2 tablet:px-8 desktop:px-10">
+      {children}
+    </div>
+  )
+}
+
+function BarButton({
+  children,
+  className,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: ReactNode
+  className?: string
+  disabled: boolean
+  label: string
+  onClick: (() => void) | undefined
+}) {
+  return (
+    <button
+      aria-label={label}
+      className={cn('grid size-11 shrink-0 place-items-center disabled:opacity-45', FOCUS, className)}
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      {children}
+    </button>
+  )
+}
+
+/** One square for each sentence. A click or an arrow key goes to a sentence, not to a second inside it. */
+function SentenceSlider({ blockIds, player }: Pick<AudioBarProps, 'blockIds' | 'player'>) {
+  const total = blockIds.length
+  const index = player?.index ?? -1
+  const isFinished = player?.status === 'finished'
+  const part = isFinished ? 1 : (player?.part ?? 0)
+  const goTo = (next: number) => {
+    const blockId = blockIds[Math.max(0, Math.min(total - 1, next))]
+    if (blockId) {
+      player?.choose(blockId)
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const next = {
+      ArrowRight: index + 1,
+      ArrowUp: index + 1,
+      ArrowLeft: index - 1,
+      ArrowDown: index - 1,
+      Home: 0,
+      End: total - 1,
+    }[event.key]
+    if (next !== undefined) {
+      event.preventDefault()
+      goTo(next)
+    }
+  }
+
+  function onClick(event: MouseEvent<HTMLElement>) {
+    const square = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    goTo(square ? Number(square.dataset.square) : Math.floor(((event.clientX - left) / (width || 1)) * total))
+  }
+
+  return (
+    <div
+      aria-disabled={player ? undefined : true}
+      aria-label="Sentence"
+      aria-valuemax={Math.max(total, 1)}
+      aria-valuemin={1}
+      aria-valuenow={Math.max(index + 1, 1)}
+      aria-valuetext={`sentence ${index + 1} of ${total}`}
+      className={cn('ml-2 hidden h-11 min-w-0 flex-1 cursor-pointer items-center tablet:flex', FOCUS)}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      role="slider"
+      tabIndex={player ? 0 : -1}
+    >
+      {total > MAX_SQUARES ? (
+        <span className="block h-3.5 w-full border border-(--bar-line)">
+          <span className="block h-full bg-(--hl)" style={{ width: `${((index + part) / total) * 100}%` }} />
+        </span>
+      ) : (
+        blockIds.map((blockId, squareIndex) => {
+          const isDone = isFinished || squareIndex < index
+          return (
+            // The space between two squares belongs to one of them.
+            <span className="grid h-11 min-w-1 flex-1 items-center" data-square={squareIndex} key={blockId}>
+              <span
+                className={cn(
+                  'mr-px block h-3.5 border',
+                  total <= 40 && 'tablet:mr-0.5 desktop:mr-1',
+                  isDone || squareIndex === index ? 'border-(--hl)' : 'border-(--bar-line)',
+                  isDone && 'bg-(--hl)',
+                )}
+              >
+                {!isDone && squareIndex === index ? (
+                  <span className="block h-full bg-(--hl)" style={{ width: `${part * 100}%` }} />
+                ) : null}
+              </span>
+            </span>
+          )
+        })
+      )}
+    </div>
+  )
+}

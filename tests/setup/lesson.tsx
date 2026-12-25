@@ -1,0 +1,97 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+
+import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
+import type { ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
+import { findPlay, pretendMedia } from "./media";
+
+export const SENTENCES = ["첫 문장, 좋아요.", "둘째 문장이에요.", "셋째 문장이에요."];
+
+interface LessonOptions {
+  sentences?: string[];
+  progress?: Partial<ReadingSessionSnapshot["progress"]>;
+  squares?: boolean;
+  keepPlaying?: boolean;
+  /** The clips are made one by one, with `finishClip` or `failClip`. */
+  isSlow?: boolean;
+  /** The voice service gives this reason for these sentences. */
+  failures?: Record<string, Error>;
+}
+
+/** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
+export async function openLesson(options: LessonOptions = {}) {
+  const { failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, squares = true } = options;
+  const media = pretendMedia();
+  const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
+  const clipOf = (blockId: string) => ({
+    blockId, state: "ready", audioUrl: `/audio/${blockId}.mp3`, durationMs: 1000, modelId: "m", voice: "v", fromCache: true, timings: [],
+  });
+
+  const reading = {
+    getReadingSession: vi.fn(async () => ({
+      contentItemId: "lesson",
+      itemTitle: "The lesson",
+      provenanceLabel: "",
+      provenanceDetail: "",
+      blocks: sentences.map((korean, index) => ({
+        id: `s${index + 1}`,
+        contentItemId: "lesson",
+        korean,
+        romanization: null,
+        audioOffset: null,
+        sentenceOrdinal: index + 1,
+        tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
+      })),
+      progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
+      squares,
+      keepPlaying,
+    })),
+    ensureBlockAudio: vi.fn((blockId: string): Promise<unknown> => {
+      if (failures[blockId]) {
+        return Promise.reject(failures[blockId]);
+      }
+      return isSlow
+        ? new Promise((resolve, reject) => waiting.set(blockId, { resolve, reject }))
+        : Promise.resolve(clipOf(blockId));
+    }),
+    lookupWord: vi.fn(async ({ token }: { token: string }) => ({
+      canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
+      sentenceTranslation: "The sentence.", grammarExplanation: null as string | null, cacheState: "fresh", modelId: "m",
+    })),
+    explainGrammar: vi.fn(async ({ token }: { token: string }) => ({
+      canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
+      sentenceTranslation: "The sentence.", grammarExplanation: "The grammar.", cacheState: "fresh", modelId: "m",
+    })),
+    getWordStudyStatus: vi.fn(async () => ({ eligibility: "eligible", reviewCardId: null })),
+    addToDeck: vi.fn(),
+    saveReadingProgress: vi.fn(async () => undefined),
+    flushExposureLog: vi.fn(async () => ({ written: 0 })),
+  };
+  const saveReadingPreferences = vi.fn(async () => ({ squares, keepPlaying }));
+  window.sona = { reading, settings: { saveReadingPreferences } } as unknown as WindowSona;
+
+  const user = userEvent.setup();
+  const onEdit = vi.fn();
+  const page = render(<ReadingView contentItemId="lesson" onBack={vi.fn()} onEdit={onEdit} />);
+  await findPlay();
+
+  return {
+    ...page,
+    audio: page.container.querySelector("audio")!,
+    asked: () => reading.ensureBlockAudio.mock.calls.map(([blockId]) => blockId),
+    /** The number of the sentence that is the current one. */
+    current: () => page.container.querySelector("[aria-current]")?.getAttribute("data-block-id"),
+    finishClip: (blockId: string) => act(async () => waiting.get(blockId)!.resolve(clipOf(blockId))),
+    failClip: (blockId: string, error: Error) => act(async () => waiting.get(blockId)!.reject(error)),
+    media,
+    onEdit,
+    press: (name: string) => user.click(screen.getByRole("button", { name })),
+    reading,
+    saved: () => reading.saveReadingProgress.mock.calls.map(([place]: any[]) => [place.activeBlockId, place.playbackState, place.currentTimeMs]),
+    saveReadingPreferences,
+    user,
+    yellow: () => page.container.querySelector("[data-highlighted]")?.getAttribute("aria-label") ?? null,
+  };
+}

@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
 
-describe('reading popup dismissal integration', () => {
+describe('closing the word note', () => {
   afterEach(() => {
     cleanup()
   })
 
-  it('dismisses the anchored lookup popup when the learner clicks outside it', async () => {
+  it('stays open after a click somewhere else, and closes with Esc and with the X', async () => {
     const user = userEvent.setup()
 
     window.sona = {
@@ -37,6 +37,8 @@ describe('reading popup dismissal integration', () => {
           itemTitle: 'Dismiss popup',
           provenanceLabel: 'Article paste',
           provenanceDetail: 'Popup dismissal validation.',
+          squares: true,
+          keepPlaying: true,
           blocks: [
             {
               id: 'block-1',
@@ -105,12 +107,18 @@ describe('reading popup dismissal integration', () => {
     render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
-    expect(await screen.findByRole('dialog', { name: '천천히' })).toBeInTheDocument()
+    const note = () => screen.queryByRole('heading', { name: '천천히' })
+    expect(await screen.findByText('slowly in this sentence')).toBeInTheDocument()
 
     await user.click(document.body)
+    expect(note()).toBeInTheDocument()
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: '천천히' })).not.toBeInTheDocument()
-    })
+    await user.keyboard('{Escape}')
+    expect(note()).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '천천히' }))
+    await user.click(await screen.findByRole('button', { name: 'Close word note' }))
+    expect(note()).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '천천히' })).toHaveFocus()
   })
 })

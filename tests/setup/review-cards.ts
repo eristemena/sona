@@ -27,12 +27,13 @@ export const reviewCalls = () => ({
   onStop: vi.fn(),
 });
 
-const LESSON = {
+export const pretendLesson = {
   contentItemId: "l",
   title: "At the bakery",
   sentence: "빵 주세요",
   sentenceNumber: 7,
   sentenceCount: 30,
+  isFinished: false,
 };
 
 /** The answers of a server with these due cards. A rated or known card is not due any more. */
@@ -65,7 +66,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
         roundSize,
         firstCard: due[0] ?? null,
         recentVocabulary: [],
-        lesson: LESSON,
+        lesson: pretendLesson,
         studyDays: { today: "2026-12-25", thisMonth: ["2026-12-25"], last: "2026-08-29", total: 14 },
       }),
       "review/getKnownWordOnboardingStatus": () => ({ shouldOnboard: false, availableSeedPacks: [] }),

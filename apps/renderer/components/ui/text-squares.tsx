@@ -1,5 +1,6 @@
-import { useMemo, type ClipboardEvent } from 'react'
+import { useMemo } from 'react'
 
+import { copySentences } from '../../lib/copy-sentences'
 import { fitSquares, hasKorean, splitRow, type Square } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
 import { RedCircle } from './red-circle'
@@ -29,7 +30,8 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
     <p
       className={cn('text-[0px] leading-none', className)}
       lang="ko"
-      onCopy={(event) => copySentence(event, sentence)}
+      data-sentence={sentence}
+      onCopy={copySentences}
       style={{ width: columns * (size - 1) + 1, marginBottom: -gap }}
     >
       <span className="sr-only select-none">{sentence}</span>
@@ -72,27 +74,6 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
       >
         {text}
       </span>
-    )
-  }
-}
-
-/** A row that is full has no square for the space after it. So the text comes from the sentence itself. */
-function copySentence(event: ClipboardEvent<HTMLElement>, sentence: string) {
-  const range = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : null
-  if (!range || !event.currentTarget.contains(range.commonAncestorContainer)) {
-    return
-  }
-
-  const chosen = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-start]')].filter((square) =>
-    range.intersectsNode(square),
-  )
-  const first = chosen[0]
-  const last = chosen.at(-1)
-  if (first && last) {
-    event.preventDefault()
-    event.clipboardData.setData(
-      'text/plain',
-      sentence.slice(Number(first.dataset.start), Number(last.dataset.start) + (last.textContent?.length ?? 0)),
     )
   }
 }

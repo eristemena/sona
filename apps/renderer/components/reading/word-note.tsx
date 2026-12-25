@@ -1,0 +1,205 @@
+import { Check, Plus, X } from 'lucide-react'
+import { useEffect, type Ref } from 'react'
+
+import type { useWordLookup } from '../../lib/use-word-lookup'
+import { cn } from '../../lib/utils'
+import { Button } from '../ui/button'
+import { ErrorMessage } from '../ui/error-message'
+
+type WordLookup = ReturnType<typeof useWordLookup>
+
+const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
+
+/**
+ * What a word means. On a computer it stands beside the text, behind the double red line of a Korean notebook. On a
+ * smaller screen it is a sheet above the audio bar. It stays open while the audio plays.
+ */
+export function WordNote({ lookup, ref }: { lookup: WordLookup; ref: Ref<HTMLElement> }) {
+  const { dismissLookup, isLoadingLookup, result, target } = lookup
+
+  function close() {
+    dismissLookup()
+    target?.anchorElement.focus({ preventScroll: true })
+  }
+
+  useEffect(() => {
+    if (!target) {
+      return
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        close()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
+  return (
+    <aside
+      aria-label="Word note"
+      className={cn(
+        'overflow-y-auto border-(--grid) bg-(--paper)',
+        'max-desktop:absolute max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-20 max-desktop:max-h-[45dvh] max-desktop:border-t-[3px] max-desktop:border-double max-desktop:px-5 max-desktop:pb-5 max-desktop:pt-4 tablet:max-desktop:px-8',
+        'desktop:border-l-[5px] desktop:border-double desktop:px-7 desktop:pb-8 desktop:pt-7 min-[1440px]:pl-10 min-[1440px]:pr-12 min-[1440px]:pt-[34px]',
+        target ? 'max-desktop:slide-up' : 'max-desktop:hidden',
+      )}
+      ref={ref}
+    >
+      {target ? (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 desktop:block">
+              <h2 className="break-all font-ko text-[32px] font-bold leading-tight desktop:text-[44px]" lang="ko">
+                {target.token}
+              </h2>
+              {result?.romanization ? <p className="text-(--soft)">{result.romanization}</p> : null}
+            </div>
+            <button
+              aria-label="Close word note"
+              className="-mr-3 grid size-11 shrink-0 place-items-center rounded-[3px] hover:bg-(--gridlo)"
+              onClick={close}
+              type="button"
+            >
+              <X aria-hidden="true" className="size-[22px]" />
+            </button>
+          </div>
+
+          <div aria-live="polite">
+            {isLoadingLookup ? <p className="mt-3 text-(--soft)">Looking it up</p> : null}
+            {result ? <WordAnswer lookup={lookup} /> : null}
+          </div>
+        </>
+      ) : (
+        <p className="pt-1 text-(--soft)">Click a word to see what it means.</p>
+      )}
+    </aside>
+  )
+}
+
+function WordAnswer({ lookup }: { lookup: WordLookup }) {
+  const { grammarFailure, isGrammarHidden, isLoadingGrammar, lookupFailure, result } = lookup
+  if (!result) {
+    return null
+  }
+
+  if (lookupFailure) {
+    return (
+      <div className="mt-3 desktop:mt-5">
+        <ErrorMessage help="Words you looked up before still open.">{lookupFailure}</ErrorMessage>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button className={BUTTON} onClick={() => void lookup.retryLookup()}>
+            Try again
+          </Button>
+          <DeckState lookup={lookup} />
+        </div>
+        <ActionFailure lookup={lookup} />
+        <p className="mt-4 text-(--soft)">A card you add now has no meaning yet.</p>
+      </div>
+    )
+  }
+
+  const explanation = isGrammarHidden ? null : result.grammarExplanation
+
+  return (
+    <>
+      <p className={cn('pen fade-in mb-3 mt-2 desktop:mb-[22px] desktop:mt-5', getMeaningSize(result.meaning))}>
+        {result.meaning}
+      </p>
+      <p className="text-(--soft)">
+        <b className="font-semibold text-(--ink) desktop:block desktop:text-[18px]">{result.pattern}</b>{' '}
+        {result.register}
+      </p>
+
+      {explanation || grammarFailure || isLoadingGrammar ? (
+        <div className="mt-3 border-t border-(--gridlo) pt-3 desktop:mt-[18px] desktop:pt-[18px]">
+          {explanation ? (
+            <p className="leading-[1.6]">{explanation}</p>
+          ) : grammarFailure ? (
+            <ErrorMessage>{grammarFailure}</ErrorMessage>
+          ) : (
+            <div aria-hidden="true" className="space-y-3 py-1.5">
+              <div className="h-3 bg-(--line)" />
+              <div className="h-3 w-3/5 bg-(--line)" />
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      <p className="mt-3 text-[17px] desktop:mt-[18px] desktop:border-t desktop:border-(--gridlo) desktop:pt-[18px]">
+        {result.sentenceTranslation}
+      </p>
+
+      <ActionFailure lookup={lookup} />
+      <div className="mt-4 flex flex-wrap items-center gap-3 desktop:mt-7">
+        <DeckState lookup={lookup} />
+        <Button
+          className={BUTTON}
+          onClick={() =>
+            result.grammarExplanation ? lookup.toggleGrammar() : void lookup.requestGrammarExplanation()
+          }
+          working={isLoadingGrammar && 'Explaining...'}
+        >
+          {explanation ? 'Hide grammar' : grammarFailure ? 'Try again' : 'Explain grammar'}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** What the learner can do with this word, or what is already done. */
+function DeckState({ lookup }: { lookup: WordLookup }) {
+  const status = lookup.studyStatus?.eligibility
+  const added = lookup.addToDeckResult?.disposition
+
+  if (status === 'known-word') {
+    return (
+      <p className="flex flex-wrap items-center gap-2">
+        You know this word.
+        <Button onClick={() => void lookup.clearKnownStatus()} variant="plain" working={lookup.isClearingKnown && 'Undoing...'}>
+          Undo
+        </Button>
+      </p>
+    )
+  }
+
+  if (status === 'already-in-deck' || status === 'deferred' || added) {
+    const isLater = added ? added === 'deferred' : status === 'deferred'
+
+    return (
+      <p className="flex min-h-12 items-center gap-2 font-semibold">
+        <Check aria-hidden="true" className="size-5 text-(--red)" />
+        {isLater ? 'Saved. Its card comes later.' : 'In your deck'}
+      </p>
+    )
+  }
+
+  return (
+    <Button
+      className={cn(BUTTON, 'px-[18px]')}
+      onClick={() => void lookup.addToDeck()}
+      variant={lookup.lookupFailure ? 'secondary' : 'primary'}
+      working={lookup.isAddingToDeck && 'Saving...'}
+    >
+      {lookup.lookupFailure ? null : <Plus aria-hidden="true" className="size-[18px]" />}
+      Add to deck
+    </Button>
+  )
+}
+
+function ActionFailure({ lookup }: { lookup: WordLookup }) {
+  return lookup.actionFailure ? (
+    <ErrorMessage className="mt-3" help="Try again.">
+      {lookup.actionFailure}
+    </ErrorMessage>
+  ) : null
+}
+
+function getMeaningSize(meaning: string): string {
+  return meaning.length <= 20
+    ? 'text-[40px] desktop:text-[50px]'
+    : meaning.length <= 45
+      ? 'text-[32px] desktop:text-[38px]'
+      : 'text-[25px] desktop:text-[29px]'
+}

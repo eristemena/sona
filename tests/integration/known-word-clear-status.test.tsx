@@ -60,6 +60,8 @@ function installReadingWindowSona() {
         itemTitle: 'Known word reset',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for clear-known validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',

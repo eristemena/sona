@@ -42,6 +42,8 @@ function installReadingWindowSona() {
         itemTitle: 'Known word suppression',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for known-word suppression validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',

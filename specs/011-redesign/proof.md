@@ -110,3 +110,48 @@
 
 - On the real server: a rating, a full round and a known word with the new pages. The sound was not pressed.
 - A real phone, and other browsers than Edge. A screen reader. The desktop app was built, not opened.
+
+## Part 4: Reading and Edit
+
+### On the Mac (2026-12-25)
+
+- 533 tests in 116 files, type check and build are good. Container test: 94 good, 0 wrong. `npm audit --omit=dev`: 0
+  problems.
+- New tests: `finished-lesson`, `keep-playing`, `reading-page`, `reading-word-highlight` (in the place of
+  `reading-playback-highlight`, its code is gone) and `edit-lesson-page`. Also one in `web-api` that counts the cards
+  of changed and deleted sentences.
+- Old tests changed in names, places and data. Four also follow a new rule: audio is asked at Play and not when the
+  lesson opens, nothing is yellow before the voice plays, the word note closes with its cross or Esc and not with a
+  click outside, and the place in the last sentence is not kept, because the lesson is finished.
+- Found by a test and corrected: a clip ahead that failed was asked again and again.
+- By hand in Edge on a restored backup, at 375, 390, 686 (a page zoom of 200%), 741, 768, 1280 and 1372 px, light and
+  dark. Nothing is wider than the page.
+- Keep playing with a slow voice: nothing is yellow while it waits, "Loading..." after half a second, the long text
+  after 5 seconds. 8 fast clicks on Next made 3 requests. At the limit it stops with the reason, and saved audio plays.
+- Finished: a lesson played to its end opens at sentence 1. After a look, Today does not offer it. After sentence 2 it
+  does. All lessons finished: "Read again".
+- The place in a deleted sentence goes to the next one. A reload while it plays keeps the sentence.
+- Only keys: one Tab stop for the text, arrows, Enter, Esc, and the bar. A copy over two sentences gives normal text.
+- Without squares there are 14 px between two words, and the red circle has 6 px free on both sides.
+- The update on the backup: only the new step is added, and 1 of 11 lessons is finished. The version before opens the
+  data of the new one and saves a place, and the new one reads that. Tested in both directions.
+- Corrected by hand: Cmd+C without marked text changed the clipboard. And the question before cards are lost counted
+  only the cards of deleted sentences, not those of changed ones.
+- No key, server name or real sentence in the changed files.
+
+### On the real server (2026-12-25, 22:20)
+
+- The owner saw pictures of a lesson with and without squares, a word note, the end of a lesson, Edit lesson and the
+  phone, and said yes in the chat. A backup was made first. The new version and the version before both opened a copy of
+  the data, with 14 lessons.
+- The number of rows in all tables is the same before the deploy, after it, and after the look at the pages. Only the
+  step of the update is new. 2 of 12 lessons with a place are finished now.
+- At the public address in Edge, computer size, dark theme: Today, a lesson, its edit page and Settings. The lesson
+  opened at its saved sentence with nothing yellow, and asked for no audio. No error in the log. Memory: 50 MB.
+
+### Not tested
+
+- On the real server: Play, a click on a word, a save on Edit lesson, and a lesson from a web page with its address.
+- Keep playing with new paid audio.
+- A real phone, and other browsers than Edge. A screen reader. The desktop app was built, not opened.
+- A mouse selection that starts at the right edge of an empty square marks nothing. Elsewhere it works.

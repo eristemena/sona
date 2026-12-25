@@ -18,7 +18,10 @@ export function LessonPlace({ className, lesson }: { className?: string; lesson:
       >
         {lesson.sentence}
       </p>
-      <SentenceSquares done={lesson.sentenceNumber - 1} total={lesson.sentenceCount} />
+      <SentenceSquares
+        done={lesson.isFinished ? lesson.sentenceCount : lesson.sentenceNumber - 1}
+        total={lesson.sentenceCount}
+      />
     </div>
   )
 }
@@ -28,7 +31,7 @@ export function ReadButton({ className, lesson, ...props }: ButtonProps & { less
   return (
     <Button className={cn('max-tablet:w-full', className)} variant="primary" {...props}>
       <Play aria-hidden="true" className="size-[17px] fill-current" />
-      Read from sentence {lesson.sentenceNumber}
+      {lesson.isFinished ? 'Read again' : `Read from sentence ${lesson.sentenceNumber}`}
     </Button>
   )
 }

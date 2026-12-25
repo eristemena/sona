@@ -73,7 +73,7 @@ export function ReviewEnd({
                   <TextSquares sentence={lesson.sentence} width={width} />
                   <SentenceSquares
                     className="mb-8 mt-6"
-                    done={lesson.sentenceNumber - 1}
+                    done={lesson.isFinished ? lesson.sentenceCount : lesson.sentenceNumber - 1}
                     total={lesson.sentenceCount}
                   />
                   <ReadButton lesson={lesson} onClick={() => onRead(lesson.contentItemId)} />
@@ -118,7 +118,7 @@ export function ReviewEnd({
             <div className="min-h-[190px]">
               {lesson ? (
                 <>
-                  <p className="tablet:text-[19px]">Stop here, or go on with your lesson.</p>
+                  <p className="tablet:text-[19px]">{lesson.isFinished ? 'Stop here, or read a lesson again.' : 'Stop here, or go on with your lesson.'}</p>
                   <LessonPlace className="mt-6" lesson={lesson} />
                 </>
               ) : null}

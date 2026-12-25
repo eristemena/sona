@@ -5,16 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { pretendMedia } from '../setup/media.js'
 
 describe('word highlight timing drift integration', () => {
   beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
-      this.dispatchEvent(new Event('play'))
-      return Promise.resolve()
-    })
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function pause() {
-      this.dispatchEvent(new Event('pause'))
-    })
+    pretendMedia()
 
     window.sona = {
       shell: { getBootstrapState: vi.fn() },
@@ -38,6 +33,8 @@ describe('word highlight timing drift integration', () => {
           itemTitle: 'Repeated word timing',
           provenanceLabel: 'Article paste',
           provenanceDetail: 'Repeated word alignment validation.',
+          squares: true,
+          keepPlaying: true,
           blocks: [
             {
               id: 'block-1',
@@ -102,10 +99,9 @@ describe('word highlight timing drift integration', () => {
       throw new Error('Expected the reading audio element to render.')
     }
 
-    Object.defineProperty(audio, 'duration', { configurable: true, value: 1.5 })
-    fireEvent(audio, new Event('loadedmetadata'))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    await screen.findByRole('button', { name: 'Pause' })
     audio.currentTime = 0.75
-    fireEvent(audio, new Event('timeupdate'))
 
     const firstOccurrence = container.querySelector('[data-token-index="0"]')
     const secondOccurrence = container.querySelector('[data-token-index="1"]')

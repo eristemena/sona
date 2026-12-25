@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { pretendMedia } from '../setup/media.js'
 
 function installReadingWindowSona() {
   const addToDeck = vi.fn(async () => ({
@@ -36,6 +37,8 @@ function installReadingWindowSona() {
         itemTitle: 'Fallback and review continuity',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for combined fallback and review validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',
@@ -112,13 +115,7 @@ function installReadingWindowSona() {
 
 describe('reading fallback review continuity integration', () => {
   beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
-      this.dispatchEvent(new Event('play'))
-      return Promise.resolve()
-    })
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function pause() {
-      this.dispatchEvent(new Event('pause'))
-    })
+    pretendMedia()
   })
 
   afterEach(() => {
@@ -137,15 +134,11 @@ describe('reading fallback review continuity integration', () => {
       throw new Error('Expected the reading audio element to render.')
     }
 
-    Object.defineProperty(audio, 'duration', { configurable: true, value: 1.8 })
-    fireEvent(audio, new Event('loadedmetadata'))
-
-    await user.click(await screen.findByRole('button', { name: 'Play audio' }))
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
 
     audio.currentTime = 0.2
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
-      expect(screen.getByText('오늘도')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '오늘도' })).toHaveAttribute('data-highlighted', 'true')
     })
 
     await user.click(screen.getByRole('button', { name: '천천히' }))
@@ -169,7 +162,6 @@ describe('reading fallback review continuity integration', () => {
     expect(await screen.findByText('In your deck')).toBeInTheDocument()
 
     audio.currentTime = 0.95
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '천천히' })).toHaveAttribute('data-highlighted', 'true')
     })

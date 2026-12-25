@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
+import { GrowingTextarea } from '../ui/growing-textarea'
 
 interface ReviewCardFormProps {
   card: ReviewQueueCard
@@ -39,11 +40,10 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
         {card.front.surface}
       </p>
       <Field label="Meaning">
-        <textarea
+        <GrowingTextarea
           autoFocus
           className={cn(fieldClassName, 'min-h-14')}
           onChange={(event) => setMeaning(event.target.value)}
-          rows={2}
           value={meaning}
         />
       </Field>
@@ -55,10 +55,9 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
         />
       </Field>
       <Field label="Explanation">
-        <textarea
+        <GrowingTextarea
           className={cn(fieldClassName, 'min-h-28')}
           onChange={(event) => setGrammarDetails(event.target.value)}
-          rows={4}
           value={grammarDetails}
         />
       </Field>

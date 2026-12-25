@@ -1,5 +1,6 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
+import type { ReadingPreferences } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
 import type {
   CreateArticleFromPasteInput,
@@ -42,7 +43,7 @@ import type {
   WordStudyStatus,
 } from "./content-review.js";
 
-export type { NavigationDestinationId, ResolvedTheme, ThemePreferenceMode }
+export type { NavigationDestinationId, ReadingPreferences, ResolvedTheme, ThemePreferenceMode }
 
 export interface ThemeUpdateResult {
   themePreference: ThemePreferenceMode
@@ -67,7 +68,7 @@ export interface ValidateVoiceKeyResult {
   message: string;
 }
 
-export interface StudyPreferencesSnapshot {
+export interface StudyPreferencesSnapshot extends ReadingPreferences {
   voiceKeyStatus: ProviderKeyStatus;
   textKeyStatus: ProviderKeyStatus;
   /** The one voice of all audio. */
@@ -117,6 +118,8 @@ export interface WindowSona {
     saveStudyPreferences(
       input: SaveStudyPreferencesInput,
     ): Promise<SaveStudyPreferencesResult>;
+    /** Saves only what is given. */
+    saveReadingPreferences(input: Partial<ReadingPreferences>): Promise<ReadingPreferences>;
     validateTextKey(): Promise<ValidateTextKeyResult>;
     previewVoice(): Promise<PreviewVoiceResult>;
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;

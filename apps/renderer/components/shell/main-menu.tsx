@@ -80,12 +80,16 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
 }
 
 /** The page is built on another day, so the date is known only after it loads. */
-export function Today({ className }: { className?: string }) {
+export function Today({ className, short = false }: { className?: string; short?: boolean }) {
   const [today, setToday] = useState('')
   useEffect(() => {
-    const parts = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      weekday: short ? 'short' : 'long',
+      day: 'numeric',
+      month: 'long',
+    })
     setToday(parts.format(new Date()).replace(',', ''))
-  }, [])
+  }, [short])
 
   return <span className={className}>{today}</span>
 }

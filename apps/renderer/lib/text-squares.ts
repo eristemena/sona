@@ -44,7 +44,7 @@ function toSquares(word: string, wordStart: number): Square[] {
 }
 
 /** One sentence in rows of squares. It breaks between words. Only a word that is longer than a row breaks inside. */
-export function layOutSquares(sentence: string, columns: number): Square[][] {
+export function layOutSquares(sentence: string, columns: number, fillsOneRow = false): Square[][] {
   const rows: Square[][] = [[]]
 
   for (const { 0: word, index } of sentence.matchAll(/\S+/g)) {
@@ -67,7 +67,7 @@ export function layOutSquares(sentence: string, columns: number): Square[][] {
     }
   }
 
-  return rows.length === 1 ? rows : rows.map((row) => [...row, ...Array(columns - row.length).fill(EMPTY)])
+  return rows.length === 1 && !fillsOneRow ? rows : rows.map((row) => [...row, ...Array(columns - row.length).fill(EMPTY)])
 }
 
 /** The size of the squares and their rows for this much free width. Without a width: as many as fit at most. */
@@ -89,6 +89,18 @@ export function fitSquares(sentence: string, width: number): { size: number; row
   }
 
   return { size: (width - 1) / MIN_COLUMNS + 1, rows: layOutSquares(sentence, MIN_COLUMNS) }
+}
+
+/** How many squares stand in a row of a lesson, and their size. It is the same for all sentences. */
+export function fitLessonSquares(width: number): { columns: number; size: number } {
+  if (width === 0) {
+    return { columns: MAX_COLUMNS, size: SMALLEST_SIZE }
+  }
+
+  const columns = Math.floor((width - 1) / (SMALLEST_SIZE - 1))
+  // A little smaller is better than one or two squares less, so a large window always has the same rows.
+  const wanted = columns < MIN_COLUMNS ? MIN_COLUMNS : columns >= MAX_COLUMNS - 2 ? MAX_COLUMNS : columns
+  return { columns: wanted, size: Math.min(SMALLEST_SIZE, (width - 1) / wanted + 1) }
 }
 
 /** The parts of a row, with the squares of the marked place together. Signs at its ends stay outside. */

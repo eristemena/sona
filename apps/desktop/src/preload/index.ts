@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type {
   ClearAnnotationCacheResult,
   PreviewVoiceResult,
+  ReadingPreferences,
   SaveStudyPreferencesInput,
   SaveStudyPreferencesResult,
   StudyPreferencesSnapshot,
@@ -45,6 +46,7 @@ const CHANNELS = {
   setThemePreference: "sona:settings:set-theme-preference",
   getStudyPreferences: "sona:settings:get-study-preferences",
   saveStudyPreferences: "sona:settings:save-study-preferences",
+  saveReadingPreferences: "sona:settings:save-reading-preferences",
   validateTextKey: "sona:settings:validate-text-key",
   validateVoiceKey: "sona:settings:validate-voice-key",
   previewVoice: "sona:settings:preview-voice",
@@ -170,6 +172,12 @@ export function createWindowSonaApi(
           CHANNELS.saveStudyPreferences,
           input,
         ) as Promise<SaveStudyPreferencesResult>;
+      },
+      saveReadingPreferences(input: Partial<ReadingPreferences>) {
+        return preloadIpc.invoke(
+          CHANNELS.saveReadingPreferences,
+          input,
+        ) as Promise<ReadingPreferences>;
       },
       validateTextKey() {
         return preloadIpc.invoke(

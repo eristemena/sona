@@ -6,6 +6,7 @@ import type {
 import {
   isStudyKoreanLevel,
   MAX_ROUND_SIZE,
+  type ReadingPreferences,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
@@ -46,11 +47,20 @@ export function createStudyPreferencesSnapshot(
   return {
     voiceKeyStatus: voiceSettingsService.getProviderKeyStatus(),
     textKeyStatus: textSettingsService.getProviderKeyStatus(),
+    ...settingsRepository.getReadingPreferences(),
     voiceName: voiceSettingsService.voiceName,
     roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
     annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
   };
+}
+
+export function saveReadingPreferences(
+  settingsRepository: SqliteSettingsRepository,
+  input: Partial<ReadingPreferences>,
+): ReadingPreferences {
+  settingsRepository.setReadingPreferences(input);
+  return settingsRepository.getReadingPreferences();
 }
 
 function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {

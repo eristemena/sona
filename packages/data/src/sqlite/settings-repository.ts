@@ -10,11 +10,14 @@ import {
   DEFAULT_ANNOTATION_CACHE_DAYS,
   DEFAULT_ROUND_SIZE,
   DEFAULT_STUDY_KOREAN_LEVEL,
+  KEEP_PLAYING_SETTING_KEY,
   MAX_ROUND_SIZE,
   normalizeStudyKoreanLevelRecord,
   ROUND_SIZE_SETTING_KEY,
+  SQUARES_SETTING_KEY,
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
+  type ReadingPreferences,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
@@ -57,6 +60,22 @@ export class SqliteSettingsRepository {
       : null;
 
     return normalizeRoundSize(parsed?.value ?? DEFAULT_ROUND_SIZE);
+  }
+
+  getReadingPreferences(): ReadingPreferences {
+    return {
+      squares: this.isOn(SQUARES_SETTING_KEY),
+      keepPlaying: this.isOn(KEEP_PLAYING_SETTING_KEY),
+    };
+  }
+
+  setReadingPreferences({ squares, keepPlaying }: Partial<ReadingPreferences>) {
+    if (squares !== undefined) {
+      this.setJsonSetting(SQUARES_SETTING_KEY, { value: squares, updatedAt: Date.now() });
+    }
+    if (keepPlaying !== undefined) {
+      this.setJsonSetting(KEEP_PLAYING_SETTING_KEY, { value: keepPlaying, updatedAt: Date.now() });
+    }
   }
 
   getStudyKoreanLevel(): StudyKoreanLevel {
@@ -148,6 +167,11 @@ export class SqliteSettingsRepository {
 
   clearKnownWordOnboardingRecord() {
     this.deleteSetting(KNOWN_WORD_ONBOARDING_SETTING_KEY);
+  }
+
+  private isOn(key: string): boolean {
+    const existing = this.getSetting(key);
+    return existing ? JSON.parse(existing.value_json)?.value !== false : true;
   }
 
   private getSetting(key: string): SettingRow | undefined {

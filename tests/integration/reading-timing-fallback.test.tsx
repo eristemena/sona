@@ -5,16 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { pretendMedia } from '../setup/media.js'
 
 describe('reading timing fallback integration', () => {
   beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
-      this.dispatchEvent(new Event('play'))
-      return Promise.resolve()
-    })
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function pause() {
-      this.dispatchEvent(new Event('pause'))
-    })
+    pretendMedia()
 
     window.sona = {
       shell: { getBootstrapState: vi.fn() },
@@ -38,6 +33,8 @@ describe('reading timing fallback integration', () => {
           itemTitle: 'Estimated timing practice',
           provenanceLabel: 'Article paste',
           provenanceDetail: 'Fallback timing validation.',
+          squares: true,
+          keepPlaying: true,
           blocks: [
             {
               id: 'block-1',
@@ -95,13 +92,12 @@ describe('reading timing fallback integration', () => {
       throw new Error('Expected the reading audio element to render.')
     }
 
-    Object.defineProperty(audio, 'duration', { configurable: true, value: 1.8 })
-    fireEvent(audio, new Event('loadedmetadata'))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    await screen.findByRole('button', { name: 'Pause' })
     audio.currentTime = 0.75
-    fireEvent(audio, new Event('timeupdate'))
 
     await waitFor(() => {
-      expect(screen.getByText('날씨')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '날씨' })).toHaveAttribute('data-highlighted', 'true')
     })
   })
 })

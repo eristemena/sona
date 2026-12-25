@@ -53,3 +53,30 @@ Start as above. The backup has due cards and more than 20 active cards.
     height. No sideways scrolling, nothing is covered.
 29. **Stopped server** on Today, on the front, on an answer and at the end. Then start it again.
 30. Copy a sentence from the squares. Count all rows. Start the version before on the same data.
+
+## Part 4
+
+Start as above. No keys: Sona has no way to make a paid request. New audio comes from a pretend voice on this computer
+that waits as long as the test says.
+
+31. **Before**: run the new version on the backup. One lesson with its place at the last sentence is finished. No other
+    row changed.
+32. **Read to the end**: a lesson of 30 sentences plays to its end without a click. Look up three words while it plays.
+    Turn squares off and on. The bar says "finished", Play starts at sentence 1.
+33. **Finished stays**: open the lesson again, look at a word, go back. Today does not offer it. Play sentence 2: it is not
+    finished any more. All lessons finished: "Read again".
+34. **Waiting**: a clip that takes 0.3, 3 and 8 seconds. Nothing is yellow, "Loading..." after half a second, the text after
+    five seconds. Pause while it waits. Ten fast clicks on Next: count the requests.
+35. **The limit and no key**: the audio stops with the reason. Saved audio still plays.
+36. **The word note**: each state, a long meaning, a long grammar, no answer, a stopped server. Phone: the note is at most
+    45% high and the current sentence is above it.
+37. **Both looks**: the spoken word is yellow in time, the tapped one has its circle, a long word breaks, a sign outside
+    opens its word, copy gives normal text.
+38. **Keep playing off**: it stops at the end of a sentence.
+39. **Reload while it plays**: the same place, Play, nothing yellow.
+40. **Edit lesson**: change, add and delete sentences, a refused save, an ended login, a review card. Delete the sentence
+    with the place: the lesson opens at the next one. A lesson from the web shows its address.
+41. **Three gaps of part 3**: Today on a phone, Edit card below 1200 px and on a phone.
+42. **Widths** as in step 28, and only with the keyboard. Settings: the two new rows.
+43. Count all rows. Start the version before on the same data: it opens the lessons and saves a place. Then the new one
+    again.

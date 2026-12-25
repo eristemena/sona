@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react'
+
 import { cn } from '../../lib/utils'
 
 /** A circle with the red pen. The word around it needs `relative`. */
-export function RedCircle({ className }: { className?: string }) {
+export function RedCircle({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <svg
       aria-hidden="true"
@@ -14,6 +16,7 @@ export function RedCircle({ className }: { className?: string }) {
       stroke="var(--red)"
       strokeLinecap="round"
       strokeWidth="2.6"
+      style={style}
       viewBox="0 0 100 100"
     >
       <path

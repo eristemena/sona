@@ -15,7 +15,7 @@ import { explainError, NOT_READY_MESSAGE } from "./web-api";
 const GRAMMAR_EXPLANATION_FALLBACK =
   "Sona could not explain the grammar right now.";
 
-interface LookupTarget {
+export interface LookupTarget {
   anchorElement: HTMLElement;
   blockId: string;
   sentenceContext: string;
@@ -44,6 +44,7 @@ export function useWordLookup() {
   const [result, setResult] = useState<WordLookupResult | null>(null);
   // Kept apart from the result, so a reason is never saved on a card.
   const [grammarFailure, setGrammarFailure] = useState<string | null>(null);
+  const [isGrammarHidden, setIsGrammarHidden] = useState(false);
   const [studyStatus, setStudyStatus] = useState<WordStudyStatus | null>(null);
   const [addToDeckResult, setAddToDeckResult] =
     useState<AddToDeckResult | null>(null);
@@ -65,6 +66,7 @@ export function useWordLookup() {
     setAddToDeckResult(null);
     setGrammarFailure(null);
     setActionFailure(null);
+    setIsGrammarHidden(false);
     setIsLoadingGrammar(false);
     setIsAddingToDeck(false);
     setIsLoadingLookup(true);
@@ -269,6 +271,8 @@ export function useWordLookup() {
     lookupFailure:
       result && !result.modelId ? result.sentenceTranslation : null,
     grammarFailure,
+    isGrammarHidden,
+    toggleGrammar: () => setIsGrammarHidden((isHidden) => !isHidden),
     actionFailure,
     studyStatus,
     addToDeckResult,

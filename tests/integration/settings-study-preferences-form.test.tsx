@@ -16,6 +16,7 @@ import { ThemeSettings } from '../../apps/renderer/components/settings/theme-set
 
 const getStudyPreferences = vi.fn()
 const saveStudyPreferences = vi.fn()
+const saveReadingPreferences = vi.fn()
 const validateVoiceKey = vi.fn()
 const validateTextKey = vi.fn()
 const previewVoice = vi.fn()
@@ -43,7 +44,10 @@ beforeEach(() => {
     roundSize: 20,
     koreanLevel: 'topik-i-core',
     annotationCacheDays: 14,
+    squares: true,
+    keepPlaying: true,
   })
+  saveReadingPreferences.mockImplementation(async (input) => ({ squares: true, keepPlaying: true, ...input }))
   saveStudyPreferences.mockResolvedValue({
     voiceKeyStatus: {
       configured: true,
@@ -81,6 +85,7 @@ beforeEach(() => {
     settings: {
       getStudyPreferences,
       saveStudyPreferences,
+      saveReadingPreferences,
       validateVoiceKey,
       validateTextKey,
       previewVoice,
@@ -134,6 +139,28 @@ describe('study preferences form', () => {
         annotationCacheDays: 14,
       })
     })
+  })
+
+  it('saves the two choices of the reading page, each by itself', async () => {
+    const user = userEvent.setup()
+    render(<ThemeSettings />)
+
+    const squares = await screen.findByRole('switch', { name: 'Squares in lessons' })
+    const keepPlaying = screen.getByRole('switch', { name: 'Keep playing' })
+    expect(squares).toBeChecked()
+    await user.click(squares)
+    expect(saveReadingPreferences).toHaveBeenLastCalledWith({ squares: false })
+    expect(squares).not.toBeChecked()
+    await user.click(keepPlaying)
+    expect(saveReadingPreferences).toHaveBeenLastCalledWith({ keepPlaying: false })
+    expect(squares).not.toBeChecked()
+    expect(saveStudyPreferences).not.toHaveBeenCalled()
+
+    // Not saved, so the switch goes back.
+    saveReadingPreferences.mockRejectedValueOnce(new Error('No connection.'))
+    await user.click(keepPlaying)
+    expect(await screen.findByText('This change was not saved.')).toBeInTheDocument()
+    expect(keepPlaying).not.toBeChecked()
   })
 
   it('runs inline key tests and voice preview actions', async () => {

@@ -38,9 +38,12 @@ afterEach(async () => {
   await server.close();
 });
 
-async function saveLesson(api = createWebSonaApi()) {
+/** The place in the last sentence is not kept: then the lesson is finished. */
+const TWO_SENTENCES = `${SENTENCE} 내일도 좋아요.`;
+
+async function saveLesson(api = createWebSonaApi(), text = SENTENCE) {
   const saved = await api.content.createArticleFromPaste({
-    text: SENTENCE,
+    text,
     difficulty: 1,
   });
   if (!saved.ok) {
@@ -109,7 +112,7 @@ describe("web API: reading", () => {
 
   it("keeps reading progress after a restart", async () => {
     const api = createWebSonaApi();
-    const { id, blockId } = await saveLesson(api);
+    const { id, blockId } = await saveLesson(api, TWO_SENTENCES);
     await api.reading.saveReadingProgress({
       contentItemId: id,
       activeBlockId: blockId,
@@ -208,6 +211,36 @@ describe("web API: content", () => {
     await expect(api.content.listLibraryItems()).resolves.toHaveLength(1);
   });
 
+  it("asks before a change takes cards away, and counts all of them", async () => {
+    const api = createWebSonaApi();
+    const { id } = await saveLesson(api, TWO_SENTENCES);
+    const blocks = await api.content.getContentBlocks(id);
+    const [first, second] = blocks.map((block) => block.id);
+    for (const [blockId, token] of [[first!, "오늘"], [second!, "내일도"]] as const) {
+      await api.reading.addToDeck({ blockId, token, canonicalForm: token, sentenceContext: "-" });
+    }
+    const [lesson] = await api.content.listLibraryItems();
+    const save = (acknowledgeReviewCardDeletion?: true) =>
+      api.content.updateContent({
+        contentItemId: id,
+        blockOps: [
+          { op: "delete", blockId: second! },
+          { op: "edit", blockId: first!, korean: "새 문장." },
+        ],
+        expected: { title: lesson!.title, difficulty: lesson!.difficulty, sentences: blocks.map(({ korean }) => korean) },
+        ...(acknowledgeReviewCardDeletion ? { acknowledgeReviewCardDeletion } : {}),
+      });
+
+    expect(await save()).toMatchObject({
+      ok: false,
+      reviewCardCount: 2,
+      message: "2 review cards will be lost. They come from sentences that you changed or deleted.",
+    });
+    expect((await api.review.getQueue()).cards).toHaveLength(2);
+    expect(await save(true)).toMatchObject({ ok: true });
+    expect((await api.review.getQueue()).cards).toHaveLength(0);
+  });
+
   it("tells the second tab when a lesson was changed or deleted", async () => {
     const api = createWebSonaApi();
     const { id, blockId } = await saveLesson(api);
@@ -271,6 +304,23 @@ describe("web API: settings", () => {
     expect(snapshot.voiceKeyStatus.configured).toBe(true);
     expect(snapshot.textKeyStatus.configured).toBe(false);
     expect((await api.settings.getStudyPreferences()).roundSize).toBe(15);
+  });
+
+  it("keeps the choices of the reading page, one at a time", async () => {
+    const api = createWebSonaApi();
+    const { id } = await saveLesson(api);
+    expect(await api.reading.getReadingSession(id)).toMatchObject({ squares: true, keepPlaying: true });
+
+    await api.settings.saveReadingPreferences({ squares: false });
+    await api.settings.saveReadingPreferences({ keepPlaying: false });
+    expect(await api.reading.getReadingSession(id)).toMatchObject({ squares: false, keepPlaying: false });
+
+    // The other settings do not change them, and they do not change the others.
+    await api.settings.saveStudyPreferences({ roundSize: 15, koreanLevel: "topik-i-core", annotationCacheDays: 14 });
+    await api.settings.saveReadingPreferences({ squares: true });
+    expect(await api.settings.getStudyPreferences()).toMatchObject({ squares: true, keepPlaying: false, roundSize: 15 });
+    expect((await server.post("settings/saveReadingPreferences", { squares: "no" })).statusCode).toBe(400);
+    expect((await server.post("settings/saveReadingPreferences", { other: true })).statusCode).toBe(400);
   });
 
   it("follows the browser theme while the choice is system", async () => {
@@ -399,7 +449,7 @@ describe("web API: login", () => {
 
   it("saves the open lesson before it logs out", async () => {
     const api = createWebSonaApi();
-    const { id, blockId } = await saveLesson(api);
+    const { id, blockId } = await saveLesson(api, TWO_SENTENCES);
     const progress = { contentItemId: id, activeBlockId: blockId, playbackState: "paused", currentTimeMs: 900, playbackRate: 1, highlightedTokenIndex: null } as const;
     events.addEventListener("pagehide", () => void api.reading.saveReadingProgress(progress));
 

@@ -256,8 +256,16 @@ const tablesOf = (database: Db) =>
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
   ).map(({ name }) => String(name));
 
+function isAtLastSentence(source: Db, place: Row): boolean {
+  const last = source
+    .prepare("SELECT id FROM content_blocks WHERE content_item_id = ? ORDER BY sentence_ordinal DESC LIMIT 1")
+    .pluck()
+    .get(place.content_item_id);
+  return last !== undefined && last === place.active_block_id;
+}
+
 /** What the row must look like in the web data, or `null` when it must be gone. */
-function expectedRow(table: string, row: Row): Row | null {
+function expectedRow(source: Db, table: string, row: Row): Row | null {
   if (table === "settings" && isApiKeySetting(String(row.key))) {
     return null;
   }
@@ -269,6 +277,10 @@ function expectedRow(table: string, row: Row): Row | null {
       failure_reason: null,
     };
   }
+  if (table === "reading_progress") {
+    // It has one more column, see migration 013.
+    return { is_finished: isAtLastSentence(source, row) ? 1 : 0, ...row };
+  }
   return row;
 }
 
@@ -279,7 +291,7 @@ export function compareData(source: Db, result: Db, added: Record<string, Row[]>
   return [...new Set([...tablesOf(source), ...resultTables])].sort().map((table) => {
     const inSource = tablesOf(source).includes(table);
     const before = inSource ? rows(source, `SELECT * FROM ${table}`) : [];
-    const kept = before.map((row) => expectedRow(table, row)).filter((row) => row !== null);
+    const kept = before.map((row) => expectedRow(source, table, row)).filter((row) => row !== null);
     const extra = added[table] ?? [];
     const after = resultTables.includes(table) ? rows(result, `SELECT * FROM ${table}`) : [];
     const problems: string[] = [];
@@ -287,7 +299,7 @@ export function compareData(source: Db, result: Db, added: Record<string, Row[]>
     if (table === "schema_migrations") {
       // Three web steps are added (file names, logins, keys), and one for the clips of the new voice.
       const versions = after.map(({ version }) => version);
-      const expected = [...before.map(({ version }) => version), 8, 9, 10, 11, 12];
+      const expected = [...before.map(({ version }) => version), 8, 9, 10, 11, 12, 13];
       if ([...new Set(expected)].sort((a, b) => Number(a) - Number(b)).join() !== versions.join()) {
         problems.push(`other steps than expected: ${versions.join(", ")}`);
       }

@@ -32,6 +32,35 @@ No migration. One new row in `settings`, written when the setting changes:
 `study.dailyGoal` is not used any more. Its row stays for the version before. Nothing of `study_sessions` is shown any
 more, but a finished round still adds its row, for the version before.
 
-## Parts 4 and 5
+## Part 4
+
+Migration `013_sync_reading_audio_v4.sql`: one new column and three triggers.
+
+### reading_progress.is_finished (new)
+
+`0` or `1`, `0` at first. Finished means: the last sentence of the lesson was played or chosen.
+
+- **During the update**: `1` for each lesson with its place at its last sentence. One real lesson is there already. So it
+  counts as finished, and it opens at sentence 1.
+- **After a place is saved** (two triggers, for a new row and for a changed `updated_at`): the last sentence gives `1`,
+  the first one changes nothing, any other one gives `0`. A lesson with one sentence: the last one counts.
+- The program never writes this column. So the version before also keeps it right.
+
+### A sentence with the place is deleted
+
+A trigger before the delete moves the place to the next sentence of the lesson, or to the last one that is left, at time
+0. `updated_at` stays, so `is_finished` and the order of the lessons stay too. Before, the place was empty after this.
+
+### settings
+
+| Key | Value |
+|---|---|
+| `study.squares` | `{ "value": true or false, "updatedAt": time }`. Without it: true |
+| `study.keepPlaying` | the same |
+
+**Way back**: the version before does not read the column or the two rows. It opens a finished lesson at its last
+sentence, as it did.
+
+## Part 5
 
 Not planned yet.

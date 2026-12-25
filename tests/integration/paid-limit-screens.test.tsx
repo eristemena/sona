@@ -4,12 +4,12 @@ import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-libr
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReadingAudioControls } from "../../apps/renderer/components/reading/reading-audio-controls";
+import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
 import { howToChangeKey, ThemeSettings } from "../../apps/renderer/components/settings/theme-settings";
-import { useReadingSession } from "../../apps/renderer/lib/use-reading-session";
 import { useReviewSentenceAudio } from "../../apps/renderer/lib/use-review-sentence-audio";
 import { useWordLookup } from "../../apps/renderer/lib/use-word-lookup";
 import { createWebSonaApi } from "../../apps/renderer/lib/web-api";
+import { findPlay, pretendMedia } from "../setup/media";
 
 vi.mock("../../apps/renderer/lib/use-theme-preference", () => ({
   useThemePreference: () => ({ themePreference: "system", setThemePreference: vi.fn() }),
@@ -25,12 +25,16 @@ const saved: Record<string, unknown> = {
     roundSize: 20,
     koreanLevel: "topik-i-core",
     annotationCacheDays: 14,
+    squares: true,
+    keepPlaying: true,
   },
   "reading/getReadingSession": {
     contentItemId: "lesson",
     itemTitle: "Lesson",
     provenanceLabel: "",
     provenanceDetail: "",
+    squares: true,
+    keepPlaying: true,
     blocks: [{ id: "block", contentItemId: "lesson", korean: "안녕", sentenceOrdinal: 1, tokens: [] }],
     progress: { activeBlockId: "block", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null },
   },
@@ -51,6 +55,7 @@ afterEach(() => {
   cleanup();
   delete (window as Partial<Window>).sona;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("the limit is explained", () => {
@@ -65,17 +70,16 @@ describe("the limit is explained", () => {
   });
 
   it("for a clip in reading", async () => {
-    const { result } = renderHook(() => useReadingSession("lesson"));
-    await waitFor(() => expect(result.current.audioAsset?.failureMessage).toBe(LIMIT));
-
-    render(
-      <ReadingAudioControls
-        currentTimeMs={0} disabled durationMs={0} isUnavailable playbackRate={1} playbackState="idle"
-        onPause={vi.fn()} onPlay={vi.fn()} onRateChange={vi.fn()} onReplay={vi.fn()} onSeek={vi.fn()}
-        unavailableReason={result.current.audioAsset?.failureMessage}
-      />,
-    );
-    expect(screen.getByText(LIMIT)).toBeInTheDocument();
+    pretendMedia();
+    const user = userEvent.setup();
+    render(<ReadingView contentItemId="lesson" onBack={vi.fn()} />);
+    await user.click(await findPlay());
+    expect(await screen.findByText(LIMIT)).toBeInTheDocument();
+    expect(screen.getByText("Saved audio still plays.")).toBeInTheDocument();
+    // Another try does not help now.
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close this message" }));
+    expect(screen.queryByText(LIMIT)).toBeNull();
   });
 
   it("for a clip in review", async () => {

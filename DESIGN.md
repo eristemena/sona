@@ -294,7 +294,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - Right, top: "Or keep reading", the lesson name, the current sentence, progress squares, and Continue. Continue opens the lesson at that sentence. A finished lesson is not shown here: take the last lesson that is not finished. If all are finished, show the last one with "Read again", without a sentence number. (NOT DRAWN)
 - Right, bottom: the last five saved words.
 - Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
-- Phone: the first card and "Or keep reading" only.
+- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card and "Or keep reading" only.
 
 | Case | What Home shows |
 |---|---|
@@ -368,7 +368,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 | State | In the place of the buttons |
 |---|---|
-| New word | "Add to deck" and "Explain grammar" |
+| New word | "Add to deck", filled, and "Explain grammar". Play is yellow, so this is still the only filled dark button |
 | In the deck | ✓ "In your deck", and "Explain grammar" |
 | Known | "You know this word." and "Undo" |
 | Saved, but the day has enough new cards | ✓ "Saved. Its card comes later." |
@@ -408,9 +408,9 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 **The saved sentence was deleted.** The lesson opens at the next sentence that is left. If there is none after it, it opens at the last one. No message. This alone does not make the lesson finished.
 
-**Without squares:** normal lines, 31 px. The spoken word has a yellow background, the tapped word has the same red circle.
+**Without squares:** normal lines, 31 px. The spoken word has a yellow background, the tapped word has the same red circle. Leave about 12 px between words, so the circle and the yellow do not touch the next word or a full stop.
 
-After a reload during audio, the lesson opens at the same place, paused, with Play shown. The word at that place stays yellow.
+After a reload during audio, the lesson opens at the same place, paused, with Play shown. No word is yellow before the voice plays again.
 
 Edit opens [Edit lesson](#edit-lesson).
 
@@ -436,7 +436,7 @@ Edit opens [Edit lesson](#edit-lesson).
 - After a login that ended, the message stands above the buttons. After a login in another tab, saving works again and the message goes away. "Discard" then opens the login page.
 - "Save changes" is disabled when nothing changed or no sentence is left.
 - "Stop editing" and "Discard" do the same. They ask first if there are changes.
-- If a saved change touches review cards, ask first, with the app's words: "2 review cards will be reset for the edited sentences." or "2 review cards will be lost if you delete these sentences." The buttons are "Save anyway" (red outline) and "Go back".
+- If a saved change touches review cards, ask first, with the app's words: "2 review cards will be lost. They come from sentences that you changed or deleted." The buttons are "Save anyway" (red outline) and "Go back".
 - Phone: title and level first, then the sentences, and "Save changes" stays at the bottom. "Stop editing" at the top also discards.
 
 ### Review
@@ -452,7 +452,7 @@ Edit opens [Edit lesson](#edit-lesson).
 - **Back:** the same word, the meaning in red pen, how to say it, the sentence with its English, and on the right the pattern and the lesson it came from.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
-- **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page.
+- **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page. Below 1200 px the four ratings are hidden while the form is open, so "Save card" is not under them. Each field grows with its text: never cut the last line.
 - A card without a meaning says "No meaning yet." in `--soft`, with "Edit card" beside it. Without a sentence, the space stays empty.
 - The sound button is always there. Without a clip it is at 45%, and the reason stands under the sentence.
 - While a new clip is made, the sound button is at 45%, and after 500 ms "Loading..." stands under the sentence in `--soft`. The ratings work as normal. (NOT DRAWN)
@@ -601,7 +601,7 @@ The text comes from the server: "You reached the limit for new AI and audio requ
 
 - "Explain grammar" shows the message in the place of the explanation. The meaning stays.
 - With "Keep playing", audio stops at the first sentence that has no saved audio and cannot get it. The strip opens there.
-- Without a playing word, nothing is yellow in the text.
+- Without a playing word, nothing is yellow in the text. That is also so when a lesson opens and when you click a word while nothing plays.
 
 ### A refused web address
 

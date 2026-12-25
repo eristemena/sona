@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { findPlay, pretendMedia } from '../setup/media.js'
 
 function installReadingWindowSona() {
   const flushExposureLog = vi.fn(async () => ({ written: 2 }))
@@ -33,6 +34,8 @@ function installReadingWindowSona() {
         itemTitle: 'Exposure flush on close',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for session-close validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',
@@ -82,22 +85,13 @@ function installReadingWindowSona() {
 }
 
 async function startPlayback(user: ReturnType<typeof userEvent.setup>) {
-  // The button is there, but disabled, while the clip is still loading.
-  const playButton = await screen.findByRole('button', { name: 'Play audio' })
-  await waitFor(() => expect(playButton).toBeEnabled())
-  await user.click(playButton)
-  expect(await screen.findByRole('button', { name: 'Pause audio' })).toBeInTheDocument()
+  await user.click(await findPlay())
+  expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument()
 }
 
 describe('reading session close flush integration', () => {
   beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function play() {
-      this.dispatchEvent(new Event('play'))
-      return Promise.resolve()
-    })
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function pause() {
-      this.dispatchEvent(new Event('pause'))
-    })
+    pretendMedia()
   })
 
   afterEach(() => {
@@ -107,35 +101,29 @@ describe('reading session close flush integration', () => {
 
   it('buffers exposures during playback and flushes them once when the learner leaves the reading view', async () => {
     const user = userEvent.setup()
-    const onBack = vi.fn()
+    const onBack = vi.fn(() => unmount())
     const { flushExposureLog } = installReadingWindowSona()
-    const { container } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack }))
+    const { container, unmount } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack }))
 
-    expect(await screen.findByText('안녕하세요')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '안녕하세요' })).toBeInTheDocument()
     const audio = container.querySelector('audio')
     if (!audio) {
       throw new Error('Expected the reading audio element to render.')
     }
 
-    Object.defineProperty(audio, 'duration', { configurable: true, value: 1.8 })
-    fireEvent(audio, new Event('loadedmetadata'))
-
     await startPlayback(user)
 
     audio.currentTime = 0.2
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
-      expect(screen.getByText('안녕하세요')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '안녕하세요' })).toHaveAttribute('data-highlighted', 'true')
     })
 
     audio.currentTime = 0.9
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
-      expect(screen.getByText('여러분')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '여러분' })).toHaveAttribute('data-highlighted', 'true')
     })
 
     audio.currentTime = 0.95
-    fireEvent(audio, new Event('timeupdate'))
 
     expect(flushExposureLog).not.toHaveBeenCalled()
 
@@ -161,9 +149,8 @@ describe('reading session close flush integration', () => {
     await startPlayback(user)
     const audio = container.querySelector('audio')!
     audio.currentTime = 0.9
-    fireEvent(audio, new Event('timeupdate'))
     await waitFor(() => {
-      expect(screen.getByText('여러분')).toHaveAttribute('data-highlighted', 'true')
+      expect(screen.getByRole('button', { name: '여러분' })).toHaveAttribute('data-highlighted', 'true')
     })
 
     window.dispatchEvent(new Event('pagehide'))
@@ -190,9 +177,8 @@ describe('reading session close flush integration', () => {
     }))
     render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
 
-    expect(await screen.findByRole('button', { name: 'Play audio' })).toBeInTheDocument()
-    await waitFor(() => {
-      expect(screen.getByText('여러분')).toHaveAttribute('data-highlighted', 'true')
-    })
+    expect(await findPlay()).toBeInTheDocument()
+    // Nothing is yellow before the voice plays again.
+    expect(document.querySelector('[data-highlighted]')).toBeNull()
   })
 })

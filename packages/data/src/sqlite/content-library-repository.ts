@@ -23,7 +23,7 @@ import {
   type LibraryFilter,
   type ReadingBlock,
   type ReviewEventRecord,
-  type ReadingSessionSnapshot,
+  type ReadingLesson,
   type ReviewCardActivationState,
   type ReviewCardRecord,
   type RequiredDifficultyLevel,
@@ -71,11 +71,12 @@ interface ReadingProgressRow {
   content_item_id: string;
   active_block_id: string | null;
   playback_state: NonNullable<
-    ReadingSessionSnapshot["progress"]["playbackState"]
+    ReadingLesson["progress"]["playbackState"]
   >;
   playback_rate: number;
   current_time_ms: number;
   highlighted_token_index: number | null;
+  is_finished: number;
   updated_at: number;
 }
 
@@ -286,53 +287,28 @@ export class SqliteContentLibraryRepository {
         op.op === "delete",
     );
 
-    if (deleteOps.length > 0 && !input.acknowledgeReviewCardDeletion) {
-      const blockIdsToDelete = deleteOps.map((op) => op.blockId);
-      const placeholders = blockIdsToDelete.map(() => "?").join(",");
-      const reviewCardCount = (
-        this.database
-          .prepare(
-            `SELECT COUNT(*) as cnt FROM review_cards
-             WHERE source_block_id IN (${placeholders})`,
-          )
-          .get(...blockIdsToDelete) as { cnt: number }
-      ).cnt;
-
-      if (reviewCardCount > 0) {
-        return {
-          ok: false,
-          reason: "block-has-review-cards",
-          blockIds: blockIdsToDelete,
-          reviewCardCount,
-          message: `${countReviewCards(reviewCardCount)} will be lost if you delete these sentences.`,
-        };
-      }
-    }
-
     const editOps = input.blockOps.filter(
       (op): op is Extract<UpdateContentBlockOp, { op: "edit" }> =>
         op.op === "edit",
     );
 
-    if (!input.acknowledgeReviewCardDeletion && editOps.length > 0) {
-      const editBlockIds = editOps.map((op) => op.blockId);
-      const placeholders = editBlockIds.map(() => "?").join(",");
-      const editReviewCount = (
-        this.database
-          .prepare(
-            `SELECT COUNT(*) as cnt FROM review_cards
-             WHERE source_block_id IN (${placeholders})`,
-          )
-          .get(...editBlockIds) as { cnt: number }
-      ).cnt;
+    // A card belongs to the words of its sentence, so it goes away with a change too.
+    const blockIds = [...deleteOps, ...editOps].map((op) => op.blockId);
+    if (blockIds.length > 0 && !input.acknowledgeReviewCardDeletion) {
+      const { reviewCardCount } = this.database
+        .prepare(
+          `SELECT COUNT(*) AS reviewCardCount FROM review_cards
+           WHERE source_block_id IN (${blockIds.map(() => "?").join(",")})`,
+        )
+        .get(...blockIds) as { reviewCardCount: number };
 
-      if (editReviewCount > 0) {
+      if (reviewCardCount > 0) {
         return {
           ok: false,
           reason: "block-has-review-cards",
-          blockIds: editBlockIds,
-          reviewCardCount: editReviewCount,
-          message: `${countReviewCards(editReviewCount)} will be reset for the edited sentences.`,
+          blockIds,
+          reviewCardCount,
+          message: `${countReviewCards(reviewCardCount)} will be lost. ${reviewCardCount === 1 ? "It comes" : "They come"} from sentences that you changed or deleted.`,
         };
       }
     }
@@ -567,7 +543,7 @@ export class SqliteContentLibraryRepository {
     };
   }
 
-  getReadingSession(contentItemId: string): ReadingSessionSnapshot | null {
+  getReadingSession(contentItemId: string): ReadingLesson | null {
     const item = this.database
       .prepare(
         `
@@ -621,6 +597,7 @@ export class SqliteContentLibraryRepository {
             playback_rate,
             current_time_ms,
             highlighted_token_index,
+            is_finished,
             updated_at
           FROM reading_progress
           WHERE content_item_id = ?
@@ -641,6 +618,14 @@ export class SqliteContentLibraryRepository {
             playbackRate: progress.playback_rate,
             currentTimeMs: progress.current_time_ms,
             highlightedTokenIndex: progress.highlighted_token_index,
+            ...(progress.is_finished
+              ? {
+                  activeBlockId: blocks[0]?.id ?? null,
+                  playbackState: "idle" as const,
+                  currentTimeMs: 0,
+                  highlightedTokenIndex: null,
+                }
+              : {}),
           }
         : createDefaultReadingProgress(),
     };
@@ -1165,8 +1150,8 @@ export class SqliteContentLibraryRepository {
   }
 
   /**
-   * The lesson that was open last and is not at its last sentence.
-   * Without one: the newest lesson that was never open. Without one: the lesson that was open last.
+   * The lesson that was open last and is not finished.
+   * Without one: the newest lesson that was never open. Without one: the finished lesson that was open last.
    */
   getLessonToContinue(): LessonToContinue | null {
     const lesson = this.database
@@ -1184,31 +1169,32 @@ export class SqliteContentLibraryRepository {
           SELECT
             lessons.id AS contentItemId,
             lessons.title,
+            COALESCE(place.is_finished, 0) AS isFinished,
             sentences.korean AS sentence,
             sentences.number AS sentenceNumber,
             sentences.total AS sentenceCount
           FROM content_library_items AS lessons
           LEFT JOIN reading_progress AS place ON place.content_item_id = lessons.id
           INNER JOIN sentences ON sentences.content_item_id = lessons.id
-            -- A place without its sentence starts at the first one.
+            -- A finished lesson, and one without a place, starts at the first sentence.
             AND CASE
-              WHEN place.active_block_id IS NULL THEN sentences.number = 1
+              WHEN place.active_block_id IS NULL OR place.is_finished THEN sentences.number = 1
               ELSE sentences.id = place.active_block_id
             END
           ORDER BY
             CASE
               WHEN place.updated_at IS NULL THEN 1
-              WHEN sentences.number < sentences.total THEN 0
-              ELSE 2
+              WHEN place.is_finished THEN 2
+              ELSE 0
             END,
             place.updated_at DESC,
             lessons.created_at DESC
           LIMIT 1
         `,
       )
-      .get() as LessonToContinue | undefined;
+      .get() as (Omit<LessonToContinue, "isFinished"> & { isFinished: number }) | undefined;
 
-    return lesson ?? null;
+    return lesson ? { ...lesson, isFinished: lesson.isFinished === 1 } : null;
   }
 
   getStudyDays(now: number): StudyDays {

@@ -1,18 +1,21 @@
 'use client'
 
 import { Plus, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
-import type { ContentBlockSummary } from '../../lib/content-library-filters'
+import type { ContentBlockSummary, getLessonSource } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
 import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
+import { GrowingTextarea } from '../ui/growing-textarea'
 import { Question } from '../ui/question'
+import { LessonSource } from './lesson-source'
 
 interface EditBlock {
   tempId: string
@@ -28,6 +31,7 @@ interface ContentEditViewProps {
   initialTitle: string
   initialDifficulty: RequiredDifficultyLevel
   initialBlocks: ContentBlockSummary[]
+  source: ReturnType<typeof getLessonSource>
   onSave: (input: UpdateContentInput) => Promise<UpdateContentResult>
   onDiscard: () => void
 }
@@ -37,6 +41,7 @@ export function ContentEditView({
   initialTitle,
   initialDifficulty,
   initialBlocks,
+  source,
   onSave,
   onDiscard,
 }: ContentEditViewProps) {
@@ -71,7 +76,7 @@ export function ContentEditView({
     if (difficulty !== initialDifficulty) return true
     if (deletedBlockIds.length > 0) return true
     if (blocks.some((b) => b.isNew)) return true
-    if (blocks.some((b) => !b.isNew && b.korean !== b.originalKorean)) return true
+    if (blocks.some(isEdited)) return true
     return false
   }, [title, initialTitle, difficulty, initialDifficulty, deletedBlockIds, blocks])
 
@@ -124,7 +129,7 @@ export function ContentEditView({
     }
 
     for (const block of blocks) {
-      if (!block.isNew && block.blockId && block.korean !== block.originalKorean) {
+      if (isEdited(block) && block.blockId) {
         blockOps.push({ op: 'edit', blockId: block.blockId, korean: block.korean })
       }
     }
@@ -202,53 +207,56 @@ export function ContentEditView({
 
   const lastId = blocks[blocks.length - 1]?.tempId
   const addAfterId = blocks.some((block) => block.tempId === currentId) ? currentId : lastId
+  const changes = describeChanges({
+    changed: blocks.filter(isEdited).length,
+    added: blocks.filter(({ isNew }) => isNew).length,
+    deleted: deletedBlockIds.length,
+  })
 
   return (
-    <section aria-label="Edit lesson" className="flex flex-1 flex-col bg-(--paper)">
-      {/* The message stays in view while the sentences scroll. */}
-      <header className="sticky top-0 z-30 border-b border-(--line) bg-(--paper) px-3 tablet:px-6 desktop:px-8">
-        <div className="grid min-h-[70px] grid-cols-[1fr_auto] items-center gap-3 tablet:grid-cols-[1fr_auto_1fr]">
-          <Button className="justify-self-start font-medium" onClick={handleDiscard} variant="plain">
-            <X aria-hidden="true" className="size-5" />
-            Stop editing
-          </Button>
-          <h1 className="hidden font-ko text-[20px] font-bold tablet:block">Edit lesson</h1>
-          <Button
-            className="justify-self-end px-[18px] tablet:px-[26px]"
-            disabled={!canSave}
-            onClick={() => void handleSave()}
-            variant="primary"
-            working={isSaving && 'Saving...'}
-          >
-            Save changes
-          </Button>
-        </div>
-        {isLoginEnded ? (
-          <LoginEndedMessage className="pb-3" />
-        ) : errorMessage ? (
-          <ErrorMessage className="pb-3">{errorMessage}</ErrorMessage>
-        ) : null}
+    <section aria-label="Edit lesson" className="flex h-dvh flex-col bg-(--paper)">
+      <header className="grid h-[60px] shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-(--line) px-2.5 tablet:h-16 tablet:grid-cols-[1fr_auto_1fr] tablet:px-6 desktop:px-8">
+        <Button className="justify-self-start font-medium" onClick={handleDiscard} variant="plain">
+          <X aria-hidden="true" className="size-5" />
+          Stop editing
+        </Button>
+        <h1 className="hidden font-ko text-[20px] font-bold tablet:block">Edit lesson</h1>
+        <p className="justify-self-end px-2 text-(--soft)">
+          {blocks.length} {blocks.length === 1 ? 'sentence' : 'sentences'}
+        </p>
       </header>
 
-      <div className="mx-auto w-full max-w-[860px] flex-1 px-5 py-8 tablet:px-10">
-        <Field label="Title">
-          <input className={fieldClassName} onChange={(e) => setTitle(e.target.value)} type="text" value={title} />
-        </Field>
-
-        <div className="mt-7">
-          <p className="mb-2 font-semibold">Level</p>
-          <ChoiceButtons label="Level" onChange={setDifficulty} options={LEVEL_OPTIONS} value={difficulty} />
+      {/* On a computer the sentences scroll, and the rest stays. On a small screen only the buttons stay. */}
+      <div className="mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto max-desktop:scroll-pb-44 desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]">
+        <div className="space-y-5 px-5 pt-5 tablet:px-8 desktop:col-start-2 desktop:row-start-1 desktop:border-l desktop:border-(--line) desktop:pt-[38px] min-[1440px]:pl-12 min-[1440px]:pr-10">
+          <Field label="Title">
+            <input
+              className={cn(fieldClassName, 'font-ko text-[20px] font-bold desktop:text-[24px]')}
+              onChange={(e) => setTitle(e.target.value)}
+              type="text"
+              value={title}
+            />
+          </Field>
+          <LessonSource source={source} />
+          <div>
+            <p className="mb-2 font-semibold">Level</p>
+            <ChoiceButtons
+              className="max-tablet:*:flex-1 tablet:*:w-[110px]"
+              label="Level"
+              onChange={setDifficulty}
+              options={LEVEL_OPTIONS}
+              value={difficulty}
+            />
+          </div>
         </div>
 
-        <h2 className="section-title mt-10">
-          {blocks.length} {blocks.length === 1 ? 'sentence' : 'sentences'}
-        </h2>
-        {blocks.length === 0 ? (
-          <p className="mt-3 text-(--soft)">Add at least one sentence. Then you can save.</p>
-        ) : null}
-
-        <div className="mt-3">
-          <AddBlockButton onClick={() => handleAddBlock(-1)} />
+        <div className="px-5 pb-10 pt-6 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9 desktop:pt-4">
+          {blocks.length === 0 ? (
+            <p className="py-3 text-(--soft)">Add at least one sentence. Then you can save.</p>
+          ) : null}
+          {blocks.length === 0 || blocks[0]?.tempId === currentId ? (
+            <AddBlockButton label="Add a sentence at the start" onClick={() => handleAddBlock(-1)} />
+          ) : null}
           {blocks.map((block, index) => (
             <div key={block.tempId} onFocus={() => setCurrentId(block.tempId)}>
               <EditBlockRow
@@ -258,9 +266,40 @@ export function ContentEditView({
                 onTextChange={(value) => handleBlockTextChange(block.tempId, value)}
                 {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
               />
-              {block.tempId === addAfterId ? <AddBlockButton onClick={() => handleAddBlock(index)} /> : null}
+              {block.tempId === addAfterId ? (
+                <AddBlockButton
+                  label={`Add a sentence after sentence ${index + 1}`}
+                  onClick={() => handleAddBlock(index)}
+                />
+              ) : null}
             </div>
           ))}
+        </div>
+
+        <div className="bg-(--paper) px-5 py-4 max-desktop:sticky max-desktop:bottom-0 max-desktop:z-10 max-desktop:border-t max-desktop:border-(--line) tablet:px-8 desktop:col-start-2 desktop:row-start-2 desktop:overflow-y-auto desktop:border-l desktop:border-(--line) desktop:pb-10 desktop:pt-8 min-[1440px]:pl-12 min-[1440px]:pr-10">
+          <div className="desktop:border-t desktop:border-(--gridlo) desktop:pt-7">
+            {isLoginEnded ? (
+              <LoginEndedMessage className="mb-4" />
+            ) : errorMessage ? (
+              <ErrorMessage className="mb-4">{errorMessage}</ErrorMessage>
+            ) : changes ? (
+              <p className="mb-4 text-[17px]">{changes}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <Button
+                className="max-tablet:flex-1"
+                disabled={!canSave}
+                onClick={() => void handleSave()}
+                variant="primary"
+                working={isSaving && 'Saving...'}
+              >
+                Save changes
+              </Button>
+              <Button className="min-h-[54px] px-4" onClick={handleDiscard} variant="plain">
+                Discard
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -289,6 +328,27 @@ export function ContentEditView({
   )
 }
 
+const isEdited = (block: EditBlock) => !block.isNew && block.korean !== block.originalKorean
+
+/** "1 sentence changed, 1 new." */
+function describeChanges(counts: { changed: number; added: number; deleted: number }): string | null {
+  const { added, changed, deleted } = counts
+  const sentences = (count: number) => (count === 1 ? 'sentence' : 'sentences')
+  const parts: string[] = []
+
+  if (changed > 0) {
+    parts.push(`${changed} ${sentences(changed)} changed`)
+  }
+  if (added > 0) {
+    parts.push(parts.length > 0 ? `${added} new` : `${added} new ${sentences(added)}`)
+  }
+  if (deleted > 0) {
+    parts.push(parts.length > 0 ? `${deleted} deleted` : `${deleted} ${sentences(deleted)} deleted`)
+  }
+
+  return parts.length > 0 ? `${parts.join(', ')}.` : null
+}
+
 function EditBlockRow({
   block,
   index,
@@ -302,42 +362,36 @@ function EditBlockRow({
   onTextChange: (value: string) => void
   textareaRef?: (el: HTMLTextAreaElement | null) => void
 }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null)
-  const isModified = !block.isNew && block.korean !== block.originalKorean
-
-  useEffect(() => {
-    // Only for a browser that cannot do it itself.
-    const el = ref.current
-    if (el && !window.CSS?.supports?.('field-sizing', 'content')) {
-      el.style.height = 'auto'
-      el.style.height = `${el.scrollHeight}px`
-    }
-  }, [block.korean])
+  const tag = block.isNew ? 'New' : isEdited(block) ? 'Edited' : null
 
   return (
-    <div className="flex items-start gap-3 border-b border-(--gridlo) focus-within:border-(--ink)">
-      <span aria-hidden="true" className="w-6 shrink-0 pt-4 text-[13px] font-medium text-(--soft)">
+    <div className="grid grid-cols-[34px_minmax(0,1fr)_44px] items-start border-b border-(--gridlo) focus-within:border-(--ink) focus-within:shadow-[0_1px_0_var(--ink)] tablet:min-h-[74px] tablet:grid-cols-[62px_minmax(0,1fr)_74px_44px]">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pt-3.5 font-semibold tablet:pt-6',
+          block.isNew ? 'text-(--red)' : 'text-(--soft)',
+        )}
+      >
         {index + 1}
       </span>
-      <textarea
+      <GrowingTextarea
         aria-label={`Sentence ${index + 1}`}
-        className="min-w-0 flex-1 resize-none bg-transparent py-2 font-ko [field-sizing:content] text-[19px] leading-[1.7] outline-none tablet:text-[24px]"
+        className="w-full bg-transparent py-2 font-ko text-[19px] leading-[1.7] outline-none tablet:py-4 tablet:text-[24px]"
         lang="ko"
         onChange={(e) => onTextChange(e.target.value)}
         placeholder="Write a Korean sentence"
-        ref={(el) => {
-          ref.current = el
-          textareaRef?.(el)
-        }}
-        rows={1}
         value={block.korean}
+        {...(textareaRef ? { ref: textareaRef } : {})}
       />
-      {block.isNew || isModified ? (
-        <span className="shrink-0 pt-4 text-[13px] font-medium text-(--soft)">{block.isNew ? 'New' : 'Edited'}</span>
+      {tag ? (
+        <span className="text-[15px] font-medium text-(--red) max-tablet:col-start-2 max-tablet:row-start-2 max-tablet:-mt-1 max-tablet:pb-2 tablet:pt-6 tablet:text-center">
+          {tag}
+        </span>
       ) : null}
       <button
         aria-label={`Delete sentence ${index + 1}`}
-        className="mt-1 grid size-11 shrink-0 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink)"
+        className="mt-1 grid size-11 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink) max-tablet:col-start-3 max-tablet:row-start-1 tablet:col-start-4 tablet:mt-3.5"
         onClick={onDelete}
         type="button"
       >
@@ -347,9 +401,14 @@ function EditBlockRow({
   )
 }
 
-function AddBlockButton({ onClick }: { onClick: () => void }) {
+function AddBlockButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button className="my-1 ml-6 font-medium text-(--soft)" onClick={onClick} variant="plain">
+    <Button
+      aria-label={label}
+      className="ml-[26px] font-medium text-(--soft) tablet:ml-[54px]"
+      onClick={onClick}
+      variant="plain"
+    >
       <Plus aria-hidden="true" className="size-[18px]" />
       Add a sentence here
     </Button>

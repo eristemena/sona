@@ -12,6 +12,7 @@ import {
 } from '@sona/domain/content'
 
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
+import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 import { runReadingExposureFlush } from '@sona/data/sqlite/workloads/reading-exposure-flush'
 
 import { AnnotationCacheService } from './annotation-cache-service.js'
@@ -22,6 +23,7 @@ import { ReviewCardService } from './review-card-service.js'
 
 interface ReadingSessionServiceOptions {
   repository: SqliteContentLibraryRepository;
+  settingsRepository: SqliteSettingsRepository;
   readingProgressService: ReadingProgressService;
   audioCacheService: AudioCacheService;
   annotationCacheService: AnnotationCacheService;
@@ -40,7 +42,7 @@ export class ReadingSessionService {
       );
     }
 
-    return session;
+    return { ...session, ...this.options.settingsRepository.getReadingPreferences() };
   }
 
   async lookupWord(input: WordLookupInput): Promise<WordLookupResult> {

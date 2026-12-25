@@ -1,3 +1,4 @@
+import type { ReadingPreferences } from '../settings/study-preferences.js'
 import type { ContentBlock } from './content-block.js'
 
 export type ReadingPlaybackState = 'idle' | 'buffering' | 'playing' | 'paused' | 'ended'
@@ -32,14 +33,17 @@ export interface SaveReadingProgressInput {
   highlightedTokenIndex: number | null
 }
 
-export interface ReadingSessionSnapshot {
+export interface ReadingLesson {
   contentItemId: string
   itemTitle: string
   provenanceLabel: string
   provenanceDetail: string
   blocks: ReadingBlock[]
+  /** A finished lesson opens at its first sentence. */
   progress: ReadingSessionProgress
 }
+
+export interface ReadingSessionSnapshot extends ReadingLesson, ReadingPreferences {}
 
 export function createDefaultReadingProgress(): ReadingSessionProgress {
   return {

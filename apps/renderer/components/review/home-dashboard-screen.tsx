@@ -17,10 +17,12 @@ import { usePageTitle } from '../../lib/use-page-title'
 import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
 import { cn } from '../../lib/utils'
+import { Today } from '../shell/main-menu'
 import { Button } from '../ui/button'
 import { LoadError } from '../ui/error-message'
 import { KeyHint } from '../ui/key-hint'
 import { Loading } from '../ui/loading'
+import { Logo } from '../ui/logo'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SentenceSquares } from '../ui/progress-squares'
 import { SoundButton } from '../ui/sound-button'
@@ -57,15 +59,23 @@ export function HomeDashboardScreen({
 
   if (errorMessage) {
     return (
-      <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
-        <h1 className="title mb-5">Today</h1>
-        <LoadError message={errorMessage} onRetry={() => void reload()} />
-      </section>
+      <>
+        <PhoneTop />
+        <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
+          <h1 className="title mb-5">Today</h1>
+          <LoadError message={errorMessage} onRetry={() => void reload()} />
+        </section>
+      </>
     )
   }
 
   if (!snapshot) {
-    return <Loading className="sheet h-[60vh]" />
+    return (
+      <>
+        <PhoneTop />
+        <Loading className="sheet h-[60vh]" />
+      </>
+    )
   }
 
   const { firstCard, lesson, recentVocabulary, studyDays } = snapshot
@@ -73,6 +83,7 @@ export function HomeDashboardScreen({
 
   return (
     <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px)]">
+      <PhoneTop />
       <div
         className={cn(
           'grid flex-1 content-start gap-4 tablet:gap-6 desktop:items-start desktop:tall:content-stretch desktop:tall:items-stretch',
@@ -91,15 +102,15 @@ export function HomeDashboardScreen({
           <div className="flex min-w-0 flex-col gap-4 tablet:gap-6">
             {firstCard && lesson ? (
               <section className="sheet px-5 py-6 tablet:px-8 tablet:py-7">
-                <p className="mb-1 text-(--soft)">Or keep reading</p>
+                <p className="mb-1 text-(--soft)">{lesson.isFinished ? 'Or read' : 'Or keep reading'}</p>
                 <LessonPlace lesson={lesson} />
                 <div className="mt-5 flex items-center justify-between gap-4">
                   <Button onClick={() => onRead(lesson.contentItemId)}>
                     <Play aria-hidden="true" className="size-[15px] fill-current" />
-                    Continue
+                    {lesson.isFinished ? 'Read again' : 'Continue'}
                   </Button>
                   <span className="text-(--soft)">
-                    sentence {lesson.sentenceNumber} of {lesson.sentenceCount}
+                    {lesson.isFinished ? 'finished' : `sentence ${lesson.sentenceNumber} of ${lesson.sentenceCount}`}
                   </span>
                 </div>
               </section>
@@ -110,6 +121,16 @@ export function HomeDashboardScreen({
         ) : null}
       </div>
       <StudyCalendar studyDays={studyDays} />
+    </div>
+  )
+}
+
+/** A phone has no menu at the top. */
+function PhoneTop() {
+  return (
+    <div className="flex items-center justify-between pb-1 tablet:hidden">
+      <Logo className="h-8 bg-(--paper)" />
+      <Today className="text-(--soft)" short />
     </div>
   )
 }

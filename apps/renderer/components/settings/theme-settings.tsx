@@ -8,6 +8,7 @@ import type { SaveStudyPreferencesInput } from '@sona/domain/contracts/window-so
 import {
   MAX_ROUND_SIZE,
   STUDY_KOREAN_LEVEL_OPTIONS,
+  type ReadingPreferences,
   type StudyKoreanLevel,
 } from '@sona/domain/settings/study-preferences'
 import type { ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
@@ -21,6 +22,7 @@ import { ChoiceButtons } from '../ui/choice-buttons'
 import { ErrorMessage, LoadError } from '../ui/error-message'
 import { Loading } from '../ui/loading'
 import { Question } from '../ui/question'
+import { Switch } from '../ui/switch'
 
 const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
   { value: 'light', label: 'Paper' },
@@ -55,6 +57,8 @@ export function ThemeSettings() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveFailure, setSaveFailure] = useState<{ group: 'study' | 'ai'; text: string } | null>(null)
   const [paperFailure, setPaperFailure] = useState<string | null>(null)
+  const [reading, setReading] = useState<ReadingPreferences>({ squares: true, keepPlaying: true })
+  const [readingFailure, setReadingFailure] = useState<Partial<Record<keyof ReadingPreferences, string>>>({})
   const [voiceName, setVoiceName] = useState('')
   const [voiceText, setVoiceText] = useState<RowText | null>(null)
   const [knownWordsText, setKnownWordsText] = useState<RowText | null>(null)
@@ -85,6 +89,7 @@ export function ThemeSettings() {
       }
       setDraft(loaded)
       setSaved(loaded)
+      setReading({ squares: snapshot.squares, keepPlaying: snapshot.keepPlaying })
       setVoiceName(snapshot.voiceName)
       setKeys({
         voice: { isSet: snapshot.voiceKeyStatus.configured, result: null },
@@ -164,6 +169,16 @@ export function ThemeSettings() {
     ) : null
   }
 
+  function renderReadingRow(name: keyof ReadingPreferences, title: string, text: string) {
+    const failure = readingFailure[name]
+
+    return (
+      <Row text={failure ? problem(failure) : ok(text)} title={title}>
+        <Switch checked={reading[name]} label={title} onChange={(isOn) => void changeReading(name, isOn)} />
+      </Row>
+    )
+  }
+
   function renderKeyRow(service: Service, title: string) {
     const { isSet, result } = keys[service]
     const isRefused = result?.isProblem === true && /refused the key/.test(result.text)
@@ -206,6 +221,8 @@ export function ThemeSettings() {
                 value={themePreference}
               />
             </Row>
+            {renderReadingRow('squares', 'Squares in lessons', 'Off shows normal lines of text')}
+            {renderReadingRow('keepPlaying', 'Keep playing', 'Go on to the next sentence by itself')}
           </Group>
 
           <Group title="Connections">
@@ -319,6 +336,18 @@ export function ThemeSettings() {
       await setThemePreference(mode)
     } catch (error) {
       setPaperFailure(explainError(error, 'This change was not saved.'))
+    }
+  }
+
+  async function changeReading(name: keyof ReadingPreferences, isOn: boolean) {
+    setReading((current) => ({ ...current, [name]: isOn }))
+    setReadingFailure((current) => ({ ...current, [name]: undefined }))
+
+    try {
+      await window.sona.settings.saveReadingPreferences({ [name]: isOn })
+    } catch (error) {
+      setReading((current) => ({ ...current, [name]: !isOn }))
+      setReadingFailure((current) => ({ ...current, [name]: explainError(error, 'This change was not saved.') }))
     }
   }
 

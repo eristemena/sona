@@ -49,6 +49,8 @@ describe('repeated word lookup context integration', () => {
           itemTitle: 'Repeated word context',
           provenanceLabel: 'Article paste',
           provenanceDetail: 'Repeated token validation.',
+          squares: true,
+          keepPlaying: true,
           blocks: [
             {
               id: 'block-1',

@@ -1,16 +1,18 @@
 import type { FastifyInstance } from "fastify";
 
 import type {
+  ReadingPreferences,
   SaveStudyPreferencesInput,
   ThemePreferenceMode,
 } from "@sona/domain/contracts/window-sona";
 import type { SonaServices } from "@sona/services/create-services";
 import {
   createStudyPreferencesSnapshot,
+  saveReadingPreferences,
   saveStudyPreferences,
 } from "@sona/services/settings/study-preferences-actions";
 
-import { integer, object, oneOf, rpc } from "./rpc.js";
+import { boolean, integer, object, oneOf, rpc } from "./rpc.js";
 
 export function registerSettingsRoutes(
   app: FastifyInstance,
@@ -62,6 +64,12 @@ export function registerSettingsRoutes(
         voiceSettingsService,
         input,
       ),
+  );
+  rpc<Partial<ReadingPreferences>>(
+    app,
+    "settings/saveReadingPreferences",
+    object({ squares: boolean, keepPlaying: boolean }, ["squares", "keepPlaying"]),
+    (input) => saveReadingPreferences(settingsRepository, input),
   );
   rpc(app, "settings/previewVoice", null, () => voiceSettingsService.previewVoice());
   rpc(app, "settings/clearAnnotationCache", null, () => ({

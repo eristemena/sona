@@ -16,6 +16,7 @@ import { usePageTitle } from '../../lib/use-page-title'
 import { cn } from '../../lib/utils'
 import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
 import { ContentEditView } from '../reading/content-edit-view'
+import { LessonSource } from '../reading/lesson-source'
 import { ReadingView } from '../reading/reading-view'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
@@ -62,8 +63,6 @@ function ContentDetailPane({
   onOpen: (contentItemId: string) => void
   selectedBlocks: ContentBlockSummary[]
 }) {
-  const source = getLessonSource(item)
-
   return (
     <section
       aria-label="The chosen lesson"
@@ -87,18 +86,7 @@ function ContentDetailPane({
       </div>
 
       <p className="mt-2 text-(--soft)">{getSentenceCountLabel(item.blockCount)}</p>
-      <p className="mt-2 text-(--soft)">{source.text}</p>
-      {source.url ? (
-        <a
-          className="line-clamp-2 break-all underline underline-offset-4"
-          href={source.url}
-          rel="noreferrer"
-          target="_blank"
-          title={source.url}
-        >
-          {source.url.replace(/^https?:\/\//, '')}
-        </a>
-      ) : null}
+      <LessonSource className="mt-2" source={getLessonSource(item)} />
 
       {errorMessage ? (
         <ErrorMessage className="mt-5">{errorMessage}</ErrorMessage>
@@ -217,6 +205,7 @@ export function ContentLibraryScreen({
         initialBlocks={selectedBlocks}
         initialDifficulty={selectedItem.difficulty}
         initialTitle={selectedItem.title}
+        source={getLessonSource(selectedItem)}
         onDiscard={() => setIsEditing(false)}
         onSave={async (input) => {
           const result = await updateContent(input)
@@ -235,8 +224,6 @@ export function ContentLibraryScreen({
               fallbackMeta: {
                 itemTitle: selectedItem.title,
                 difficultyBadge: selectedItem.difficultyBadge,
-                provenanceLabel: selectedItem.provenanceLabel,
-                provenanceDetail: selectedItem.provenanceDetail,
               },
             }
           : {})}

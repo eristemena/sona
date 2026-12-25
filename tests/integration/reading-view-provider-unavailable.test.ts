@@ -39,6 +39,8 @@ describe('reading view provider unavailable integration', () => {
           itemTitle: 'Provider fallback reading',
           provenanceLabel: 'Article paste',
           provenanceDetail: 'Lookup fallback validation.',
+          squares: true,
+          keepPlaying: true,
           blocks: [
             {
               id: 'block-1',
@@ -90,7 +92,7 @@ describe('reading view provider unavailable integration', () => {
     await user.click(await screen.findByRole('button', { name: '천천히' }))
 
     expect(await screen.findByText('Sona could not look up this word.')).toBeInTheDocument()
-    expect(screen.getByText('오늘도')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '오늘도' })).toBeInTheDocument()
 
     // Without the word, there is no grammar to explain.
     expect(screen.queryByRole('button', { name: 'Explain grammar' })).not.toBeInTheDocument()
@@ -99,7 +101,7 @@ describe('reading view provider unavailable integration', () => {
       meaning: 'slowly',
       modelId: 'test-model',
     })
-    const note = screen.getByRole('dialog', { name: '천천히' })
+    const note = screen.getByRole('complementary', { name: 'Word note' })
     await user.click(within(note).getByRole('button', { name: 'Try again' }))
     expect(await within(note).findByText('slowly')).toBeInTheDocument()
     expect(within(note).queryByRole('alert')).not.toBeInTheDocument()

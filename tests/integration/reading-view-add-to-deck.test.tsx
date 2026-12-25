@@ -50,6 +50,8 @@ function installReadingWindowSona(
         itemTitle: "Review capture",
         provenanceLabel: "Article paste",
         provenanceDetail: "Used for add-to-deck validation.",
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: "block-1",

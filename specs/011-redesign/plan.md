@@ -4,8 +4,8 @@
 
 ## Summary
 
-Five parts, each one deploy. This plan has the details of parts 1 to 3. Parts 4 and 5 get theirs when the part
-before is live, because each one builds on what was learned.
+Five parts, each one deploy. This plan has the details of parts 1 to 4. Part 5 gets its own when part 4 is live,
+because each one builds on what was learned.
 
 Part 1 fixes two problems, lets one rated card make a study day, adds the keys, and takes one setting out that
 did nothing. The look stays.
@@ -15,6 +15,10 @@ texts. What a page can do, and the order of things on it, stays.
 
 Part 3 makes the start small: Today shows one card, and Review goes in rounds of five. The streak, the chart of seven
 days and the daily goal go away. A calendar shows the study days of this month.
+
+Part 4 changes the lesson. The next sentence starts by itself, and Sona makes its audio one sentence ahead. The text
+stands in squares or in normal lines. The word note no longer covers the text. Sona knows when a lesson is finished.
+Edit lesson gets its new page.
 
 ## Technical Context
 
@@ -73,7 +77,9 @@ See [research.md](./research.md), [data-model.md](./data-model.md),
 |---|---|
 | 1 Safe actions | `npm run deploy -- --back`. The version before does not know `study_days`, but the triggers still fill it |
 | 2 The new look | `npm run deploy -- --back`. The data does not change, so nothing else is needed |
-| 3 to 5 | planned when the part before is live |
+| 3 Today and Review | `npm run deploy -- --back`. The version before does not read the new setting |
+| 4 Reading and Edit | `npm run deploy -- --back`. The version before does not read the new column. The triggers keep it right |
+| 5 | planned when part 4 is live |
 
 ## Project Structure, part 2
 
@@ -135,6 +141,32 @@ See [contracts/part-3.md](./contracts/part-3.md), [research.md](./research.md) a
 Without one: the newest lesson that was never opened, at sentence 1. Without one: the lesson that was open last. A
 lesson without sentences is never offered.
 
+## Project Structure, part 4
+
+```text
+packages/domain/src/                  squares and keepPlaying in the lesson and the settings, isFinished on Today
+packages/data/src/sqlite/
+  migrations/013_sync_reading_audio_v4.sql   NEW  is_finished, and the place of a deleted sentence
+  content-library-repository.ts       a finished lesson opens at sentence 1, the lesson on Today
+  settings-repository.ts              two switches
+packages/services/, apps/server/, apps/desktop/   the settings, one new call
+scripts/prepare-move.ts               knows step 13
+apps/renderer/
+  lib/use-reading-session.ts          the lesson, the current sentence, when the place is saved
+  lib/use-lesson-player.ts            NEW  one audio element: which clip is asked for and when, wait, go on, the end
+  lib/lesson-words.ts                 NEW  the words of a sentence, and which sign belongs to which word
+  components/reading/
+    reading-view.tsx, reading-header.tsx, lesson-text.tsx, lesson-sentence.tsx, word-note.tsx, audio-bar.tsx   the page
+    content-edit-view.tsx, lesson-source.tsx   Edit lesson
+  components/ui/switch.tsx, growing-textarea.tsx, lib/copy-sentences.ts, use-wait.ts, use-covered-height.ts   NEW
+  components/settings/theme-settings.tsx   two rows
+```
+
+## Design, part 4
+
+See [contracts/part-4.md](./contracts/part-4.md), [data-model.md](./data-model.md), [research.md](./research.md) and
+[quickstart.md](./quickstart.md).
+
 ## Risks, part 1
 
 | Risk | Answer |
@@ -168,6 +200,18 @@ lesson without sentences is never offered.
 | The menu goes away in a round, and there is no way back | "Stop for now" is always there. The menu stands on the end, on nothing due, and when the cards cannot be loaded |
 | The date of the browser and of the server are not the same | Today uses the day of the server for the calendar and for the words "study day" |
 | Squares for a long sentence do not fit, or copy as single letters | Rules with tests, and a check by hand of copy, 200% zoom and a screen reader name |
+
+## Risks, part 4
+
+| Risk | Answer |
+|---|---|
+| "Keep playing" makes new audio by itself, and that costs money | One sentence ahead, only while a sentence plays. The limit of the server stays. A test counts the requests. Pretend voice in all tests |
+| A look inside a finished lesson makes it unfinished | Opening and a click on a word save nothing. The first sentence never ends "finished" |
+| The migration changes a real place | It changes only the new column. All rows are compared before and after |
+| A way back after the migration | The version before is started on the new data, and saves a place. Then the new one again |
+| The page scrolls away while the learner reads somewhere else | It scrolls only when the sentence leaves the middle, and not after a scroll by hand until the next sentence |
+| Two sounds at once, or a sentence that starts late | One audio element, and each answer is checked against the current wish |
+| A long lesson is slow, because each letter has a square | Only the sentences that changed are drawn again. Checked with the longest real lesson |
 
 ## Complexity Tracking
 

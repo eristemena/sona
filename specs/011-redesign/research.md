@@ -141,3 +141,45 @@ the guide have 61 and 49, its table has 41.
 **Decision**: the sheet of a card scrolls inside itself, and the buttons stand below it. Under 600 px of height the page
 scrolls as one. The version of part 2 put the ratings over the sheet, which can hide what is under them.
 
+## Part 4
+
+### Who knows that a lesson is finished
+**Decision**: a column, written by the database when a place is saved.
+**Why**: the place alone is not enough. A finished lesson opens at sentence 1 and must stay finished. A trigger works for
+this version and the one before, so a way back and the next deploy keep the right value.
+**Rejected**: a new field in `saveReadingProgress`. The version before would save a place without it.
+
+### A deleted place
+**Decision**: a trigger moves the place just before the sentence is deleted.
+**Why**: at that moment the order of the sentences is still known. It works for many deleted sentences at once, and for
+the version before.
+**Rejected**: saving the number of the sentence too. The numbers change when sentences are added or deleted before it.
+
+### Opening saves nothing
+**Seen**: today a lesson saves its place when it opens and when it closes. With a finished lesson, that is sentence 1.
+**Decision**: only an action saves (see [contracts/part-4.md](./contracts/part-4.md)). A look inside changes nothing, also
+not which lesson was open last.
+
+### A click on a word
+**Decision**: it opens the note and nothing else. Today it also makes its sentence the current one.
+**Why**: three words are looked up while the audio plays. A jump would stop the voice, and it could end "finished".
+
+### Paid requests
+**Today**: opening a lesson and each choice of a sentence ask for audio at once.
+**Decision**: only Play asks, and one sentence ahead while playing. Ten fast clicks on Next give at most two requests:
+the one that runs and the last one.
+
+### Play on a phone
+**Problem**: Safari lets a page play sound only after a tap. A clip that must be made first comes seconds later.
+**Decision**: one audio element for the whole lesson. The tap itself calls `load()` on it, so a later `play()` is
+allowed. When the browser still refuses, the button goes back to Play.
+
+### Squares of a lesson
+**Decision**: the same function as in Review, with all rows filled. Each word is one button with its whole name, and its
+squares are hidden for a screen reader. Signs stand outside the button. A click on one opens the word it touches.
+**Copy**: the same handler as in Review gives normal text.
+
+### The settings of Reading
+**Decision**: one new call that saves only the given setting. The switch in a lesson and the rows in Settings use it.
+**Rejected**: two more fields in `saveStudyPreferences`. A page that was open before the deploy would be refused, and the
+switch in a lesson would have to send the level and the cache days too.

@@ -262,7 +262,7 @@ describe('content library browse integration', () => {
     await user.click(within(detailPane).getByRole('button', { name: 'Open' }))
 
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
-    expect(within(readingView).getByText('지금 가면 늦지 않을까?')).toBeInTheDocument()
+    await waitFor(() => expect(readingView.querySelector('[data-sentence="지금 가면 늦지 않을까?"]')).toBeInTheDocument())
     expect(within(readingView).getByRole('button', { name: 'Back to library' })).toBeInTheDocument()
 
     await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReadingView } from '../../apps/renderer/components/reading/reading-view.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { pretendMedia } from '../setup/media.js'
 
 function installReadingWindowSona() {
   const ensureBlockAudio = vi.fn(async (blockId: string) => ({
@@ -45,6 +47,8 @@ function installReadingWindowSona() {
         itemTitle: 'Restored reading session',
         provenanceLabel: 'Article paste',
         provenanceDetail: 'Used for persisted progress validation.',
+        squares: true,
+        keepPlaying: true,
         blocks: [
           {
             id: 'block-1',
@@ -95,23 +99,30 @@ function installReadingWindowSona() {
 }
 
 describe('reading progress persistence integration', () => {
+  beforeEach(() => void pretendMedia())
   afterEach(() => {
+    vi.restoreAllMocks()
     cleanup()
   })
 
-  it('restores the saved block, playback controls, and highlighted token when reading is reopened', async () => {
+  it('restores the saved sentence, the time in it and the speed when reading is reopened', async () => {
     const { ensureBlockAudio } = installReadingWindowSona()
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
 
     expect(await screen.findByText('Restored reading session')).toBeInTheDocument()
-    await waitFor(() => {
-      expect(ensureBlockAudio).toHaveBeenCalledWith('block-2')
-    })
-    await waitFor(() => {
-      expect(screen.getByText('천천히')).toHaveAttribute('data-highlighted', 'true')
-    })
+    expect(container.querySelector('[data-block-id="block-2"]')).toHaveAttribute('aria-current', 'true')
+    // Nothing is asked and nothing is yellow before the learner wants to hear it.
+    expect(ensureBlockAudio).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-highlighted]')).toBeNull()
     expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('slider', { name: 'Audio progress' })).toHaveValue('650')
+    expect(screen.getByRole('slider', { name: 'Sentence' })).toHaveAttribute('aria-valuetext', 'sentence 2 of 2')
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Play' }))
+    expect(ensureBlockAudio).toHaveBeenCalledWith('block-2')
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '천천히' })).toHaveAttribute('data-highlighted', 'true')
+    })
+    expect(container.querySelector('audio')!.currentTime).toBe(0.65)
   })
 })

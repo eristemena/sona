@@ -108,6 +108,7 @@ export function createWebSonaApi(): WindowSona {
       },
       getStudyPreferences: () => call('settings/getStudyPreferences'),
       saveStudyPreferences: (input) => call('settings/saveStudyPreferences', input),
+      saveReadingPreferences: (input) => save('settings/saveReadingPreferences', input),
       validateTextKey: () => call('settings/validateTextKey'),
       validateVoiceKey: () => call('settings/validateVoiceKey'),
       previewVoice: () => call('settings/previewVoice'),

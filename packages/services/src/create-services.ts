@@ -117,6 +117,7 @@ export function createServices({
     }),
     readingSessionService: new ReadingSessionService({
       repository: contentRepository,
+      settingsRepository,
       readingProgressService,
       audioCacheService,
       annotationCacheService: new AnnotationCacheService({

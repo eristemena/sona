@@ -113,7 +113,40 @@ FR-012 to FR-015, FR-023 to FR-026, SC-001. API, rules of a round and texts: [co
 
 ## Part 4: Reading and Edit (User Story 4)
 
-Not planned yet. FR-016 to FR-020.
+FR-016 to FR-020, FR-023 to FR-026, SC-002, SC-003, SC-005, SC-007. API, rules and texts:
+[contracts/part-4.md](./contracts/part-4.md).
+
+### Start
+
+- [x] T057 `plan.md`, `data-model.md`, `research.md`, `quickstart.md`, the contract, and the lines of this part in `DESIGN.md`
+- [x] T058 Three gaps of part 3: the top of Today on a phone, Edit card below 1200 px without ratings, fields that grow with their text
+- [x] T059 A restored backup outside the repo, all rows counted
+
+### Tests first
+
+- [x] T060 [P] [US4] `tests/integration/finished-lesson.test.ts`: finished after the last sentence, played or chosen; it stays with sentence 1 and ends with another one; the lesson at its last sentence before the update; a deleted place, also many and a whole lesson; the lesson on Today; the version before on the new data, and back (FR-018, FR-024)
+- [x] T061 [P] [US4] `tests/integration/keep-playing.test.tsx` with a pretend voice: the next sentence by itself, the end, one sentence ahead, nothing while nothing plays, fast clicks, waiting, pause while waiting, the limit, the setting off, nothing yellow before the voice (FR-018, FR-019, SC-002)
+- [x] T062 [P] [US4] `tests/integration/reading-page.test.tsx`: squares and lines, the switch, the note while playing, keys, signs, copy, opening saves nothing (FR-016, FR-017)
+- [x] T063 [P] [US4] `tests/integration/edit-lesson-page.test.tsx`: all parts of the page, the source with its address, a refused save keeps all text (FR-020)
+- [x] T064 See them fail. The data tests failed first. The page tests came after the pages, and one of them found a real fault: a failed clip was asked for again and again
+
+### Build
+
+- [x] T065 [US4] Migration 013, `content-library-repository.ts`, `prepare-move.ts`: finished, the deleted place, the lesson on Today
+- [x] T066 [US4] The two settings: repository, service, route, desktop bridge, Settings
+- [x] T067 [US4] `use-reading-session.ts` and `use-reading-playback.ts`: saving, requests, one ahead, waiting, the end
+- [x] T068 [US4] Reading: header, sentences in squares and lines, word note, audio bar and its strip
+- [x] T069 [US4] Edit lesson
+- [x] T070 [US4] Today: "Read again"
+- [x] T071 [US4] Existing tests: only new texts, places and data. List them
+
+### Check
+
+- [x] T072 [US4] All tests, type check, build, container test, `npm audit`; search for keys, server names and real sentences
+- [x] T073 [US4] By hand in Edge on the restored backup, quickstart steps 31 to 43. Count all rows
+- [x] T074 [US4] Pictures of a lesson with and without squares, a word note, the end and Edit lesson for the owner
+- [x] T075 [US4] **[YES]** `npm run deploy`. Then the live site, no new audio
+- [x] T076 [US4] `proof.md`, the changed screens and texts to the designer session, a hand-over note
 
 ## Part 5: Library, Add a lesson and Settings (User Story 5)
 

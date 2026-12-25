@@ -43,6 +43,7 @@ describe('window.sona home, library, and settings contract', () => {
     await typedApi.settings.validateTextKey()
     await typedApi.settings.previewVoice();
     await typedApi.settings.clearAnnotationCache();
+    await api.settings.saveReadingPreferences({ squares: false });
 
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       1,
@@ -76,6 +77,11 @@ describe('window.sona home, library, and settings contract', () => {
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       7,
       "sona:settings:clear-annotation-cache",
+    );
+    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
+      8,
+      "sona:settings:save-reading-preferences",
+      { squares: false },
     );
   })
 
