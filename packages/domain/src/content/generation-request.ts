@@ -3,7 +3,7 @@ import type { RequiredDifficultyLevel } from './difficulty.js'
 import { normalizeSearchText } from './content-id.js'
 
 export const PRACTICE_SENTENCE_MODELS = {
-  generator: 'anthropic/claude-3-5-haiku',
+  generator: 'anthropic/claude-haiku-5.5',
   validator: 'openai/gpt-4o-mini',
 } as const
 

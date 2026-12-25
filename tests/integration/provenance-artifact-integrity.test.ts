@@ -229,7 +229,7 @@ describe("provenance artifact integrity", () => {
       requested_difficulty: 2,
       validated_difficulty: 3,
       validation_outcome: "relabeled",
-      generator_model: "anthropic/claude-3-5-haiku",
+      generator_model: "anthropic/claude-haiku-5.5",
       validator_model: "openai/gpt-4o-mini",
     });
   });

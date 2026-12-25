@@ -131,7 +131,7 @@ describe('content library schema contract', () => {
         requestedDifficulty: 2,
         validatedDifficulty: 2,
         validationOutcome: "accepted",
-        generatorModel: "anthropic/claude-3-5-haiku",
+        generatorModel: "anthropic/claude-haiku-5.5",
         validatorModel: "openai/gpt-4o-mini",
         createdAt: topicBackfilledCreatedAt,
       },
