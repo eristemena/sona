@@ -183,3 +183,30 @@ squares are hidden for a screen reader. Signs stand outside the button. A click 
 **Decision**: one new call that saves only the given setting. The switch in a lesson and the rows in Settings use it.
 **Rejected**: two more fields in `saveStudyPreferences`. A page that was open before the deploy would be refused, and the
 switch in a lesson would have to send the level and the cache days too.
+
+## Part 5
+
+### Where the place in the Library comes from
+**Decision**: `listLibraryItems` reads it with the lessons, in one query.
+**Rejected**: one request for each lesson. Slow, and the list would fill in small steps.
+
+### After a new lesson
+**Seen**: until now the list came back with the new lesson chosen on the side. The side panel goes away, and with "Last
+read" a new lesson stands below all read ones.
+**Decision**: the new lesson opens at once. Opening saves nothing, so the Library still shows it as new.
+
+### Two lessons with the same name
+**Decision**: the names are compared without spaces around them and without capital letters, over all lessons and not
+only the ones that the search shows. So a date does not come and go while the learner types.
+
+### The number of sentences under a pasted text
+**Decision**: the page uses the same function as the server, so the number is the one of the lesson.
+
+### The limit in Settings
+**Decision**: the two numbers move from the service to the domain package. The server counts with them, and Settings shows
+them. **Rejected**: the numbers written a second time in the page.
+
+### Reading without the sentences of the Library
+**Seen**: when a lesson could not load, Reading showed the sentences that the side panel had loaded before. With one
+click there is no such moment any more.
+**Decision**: this goes away. The reason and "Try again" stay.

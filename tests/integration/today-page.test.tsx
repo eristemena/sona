@@ -160,7 +160,7 @@ describe("Today without cards", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Add your first lesson" }));
-    expect(await screen.findByRole("dialog", { name: "Add a lesson" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Add a lesson" })).toBeVisible();
   });
 });
 

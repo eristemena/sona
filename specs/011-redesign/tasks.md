@@ -2,7 +2,8 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md),
 [data-model.md](./data-model.md), [contracts/part-1.md](./contracts/part-1.md),
-[contracts/part-2.md](./contracts/part-2.md), [contracts/part-3.md](./contracts/part-3.md)
+[contracts/part-2.md](./contracts/part-2.md), [contracts/part-3.md](./contracts/part-3.md),
+[contracts/part-4.md](./contracts/part-4.md), [contracts/part-5.md](./contracts/part-5.md)
 
 No commit, no push and no branch without the owner's word. `[P]` = can run in parallel. **Mark a task done only
 when all of it was really done.** **[YES]** = changes the server or the live data: show the exact step and wait
@@ -150,4 +151,35 @@ FR-016 to FR-020, FR-023 to FR-026, SC-002, SC-003, SC-005, SC-007. API, rules a
 
 ## Part 5: Library, Add a lesson and Settings (User Story 5)
 
-Not planned yet. FR-021, FR-022, FR-027.
+FR-021, FR-022, FR-023 to FR-028, SC-003, SC-005, SC-006. API, rules and texts:
+[contracts/part-5.md](./contracts/part-5.md).
+
+### Start
+
+- [x] T077 `plan.md`, `data-model.md`, `research.md`, `quickstart.md`, the contract, and the lines of this part in `DESIGN.md`
+- [x] T078 A restored backup outside the repo, all rows counted
+
+### Tests first
+
+- [x] T079 [P] [US5] `tests/integration/library-places.test.ts`: the place in the list and in the open lesson are the same, finished, new, a deleted sentence, the order "Last read", the title of generated sentences (FR-021, FR-027)
+- [x] T080 [P] [US5] `tests/integration/library-page.test.tsx`: one click, the texts of a row, the same name twice, back from a lesson with a slow save, the three dots, nothing found, no lessons, no server (FR-021, FR-022)
+- [x] T081 [P] [US5] `tests/integration/add-lesson-page.test.tsx`: the four ways, the slider, the title, the same text again, files, the limit, a wrong address, leaving with new text, the phone (FR-026)
+- [x] T082 [P] [US5] `tests/integration/settings-page.test.tsx`: the four groups, the limit, a change that was not saved, "Same as phone"
+- [x] T083 [US5] See them fail
+
+### Build
+
+- [x] T084 [US5] The place in the list, the title, the numbers of the limit: domain, data, services, server
+- [x] T085 [US5] Library: the list, the rows, the three dots, the top, back from a lesson
+- [x] T086 [US5] Add a lesson as a page
+- [x] T087 [US5] Edit lesson from the Library
+- [x] T088 [US5] Settings
+- [x] T089 [US5] Existing tests: only new texts and places. List them
+
+### Check
+
+- [x] T090 [US5] All tests, type check, build, container test, `npm audit`; search for keys, server names and real sentences
+- [x] T091 [US5] By hand in Edge on the restored backup, quickstart steps 44 to 53. Count all rows
+- [x] T092 [US5] Pictures of the Library, Add a lesson and Settings for the owner
+- [x] T093 [US5] **[YES]** `npm run deploy`. Then the live site, nothing new made
+- [x] T094 [US5] `proof.md`, the changed screens and texts to the designer session, a hand-over note

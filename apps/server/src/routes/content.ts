@@ -72,11 +72,12 @@ export function registerContentRoutes(
     object(
       {
         topic: text(1_000),
+        title,
         sentenceCount: integer,
         difficulty,
         confirmDuplicate: boolean,
       },
-      ["confirmDuplicate"],
+      ["title", "confirmDuplicate"],
     ),
     (input) => contentActions.generatePracticeSentences(input),
   );

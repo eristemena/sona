@@ -91,26 +91,22 @@ describe('content library provenance labels', () => {
     cleanup()
   })
 
-  it('shows source-type labels on cards and provenance details in the selected item pane', async () => {
+  it('shows the kind of lesson in its row, and where it comes from in Edit lesson', async () => {
     const user = userEvent.setup()
 
     render(<ContentLibraryScreen />)
 
     const results = await screen.findByRole('region', { name: 'Lessons' })
     await within(results).findByText('Seoul Food Column')
-    expect(within(results).getByText(/^Article ·/)).toBeInTheDocument()
-    expect(within(results).getByText(/^Subtitle ·/)).toBeInTheDocument()
-    expect(within(results).getByText(/^Generated ·/)).toBeInTheDocument()
+    expect(within(results).getByText(/^Article,/)).toHaveTextContent('Article, 중급')
+    expect(within(results).getByText(/^Subtitle,/)).toHaveTextContent('Subtitle, 초급')
+    expect(within(results).getByText(/^Generated,/)).toHaveTextContent('Generated, 고급')
 
-    const generatedCard = screen.getByText('Coffee Shop Practice').closest('article')
-    if (!generatedCard) {
-      throw new Error('Expected the generated card to render.')
-    }
+    await user.click(within(results).getByRole('button', { name: 'More options for Coffee Shop Practice' }))
+    await user.click(within(results).getByRole('menuitem', { name: 'Edit' }))
 
-    await user.click(within(generatedCard).getByRole('button', { name: 'Open Coffee Shop Practice' }))
-
-    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
-    expect(within(detailPane).getByText(/^Made by Sona\. /)).toBeInTheDocument()
-    expect(within(detailPane).getByText('따뜻한 라테 한 잔 부탁드려요.')).toBeInTheDocument()
+    const editor = await screen.findByRole('region', { name: 'Edit lesson' })
+    expect(within(editor).getByText('Made by Sona. Topic: ordering coffee')).toBeInTheDocument()
+    expect(within(editor).getByDisplayValue('따뜻한 라테 한 잔 부탁드려요.')).toBeInTheDocument()
   })
 })

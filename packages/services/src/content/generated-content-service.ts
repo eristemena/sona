@@ -54,7 +54,7 @@ export class GeneratedContentService {
     const createdAt = this.getCreatedAtTimestamp()
     const sessionId = `generation-request:${createdAt}`
     const topic = assertGenerationTopic(input.topic);
-    const title = deriveGeneratedTitle(topic);
+    const title = input.title?.trim() || deriveGeneratedTitle(topic);
     const signal = AbortSignal.timeout(this.runtime.lessonLimitMs ?? LESSON_LIMIT_MS);
 
     const generated = await this.generator.generateSentences({

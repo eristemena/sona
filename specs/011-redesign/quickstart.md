@@ -80,3 +80,21 @@ that waits as long as the test says.
 42. **Widths** as in step 28, and only with the keyboard. Settings: the two new rows.
 43. Count all rows. Start the version before on the same data: it opens the lessons and saves a place. Then the new one
     again.
+
+## Part 5
+
+Start as above. No keys: Sona has no way to make a paid request. Generated sentences come from a pretend answer.
+
+44. **Every place**: compare each row of the Library with the open lesson: sentence, "finished", "30 sentences". Compare
+    the order with the table.
+45. **One click** opens a lesson. Go back without playing: the row and the order stay. Choose another sentence and go
+    back: the row shows it and stands first.
+46. **Finished and new**: all squares red, all squares empty. A lesson above 80 sentences has one bar.
+47. **The same name twice**: both have their date, also while searching.
+48. **Tabs, search, sort**: every sort. Nothing found, an empty tab, no lessons, a stopped server.
+49. **Three dots**: Edit goes back to the Library. Delete asks, and is refused for a lesson with cards. Only the keyboard.
+50. **Add a lesson**: each of the four ways. The slider with mouse and keys. The same text again. A wrong address. An
+    empty, a too large and a dropped file. Leave with new text. An ended login. A stopped server.
+51. **Settings**: each row saves at once and is there after a reload. A stopped server: the row says so.
+52. **Widths** as in step 28, and page zoom 200%. One picture of each page in both themes (SC-003, SC-006).
+53. Count all rows. Start the version before on the same data, then the new one again.

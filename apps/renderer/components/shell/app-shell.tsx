@@ -7,7 +7,7 @@ import type { NavigationDestinationId } from '@sona/domain/contracts/shell-boots
 import { useActiveDestination } from '../../lib/use-active-destination'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
 import { cn } from '../../lib/utils'
-import { ContentLibraryScreen } from '../library/content-library-screen'
+import { ContentLibraryScreen, type LibraryPageKind } from '../library/content-library-screen'
 import { HomeDashboardScreen } from '../review/home-dashboard-screen'
 import { ReviewScreen } from '../review/review-screen'
 import { ThemeSettings } from '../settings/theme-settings'
@@ -25,8 +25,8 @@ export function AppShell() {
   const { activeDestination, setActiveDestination } = useActiveDestination()
   const [reviewDueCount, setReviewDueCount] = useState<number | null>(null)
   const [firstStep, setFirstStep] = useState<FirstStep>({})
-  /** A lesson uses the full page. It has its own way back. */
-  const [isLessonOpen, setIsLessonOpen] = useState(false)
+  /** A lesson and Add a lesson have no menu. They have their own way back. */
+  const [libraryPage, setLibraryPage] = useState<LibraryPageKind>('list')
   /** So does a round of cards. */
   const [isRoundOpen, setIsRoundOpen] = useState(true)
   const isInRound = ready && activeDestination === 'review' && isRoundOpen
@@ -39,15 +39,14 @@ export function AppShell() {
     },
     [setActiveDestination],
   )
-  const clearFirstStep = useCallback(() => setFirstStep({}), [])
   const openLesson = (openLessonId: string) => goTo('library', { openLessonId })
   const addLesson = () => goTo('library', { isAddingLesson: true })
 
   useEffect(() => {
-    if (isLessonOpen && mainRef.current) {
+    if (mainRef.current) {
       mainRef.current.scrollTop = 0
     }
-  }, [isLessonOpen])
+  }, [libraryPage])
 
   useEffect(() => {
     setActiveDestination(state.defaultDestination)
@@ -76,7 +75,7 @@ export function AppShell() {
       <a className="skip-link" href="#main-content">
         Go to the content
       </a>
-      {isLessonOpen || isInRound ? null : (
+      {libraryPage !== 'list' || isInRound ? null : (
         <MainMenu
           activeDestination={activeDestination}
           navigation={state.navigation}
@@ -94,11 +93,18 @@ export function AppShell() {
       >
         <div
           className={cn(
-            isLessonOpen
+            libraryPage === 'lesson'
               ? 'flex min-h-full flex-col'
+              : libraryPage === 'add'
+                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col tablet:px-8 tablet:pb-8 desktop:px-12'
               : isInRound
                 ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-3 pb-3 tablet:px-8 tablet:pb-8 desktop:px-12 tall:h-full'
-                : 'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pt-1 desktop:px-12',
+                : cn(
+                    'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pt-1 desktop:px-12',
+                    // On a phone these pages are one sheet, without a desk around it.
+                    (activeDestination === 'library' || activeDestination === 'settings') &&
+                      'max-tablet:flex max-tablet:min-h-full max-tablet:flex-col max-tablet:p-0',
+                  ),
           )}
         >
           {!ready ? (
@@ -113,8 +119,7 @@ export function AppShell() {
           ) : activeDestination === 'library' ? (
             <ContentLibraryScreen
               autoOpenContentItemId={firstStep.openLessonId ?? null}
-              onAutoOpenHandled={clearFirstStep}
-              onLessonOpenChange={setIsLessonOpen}
+              onPageChange={setLibraryPage}
               startsWithAdd={firstStep.isAddingLesson === true}
             />
           ) : activeDestination === 'review' ? (

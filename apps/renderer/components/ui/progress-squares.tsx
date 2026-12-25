@@ -2,6 +2,8 @@ import { cn } from '../../lib/utils'
 
 interface ProgressSquaresProps {
   className?: string
+  /** Nobody started. Then no square is the one of now. */
+  isNew?: boolean
   /** How many are done. The next one is the one of now. */
   done: number
   total: number
@@ -11,7 +13,7 @@ const DONE = 'border-(--red) bg-(--red)'
 const NOW = 'border-(--red) bg-(--hl)'
 
 /** One square for each sentence. The words beside it say the same, so a screen reader does not need it. */
-export function SentenceSquares({ className, done, total }: ProgressSquaresProps) {
+export function SentenceSquares({ className, done, isNew = false, total }: ProgressSquaresProps) {
   if (total > 80) {
     return (
       <div aria-hidden="true" className={cn('h-[13px] max-w-[640px] border border-(--grid)', className)}>
@@ -21,12 +23,12 @@ export function SentenceSquares({ className, done, total }: ProgressSquaresProps
   }
 
   return (
-    <div aria-hidden="true" className={cn('flex gap-0.5', className)}>
+    <div aria-hidden="true" className={cn('flex h-[13px] gap-0.5', className)}>
       {Array.from({ length: total }, (_, index) => (
         <i
           className={cn(
-            'h-[13px] min-w-1 max-w-[9px] flex-1 border border-(--grid)',
-            index < done ? DONE : index === done && NOW,
+            'min-w-0 max-w-[9px] flex-1 border border-(--grid)',
+            index < done ? DONE : index === done && !isNew && NOW,
           )}
           key={index}
         />

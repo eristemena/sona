@@ -1,5 +1,6 @@
 import type {
   LibraryFilter,
+  LibraryLesson,
   SaveContentSuccess,
 } from "@sona/domain/contracts/content-library";
 
@@ -11,6 +12,7 @@ export const CONTENT_LIBRARY_FILTER_OPTIONS: Array<{ id: LibraryFilter; label: s
 ];
 
 export type LibrarySortOption =
+  | "last-read"
   | "newest"
   | "oldest"
   | "title-asc"
@@ -20,23 +22,23 @@ export const CONTENT_LIBRARY_SORT_OPTIONS: Array<{
   id: LibrarySortOption;
   label: string;
 }> = [
+  { id: "last-read", label: "Last read" },
   { id: "newest", label: "Newest first" },
   { id: "oldest", label: "Oldest first" },
   { id: "title-asc", label: "Name A to Z" },
   { id: "title-desc", label: "Name Z to A" },
 ];
 
-export type LibraryItemSummary = SaveContentSuccess["item"];
 export type ContentBlockSummary = SaveContentSuccess["blocks"][number];
 
-const SOURCE_TYPE_LABELS: Record<LibraryItemSummary["sourceType"], string> = {
+const SOURCE_TYPE_LABELS: Record<LibraryLesson["sourceType"], string> = {
   article: "Article",
   generated: "Generated",
   srt: "Subtitle",
 };
 
 export function getSourceTypeLabel(
-  sourceType: LibraryItemSummary["sourceType"],
+  sourceType: LibraryLesson["sourceType"],
 ): string {
   return SOURCE_TYPE_LABELS[sourceType];
 }
@@ -55,7 +57,7 @@ export function getSourceLabel(provenanceLabel: string): string {
 
 /** Where a lesson comes from. A web page has its address. */
 export function getLessonSource(
-  item: Pick<LibraryItemSummary, "sourceType" | "provenanceLabel" | "provenanceDetail">,
+  item: Pick<LibraryLesson, "sourceType" | "provenanceLabel" | "provenanceDetail">,
 ): { text: string; url: string | null } {
   const label = getSourceLabel(item.provenanceLabel);
   const detail = item.provenanceDetail;
@@ -89,13 +91,45 @@ export function getSentenceCountLabel(blockCount: number): string {
   return `${blockCount} ${blockCount === 1 ? "sentence" : "sentences"}`;
 }
 
-export function getEstimatedReadTimeLabel(blockCount: number): string {
-  const minutes = Math.max(1, Math.round(blockCount / 36));
-  return `about ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+/** "added 3 August", only for lessons that have the same name as another one. */
+export function getAddedTexts(lessons: LibraryLesson[]): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const sameName of groupBy(lessons, ({ title }) => title.trim().toLocaleLowerCase())) {
+    if (sameName.length === 1) {
+      continue;
+    }
+
+    for (const sameDay of groupBy(sameName, ({ createdAt }) => getDateText(createdAt))) {
+      for (const { createdAt, id } of sameDay) {
+        const time = new Date(createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        const date = getDateText(createdAt);
+        texts.set(id, `added ${sameDay.length === 1 ? date : `${date}, ${time}`}`);
+      }
+    }
+  }
+  return texts;
+}
+
+function groupBy<Item>(items: Item[], getKey: (item: Item) => string): Item[][] {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = getKey(item);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups.values()];
+}
+
+function getDateText(time: number): string {
+  const date = new Date(time);
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
 }
 
 export function applyContentLibraryQuery(input: {
-  items: LibraryItemSummary[];
+  items: LibraryLesson[];
   filter: LibraryFilter;
   search: string;
   sort: LibrarySortOption;
@@ -115,6 +149,12 @@ export function applyContentLibraryQuery(input: {
 
   return [...filteredItems].sort((left, right) => {
     switch (input.sort) {
+      case "last-read":
+        // The lessons that were never opened come last, newest first.
+        return (
+          (right.place?.lastReadAt ?? 0) - (left.place?.lastReadAt ?? 0) ||
+          right.createdAt - left.createdAt
+        );
       case "newest":
         return right.createdAt - left.createdAt;
       case "oldest":

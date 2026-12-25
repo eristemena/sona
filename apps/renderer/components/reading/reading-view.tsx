@@ -18,19 +18,19 @@ import { WordNote } from './word-note'
 interface ReadingViewProps {
   contentItemId: string
   onBack: () => void
-  onEdit?: () => void
-  /** What the Library knows already. It is there when the lesson itself cannot be loaded. */
-  fallbackBlocks?: ReadingBlock[]
-  fallbackMeta?: { itemTitle: string; difficultyBadge?: string }
+  onEdit?: (() => void) | undefined
+  /** What the Library knows already. */
+  title?: string | undefined
+  level?: string | undefined
 }
 
-export function ReadingView({ contentItemId, fallbackBlocks = [], fallbackMeta, onBack, onEdit }: ReadingViewProps) {
+export function ReadingView({ contentItemId, level, onBack, onEdit, title }: ReadingViewProps) {
   const { errorMessage, reloadSession, session } = useReadingSession(contentItemId)
   const [chosenSquares, setChosenSquares] = useState<boolean | null>(null)
 
   const page = {
-    title: session?.itemTitle ?? fallbackMeta?.itemTitle ?? 'Lesson',
-    level: fallbackMeta?.difficultyBadge,
+    title: session?.itemTitle ?? title ?? 'Lesson',
+    level,
     squares: chosenSquares ?? session?.squares ?? true,
     onBack,
     onEdit,
@@ -46,7 +46,7 @@ export function ReadingView({ contentItemId, fallbackBlocks = [], fallbackMeta, 
   ) : (
     <LessonPage
       {...page}
-      blocks={errorMessage ? fallbackBlocks : []}
+      blocks={[]}
       isLoading={!errorMessage}
       loadError={errorMessage ? { message: errorMessage, onRetry: reloadSession } : null}
       player={null}

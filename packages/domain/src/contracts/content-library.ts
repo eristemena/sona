@@ -55,6 +55,8 @@ export interface CreateArticleFromUrlInput {
 
 export interface GeneratePracticeSentencesInput {
   topic: string
+  /** Without it, the topic is the title. */
+  title?: string
   sentenceCount: number
   difficulty: RequiredDifficultyLevel
   confirmDuplicate?: boolean
@@ -72,6 +74,20 @@ export interface SaveContentSuccess {
       tokens: Token[] | null
     }
   >
+}
+
+/** Where the learner is in a lesson. */
+export interface LessonPlace {
+  /** 1 is the first sentence that the lesson has now. */
+  sentenceNumber: number
+  /** Then the lesson opens at sentence 1 again. */
+  isFinished: boolean
+  lastReadAt: number
+}
+
+export type LibraryLesson = SaveContentSuccess['item'] & {
+  /** `null`: it was never opened. */
+  place: LessonPlace | null
 }
 
 export interface DuplicateWarningResult {

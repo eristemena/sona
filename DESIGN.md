@@ -7,8 +7,7 @@ This guide is for the person or AI that builds the screens. Follow it. A change 
 - **(NEW)** means Sona could not do this before the redesign. See [New features](#new-features).
 - **(LATER)** means do not build it in the redesign.
 - **(NOT DRAWN)** means only the rule exists, no drawing.
-- The redesign comes in five parts. [specs/011-redesign](specs/011-redesign/tasks.md) says which parts are done. Until
-  then, a page can differ from this guide.
+- The redesign came in five parts. [specs/011-redesign](specs/011-redesign/tasks.md) says what was done in each.
 
 ---
 
@@ -75,7 +74,7 @@ Fixed colours, the same in both themes:
 - Never use `--grid`, `--gridlo`, `--cal`, `--edge` or `--hl` as a text colour.
 - The thin lines of the squares are weak on purpose (1.4 to 2.7 : 1). They are only paper. The progress always has its number beside it, for example "7 of 30".
 
-**Theme choice:** Paper, Blackboard, or Same as computer.
+**Theme choice:** Paper, Blackboard, or Same as computer. To 640 px the last one is "Same as phone", so it stays on one line.
 
 ---
 
@@ -184,7 +183,7 @@ One square is one sentence or one card.
 | Now | Filled yellow, red border |
 | Not yet | Empty, `--grid` border |
 
-In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Above 80 sentences, show one normal bar. (NOT DRAWN)
+In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px, or 3 px on a phone. Above 80 sentences, show one normal bar. (NOT DRAWN)
 
 ### 4. Calendar squares (days)
 

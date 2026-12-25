@@ -222,44 +222,12 @@ describe('content library browse integration', () => {
     })
   })
 
-  it('shows provenance details and sentence blocks for the selected item', async () => {
+  it('one click opens the lesson, and the way back goes to the library', async () => {
     const user = userEvent.setup()
 
     render(<ContentLibraryScreen />)
 
-    const card = await screen.findByText('Coffee Shop Practice')
-    const cardContainer = card.closest('article')
-
-    if (!cardContainer) {
-      throw new Error('Expected the generated item card to render.')
-    }
-
-    await user.click(within(cardContainer).getByRole('button', { name: 'Open Coffee Shop Practice' }))
-
-    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
-
-    expect(within(detailPane).getByRole('heading', { name: 'Coffee Shop Practice' })).toBeInTheDocument()
-    expect(within(detailPane).getByText('따뜻한 라테 한 잔 부탁드려요.')).toBeInTheDocument()
-
-    expect(within(detailPane).getByText(/^Made by Sona\. /)).toBeInTheDocument()
-  })
-
-  it('opens a dedicated reading view from the detail pane and returns to the library', async () => {
-    const user = userEvent.setup()
-
-    render(<ContentLibraryScreen />)
-
-    const card = await screen.findByText('Drama Episode 1')
-    const cardContainer = card.closest('article')
-
-    if (!cardContainer) {
-      throw new Error('Expected the subtitle item card to render.')
-    }
-
-    await user.click(within(cardContainer).getByRole('button', { name: 'Open Drama Episode 1' }))
-
-    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
-    await user.click(within(detailPane).getByRole('button', { name: 'Open' }))
+    await user.click(await screen.findByRole('button', { name: 'Open Drama Episode 1' }))
 
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
     await waitFor(() => expect(readingView.querySelector('[data-sentence="지금 가면 늦지 않을까?"]')).toBeInTheDocument())

@@ -1,8 +1,11 @@
+import {
+  PAID_CALLS_PER_DAY,
+  PAID_CALLS_PER_HOUR,
+} from "@sona/domain/settings/paid-limit";
+
 import { AttemptCounter, describeWait } from "./attempt-counter.js";
 
 const HOUR = 60 * 60 * 1000;
-export const PAID_CALLS_PER_HOUR = 100;
-export const PAID_CALLS_PER_DAY = 300;
 
 export class PaidLimitError extends Error {
   constructor(readonly waitMs: number) {

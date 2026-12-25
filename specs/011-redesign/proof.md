@@ -155,3 +155,43 @@
 - Keep playing with new paid audio.
 - A real phone, and other browsers than Edge. A screen reader. The desktop app was built, not opened.
 - A mouse selection that starts at the right edge of an empty square marks nothing. Elsewhere it works.
+
+## Part 5: Library, Add a lesson, Settings
+
+### On the Mac (2026-12-26)
+
+- 583 tests, type check and build are good. Container test: 94 good, 0 wrong. `npm audit --omit=dev`: 0 problems.
+- New tests: `library-places`, `library-page`, `add-lesson-page` and `settings-page`.
+- Old tests changed in names, places and data: `article-paste-flow`, `app-pages`, `import-review-boundary`,
+  `library-import-dialog-submit`, `login-ended-unsaved-text`, `today-page` and `content-library-client-side-querying`.
+  Three also follow a new rule: one click opens the lesson, so there is no side panel (`content-library-browse`,
+  `content-library-provenance-labels`), and Add a lesson is a page with a way back, so Esc does not close it
+  (`library-import-dialog-a11y`).
+- By hand in Edge on a restored backup, at 320, 360, 375, 390, 641, 720, 768, 1200, 1280 and 1440 px, light and dark.
+  Nothing is wider than the page. All text has a contrast of 4.5 : 1 or more.
+- The place of all 14 lessons in the list is the same as in the open lesson.
+- Add a lesson: pasted text, the same text again, a subtitle file, a wrong file, three wrong addresses, AI without a
+  key. After a refusal the text stays. Leaving with new text asks first.
+- Delete: works, and is refused for a lesson with cards. Edit from the list goes back to the list.
+- Settings: changes are there after a reload. With a stopped server, the row or the group says so.
+- Corrected by hand: on a phone the three dots of the last row opened behind the menu, a lesson above 80 sentences had a
+  wrong bar, and the name of two equal lessons was cut to one letter. At 1200 px the names of the tabs broke while
+  searching. After a delete the keyboard lost its place.
+- No new database step. The version before opens the same data, and then the new one again. The number of rows stays the
+  same, only the login of the test is new.
+- No key, server name or real sentence in the changed files.
+
+### On the real server (2026-12-26, 06:00)
+
+- The owner saw pictures of the Library, Add a lesson, Settings and the phone, and said yes in the chat. A backup was
+  made first. The new version and the version before both opened a copy of the data, with 14 lessons.
+- The number of rows in all tables is the same before the deploy, after it, and after the look at the pages.
+- At the public address in Edge, computer size, dark theme: Today, the Library, a lesson and the way back, Add a lesson
+  and Settings. The place of all 14 lessons in the list is the same as in the open lesson, 3 are finished. No error in
+  the log. Memory: 45 MB.
+
+### Not tested
+
+- On the real server: a new lesson, Edit and Delete from the Library, and a change in Settings.
+- Making practice sentences with a real key, and a real web page as a lesson.
+- A real phone, and other browsers than Edge. A screen reader. The desktop app was built, not opened.

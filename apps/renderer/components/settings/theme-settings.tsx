@@ -11,8 +11,10 @@ import {
   type ReadingPreferences,
   type StudyKoreanLevel,
 } from '@sona/domain/settings/study-preferences'
+import { PAID_CALLS_PER_DAY, PAID_CALLS_PER_HOUR } from '@sona/domain/settings/paid-limit'
 import type { ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
+import { useIsPhone } from '../../lib/use-is-phone'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useThemePreference } from '../../lib/use-theme-preference'
 import { cn } from '../../lib/utils'
@@ -27,8 +29,12 @@ import { Switch } from '../ui/switch'
 const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
   { value: 'light', label: 'Paper' },
   { value: 'dark', label: 'Blackboard' },
-  { value: 'system', label: 'Same as computer' },
 ]
+
+const SHEET =
+  'sheet px-5 pb-10 pt-[26px] max-tablet:flex-1 max-tablet:shadow-none tablet:px-10 tablet:py-9 desktop:px-14 desktop:py-10'
+/** On a phone the choices share the full width. */
+const WIDE_CHOICE = 'max-tablet:w-full max-tablet:*:flex-auto max-tablet:*:px-2'
 
 interface SettingsDraft {
   roundSize: number
@@ -51,6 +57,7 @@ const SAVE_DELAY_MS = 250
 
 export function ThemeSettings() {
   usePageTitle('Settings')
+  const isPhone = useIsPhone()
   const { themePreference, setThemePreference } = useThemePreference()
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [saved, setSaved] = useState<SettingsDraft | null>(null)
@@ -144,7 +151,7 @@ export function ThemeSettings() {
 
   if (loadError) {
     return (
-      <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
+      <section className={SHEET}>
         <h1 className="title mb-5">Settings</h1>
         <LoadError message={loadError} onRetry={() => void load()} />
       </section>
@@ -152,7 +159,7 @@ export function ThemeSettings() {
   }
 
   if (!draft) {
-    return <Loading className="sheet h-[60vh]" />
+    return <Loading className="sheet h-[60vh] max-tablet:flex-1 max-tablet:shadow-none" />
   }
 
   const change = (part: Partial<SettingsDraft>) =>
@@ -204,102 +211,106 @@ export function ThemeSettings() {
   }
 
   return (
-    <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9 desktop:px-14">
-      <h1 className="title">Settings</h1>
+    <section className={SHEET}>
+      {/* On a wide window the menu says it already. */}
+      <h1 className="title mb-7 tablet:sr-only">Settings</h1>
 
-      <div className="mt-8 grid items-start gap-x-16 gap-y-11 desktop:grid-cols-2">
-        <div className="space-y-11">
-          <Group title="Reading">
-            <Row
-              text={paperFailure ? problem(paperFailure) : ok('Light or dark')}
-              title="Paper"
-            >
-              <ChoiceButtons
-                label="Paper"
-                onChange={(mode) => void choosePaper(mode)}
-                options={PAPER_OPTIONS}
-                value={themePreference}
-              />
-            </Row>
-            {renderReadingRow('squares', 'Squares in lessons', 'Off shows normal lines of text')}
-            {renderReadingRow('keepPlaying', 'Keep playing', 'Go on to the next sentence by itself')}
-          </Group>
+      {/* The order on a phone. On a computer they stand in two columns. */}
+      <div className="grid gap-x-[72px] gap-y-11 desktop:grid-cols-2 desktop:items-start">
+        <Group title="Reading">
+          <Row isWide text={paperFailure ? problem(paperFailure) : ok('Light or dark')} title="Paper">
+            <ChoiceButtons
+              className={WIDE_CHOICE}
+              label="Paper"
+              onChange={(mode) => void choosePaper(mode)}
+              options={[...PAPER_OPTIONS, { value: 'system', label: isPhone ? 'Same as phone' : 'Same as computer' }]}
+              value={themePreference}
+            />
+          </Row>
+          {renderReadingRow('squares', 'Squares in lessons', 'Off shows normal lines of text')}
+          {renderReadingRow('keepPlaying', 'Keep playing', 'Go on to the next sentence by itself')}
+          <Row text={voiceText ?? ok(`${voiceName}, a Korean man`)} title="Voice">
+            <Button onClick={() => void listen()} working={running === 'listen' && 'Loading...'}>
+              <Volume2 aria-hidden="true" className="size-[18px]" />
+              Listen
+            </Button>
+          </Row>
+        </Group>
 
-          <Group title="Connections">
-            {renderKeyRow('voice', 'Voice service')}
-            {renderKeyRow('claude', 'AI for words and grammar')}
-            <Row text={voiceText ?? ok(`${voiceName}, a Korean man`)} title="Voice">
-              <Button onClick={() => void listen()} working={running === 'listen' && 'Loading...'}>
-                <Volume2 aria-hidden="true" className="size-[18px]" />
-                Listen
-              </Button>
-            </Row>
-          </Group>
+        <Group title="Study">
+          <Row text={ok('A small number is easier to start')} title="First cards on Today">
+            <Stepper
+              label="First cards on Today"
+              max={MAX_ROUND_SIZE}
+              min={1}
+              onChange={(roundSize) => change({ roundSize })}
+              suffix="cards"
+              value={draft.roundSize}
+            />
+          </Row>
+          <Row isWide text={ok('Used for words you already know')} title="My Korean level">
+            <ChoiceButtons
+              className={WIDE_CHOICE}
+              label="My Korean level"
+              onChange={(koreanLevel) => change({ koreanLevel })}
+              options={STUDY_KOREAN_LEVEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+              value={draft.koreanLevel}
+            />
+          </Row>
+          <Row text={knownWordsText ?? ok('Add the basic words of your level again')} title="Known words">
+            <Button onClick={() => setQuestion('known-words')}>Add again</Button>
+          </Row>
+          {renderSaveFailure('study')}
+        </Group>
 
-        </div>
-        <div className="space-y-11">
-          <Group title="Study">
-            <Row text={ok('A small number is easier')} title="First cards on Today">
-              <Stepper
-                label="First cards on Today"
-                max={MAX_ROUND_SIZE}
-                min={1}
-                onChange={(roundSize) => change({ roundSize })}
-                suffix="cards"
-                value={draft.roundSize}
-              />
-            </Row>
-            <Row text={ok('Used for words you already know')} title="My Korean level">
-              <ChoiceButtons
-                label="My Korean level"
-                onChange={(koreanLevel) => change({ koreanLevel })}
-                options={STUDY_KOREAN_LEVEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
-                value={draft.koreanLevel}
-              />
-            </Row>
-            <Row
-              text={knownWordsText ?? ok('Add the basic words of your level again')}
-              title="Known words"
-            >
-              <Button onClick={() => setQuestion('known-words')}>Add again</Button>
-            </Row>
-            {renderSaveFailure('study')}
-          </Group>
-
-          <Group title="AI use">
-            <Row text={ok('Then Sona asks the AI again')} title="Remember word answers">
-              <Stepper
-                label="Remember word answers"
-                max={90}
-                min={1}
-                onChange={(annotationCacheDays) => change({ annotationCacheDays })}
-                suffix="days"
-                value={draft.annotationCacheDays}
-              />
-            </Row>
-            <Row text={answersText ?? ok('Cards and lessons stay')} title="Saved word answers">
-              <Button onClick={() => setQuestion('answers')} variant="danger">
-                Clear
-              </Button>
-            </Row>
-            {renderSaveFailure('ai')}
-          </Group>
-
+        <Group className="desktop:col-start-2 desktop:row-start-2" title="AI use">
+          {/* Only a server has a limit. */}
           {account ? (
-            <Group title="Login">
-              <Row
-                text={
-                  logOutFailure ? problem(logOutFailure) : ok('Stays logged in for 30 days after the last use')
-                }
-                title="This device"
-              >
-                <Button onClick={() => void logOut(account.logOut)} working={running === 'logout' && 'Logging out...'}>
-                  Log out
-                </Button>
-              </Row>
-            </Group>
+            <Row text={ok('Saved answers and saved audio do not count')} title="Limit for new AI and audio">
+              <p className="shrink-0 text-right">
+                <span className="block">{PAID_CALLS_PER_HOUR} in one hour</span>
+                <span className="block">{PAID_CALLS_PER_DAY} in one day</span>
+              </p>
+            </Row>
           ) : null}
-        </div>
+          <Row
+            text={ok(isPhone ? 'Days until Sona asks again' : 'Then Sona asks the AI again')}
+            title="Remember word answers"
+          >
+            <Stepper
+              label="Remember word answers"
+              max={90}
+              min={1}
+              onChange={(annotationCacheDays) => change({ annotationCacheDays })}
+              suffix="days"
+              value={draft.annotationCacheDays}
+            />
+          </Row>
+          <Row text={answersText ?? ok('Cards and lessons stay')} title="Saved word answers">
+            <Button onClick={() => setQuestion('answers')} variant="danger">
+              Clear
+            </Button>
+          </Row>
+          {renderSaveFailure('ai')}
+        </Group>
+
+        <Group
+          className="desktop:col-start-1 desktop:row-start-2"
+          title={account ? 'Connections and login' : 'Connections'}
+        >
+          {renderKeyRow('claude', 'AI for words and grammar')}
+          {renderKeyRow('voice', 'Voice service')}
+          {account ? (
+            <Row
+              text={logOutFailure ? problem(logOutFailure) : ok('Stays logged in for 30 days after the last use')}
+              title="This device"
+            >
+              <Button onClick={() => void logOut(account.logOut)} working={running === 'logout' && 'Logging out...'}>
+                Log out
+              </Button>
+            </Row>
+          ) : null}
+        </Group>
       </div>
 
       <Question
@@ -446,9 +457,9 @@ export function ThemeSettings() {
   }
 }
 
-function Group({ children, title }: { children: ReactNode; title: string }) {
+function Group({ children, className, title }: { children: ReactNode; className?: string; title: string }) {
   return (
-    <section>
+    <section className={className}>
       <h2 className="section-title mb-3">{title}</h2>
       {children}
     </section>
@@ -458,17 +469,23 @@ function Group({ children, title }: { children: ReactNode; title: string }) {
 function Row({
   children,
   help,
+  isWide = false,
   text,
   title,
 }: {
   children: ReactNode
+  /** On a phone the control stands under the text. */
+  isWide?: boolean
   help?: string | null
   text: RowText
   title: string
 }) {
   return (
-    <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-(--gridlo) py-3">
-      <div className="min-w-0 flex-[1_1_220px]">
+    <div
+      className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-(--gridlo) py-3 tablet:gap-x-8"
+      data-row={title}
+    >
+      <div className={cn('min-w-0 flex-[1_1_130px]', isWide && 'max-tablet:basis-full')}>
         <p className="text-[17px] font-semibold">{title}</p>
         <p
           aria-live="polite"
@@ -542,7 +559,7 @@ function Stepper({
           +
         </button>
       </div>
-      <span className="text-(--soft)" id={suffixId}>
+      <span className="text-(--soft) max-tablet:sr-only" id={suffixId}>
         {suffix}
       </span>
     </div>

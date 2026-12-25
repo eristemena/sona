@@ -45,7 +45,7 @@ const SAMPLE_ITEMS = [
 
 function getVisibleTitles(results: HTMLElement) {
   return within(results)
-    .getAllByRole('heading', { level: 2 })
+    .getAllByRole('button', { name: /^Open / })
     .map((element) => element.textContent)
 }
 

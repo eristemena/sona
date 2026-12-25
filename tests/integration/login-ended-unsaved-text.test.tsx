@@ -73,7 +73,6 @@ function openLibrary() {
 async function editLesson() {
   const app = openLibrary();
   await app.user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
-  await app.user.click(await screen.findByRole("button", { name: "Open" }));
   await app.user.click(await screen.findByRole("button", { name: "Edit" }));
   const field = await screen.findByDisplayValue("안녕");
   return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Stop editing" })) };
@@ -84,7 +83,7 @@ async function addLesson() {
   await app.user.click(await screen.findByRole("button", { name: "Add a lesson" }));
   await app.user.click(await screen.findByRole("button", { name: /paste korean text/i }));
   const field = screen.getByLabelText("Korean text");
-  return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Cancel" })) };
+  return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Library" })) };
 }
 
 async function editCard() {
@@ -134,6 +133,10 @@ for (const [name, open, save] of [
       if (name === "Edit lesson") {
         expect(openedPages).toEqual([]);
         await user.click(screen.getByRole("button", { name: "Discard changes" }));
+      }
+      if (name === "Add a lesson") {
+        expect(openedPages).toEqual([]);
+        await user.click(screen.getByRole("button", { name: "Leave" }));
       }
       await waitFor(() => expect(openedPages).toEqual(["/login"]));
     });

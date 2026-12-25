@@ -122,13 +122,14 @@ describe('article paste flow', () => {
     await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
     await user.click(screen.getByRole('button', { name: /Paste Korean text/i }))
     await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), '서울 시장 산책')
-    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.type(screen.getByRole('textbox', { name: 'Title (optional)' }), '서울 시장 산책')
+    await user.click(screen.getByRole('radio', { name: /중급/ }))
     await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
-    expect(await screen.findAllByText('서울 시장 산책')).not.toHaveLength(0)
+    expect(await screen.findByRole('heading', { name: '서울 시장 산책' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to library' }))
 
-    await user.click(screen.getByRole('button', { name: 'Articles' }))
+    await user.click(await screen.findByRole('button', { name: 'Articles' }))
 
     const results = screen.getByRole('region', { name: 'Lessons' })
     await waitFor(() => {
@@ -140,7 +141,7 @@ describe('article paste flow', () => {
     await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
     await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
-    expect(await screen.findByText('You already have this lesson.')).toBeInTheDocument()
+    expect(await screen.findByText('You have this text already, in the lesson "서울 시장 산책".')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save it again' })).toBeInTheDocument()
   })
 })

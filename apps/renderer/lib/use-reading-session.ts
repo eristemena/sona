@@ -37,14 +37,27 @@ export function useReadingSession(contentItemId: string) {
   return { session, errorMessage, reloadSession: () => setLoadCount((count) => count + 1) }
 }
 
+const savingPlaces = new Set<Promise<unknown>>()
+
+/** Waits until the places are saved, but not longer than a few seconds. */
+export async function placesSaved() {
+  if (savingPlaces.size > 0) {
+    await Promise.race([Promise.all(savingPlaces), new Promise((resolve) => setTimeout(resolve, 3000))])
+  }
+}
+
 /** Saves the place in a lesson, and the words that were heard. */
 export function useReadingLog(contentItemId: string) {
   const words = useRef(new Map<string, ExposureLogEntry>())
 
   const savePlace = useCallback(
     // It runs in the background. The next request that shows something says when the server is away.
-    (place: ReadingSessionProgress) =>
-      void Promise.resolve(getReadingApi()?.saveReadingProgress({ contentItemId, ...place })).catch(() => undefined),
+    (place: ReadingSessionProgress) => {
+      const saving = Promise.resolve(getReadingApi()?.saveReadingProgress({ contentItemId, ...place }))
+        .catch(() => undefined)
+        .finally(() => savingPlaces.delete(saving))
+      savingPlaces.add(saving)
+    },
     [contentItemId],
   )
 

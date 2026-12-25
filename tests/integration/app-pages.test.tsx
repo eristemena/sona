@@ -129,8 +129,6 @@ async function openPage(name: string) {
 async function openLesson() {
   const user = await openPage("Library");
   await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
-  const lesson = await screen.findByLabelText("The chosen lesson");
-  await user.click(within(lesson).getByRole("button", { name: "Open" }));
   await screen.findByRole("button", { name: "주세요" });
   return user;
 }
@@ -158,18 +156,16 @@ describe("the server has stopped", () => {
 
   it("Reading gives the reason, and 'Try again' opens the lesson", async () => {
     const user = await openPage("Library");
-    await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
-    const lesson = await screen.findByLabelText("The chosen lesson");
-    await within(lesson).findByText(BLOCK.korean);
+    const open = await screen.findByRole("button", { name: "Open At the bakery" });
 
     isServerRunning = false;
-    await user.click(within(lesson).getByRole("button", { name: "Open" }));
+    await user.click(open);
     expect(await screen.findByText(SERVER_UNREACHABLE_MESSAGE)).toBeInTheDocument();
 
     isServerRunning = true;
     await user.click(screen.getAllByRole("button", { name: "Try again" })[0]!);
     await waitFor(() => expect(screen.queryByText(SERVER_UNREACHABLE_MESSAGE)).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "주세요" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "주세요" })).toBeInTheDocument();
   });
 });
 

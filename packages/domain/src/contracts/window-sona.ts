@@ -8,6 +8,7 @@ import type {
   DeleteContentResult,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
+  LibraryLesson,
   SaveContentSuccess,
   SaveContentResult,
   UpdateContentInput,
@@ -128,7 +129,7 @@ export interface WindowSona {
     ): () => void;
   };
   content: {
-    listLibraryItems(): Promise<SaveContentSuccess["item"][]>;
+    listLibraryItems(): Promise<LibraryLesson[]>;
     getContentBlocks(
       contentItemId: string,
     ): Promise<SaveContentSuccess["blocks"]>;

@@ -4,8 +4,8 @@
 
 ## Summary
 
-Five parts, each one deploy. This plan has the details of parts 1 to 4. Part 5 gets its own when part 4 is live,
-because each one builds on what was learned.
+Five parts, each one deploy. Each part got its details when the one before was live, because each one builds on what
+was learned.
 
 Part 1 fixes two problems, lets one rated card make a study day, adds the keys, and takes one setting out that
 did nothing. The look stays.
@@ -19,6 +19,9 @@ days and the daily goal go away. A calendar shows the study days of this month.
 Part 4 changes the lesson. The next sentence starts by itself, and Sona makes its audio one sentence ahead. The text
 stands in squares or in normal lines. The word note no longer covers the text. Sona knows when a lesson is finished.
 Edit lesson gets its new page.
+
+Part 5 shows the place of each lesson in the Library, and one click opens it there. Add a lesson becomes a full page. The
+settings stand in four groups. This is the last part.
 
 ## Technical Context
 
@@ -79,7 +82,7 @@ See [research.md](./research.md), [data-model.md](./data-model.md),
 | 2 The new look | `npm run deploy -- --back`. The data does not change, so nothing else is needed |
 | 3 Today and Review | `npm run deploy -- --back`. The version before does not read the new setting |
 | 4 Reading and Edit | `npm run deploy -- --back`. The version before does not read the new column. The triggers keep it right |
-| 5 | planned when part 4 is live |
+| 5 Library, Add a lesson, Settings | `npm run deploy -- --back`. The data does not change |
 
 ## Project Structure, part 2
 
@@ -167,6 +170,35 @@ apps/renderer/
 See [contracts/part-4.md](./contracts/part-4.md), [data-model.md](./data-model.md), [research.md](./research.md) and
 [quickstart.md](./quickstart.md).
 
+## Project Structure, part 5
+
+```text
+packages/domain/src/
+  contracts/content-library.ts        LibraryLesson with its place, the title of generated sentences
+  settings/paid-limit.ts              NEW  the two numbers of the limit, for the server and for Settings
+packages/data/src/sqlite/content-library-repository.ts   the place in the list. No migration
+packages/services/src/content/generated-content-service.ts, limits/paid-limit.ts   the title, the numbers
+apps/server/src/routes/content.ts     the title
+apps/renderer/
+  lib/content-library-filters.ts      "Last read", the texts of a row, two lessons with one name
+  lib/use-content-library.ts          the list, and a new list after a lesson. No chosen lesson any more
+  lib/use-reading-session.ts          says when all places are saved
+  lib/use-is-phone.ts                 NEW
+  components/library/
+    content-library-screen.tsx        which page is open: list, add, read, edit
+    lesson-list.tsx, lesson-row.tsx, lesson-menu.tsx   NEW, in place of content-library-card.tsx
+    content-library-toolbar.tsx       the top of the sheet
+    add-lesson-page.tsx, sentence-count.tsx, subtitle-file.tsx   NEW, in place of add-content-dialog.tsx
+    lesson-editor.tsx                 NEW  loads the sentences for Edit lesson
+  components/shell/app-shell.tsx      no menu in Add a lesson, full paper on a phone
+  components/settings/theme-settings.tsx   four groups
+```
+
+## Design, part 5
+
+See [contracts/part-5.md](./contracts/part-5.md), [data-model.md](./data-model.md), [research.md](./research.md) and
+[quickstart.md](./quickstart.md).
+
 ## Risks, part 1
 
 | Risk | Answer |
@@ -212,6 +244,19 @@ See [contracts/part-4.md](./contracts/part-4.md), [data-model.md](./data-model.m
 | The page scrolls away while the learner reads somewhere else | It scrolls only when the sentence leaves the middle, and not after a scroll by hand until the next sentence |
 | Two sounds at once, or a sentence that starts late | One audio element, and each answer is checked against the current wish |
 | A long lesson is slow, because each letter has a square | Only the sentences that changed are drawn again. Checked with the longest real lesson |
+
+## Risks, part 5
+
+| Risk | Answer |
+|---|---|
+| The Library shows another place than the open lesson | Both read the same row. A test, and by hand a comparison of every lesson on the backup |
+| Back from a lesson, the list is loaded before the last place is saved | The list waits for the save. A test with a slow save |
+| One click opens a lesson, and a learner only wanted to look | Opening saves nothing. The order and "new" stay |
+| A new lesson is hard to find, because "Last read" shows it below the read ones | The new lesson opens at once |
+| New text is lost with one click on "Library" | A question first, as on Edit lesson. An ended login keeps the page |
+| Enter in the topic field starts a paid request by accident | Only the button starts it |
+| 80 squares do not fit in a narrow row | They get narrower, and never push the row. Checked at 375, 768, 1200 and 1440 px |
+| A page from before the deploy meets the new server, or the other way round | The new field of the list is not read by an old page. A title is refused by an old server and the page says so |
 
 ## Complexity Tracking
 

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -135,18 +135,14 @@ describe('import-to-study-to-review boundary', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open sample-drama' }))
 
-    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
-    expect(within(detailPane).getByText('지금 뭐 해?')).toBeInTheDocument()
-
-    await user.click(within(detailPane).getByRole('button', { name: 'Open' }))
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
     expect(
-      within(readingView).getByRole("button", { name: "지금" }),
+      await within(readingView).findByRole("button", { name: "지금" }),
     ).toBeInTheDocument();
 
     // The menu is not there while reading.
     await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
-    await user.click(screen.getByRole('button', { name: /review/i }))
+    await user.click(await screen.findByRole('button', { name: /review/i }))
 
     expect(await screen.findByText('No words to review now.')).toBeInTheDocument();
 
@@ -157,16 +153,7 @@ describe('import-to-study-to-review boundary', () => {
         name: "Open sample-drama",
       }),
     );
-    const returnedDetailPane = await screen.findByRole("region", {
-      name: "The chosen lesson",
-    });
-
-    await waitFor(() => {
-      expect(within(returnedResults).getByText('sample-drama')).toBeInTheDocument()
-      expect(
-        within(returnedDetailPane).getByText("지금 뭐 해?"),
-      ).toBeInTheDocument();
-    })
+    expect(await screen.findByRole("button", { name: "지금" })).toBeInTheDocument();
 
     database.close()
   })

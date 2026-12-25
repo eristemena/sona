@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -150,7 +150,7 @@ describe('library import dialog submit integration', () => {
         deleteContent: vi.fn(),
       },
       reading: {
-        getReadingSession: vi.fn(),
+        getReadingSession: vi.fn(async () => Promise.reject(new Error('not here'))),
         ensureBlockAudio: vi.fn(),
         lookupWord: vi.fn(),
         explainGrammar: vi.fn(),
@@ -166,7 +166,7 @@ describe('library import dialog submit integration', () => {
     cleanup()
   })
 
-  it('submits subtitle and pasted-article imports through the dialog flow', async () => {
+  it('submits subtitle and pasted-article imports from the page', async () => {
     const user = userEvent.setup()
     const contentApi = window.sona.content
 
@@ -176,12 +176,13 @@ describe('library import dialog submit integration', () => {
     const results = screen.getByRole('region', { name: 'Lessons' })
 
     await user.click(await within(results).findByRole('button', { name: 'Add a lesson' }))
+    await user.click(screen.getByRole('button', { name: /Subtitle file/ }))
     await user.upload(
       document.querySelector<HTMLInputElement>('input[type="file"]')!,
       Object.assign(new File(['1'], 'drama-episode-5.srt'), { text: async () => '1' }),
     )
-    await user.type(screen.getByPlaceholderText('You can leave this empty'), 'Drama Episode 5')
-    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.type(screen.getByRole('textbox', { name: 'Title (optional)' }), 'Drama Episode 5')
+    await user.click(screen.getByRole('radio', { name: /중급/ }))
     await user.click(screen.getByRole('button', { name: 'Add the subtitles' }))
 
     expect(contentApi.importSrt).toHaveBeenCalledWith({
@@ -192,17 +193,16 @@ describe('library import dialog submit integration', () => {
       confirmDuplicate: false,
     })
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
-      expect(screen.getAllByText('Drama Episode 5')).toHaveLength(2)
-    })
+    // The new lesson opens at once.
+    expect(await screen.findByRole('heading', { name: 'Drama Episode 5' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to library' }))
+    expect(await screen.findByRole('button', { name: 'Open Drama Episode 5' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
-    const dialog = screen.getByRole('dialog', { name: 'Add a lesson' })
-    await user.click(within(dialog).getByRole('button', { name: /Paste Korean text/ }))
-    await user.type(screen.getByPlaceholderText('Paste the text here'), '서울의 작은 식당들은 계절마다 다른 이야기를 들려준다.')
-    await user.type(screen.getByPlaceholderText('You can leave this empty'), 'Market Notes')
-    await user.click(screen.getByRole('radio', { name: '고급' }))
+    await user.click(screen.getByRole('button', { name: /Paste Korean text/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 식당들은 계절마다 다른 이야기를 들려준다.')
+    await user.type(screen.getByRole('textbox', { name: 'Title (optional)' }), 'Market Notes')
+    await user.click(screen.getByRole('radio', { name: /고급/ }))
     await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
     expect(contentApi.createArticleFromPaste).toHaveBeenCalledWith({
@@ -212,10 +212,10 @@ describe('library import dialog submit integration', () => {
       confirmDuplicate: false,
     })
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
-      expect(screen.getAllByText('Market Notes')).toHaveLength(2)
-    })
+    // The new lesson opens at once.
+    expect(await screen.findByRole('heading', { name: 'Market Notes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to library' }))
+    expect(await screen.findByRole('button', { name: 'Open Market Notes' })).toBeInTheDocument()
   })
 
   it('defaults generated practice to 10 sentences and submits the selected count', async () => {
@@ -228,9 +228,8 @@ describe('library import dialog submit integration', () => {
     const results = screen.getByRole('region', { name: 'Lessons' })
 
     await user.click(await within(results).findByRole('button', { name: 'Add a lesson' }))
-    const dialog = screen.getByRole('dialog', { name: 'Add a lesson' })
-    await user.click(within(dialog).getByRole('button', { name: /Make practice sentences/ }))
-    await user.type(screen.getByPlaceholderText('Ordering coffee, the subway, plans for the weekend'), 'ordering coffee')
+    await user.click(screen.getByRole('button', { name: /Make practice sentences/ }))
+    await user.type(screen.getByRole('textbox', { name: 'What should it be about?' }), 'ordering coffee')
     await user.click(screen.getByRole('button', { name: /^Make \d+ sentences$/ }))
 
     expect(contentApi.generatePracticeSentences).toHaveBeenNthCalledWith(1, {
@@ -240,18 +239,12 @@ describe('library import dialog submit integration', () => {
       confirmDuplicate: false,
     })
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
-    const reopenedDialog = screen.getByRole('dialog', { name: 'Add a lesson' })
-    await user.click(within(reopenedDialog).getByRole('button', { name: /Make practice sentences/ }))
-    await user.type(screen.getByPlaceholderText('Ordering coffee, the subway, plans for the weekend'), 'ordering coffee')
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Number of sentences' }), {
-      target: { value: '12' },
-    })
-    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.click(await screen.findByRole('button', { name: 'Back to library' }))
+    await user.click(await screen.findByRole('button', { name: 'Add a lesson' }))
+    await user.click(screen.getByRole('button', { name: /Make practice sentences/ }))
+    await user.type(screen.getByRole('textbox', { name: 'What should it be about?' }), 'ordering coffee')
+    await user.click(document.querySelector('[data-count="12"]')!)
+    await user.click(screen.getByRole('radio', { name: /중급/ }))
     await user.click(screen.getByRole('button', { name: /^Make \d+ sentences$/ }))
 
     expect(contentApi.generatePracticeSentences).toHaveBeenNthCalledWith(2, {

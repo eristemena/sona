@@ -36,6 +36,7 @@ import type {
   DuplicateWarningResult,
   SaveContentFailure,
   SaveContentResult,
+  LibraryLesson,
   SaveContentSuccess,
   UpdateContentBlockOp,
   UpdateContentFailure,
@@ -162,26 +163,44 @@ function countReviewCards(count: number): string {
 export class SqliteContentLibraryRepository {
   constructor(private readonly database: Database.Database) {}
 
-  listLibraryItems(): SaveContentSuccess["item"][] {
+  /** Each lesson with its place. Reading opens it there. */
+  listLibraryItems(): LibraryLesson[] {
     const rows = this.database
       .prepare(
         `
           SELECT
-            id,
-            title,
-            source_type,
-            difficulty,
-            provenance_label,
-            provenance_detail,
-            created_at,
+            lessons.id,
+            lessons.title,
+            lessons.source_type,
+            lessons.difficulty,
+            lessons.provenance_label,
+            lessons.provenance_detail,
+            lessons.created_at,
             (
-              SELECT COUNT(*) FROM content_blocks WHERE content_item_id = content_library_items.id
-            ) AS block_count
-          FROM content_library_items
-          ORDER BY created_at DESC
+              SELECT COUNT(*) FROM content_blocks WHERE content_item_id = lessons.id
+            ) AS block_count,
+            (
+              SELECT COUNT(*)
+              FROM content_blocks AS sentences
+              INNER JOIN content_blocks AS current ON current.id = place.active_block_id
+              WHERE sentences.content_item_id = lessons.id
+                AND sentences.sentence_ordinal <= current.sentence_ordinal
+            ) AS sentence_number,
+            place.is_finished,
+            place.updated_at AS last_read_at
+          FROM content_library_items AS lessons
+          LEFT JOIN reading_progress AS place ON place.content_item_id = lessons.id
+          ORDER BY lessons.created_at DESC
         `,
       )
-      .all() as Array<ContentLibraryItemRow & { block_count: number }>;
+      .all() as Array<
+      ContentLibraryItemRow & {
+        block_count: number;
+        sentence_number: number;
+        is_finished: number | null;
+        last_read_at: number | null;
+      }
+    >;
 
     return rows.map((row) => ({
       id: row.id,
@@ -193,6 +212,15 @@ export class SqliteContentLibraryRepository {
       provenanceDetail: row.provenance_detail,
       createdAt: row.created_at,
       blockCount: row.block_count,
+      place:
+        row.last_read_at === null
+          ? null
+          : {
+              // Very old data can have a place without a sentence. It opens at the first one.
+              sentenceNumber: Math.max(1, row.sentence_number),
+              isFinished: row.is_finished === 1,
+              lastReadAt: row.last_read_at,
+            },
     }));
   }
 

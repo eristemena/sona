@@ -42,7 +42,7 @@ describe('library import dialog accessibility', () => {
     cleanup()
   })
 
-  it('shows the empty state and closes the add-content dialog with Escape', async () => {
+  it('shows the empty state, and Add a lesson has a way back', async () => {
     const user = userEvent.setup()
 
     render(<ContentLibraryScreen />)
@@ -55,10 +55,10 @@ describe('library import dialog accessibility', () => {
     const results = screen.getByRole('region', { name: 'Lessons' })
     await user.click(within(results).getByRole('button', { name: 'Add a lesson' }))
 
-    expect(screen.getByRole('dialog', { name: 'Add a lesson' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Add a lesson' })).toBeInTheDocument()
 
-    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Library' }))
 
-    expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
+    expect(await screen.findByText('No lessons yet')).toBeInTheDocument()
   })
 })

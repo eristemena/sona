@@ -63,4 +63,15 @@ sentence, as it did.
 
 ## Part 5
 
-Not planned yet.
+No migration, no new table, column or setting. The Library reads what part 4 saved:
+
+| The Library shows | From |
+|---|---|
+| 7 of 30 | `reading_progress.active_block_id`, counted in the sentences of the lesson |
+| finished | `reading_progress.is_finished` |
+| the order "Last read" | `reading_progress.updated_at` |
+| new | no row in `reading_progress` |
+
+A title for generated sentences goes into `content_library_items.title`, like every other title.
+
+**Way back**: nothing to do. The version before reads the same data and shows its old rows.

@@ -1,191 +1,108 @@
 'use client'
 
-import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 
 import type {
-  CreateArticleFromPasteInput,
-  CreateArticleFromUrlInput,
-  GeneratePracticeSentencesInput,
-  ImportSrtInput,
   LibraryFilter,
+  LibraryLesson,
   SaveContentResult,
-  UpdateContentInput,
   UpdateContentResult,
-} from "@sona/domain/contracts/content-library";
+} from '@sona/domain/contracts/content-library'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { applyContentLibraryQuery, type LibrarySortOption } from './content-library-filters'
+import { placesSaved } from './use-reading-session'
 import { explainError, NOT_READY_MESSAGE } from './web-api'
 
-import {
-  applyContentLibraryQuery,
-  type ContentBlockSummary,
-  type LibraryItemSummary,
-  type LibrarySortOption,
-} from "./content-library-filters";
+type ContentApi = WindowSona['content']
 
-let lastSelectedLibraryItemId: string | null = null
-
-function getContentApi(): WindowSona['content'] | null {
-  if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-    return null
-  }
-
-  return window.sona.content
-}
+const getContentApi = (): ContentApi | null =>
+  (typeof window === 'undefined' ? null : window.sona?.content) ?? null
 
 export function useContentLibrary() {
   const [filter, setFilter] = useState<LibraryFilter>('all')
-  const [sort, setSort] = useState<LibrarySortOption>("newest");
+  const [sort, setSort] = useState<LibrarySortOption>('last-read')
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search)
-  const [catalogItems, setCatalogItems] = useState<LibraryItemSummary[]>([]);
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(lastSelectedLibraryItemId)
-  const [selectedBlocks, setSelectedBlocks] = useState<ContentBlockSummary[]>([])
-  const [isLoadingItems, setIsLoadingItems] = useState(true)
-  const [isLoadingBlocks, setIsLoadingBlocks] = useState(false)
-  /** The lessons could not be loaded. */
+  /** `null` until they are loaded once. After a failed reload the known ones stay. */
+  const [lessons, setLessons] = useState<LibraryLesson[] | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  /** The sentences of the chosen lesson could not be loaded. */
-  const [blocksErrorMessage, setBlocksErrorMessage] = useState<string | null>(null)
-  const latestRequest = useRef(0)
-
-  const refreshItems = useCallback(async (preferredItemId?: string) => {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      throw new Error(NOT_READY_MESSAGE)
-    }
-
-    const request = ++latestRequest.current
-    const nextItems = await contentApi.listLibraryItems()
-    if (request !== latestRequest.current) {
-      return
-    }
-
-    setErrorMessage(null)
-    setCatalogItems(nextItems)
-    startTransition(() => {
-      setSelectedItemId((current) => {
-        const candidateId = preferredItemId ?? current
-        if (candidateId && nextItems.some((item) => item.id === candidateId)) {
-          return candidateId
-        }
-
-        return null
-      })
-    })
-  }, [])
-
-  const reload = useCallback(async () => {
-    setIsLoadingItems(true)
-    try {
-      await refreshItems()
-    } catch (error) {
-      setErrorMessage(
-        getContentApi() ? explainError(error, 'The lessons could not be loaded.') : NOT_READY_MESSAGE,
-      )
-    } finally {
-      setIsLoadingItems(false)
-    }
-  }, [refreshItems])
-
-  useEffect(() => {
-    void reload()
-
-    return () => {
-      latestRequest.current += 1
-    }
-  }, [reload])
-
-  const items = useMemo(
-    () =>
-      applyContentLibraryQuery({
-        items: catalogItems,
-        filter,
-        search: deferredSearch,
-        sort,
-      }),
-    [catalogItems, deferredSearch, filter, sort],
-  );
-
-  useEffect(() => {
-    if (!selectedItemId) {
-      return;
-    }
-
-    if (!items.some((item) => item.id === selectedItemId)) {
-      setSelectedItemId(null);
-      setSelectedBlocks([]);
-    }
-  }, [items, selectedItemId]);
+  const [loadCount, setLoadCount] = useState(0)
 
   useEffect(() => {
     let active = true
-    const contentApi = getContentApi()
 
-    setBlocksErrorMessage(null)
-    if (!contentApi || !selectedItemId) {
-      setSelectedBlocks([])
-      setIsLoadingBlocks(false)
-      return
+    async function load() {
+      const contentApi = getContentApi()
+      if (!contentApi) {
+        throw new Error(NOT_READY_MESSAGE)
+      }
+
+      // A lesson that was open until now saves its last place when it closes.
+      await placesSaved()
+      return active ? contentApi.listLibraryItems() : []
     }
 
-    setIsLoadingBlocks(true)
-
-    void contentApi
-      .getContentBlocks(selectedItemId)
-      .then((blocks) => {
-        if (active) {
-          setSelectedBlocks(blocks)
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          setSelectedBlocks([])
-          setBlocksErrorMessage(explainError(error, 'The sentences could not be loaded.'))
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoadingBlocks(false)
-        }
-      })
+    load()
+      .then(
+        (loaded) => {
+          if (active) {
+            setLessons(loaded)
+            setErrorMessage(null)
+          }
+        },
+        (error: unknown) => {
+          if (active) {
+            setErrorMessage(
+              getContentApi() ? explainError(error, 'The lessons could not be loaded.') : NOT_READY_MESSAGE,
+            )
+          }
+        },
+      )
+      .finally(() => active && setIsLoading(false))
 
     return () => {
       active = false
     }
-  }, [selectedItemId])
+  }, [loadCount])
 
-  useEffect(() => {
-    lastSelectedLibraryItemId = selectedItemId
-  }, [selectedItemId])
+  /** Loads the list again. What is on the page stays until then. */
+  const refresh = useCallback(() => setLoadCount((count) => count + 1), [])
+  /** The same, but the list on the page is old and goes away at once. */
+  const reload = useCallback(() => {
+    setIsLoading(true)
+    refresh()
+  }, [refresh])
 
-  const selectedItem = useMemo(
-    () => items.find((item) => item.id === selectedItemId) ?? null,
-    [items, selectedItemId],
+  const shownLessons = useMemo(
+    () => applyContentLibraryQuery({ items: lessons ?? [], filter, search: deferredSearch, sort }),
+    [lessons, deferredSearch, filter, sort],
   )
 
   /** Returns the reason when the lesson stays. */
-  async function deleteContent(contentItemId: string): Promise<string | null> {
+  async function deleteLesson(id: string): Promise<string | null> {
     const contentApi = getContentApi()
     if (!contentApi) {
       return NOT_READY_MESSAGE
     }
 
     try {
-      await contentApi.deleteContent(contentItemId)
+      await contentApi.deleteContent(id)
     } catch (error) {
       // It can be gone already.
-      await refreshItems().catch(() => undefined)
+      refresh()
       return explainError(error, 'The lesson was not deleted.')
     }
 
-    await reload()
+    setLessons((current) => current?.filter((lesson) => lesson.id !== id) ?? null)
+    refresh()
     return null
   }
 
-  /** The form that asked shows the reason of a failure. The list does not say it again. */
+  /** A new lesson, or a changed one. The form that asked shows the reason of a failure. */
   async function save<Result extends SaveContentResult | UpdateContentResult>(
-    send: (contentApi: WindowSona['content']) => Promise<Result>,
+    send: (contentApi: ContentApi) => Promise<Result>,
     fallback: string,
   ) {
     const failure = (message: string) => ({ ok: false as const, reason: 'invalid-input' as const, message })
@@ -197,11 +114,11 @@ export function useContentLibrary() {
     try {
       const result = await send(contentApi)
       if (result.ok) {
-        setSelectedBlocks(result.blocks)
-        // It is saved, also when the list does not load now.
-        await refreshItems(result.item.id).catch((error) =>
-          setErrorMessage(explainError(error, 'The lessons could not be loaded.')),
-        )
+        const { item } = result
+        setLessons((current) => {
+          const place = current?.find(({ id }) => id === item.id)?.place ?? null
+          return current && [{ ...item, place }, ...current.filter(({ id }) => id !== item.id)]
+        })
       }
       return result
     } catch (error) {
@@ -209,45 +126,22 @@ export function useContentLibrary() {
     }
   }
 
-  const importSrt = (input: ImportSrtInput): Promise<SaveContentResult> =>
-    save((contentApi) => contentApi.importSrt(input), 'The subtitles were not added.')
-  const createArticleFromPaste = (input: CreateArticleFromPasteInput): Promise<SaveContentResult> =>
-    save((contentApi) => contentApi.createArticleFromPaste(input), 'The text was not saved.')
-  const createArticleFromUrl = (input: CreateArticleFromUrlInput): Promise<SaveContentResult> =>
-    save((contentApi) => contentApi.createArticleFromUrl(input), 'Sona could not get this page.')
-  const generatePracticeSentences = (input: GeneratePracticeSentencesInput): Promise<SaveContentResult> =>
-    save(
-      (contentApi) => contentApi.generatePracticeSentences(input),
-      'Sona could not make the sentences right now.',
-    )
-  const updateContent = (input: UpdateContentInput): Promise<UpdateContentResult> =>
-    save((contentApi) => contentApi.updateContent(input), 'Your changes were not saved.')
-
   return {
-    createArticleFromPaste,
-    createArticleFromUrl,
-    generatePracticeSentences,
-    importSrt,
-    updateContent,
-    items,
-    selectedBlocks,
-    selectedItem,
-    queryState: {
-      filter,
-      search,
-      sort,
-      resultCount: items.length,
-      totalCount: catalogItems.length,
-    },
+    deleteLesson,
     errorMessage,
-    blocksErrorMessage,
+    filter,
+    isLoading,
+    lessons,
+    refresh,
     reload,
-    isLoadingBlocks,
-    isLoadingItems,
-    selectItem: setSelectedItemId,
+    save,
+    search,
     setFilter,
     setSearch,
     setSort,
-    deleteContent,
-  };
+    shownLessons,
+    sort,
+  }
 }
+
+export type SaveLesson = ReturnType<typeof useContentLibrary>['save']
