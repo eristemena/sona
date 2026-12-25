@@ -27,7 +27,7 @@ pretend server with systemd and nginx. Other names are files in `tests/`. **Open
 | FR-020 copy to Google Drive, catches up | The job ran, the file is in Google Drive, with the same checksum. `mac-backup`. **Open: the morning after a night** |
 | FR-021 the key only reads backups | Server: shell, other files, terminal, sftp, tunnel and another user are refused |
 | FR-022 a message after 2 days | `mac-backup`. The window was shown from a real background job |
-| FR-023 one restore, steps written down | A backup from Google Drive was opened and compared. README. **Open: open Sona itself on it** |
+| FR-023 one restore, steps written down | 25 December: the newest backup from Google Drive opened on the Mac in 1 second with the live version of Sona. 1,880 rows and 143 clips the same. Sona ran on it: login, all 13 lessons, every clip sent, one clip played and one card reviewed in Edge. README |
 | FR-024 no key or password in a backup | `backup-restore`. A real backup was searched: nothing |
 | FR-025 one command, backup and a try first | Server: 47 seconds with all tests |
 | FR-026 a bad version goes back by itself | Container |
@@ -43,9 +43,13 @@ pretend server with systemd and nginx. Other names are files in `tests/`. **Open
 | SC-002 nothing else opens without a login | yes |
 | SC-003 back in 30 seconds | 6 seconds |
 | SC-004 at most 1 day lost | **Open: needs the first night** |
-| SC-005 a restored backup is the same | yes, by hand. **Open: with the backup of the first night** |
+| SC-005 a restored backup is the same | yes, with a backup made by hand on 25 December |
 | SC-006 back in less than 1 minute | 2.8 seconds |
 | SC-007 other sites the same | yes |
 | SC-008 no failed tests | yes |
+
+**Seen in the restore test**: without a voice key, this version hides the audio player, also for clips that are
+saved. The clips are there. With a key (a pretend one in the test) they play. So after a total loss, put the
+keys back too.
 
 **Also open**: the login on a real phone, also after the browser was closed.

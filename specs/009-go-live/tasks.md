@@ -82,6 +82,7 @@ written with the code of each phase. **Mark a task done only when all of it was 
 
 ## Phase 9: The next days
 
+- [x] T044a [US4] On 25 December, with the newest backup of that day from Google Drive: restore it on the Mac, open Sona on it, compare (FR-023, SC-005)
 - [ ] T045 [US4] The next morning: new backup on the server and in Google Drive. Restore it on the Mac, open Sona on it, compare (FR-018, FR-020, FR-023, SC-004, SC-005). Only then delete the prepared data, the rehearsal data and the test copy on the server; the final copy stays
 - [ ] T046 Check every requirement and success criterion one by one, with its proof, in `proof.md`. Say what was not tested
 - [x] T047 List every changed screen, message and setting for the designer session
