@@ -1,5 +1,5 @@
 <!-- SPECKIT START -->
-Active feature plan: [specs/008-login-and-safety/plan.md](../specs/008-login-and-safety/plan.md)
+Active feature plan: [specs/009-go-live/plan.md](../specs/009-go-live/plan.md)
 Read this plan before implementing or revising anything for the active feature.
 <!-- SPECKIT END -->
 

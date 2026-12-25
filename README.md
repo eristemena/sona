@@ -95,6 +95,50 @@ Renderer-only development:
 npm run dev:renderer
 ```
 
+## Run Sona on a Server
+
+The server needs Ubuntu 22.04 or newer, systemd, nginx, and Node 26 in `/opt/node/v26.x.x/`. It also needs something in front with https that sends the name of Sona to nginx on `127.0.0.1:80`, like a Cloudflare tunnel. This Mac needs to reach it with `ssh`, with `sudo` there. Everything is built on this Mac, so the server never runs `npm`.
+
+Write the real names in `~/.config/sona/deploy.env`. They never go in this repository:
+
+```bash
+SONA_SERVER="user@server.example.com"
+SONA_PUBLIC_NAME="sona.example.com"
+```
+
+First time, in this order:
+
+1. `npm run move:prepare` copies the data of the desktop app, takes the API keys out, and compares every row and clip. It prints the two folders that it made. The exact copy still has the keys: never upload it.
+2. `npm run deploy -- --setup` makes the services and installs the first version. Sona does not run yet.
+3. `npm run server:password -- --keys "<work folder>/keys.env"` sends the keys and asks for the password, hidden.
+4. `npm run deploy -- --data "<work folder>/data"` sends the data and starts Sona.
+5. On the server: `sudo sona-admin publish`. It needs a simple nginx site for the name first, and keeps it for the way back.
+
+After that:
+
+- **New version**: `npm run deploy`. The server makes a backup, tries the new version on a copy of the data, and also tries the old version on that copy. If something fails, the version from before stays.
+- **Go back**: `npm run deploy -- --back`. The data does not change.
+- **New password**: `npm run server:password`.
+- **How it is**: `sudo sona-admin status` on the server. `sudo sona-admin` alone shows every command.
+
+### Backup and Restore
+
+The server makes a backup of the data and all clips every night at 03:30 and keeps 14 days in `/var/backups/sona`. A backup has no API key and no password in it.
+
+`scripts/mac-backup.sh install` starts a job on this Mac that gets the newest backup every hour, for example into Google Drive. It shows a message when the newest one is more than 2 days old. The top of that file says which settings it needs. Its key can only read backups: `sudo sona-admin backup-key add < backup_key.pub` on the server.
+
+To open a backup on this Mac in a new folder and check every file:
+
+```bash
+npm run backup:restore -- sona-2026-12-26-033000.tar.gz ~/Desktop/sona-restored
+```
+
+To put it on the server: `npm run deploy -- --data ~/Desktop/sona-restored --replace`. The data that was there is kept in a folder next to it. After a total loss, do the first-time steps 2 to 5 on a new server, with this folder in step 4 and the API keys typed in step 3.
+
+### Test the Server Part
+
+`tests/container/run.sh` makes a pretend server with Podman and tests all of this in about 2 minutes, with crashes, a full disk and bad versions.
+
 ## Workspace Scripts
 
 - `npm test` runs the Vitest suite
@@ -104,6 +148,10 @@ npm run dev:renderer
 - `npm run web` builds everything and starts the web server
 - `npm run web:setup` sets the password and the API keys of the web app
 - `npm run web:copy-data` copies the desktop data for the web app
+- `npm run move:prepare` prepares the desktop data for a server
+- `npm run deploy` puts a new version on the server, `-- --back` goes back
+- `npm run server:password` sets the password on the server
+- `npm run backup:restore` opens and checks a backup
 - `npm run dev:renderer` starts the renderer dev server
 - `npm run dev:desktop` builds all packages then starts the Electron app
 - `npm run package:desktop` builds and packages the macOS desktop app
@@ -131,7 +179,10 @@ spikes/
   llm-fallback/
   sqlite-concurrency/
 
+deploy/        What runs on the server: sona-admin, services, nginx site
+
 tests/
+  container/   The server part on a pretend server
   contract/    Bridge, schema, and API contract coverage
   integration/ Feature integration coverage
   benchmark/   Spike benchmark coverage
@@ -145,6 +196,7 @@ specs/
   006-home-library-settings/
   007-web-server/
   008-login-and-safety/
+  009-go-live/
 ```
 
 ## Specifications

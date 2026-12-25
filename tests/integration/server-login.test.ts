@@ -59,6 +59,10 @@ describe("without a login", () => {
     }
 
     expect(open.filter((route) => !route.startsWith("HEAD")).sort()).toEqual([
+      "GET /apple-touch-icon.png",
+      "GET /favicon.ico",
+      "GET /favicon.svg",
+      "GET /icon-192.png",
       "GET /login",
       "GET /login/font.woff2",
       "GET /login/login.js",
@@ -84,6 +88,10 @@ describe("without a login", () => {
       "/nothing.js",
       "/login/../index.html",
       "/login/%2e%2e/index.html",
+      "/login/favicon.svg",
+      "/icon-512.png",
+      "/favicon.svg/",
+      "/favicon.png",
       "//index.html",
     ]) {
       const response = await get(url);
@@ -95,6 +103,26 @@ describe("without a login", () => {
     const page = await get("/", { accept: "text/html" });
     expect(page.statusCode).toBe(303);
     expect(page.headers.location).toBe("/login");
+  });
+
+  it("shows the icon on the login page and gives its files to everybody", async () => {
+    const server = await start();
+    const get = (url: string) => server.app.inject({ url, headers: { host: HOST } });
+    const page = await get("/login");
+
+    for (const [url, type] of [
+      ["/favicon.svg", "image/svg+xml"],
+      ["/favicon.ico", "image/x-icon"],
+      ["/apple-touch-icon.png", "image/png"],
+      ["/icon-192.png", "image/png"],
+    ] as const) {
+      const icon = await get(url);
+      expect(page.body, url).toContain(`href="${url}"`);
+      expect(icon.statusCode, url).toBe(200);
+      expect(icon.headers["content-type"], url).toBe(type);
+      expect(icon.headers["cache-control"], url).toBe("public, max-age=86400");
+      expect(icon.rawPayload.length, url).toBeGreaterThan(100);
+    }
   });
 
   it("shows a login page with nothing of the app in it", async () => {

@@ -7,6 +7,7 @@ import {
   createWebSonaApi,
   SERVER_UNREACHABLE_MESSAGE,
 } from "../../apps/renderer/lib/web-api.js";
+import { audioUrl } from "../../apps/server/src/routes/audio.js";
 import { buildContentAddressedAudioFileName } from "../../packages/services/src/content/audio-file-cache.js";
 import { createTestServer, HOST } from "../setup/web-server.js";
 
@@ -90,12 +91,23 @@ describe("web API: reading", () => {
     expect(session.blocks).toHaveLength(1);
   });
 
+  it("plays old desktop clips, which have long names with signs like %3A", async () => {
+    const name = `article:article-paste%3A1777026981390:1777026981390:2-${"c".repeat(64)}.mp3`;
+    writeFileSync(path.join(server.audioDirectory, name), "a sound");
+
+    const response = await server.inject({ url: audioUrl(name), headers: { host: HOST } });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toBe("a sound");
+  });
+
   it("does not serve files outside the audio folder", async () => {
     writeFileSync(path.join(server.directory, "secret.mp3"), "secret");
 
     for (const url of [
       "/audio/..%2Fsecret.mp3",
       "/audio/%2E%2E%2Fsecret.mp3",
+      "/audio/%252E%252E%252Fsecret.mp3",
+      "/audio/x%252F..%252F..%252Fsecret.mp3",
       "/audio/..%2Fsona.db",
       "/audio/sona.db",
     ]) {

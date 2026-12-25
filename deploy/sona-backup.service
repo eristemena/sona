@@ -1,0 +1,22 @@
+[Unit]
+Description=Sona backup
+
+[Service]
+Type=oneshot
+User=sona
+Group=sona
+WorkingDirectory=/opt/sona/current
+Environment=NODE_ENV=production SONA_DATA_DIR=/var/lib/sona
+ExecStart=@NODE@ apps/server/dist/backup-command.js create /var/backups/sona
+Nice=10
+
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+CapabilityBoundingSet=
+InaccessiblePaths=-/etc/sona
+ReadWritePaths=/var/lib/sona /var/backups/sona

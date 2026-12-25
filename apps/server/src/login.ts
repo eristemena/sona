@@ -28,6 +28,11 @@ const LOGIN_FILES = [
     file: "../../renderer/public/fonts/PretendardVariable.woff2",
     type: "font/woff2",
   },
+  // The icon of the browser tab, for the app too. Each file has its own address.
+  { url: "/favicon.svg", file: "../login/favicon.svg", type: "image/svg+xml" },
+  { url: "/favicon.ico", file: "../login/favicon.ico", type: "image/x-icon" },
+  { url: "/apple-touch-icon.png", file: "../login/apple-touch-icon.png", type: "image/png" },
+  { url: "/icon-192.png", file: "../login/icon-192.png", type: "image/png" },
 ];
 
 export interface LoginOptions {
@@ -90,6 +95,8 @@ export function registerLogin(
       }
       if (url === "/login/font.woff2") {
         reply.header("cache-control", "public, max-age=604800");
+      } else if (!url.startsWith("/login")) {
+        reply.header("cache-control", "public, max-age=86400");
       }
       return reply.type(type).send(content);
     });

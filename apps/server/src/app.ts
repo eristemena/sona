@@ -34,6 +34,8 @@ export async function buildApp(options: BuildAppOptions) {
   const app = Fastify({
     logger: options.logger ?? false,
     bodyLimit: 2 * 1024 * 1024,
+    // Old desktop clips have names of 130 characters. The normal limit is 100.
+    routerOptions: { maxParamLength: 1_000 },
     // Refuse wrong input instead of silently changing it.
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   });

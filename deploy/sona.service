@@ -1,0 +1,41 @@
+[Unit]
+Description=Sona
+After=network-online.target
+Wants=network-online.target
+# Never stop trying to start again.
+StartLimitIntervalSec=0
+
+[Service]
+User=sona
+Group=sona
+WorkingDirectory=/opt/sona/current
+Environment=NODE_ENV=production PORT=5003
+Environment=SONA_DATA_DIR=/var/lib/sona SONA_ENV_FILE=/etc/sona/sona.env
+ExecStart=@NODE@ apps/server/dist/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+MemoryMax=512M
+
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/sona
+
+# Sona reads articles from the Internet, so it must not reach private networks.
+# The addresses of this server itself are in sona.service.d/own-addresses.conf.
+IPAddressAllow=localhost
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10
+IPAddressDeny=fc00::/7 fe80::/10 multicast
+
+[Install]
+WantedBy=multi-user.target

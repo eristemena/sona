@@ -1,0 +1,14 @@
+# A small copy of the real server: Ubuntu 22.04 with systemd, nginx and SSH.
+FROM docker.io/library/ubuntu:22.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+  systemd systemd-sysv dbus nginx curl ca-certificates iproute2 openssh-server openssh-client xz-utils bsdutils libatomic1 >/dev/null \
+  && systemctl mask systemd-udevd.service systemd-logind.service getty.target >/dev/null 2>&1
+ARG NODE_VERSION NODE_FILE NODE_SHA256
+RUN curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/${NODE_VERSION}/${NODE_FILE}" \
+  && echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum --check --status \
+  && mkdir -p "/opt/node/${NODE_VERSION}" \
+  && tar -xJf /tmp/node.tar.xz -C "/opt/node/${NODE_VERSION}" --strip-components=1 && rm /tmp/node.tar.xz
+RUN printf 'server { listen 127.0.0.1:80; listen [::1]:80; server_name sona.test; return 200 "coming soon"; }\n' > /etc/nginx/sites-available/sona.test.conf \
+  && ln -s /etc/nginx/sites-available/sona.test.conf /etc/nginx/sites-enabled/ \
+  && printf 'server { listen 127.0.0.1:80; server_name other.test; return 200 "other site"; }\n' > /etc/nginx/sites-enabled/other.test.conf
+CMD ["/sbin/init"]

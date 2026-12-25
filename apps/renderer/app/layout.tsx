@@ -9,6 +9,15 @@ import { WebApiBridge } from './web-api-bridge'
 export const metadata: Metadata = {
   title: 'Sona - App Shell',
   description: 'Private Korean study app.',
+  // The server has these files, next to its login page.
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
 }
 
 // Here and not in globals.css: this address works on the web and in the desktop app.

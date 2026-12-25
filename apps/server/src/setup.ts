@@ -72,7 +72,7 @@ export async function runSetup({ envFile, databasePath, ask, say }: SetupOptions
 
   writeEnvFile(envFile, values);
   say(`Saved in ${envFile}`);
-  say("Start Sona again to use it: npm run web");
+  say("Sona uses it after the next start.");
 }
 
 async function askPassword(

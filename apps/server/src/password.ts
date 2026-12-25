@@ -10,7 +10,19 @@ export const MIN_PASSWORD_LENGTH = 12;
 const KEY_LENGTH = 32;
 const BLOCK_SIZE = 8;
 
+let last: Promise<unknown> = Promise.resolve();
+
+/**
+ * One at a time, because each one needs 128 MB. The login counts a try before it
+ * comes here, so the limit on tries is also the limit on how many can wait.
+ */
 function derive(password: string, salt: Buffer, cost: number): Promise<Buffer> {
+  const mine = last.then(() => deriveNow(password, salt, cost));
+  last = mine.catch(() => undefined);
+  return mine;
+}
+
+function deriveNow(password: string, salt: Buffer, cost: number): Promise<Buffer> {
   const N = 2 ** cost;
   const options: ScryptOptions = {
     N,
