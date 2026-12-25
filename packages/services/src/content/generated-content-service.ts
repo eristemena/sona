@@ -8,25 +8,37 @@ import {
   deriveGeneratedTitle,
   formatGenerationProvenanceDetail,
   normalizeGeneratedSentences,
-  PRACTICE_SENTENCE_MODELS,
+  TEXT_MODEL,
   toDifficultyBadge,
+  type DifficultyValidationResult,
   type RequiredDifficultyLevel,
 } from "@sona/domain/content";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
 import type { GeneratePracticeSentencesInput } from '@sona/domain/contracts/content-library'
 import { validateCorpusSegment } from '@sona/domain/provenance/corpus-segment'
 
-import {
-  OpenRouterContentGenerator,
-  OpenRouterProviderUnavailableError,
-  type PracticeSentenceGenerator,
-} from '../providers/openrouter-content-generator.js'
+/** A lesson needs two or three requests, and nginx stops waiting after 150 seconds. */
+const LESSON_LIMIT_MS = 120_000
+
+export interface PracticeSentenceGenerator {
+  generateSentences(input: {
+    topic: string
+    sentenceCount: number
+    difficulty: RequiredDifficultyLevel
+    signal?: AbortSignal
+  }): Promise<{ sentences: string[] }>
+  validateDifficulty(input: {
+    topic: string
+    requestedDifficulty: RequiredDifficultyLevel
+    sentences: string[]
+    signal?: AbortSignal
+  }): Promise<DifficultyValidationResult>
+}
 
 interface GeneratedContentServiceRuntime {
   now: () => number
+  lessonLimitMs?: number
 }
-
-export class GeneratedContentProviderUnavailableError extends Error {}
 
 export class GeneratedContentValidationRejectedError extends Error {}
 
@@ -34,7 +46,7 @@ export class GeneratedContentService {
   private lastIssuedTimestamp = 0
 
   constructor(
-    private readonly generator: PracticeSentenceGenerator = new OpenRouterContentGenerator(),
+    private readonly generator: PracticeSentenceGenerator,
     private readonly runtime: GeneratedContentServiceRuntime = { now: () => Date.now() },
   ) {}
 
@@ -43,43 +55,38 @@ export class GeneratedContentService {
     const sessionId = `generation-request:${createdAt}`
     const topic = assertGenerationTopic(input.topic);
     const title = deriveGeneratedTitle(topic);
+    const signal = AbortSignal.timeout(this.runtime.lessonLimitMs ?? LESSON_LIMIT_MS);
 
-    try {
-      const generated = await this.generator.generateSentences({
-        topic,
-        sentenceCount: input.sentenceCount,
-        difficulty: input.difficulty,
-      });
-      const validation = await this.generator.validateDifficulty({
-        topic,
-        requestedDifficulty: input.difficulty,
-        sentences: generated.sentences,
-      });
+    const generated = await this.generator.generateSentences({
+      topic,
+      sentenceCount: input.sentenceCount,
+      difficulty: input.difficulty,
+      signal,
+    });
+    const validation = await this.generator.validateDifficulty({
+      topic,
+      requestedDifficulty: input.difficulty,
+      sentences: generated.sentences,
+      signal,
+    });
 
-      if (validation.validationOutcome === 'rejected' || validation.validatedDifficulty === null) {
-        throw new GeneratedContentValidationRejectedError(validation.explanation)
-      }
-
-      return this.createDraft({
-        topic,
-        title,
-        sentences: generated.sentences,
-        requestedDifficulty: input.difficulty,
-        validatedDifficulty: validation.validatedDifficulty,
-        validationOutcome: validation.validationOutcome,
-        createdAt,
-        sessionId,
-        ...(input.confirmDuplicate !== undefined
-          ? { confirmDuplicate: input.confirmDuplicate }
-          : {}),
-      });
-    } catch (error) {
-      if (error instanceof OpenRouterProviderUnavailableError) {
-        throw new GeneratedContentProviderUnavailableError(error.message)
-      }
-
-      throw error
+    if (validation.validationOutcome === 'rejected' || validation.validatedDifficulty === null) {
+      throw new GeneratedContentValidationRejectedError(validation.explanation)
     }
+
+    return this.createDraft({
+      topic,
+      title,
+      sentences: generated.sentences,
+      requestedDifficulty: input.difficulty,
+      validatedDifficulty: validation.validatedDifficulty,
+      validationOutcome: validation.validationOutcome,
+      createdAt,
+      sessionId,
+      ...(input.confirmDuplicate !== undefined
+        ? { confirmDuplicate: input.confirmDuplicate }
+        : {}),
+    });
   }
 
   private getCreatedAtTimestamp() {
@@ -190,8 +197,8 @@ export class GeneratedContentService {
         sessionId: input.sessionId,
         topic: input.topic,
         requestedDifficulty: input.requestedDifficulty,
-        generatorModel: PRACTICE_SENTENCE_MODELS.generator,
-        validatorModel: PRACTICE_SENTENCE_MODELS.validator,
+        generatorModel: TEXT_MODEL,
+        validatorModel: TEXT_MODEL,
         validatedDifficulty: input.validatedDifficulty,
         validationOutcome: input.validationOutcome,
         createdAt: input.createdAt,

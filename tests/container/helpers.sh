@@ -23,6 +23,16 @@ wrong() { # visitor, two addresses the visitor invents
 wrong_passwords() { for i in $(seq 12); do wrong "$1" "198.51.100.$i"; done; }
 one_wrong_password() { wrong "$1" 198.51.100.99; }
 
+# nginx goes on with the old site for a moment after a reload.
+new_site_answers() {
+  local i
+  for i in $(seq 50); do
+    curl -s -H 'Host: sona.test' http://127.0.0.1/login | grep -q "Sona - Log in" && return 0
+    sleep 0.2
+  done
+  return 1
+}
+
 # One wrong password from each visitor, all at the same moment.
 attack() { # first visitor, last visitor
   local i
@@ -51,6 +61,18 @@ reach() {
     curl -s -o /dev/null -m 4 "http://$1/"
     case $? in 0 | 7 | 52) echo reached ;; *) echo blocked ;; esac
   )
+}
+# How many new connections ask for smaller packets.
+small_packets() {
+  local user count
+  for user in sona root; do
+    nft "table inet look { chain out { type filter hook postrouting priority 0; tcp flags & (syn | ack) == syn tcp option maxseg size 1360 counter; }; }"
+    setpriv --reuid "$user" --regid "$user" --clear-groups curl -s -o /dev/null -m 5 http://1.1.1.1/
+    count=$(nft list table inet look | sed -nE 's/.*packets ([0-9]+).*/\1/p')
+    nft delete table inet look
+    echo -n "$user $count "
+  done
+  echo
 }
 eat_memory() {
   (

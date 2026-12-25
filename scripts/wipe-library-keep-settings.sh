@@ -37,6 +37,7 @@ wipe_tables=(
   reading_progress
   annotations
   block_audio_assets
+  speech_clips
   generation_requests
   content_source_records
   content_blocks

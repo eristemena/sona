@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
 import { registerContentHandlers } from "../../apps/desktop/src/main/ipc/content-handlers.js";
-import { OpenRouterContentGenerator } from "../../packages/services/src/providers/openrouter-content-generator.js";
+import { Claude } from "../../packages/services/src/providers/claude.js";
+import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
@@ -30,7 +31,7 @@ describe("provider fallback no-key behavior", () => {
     ).toBe(true);
   });
 
-  it("returns provider-unavailable for generated practice when no OpenRouter key is configured", async () => {
+  it("returns provider-unavailable for generated practice when no Claude key is configured", async () => {
     const database = createSqliteConnection({ databasePath: ":memory:" });
     runShellMigrations(database);
     const repository = new SqliteContentLibraryRepository(database);
@@ -39,12 +40,7 @@ describe("provider fallback no-key behavior", () => {
       {
         contentRepository: repository,
         generatedContentService: new GeneratedContentService(
-          new OpenRouterContentGenerator({
-            fetch: vi.fn(),
-            apiKey: null,
-            endpoint: "https://openrouter.ai/api/v1/chat/completions",
-            appTitle: "Sona Desktop",
-          }),
+          new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
           { now: () => 1_713_670_000_000 },
         ),
       },
@@ -75,6 +71,7 @@ describe("provider fallback no-key behavior", () => {
       expect.objectContaining({
         ok: false,
         reason: "provider-unavailable",
+        message: "Sona has no key for Claude yet.",
       }),
     );
     expect(repository.listLibraryItems()).toEqual([]);

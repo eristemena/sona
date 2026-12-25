@@ -1,27 +1,22 @@
-export interface TtsProviderRequest {
+/** One part of the speech. Two words can be in one part, and one word in two. */
+export interface TtsSpokenEvent {
   text: string;
-  modelId: string;
-  voice: string;
-  instructions?: string;
-  format: "mp3" | "wav";
-}
-
-export interface TtsTimingEntry {
-  surface: string;
   startMs: number;
   endMs: number;
+  isPunctuation: boolean;
 }
 
 export interface TtsProviderResponse {
   audioData: Uint8Array;
-  contentType: string;
-  latencyMs: number;
-  estimatedCostUsd: number | null;
-  durationMs: number | null;
-  timings?: TtsTimingEntry[];
+  durationMs: number;
+  events: TtsSpokenEvent[];
 }
 
 export interface TtsProviderAdapter {
-  id: "openai";
-  synthesize(request: TtsProviderRequest): Promise<TtsProviderResponse>;
+  id: string;
+  voice: string;
+  isConfigured(): boolean;
+  synthesize(text: string): Promise<TtsProviderResponse>;
+  /** Asks whether the key works. Makes no audio. Throws the reason when it does not. */
+  checkKey(): Promise<void>;
 }

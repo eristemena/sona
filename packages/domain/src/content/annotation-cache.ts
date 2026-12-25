@@ -48,10 +48,10 @@ export function createLookupUnavailableResult(token: string): WordLookupResult {
   return {
     canonicalForm: token,
     surface: token,
-    meaning: 'Unavailable offline',
+    meaning: 'No explanation right now',
     romanization: '',
     pattern: 'Lookup unavailable',
-    register: 'Offline',
+    register: 'No answer',
     sentenceTranslation: 'Lookup is not available yet for this reading session.',
     grammarExplanation: null,
     cacheState: 'miss',

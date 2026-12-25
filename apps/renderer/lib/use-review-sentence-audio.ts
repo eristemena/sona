@@ -16,40 +16,10 @@ function getReviewApi(): WindowSona['review'] | null {
   return window.sona.review
 }
 
-function getSettingsApi(): WindowSona['settings'] | null {
-  if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-    return null
-  }
-
-  return window.sona.settings
-}
-
 export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: boolean) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const [isConfigured, setIsConfigured] = useState(false)
   const [asset, setAsset] = useState<ReviewSentenceAudioAsset | null>(null)
   const [failureMessage, setFailureMessage] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    const settingsApi = getSettingsApi()
-
-    if (!settingsApi) {
-      return () => {
-        active = false
-      }
-    }
-
-    void settingsApi.getOpenAiApiKeyStatus().then((status) => {
-      if (active) {
-        setIsConfigured(status.configured)
-      }
-    })
-
-    return () => {
-      active = false
-    }
-  }, [])
 
   useEffect(() => {
     setAsset(null)
@@ -57,7 +27,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
   }, [card?.front.id])
 
   useEffect(() => {
-    if (!isConfigured || !isFlipped || !card?.back.sentenceContext) {
+    if (!isFlipped || !card?.back.sentenceContext) {
       return
     }
 
@@ -87,13 +57,12 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
     return () => {
       cancelled = true
     }
-  }, [card?.back.sentenceContext, card?.front.id, isConfigured, isFlipped])
+  }, [card?.back.sentenceContext, card?.front.id, isFlipped])
 
   const canReplay = asset?.state === 'ready' && Boolean(asset.audioUrl)
 
   return {
     audioRef,
-    isConfigured,
     canReplay,
     failureMessage,
     replay: async () => {

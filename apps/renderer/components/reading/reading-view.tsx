@@ -1,10 +1,9 @@
 'use client'
 
 import { ArrowLeft, Pencil } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import type { ReadingBlock } from '@sona/domain/content'
-import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { useKaraokeSync } from '../../lib/use-karaoke-sync'
 import { useReadingPlayback } from '../../lib/use-reading-playback'
@@ -59,7 +58,6 @@ export function ReadingView({
     closeSession,
   } = useReadingSession(contentItemId)
   const wordLookup = useWordLookup()
-  const [isAudioConfigured, setIsAudioConfigured] = useState(true)
 
   const { highlightedTokenIndex } = useKaraokeSync(activeBlock, audioAsset, progress.currentTimeMs)
   const displayBlocks = session?.blocks ?? fallbackBlocks
@@ -85,39 +83,8 @@ export function ReadingView({
     }
   }, [highlightedTokenIndex, progress.highlightedTokenIndex, updateProgress])
 
-  useEffect(() => {
-    let active = true
-
-    if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-      return () => {
-        active = false
-      }
-    }
-
-    const api = window.sona.settings as WindowSona['settings'] & {
-      getOpenAiApiKeyStatus?: () => Promise<{ configured: boolean }>
-    }
-
-    if (typeof api.getOpenAiApiKeyStatus !== 'function') {
-      return () => {
-        active = false
-      }
-    }
-
-    void api.getOpenAiApiKeyStatus().then((status) => {
-      if (active) {
-        setIsAudioConfigured(status.configured)
-      }
-    })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
   const canPlayAudio = audioAsset?.state === 'ready' && Boolean(audioAsset.audioUrl)
-  const showAudioBar = isAudioConfigured || isLoadingAudio || audioAsset?.state === 'ready' || audioAsset?.state === 'failed'
-  const isAudioUnavailable = (audioAsset?.state === 'unavailable' || audioAsset?.state === 'failed') && isAudioConfigured
+  const isAudioUnavailable = audioAsset?.state === 'unavailable' || audioAsset?.state === 'failed'
 
   return (
     <section
@@ -227,37 +194,34 @@ export function ReadingView({
         </div>
       </div>
 
-      {showAudioBar ? (
-        <ReadingAudioControls
-          currentTimeMs={progress.currentTimeMs}
-          disabled={!canPlayAudio}
-          durationMs={durationMs}
-          isConfigured={isAudioConfigured}
-          isUnavailable={isAudioUnavailable}
-          unavailableReason={audioAsset?.failureMessage}
-          onPause={() => {
-            pause();
-            persistProgress({ playbackState: "paused" });
-          }}
-          onPlay={() => {
-            void play();
-          }}
-          onRateChange={(playbackRate) => {
-            updateProgress({ playbackRate }, { persist: true });
-          }}
-          onReplay={() => {
-            replay();
-            persistProgress({ playbackState: "playing", currentTimeMs: 0 });
-          }}
-          onRetry={refreshActiveBlockAudio}
-          onSeek={(currentTimeMs) => {
-            seek(currentTimeMs);
-            persistProgress({ currentTimeMs, highlightedTokenIndex });
-          }}
-          playbackRate={progress.playbackRate}
-          playbackState={progress.playbackState}
-        />
-      ) : null}
+      <ReadingAudioControls
+        currentTimeMs={progress.currentTimeMs}
+        disabled={!canPlayAudio}
+        durationMs={durationMs}
+        isUnavailable={isAudioUnavailable}
+        unavailableReason={audioAsset?.failureMessage}
+        onPause={() => {
+          pause();
+          persistProgress({ playbackState: "paused" });
+        }}
+        onPlay={() => {
+          void play();
+        }}
+        onRateChange={(playbackRate) => {
+          updateProgress({ playbackRate }, { persist: true });
+        }}
+        onReplay={() => {
+          replay();
+          persistProgress({ playbackState: "playing", currentTimeMs: 0 });
+        }}
+        onRetry={refreshActiveBlockAudio}
+        onSeek={(currentTimeMs) => {
+          seek(currentTimeMs);
+          persistProgress({ currentTimeMs, highlightedTokenIndex });
+        }}
+        playbackRate={progress.playbackRate}
+        playbackState={progress.playbackState}
+      />
 
       <audio
         ref={audioRef}

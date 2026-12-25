@@ -1,6 +1,6 @@
 # Sona
 
-Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer (and the older Electron app, kept as a way back), local SQLite persistence, OpenAI TTS integration, and OpenRouter LLM integration for annotations and content generation.
+Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer (and the older Electron app, kept as a way back), local SQLite persistence, Azure Speech for the Korean voice, and the Claude API for new lessons, words and grammar.
 
 The product direction is intentionally narrow:
 
@@ -17,7 +17,7 @@ The product direction is intentionally narrow:
 - **Unified audio cache** so reading and review share a single content-addressed TTS cache
 - **Known word tracking** with onboarding seed packs and manual marking
 - **Home dashboard** with daily review summary and resume-reading entry points
-- **Settings** for theme preference, a test of the API keys, TTS voice and mode selection
+- **Settings** for theme preference, a test of the API keys and a sample of the voice
 - **Login** with one password, with a limit on wrong passwords and on paid requests
 - Saved lessons and old audio work without API keys
 
@@ -53,7 +53,7 @@ Set the password and the API keys, once:
 npm run web:setup
 ```
 
-It saves them in `~/.config/sona/sona.env`, which only you can read. Keys that are still in the web data are moved there. What you type is not shown.
+It saves them in `~/.config/sona/sona.env`, which only you can read. What you type is not shown.
 
 Run the web app, then open <http://127.0.0.1:5003> and log in:
 
@@ -73,7 +73,7 @@ To copy your desktop data into the web app (quit the desktop app first; the desk
 npm run web:copy-data
 ```
 
-Add `-- --replace` to copy again. The old web data is kept as a backup folder. The copy has the API keys of the desktop app in it, so run `npm run web:setup` after it. Sona takes them out of the web data at its next start, but a backup folder still has them: delete it when you do not need it.
+Add `-- --replace` to copy again. The old web data is kept as a backup folder. The copy has the old API keys of the desktop app in it. Sona takes them out of the web data at its next start, but a backup folder can still have them: delete it when you do not need it.
 
 The desktop app is built for Electron's SQLite. After `npm run rebuild:native` in `apps/desktop`, run `npm rebuild better-sqlite3` before you use the web app or the tests again.
 
@@ -110,7 +110,7 @@ First time, in this order:
 
 1. `npm run move:prepare` copies the data of the desktop app, takes the API keys out, and compares every row and clip. It prints the two folders that it made. The exact copy still has the keys: never upload it.
 2. `npm run deploy -- --setup` makes the services and installs the first version. Sona does not run yet.
-3. `npm run server:password -- --keys "<work folder>/keys.env"` sends the keys and asks for the password, hidden.
+3. `npm run server:password` asks for the password and the keys, hidden. The keys can also come from the Keychain, see below.
 4. `npm run deploy -- --data "<work folder>/data"` sends the data and starts Sona.
 5. On the server: `sudo sona-admin publish`. It needs a simple nginx site for the name first, and keeps it for the way back.
 
@@ -119,6 +119,10 @@ After that:
 - **New version**: `npm run deploy`. The server makes a backup, tries the new version on a copy of the data, and also tries the old version on that copy. If something fails, the version from before stays.
 - **Go back**: `npm run deploy -- --back`. The data does not change.
 - **New password**: `npm run server:password`.
+- **Voice key**: `npm run server:voice-key` sends the Azure Speech key from the Keychain of this Mac (item `sona-azure-speech`, account `sona`) and never shows it. Sona keeps to the 20 requests a minute of the free tier.
+- **Claude key**: `npm run server:claude-key` does the same for the key of the Claude API (item `sona-claude-api`, account `sona`). All text uses one model, `TEXT_MODEL` in `packages/domain/src/content/generation-request.ts`.
+- **Take a key out**: `sudo sona-admin remove-key <name>` on the server.
+- **Old clips in the new voice**: `sudo sona-admin renew-clips` on the server. It first keeps a copy of everything, then makes at most 15 clips a minute. Sona keeps running, and it can stop and start again.
 - **How it is**: `sudo sona-admin status` on the server. `sudo sona-admin` alone shows every command.
 
 ### Backup and Restore
@@ -151,6 +155,8 @@ To put it on the server: `npm run deploy -- --data ~/Desktop/sona-restored --rep
 - `npm run move:prepare` prepares the desktop data for a server
 - `npm run deploy` puts a new version on the server, `-- --back` goes back
 - `npm run server:password` sets the password on the server
+- `npm run server:voice-key` sends the voice key to the server
+- `npm run server:claude-key` sends the Claude key to the server
 - `npm run backup:restore` opens and checks a backup
 - `npm run dev:renderer` starts the renderer dev server
 - `npm run dev:desktop` builds all packages then starts the Electron app
@@ -171,7 +177,7 @@ apps/
 packages/
   data/        SQLite access, migrations, repository, workloads
   domain/      Shared contracts, content models, review logic, settings
-  integrations/ LLM and TTS provider adapters (OpenAI, OpenRouter)
+  integrations/ LLM and TTS provider adapters
   services/    Study logic shared by the server and the desktop app
 
 spikes/

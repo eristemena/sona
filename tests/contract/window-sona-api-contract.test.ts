@@ -21,11 +21,6 @@ describe('window.sona preload contract', () => {
       settings: {
         getThemePreference: () => Promise<unknown>;
         setThemePreference: (mode: string) => Promise<unknown>;
-        getOpenAiApiKeyStatus: () => Promise<unknown>;
-        getReadingAudioMode: () => Promise<unknown>;
-        setReadingAudioMode: (mode: string) => Promise<unknown>;
-        getReadingAudioVoice: () => Promise<unknown>;
-        setReadingAudioVoice: (voice: string) => Promise<unknown>;
         subscribeThemeChanges: (
           listener: (update: unknown) => void,
         ) => () => void;
@@ -36,47 +31,13 @@ describe('window.sona preload contract', () => {
 
     await typedApi.shell.getBootstrapState()
     await typedApi.settings.getThemePreference()
-    await typedApi.settings.getOpenAiApiKeyStatus();
-    expect(typedApi.settings).not.toHaveProperty('setOpenAiApiKey');
-    await typedApi.settings.getReadingAudioMode();
-    await typedApi.settings.setReadingAudioMode("learner-slow");
-    await typedApi.settings.getReadingAudioVoice();
-    await typedApi.settings.setReadingAudioVoice("nova");
 
     expect(name).toBe('sona')
     expect(electronMockState.contextBridge.exposeInMainWorld).toHaveBeenCalledWith('sona', expect.any(Object))
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(1, 'sona:shell:get-bootstrap-state')
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(2, 'sona:settings:get-theme-preference')
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      3,
-      "sona:settings:get-openai-api-key-status",
-    );
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      4,
-      "sona:settings:get-reading-audio-mode",
-    );
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      5,
-      "sona:settings:set-reading-audio-mode",
-      "learner-slow",
-    );
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      6,
-      "sona:settings:get-reading-audio-voice",
-    );
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      7,
-      "sona:settings:set-reading-audio-voice",
-      "nova",
-    );
 
     await expect(typedApi.settings.setThemePreference('sepia')).rejects.toThrow('Invalid theme preference mode.')
-    await expect(
-      typedApi.settings.setReadingAudioMode("fast" as never),
-    ).rejects.toThrow("Invalid reading audio mode.");
-    await expect(
-      typedApi.settings.setReadingAudioVoice("robot" as never),
-    ).rejects.toThrow("Invalid reading audio voice.");
   })
 
   it('subscribes and unsubscribes to theme updates through ipcRenderer', async () => {

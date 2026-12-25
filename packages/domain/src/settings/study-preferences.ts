@@ -1,10 +1,3 @@
-import {
-  isReadingAudioVoice,
-  type ReadingAudioVoice,
-} from './reading-audio-preference.js'
-
-export const OPENROUTER_API_KEY_SETTING_KEY = 'integrations.openRouterApiKey'
-export const STUDY_TTS_VOICE_SETTING_KEY = 'study.ttsVoice'
 export const STUDY_KOREAN_LEVEL_SETTING_KEY = 'study.koreanLevel'
 export const STUDY_MAX_LLM_CALLS_SETTING_KEY = 'study.maxLlmCallsPerSession'
 export const STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY = 'study.annotationCacheDays'
@@ -15,48 +8,6 @@ export const DEFAULT_ANNOTATION_CACHE_DAYS = 14
 export const STUDY_PREFERENCES_SAMPLE_TEXT = '안녕하세요, 소나입니다.' as const
 
 export type StudyKoreanLevel = 'topik-i-core' | 'topik-ii-core'
-
-export interface StudyTtsVoiceRecord {
-  voice: ReadingAudioVoice
-  updatedAt: number
-}
-
-export const STUDY_TTS_VOICE_OPTIONS: Array<{
-  id: ReadingAudioVoice
-  label: string
-  description: string
-}> = [
-  {
-    id: 'alloy',
-    label: 'Alloy',
-    description: 'Balanced and neutral for everyday listening.',
-  },
-  {
-    id: 'nova',
-    label: 'Nova',
-    description: 'Clear and steady for longer study sessions.',
-  },
-  {
-    id: 'shimmer',
-    label: 'Shimmer',
-    description: 'Softer and brighter if you want a lighter tone.',
-  },
-  {
-    id: 'echo',
-    label: 'Echo',
-    description: 'Crisp and direct for short listening reps.',
-  },
-  {
-    id: 'fable',
-    label: 'Fable',
-    description: 'Smoother and warmer for relaxed playback.',
-  },
-  {
-    id: 'onyx',
-    label: 'Onyx',
-    description: 'Lower and grounded for contrast-heavy speech.',
-  },
-]
 
 export const STUDY_KOREAN_LEVEL_OPTIONS: Array<{
   id: StudyKoreanLevel
@@ -95,27 +46,6 @@ export function normalizeStudyKoreanLevelRecord(
 
   return {
     level: record.level,
-    updatedAt,
-  }
-}
-
-export function normalizeStudyTtsVoiceRecord(value: unknown): StudyTtsVoiceRecord | null {
-  if (!value || typeof value !== 'object') {
-    return null
-  }
-
-  const record = value as { voice?: unknown; updatedAt?: unknown }
-  if (!isReadingAudioVoice(record.voice)) {
-    return null
-  }
-
-  const updatedAt =
-    typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt)
-      ? record.updatedAt
-      : Date.now()
-
-  return {
-    voice: record.voice,
     updatedAt,
   }
 }

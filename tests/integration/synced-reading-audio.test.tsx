@@ -138,4 +138,39 @@ describe('synced reading audio integration', () => {
       expect(saveReadingProgress).toHaveBeenCalled()
     })
   })
+
+  it('does not play the clip of the sentence before while the clip of the new sentence is made', async () => {
+    const user = userEvent.setup()
+    installReadingWindowSona()
+    const { reading } = window.sona
+    const first = await reading.getReadingSession('item-1')
+    const clip = await reading.ensureBlockAudio('block-1')
+    const second = {
+      ...first.blocks[0]!,
+      id: 'block-2',
+      korean: '날씨가 좋아요',
+      sentenceOrdinal: 2,
+      tokens: [
+        { index: 0, surface: '날씨가' },
+        { index: 1, surface: '좋아요' },
+      ],
+    }
+    let finish: (asset: typeof clip) => void = () => undefined
+    vi.mocked(reading.getReadingSession).mockResolvedValue({ ...first, blocks: [...first.blocks, second] })
+    vi.mocked(reading.ensureBlockAudio).mockImplementation(async (blockId) =>
+      blockId === 'block-1' ? clip : new Promise((resolve) => { finish = resolve }),
+    )
+
+    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const playButton = await screen.findByRole('button', { name: 'Play audio' })
+    await waitFor(() => expect(playButton).toBeEnabled())
+
+    await user.click(screen.getByText('날씨가').closest('section')!)
+    await waitFor(() => expect(playButton).toBeDisabled())
+    expect(container.querySelector('audio')).not.toHaveAttribute('src')
+
+    finish({ ...clip, blockId: 'block-2', audioUrl: '/tmp/weather.mp3' })
+    await waitFor(() => expect(playButton).toBeEnabled())
+    expect(container.querySelector('audio')).toHaveAttribute('src', '/tmp/weather.mp3')
+  })
 })

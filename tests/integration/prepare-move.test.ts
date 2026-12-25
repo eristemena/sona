@@ -6,7 +6,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -188,11 +187,10 @@ describe("preparing the desktop data for a server", { timeout: 30_000 }, () => {
   it("leaves no key in the prepared data and never shows one", () => {
     const result = move();
     const work = path.join(root, "work-1");
-    const keys = { openRouter: OPENROUTER, openAi: OPENAI };
+    const keys = [OPENROUTER, OPENAI];
 
     expect(filesWithKey(result.data, keys)).toEqual([]);
-    expect(filesWithKey(work, keys)).toEqual([path.join(work, "keys.env")]);
-    expect(statSync(path.join(work, "keys.env")).mode & 0o777).toBe(0o600);
+    expect(filesWithKey(work, keys)).toEqual([]);
     expect(reportOf(result)).not.toMatch(/0123456789|ZYXWVUTS/);
     // The search itself works: the exact copy still has them.
     expect(filesWithKey(path.join(root, "final-1"), keys).map((file) => path.basename(file))).toEqual(

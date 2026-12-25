@@ -13,26 +13,23 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import { readStoredApiKeys } from "@sona/data/sqlite/remove-api-keys";
-
 import { readEnvFile } from "./config.js";
 import { hashPassword, isPasswordHash, MIN_PASSWORD_LENGTH } from "./password.js";
 
 export interface SetupOptions {
   envFile: string;
-  databasePath: string;
   /** The answer to a `secret` question is never shown. */
   ask: (question: string, options?: { secret: boolean }) => Promise<string>;
   say: (message: string) => void;
 }
 
 const KEYS = [
-  { name: "OPENROUTER_API_KEY", label: "OpenRouter key", stored: "openRouter" },
-  { name: "OPENAI_API_KEY", label: "OpenAI key", stored: "openAi" },
+  { name: "AZURE_SPEECH_KEY", label: "Voice key (Azure Speech)" },
+  { name: "ANTHROPIC_API_KEY", label: "Text key (Claude)" },
 ] as const;
 
 /** Sets the password and the API keys. No value is ever printed. */
-export async function runSetup({ envFile, databasePath, ask, say }: SetupOptions) {
+export async function runSetup({ envFile, ask, say }: SetupOptions) {
   const values = readEnvFile(envFile);
   const yes = async (question: string) =>
     /^y(es)?$/i.test((await ask(`${question} (y/N) `)).trim());
@@ -44,29 +41,17 @@ export async function runSetup({ envFile, databasePath, ask, say }: SetupOptions
     values.SONA_PASSWORD_HASH = await hashPassword(await askPassword(ask, say));
   }
 
-  const stored = readStoredApiKeys(databasePath);
-  for (const { name, label, stored: field } of KEYS) {
-    const inData = stored[field];
-
-    if (inData && !values[name]) {
-      values[name] = inData;
-      say(`${label}: taken from the study data.`);
-    } else if (inData && inData !== values[name]) {
-      if (await yes(`${label}: the study data has another one. Use that one?`)) {
-        values[name] = inData;
-      }
-    } else if (!inData) {
-      const typed = (
-        await ask(
-          values[name]
-            ? `${label}: already set. Type a new one, or press Enter to keep it: `
-            : `${label}: type it, or press Enter to skip: `,
-          { secret: true },
-        )
-      ).trim();
-      if (typed) {
-        values[name] = typed;
-      }
+  for (const { name, label } of KEYS) {
+    const typed = (
+      await ask(
+        values[name]
+          ? `${label}: already set. Type a new one, or press Enter to keep it: `
+          : `${label}: type it, or press Enter to skip: `,
+        { secret: true },
+      )
+    ).trim();
+    if (typed) {
+      values[name] = typed;
     }
   }
 

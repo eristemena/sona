@@ -23,20 +23,3 @@ export interface ReadingAudioAsset {
 export type PlayableReadingAudioAsset = Omit<ReadingAudioAsset, 'audioFilePath'> & {
   audioUrl: string | null
 }
-
-export interface PersistedReadingAudioAsset {
-  id: string
-  blockId: string
-  provider: 'openai'
-  modelId: string
-  voice: string
-  textHash: string
-  audioFilePath: string | null
-  timingFormat: 'verbose_json'
-  timings: WordTiming[]
-  durationMs: number | null
-  state: AudioGenerationState
-  failureReason: string | null
-  generatedAt: number | null
-  lastAccessedAt: number
-}

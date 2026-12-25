@@ -2,10 +2,8 @@ import type { ValidationOutcome } from './content-library-item.js'
 import type { RequiredDifficultyLevel } from './difficulty.js'
 import { normalizeSearchText } from './content-id.js'
 
-export const PRACTICE_SENTENCE_MODELS = {
-  generator: 'anthropic/claude-haiku-5.5',
-  validator: 'openai/gpt-4o-mini',
-} as const
+/** The one model for all text: lessons, their level, words and grammar. */
+export const TEXT_MODEL = 'claude-sonnet-5-6'
 
 export interface GeneratedPracticeContent {
   sentences: string[];

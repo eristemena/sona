@@ -71,7 +71,6 @@ function installReviewWindowSona() {
   window.sona = {
     shell: { getBootstrapState: vi.fn() },
     settings: {
-      getOpenAiApiKeyStatus: vi.fn(async () => ({ configured: false })),
       getThemePreference: vi.fn(),
       setThemePreference: vi.fn(),
       subscribeThemeChanges: vi.fn(() => () => undefined),
@@ -96,6 +95,7 @@ function installReviewWindowSona() {
       flushExposureLog: vi.fn(),
     },
     review: {
+      ensureSentenceAudio: vi.fn(async () => ({ state: 'unavailable' })),
       getQueue,
       submitRating: vi.fn(),
       updateCardDetails: vi.fn(),

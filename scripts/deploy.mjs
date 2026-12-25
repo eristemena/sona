@@ -7,7 +7,9 @@
 //   npm run deploy -- --data <folder>     send prepared study data. See move:prepare
 //                     [--replace]         put the data on the server aside
 //   npm run deploy -- --pack <folder>     only make the file for the server
-//   npm run server:password [-- --keys <file>]
+//   npm run server:password               asks for the password, hidden
+//   npm run server:voice-key              the voice key goes from the Keychain to the server
+//   npm run server:claude-key             the same for the Claude key
 //
 // ~/.config/sona/deploy.env has the real names:
 //   SONA_SERVER="user@server.example.com"      a name for ssh, with sudo there
@@ -47,7 +49,8 @@ const { values } = parseArgs({
     back: { type: "boolean" },
     setup: { type: "boolean" },
     password: { type: "boolean" },
-    keys: { type: "string" },
+    "voice-key": { type: "boolean" },
+    "claude-key": { type: "boolean" },
     data: { type: "string" },
     replace: { type: "boolean" },
     pack: { type: "string" },
@@ -184,9 +187,27 @@ const INSTALL = `mkdir "$work/new"; tar -xzf "$file" -C "$work/new" ./deploy
      [ "$1" = "" ] || sudo bash "$work/new/deploy/server.sh" setup "$1"
      sudo bash "$work/new/deploy/server.sh" install "$file" "$sum"`;
 
+/** The value only goes to the server, over ssh. It is never shown and never in a command. */
+function sendKey(server, name, item) {
+  const { status, stdout } = spawnSync(
+    "security",
+    ["find-generic-password", "-s", item, "-a", "sona", "-w"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+  );
+  const key = stdout?.trim();
+  if (status !== 0 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+    throw new Error(`There is no such key in the Keychain. It is the item ${item}, account sona.`);
+  }
+  onServer(server, "sudo sona-admin add-keys", [], { input: `${name}="${key}"\n` });
+}
+
 async function build() {
   if (process.versions.modules !== NODE_ABI) {
     throw new Error("Use Node 26: nvm use 26");
+  }
+  // Without this, programs that were removed long ago would still go to the server.
+  for (const name of ["packages/domain", "packages/data", "packages/integrations", "packages/services", "apps/server"]) {
+    rmSync(path.join(root, name, "dist"), { recursive: true, force: true });
   }
   run("npm", ["run", "build"]);
 }
@@ -201,10 +222,11 @@ async function main() {
   const { server, name } = serverNames();
   if (values.back) {
     onServer(server, "sudo sona-admin rollback");
+  } else if (values["voice-key"]) {
+    sendKey(server, "AZURE_SPEECH_KEY", "sona-azure-speech");
+  } else if (values["claude-key"]) {
+    sendKey(server, "ANTHROPIC_API_KEY", "sona-claude-api");
   } else if (values.password) {
-    if (values.keys) {
-      onServer(server, "sudo sona-admin add-keys", [], { input: readFileSync(values.keys) });
-    }
     onServer(server, "sudo sona-admin password", [], { terminal: true });
   } else if (values.data) {
     const { createBackup } = await import("../apps/server/dist/backup.js");

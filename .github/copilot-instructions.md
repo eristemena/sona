@@ -1,5 +1,5 @@
 <!-- SPECKIT START -->
-Active feature plan: [specs/009-go-live/plan.md](../specs/009-go-live/plan.md)
+Active feature plan: [specs/010-voice-and-ai/plan.md](../specs/010-voice-and-ai/plan.md)
 Read this plan before implementing or revising anything for the active feature.
 <!-- SPECKIT END -->
 

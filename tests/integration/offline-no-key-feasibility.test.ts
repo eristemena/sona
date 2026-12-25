@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ArticleContentService } from "../../packages/services/src/content/article-content-service.js";
 import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
 import { registerContentHandlers } from "../../apps/desktop/src/main/ipc/content-handlers.js";
-import { OpenRouterContentGenerator } from "../../packages/services/src/providers/openrouter-content-generator.js";
+import { Claude } from "../../packages/services/src/providers/claude.js";
+import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
@@ -38,12 +39,7 @@ describe("offline and no-key feasibility", () => {
         articleContentService: new ArticleContentService(),
         contentRepository: repository,
         generatedContentService: new GeneratedContentService(
-          new OpenRouterContentGenerator({
-            fetch: vi.fn(),
-            apiKey: null,
-            endpoint: "https://openrouter.ai/api/v1/chat/completions",
-            appTitle: "Sona Desktop",
-          }),
+          new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
           { now: () => 1_713_660_000_000 },
         ),
       },
@@ -75,6 +71,7 @@ describe("offline and no-key feasibility", () => {
       expect.objectContaining({
         ok: false,
         reason: "provider-unavailable",
+        message: "Sona has no key for Claude yet.",
       }),
     );
 

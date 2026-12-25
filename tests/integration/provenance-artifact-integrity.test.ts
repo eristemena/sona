@@ -12,7 +12,7 @@ import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/ru
 import { SrtImportService } from "../../packages/services/src/content/srt-import-service.js";
 import { loadCorpusSegments } from "../../packages/domain/src/fixtures/corpus-loader.js";
 import { createStudyCandidateProvenance } from "../../packages/domain/src/provenance/study-candidate-provenance.js";
-import type { PracticeSentenceGenerator } from "../../packages/services/src/providers/openrouter-content-generator.js";
+import type { PracticeSentenceGenerator } from "../../packages/services/src/content/generated-content-service.js";
 
 const tempDirectories: string[] = [];
 
@@ -229,8 +229,8 @@ describe("provenance artifact integrity", () => {
       requested_difficulty: 2,
       validated_difficulty: 3,
       validation_outcome: "relabeled",
-      generator_model: "anthropic/claude-haiku-5.5",
-      validator_model: "openai/gpt-4o-mini",
+      generator_model: "claude-sonnet-5-6",
+      validator_model: "claude-sonnet-5-6",
     });
   });
 });

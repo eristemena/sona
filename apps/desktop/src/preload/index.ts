@@ -1,25 +1,17 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 import type {
-  ApiKeyStatus,
   ClearAnnotationCacheResult,
-  PreviewTtsVoiceInput,
-  PreviewTtsVoiceResult,
-  ReadingAudioModeUpdateResult,
-  ReadingAudioVoiceUpdateResult,
+  PreviewVoiceResult,
   SaveStudyPreferencesInput,
   SaveStudyPreferencesResult,
   StudyPreferencesSnapshot,
   ThemePreferenceMode,
   ThemeUpdateResult,
-  ValidateOpenAiKeyResult,
-  ValidateOpenRouterKeyResult,
+  ValidateTextKeyResult,
+  ValidateVoiceKeyResult,
   WindowSona,
 } from "@sona/domain/contracts/window-sona";
-import type {
-  ReadingAudioMode,
-  ReadingAudioVoice,
-} from "@sona/domain/settings/reading-audio-preference";
 import type {
   CreateArticleFromPasteInput,
   CreateArticleFromUrlInput,
@@ -51,16 +43,11 @@ const CHANNELS = {
   getHomeDashboard: "sona:shell:get-home-dashboard",
   getThemePreference: "sona:settings:get-theme-preference",
   setThemePreference: "sona:settings:set-theme-preference",
-  getOpenAiApiKeyStatus: "sona:settings:get-openai-api-key-status",
-  validateOpenAiKey: "sona:settings:validate-openai-key",
-  getReadingAudioMode: "sona:settings:get-reading-audio-mode",
-  setReadingAudioMode: "sona:settings:set-reading-audio-mode",
-  getReadingAudioVoice: "sona:settings:get-reading-audio-voice",
-  setReadingAudioVoice: "sona:settings:set-reading-audio-voice",
   getStudyPreferences: "sona:settings:get-study-preferences",
   saveStudyPreferences: "sona:settings:save-study-preferences",
-  validateOpenRouterKey: "sona:settings:validate-openrouter-key",
-  previewTtsVoice: "sona:settings:preview-tts-voice",
+  validateTextKey: "sona:settings:validate-text-key",
+  validateVoiceKey: "sona:settings:validate-voice-key",
+  previewVoice: "sona:settings:preview-voice",
   clearAnnotationCache: "sona:settings:clear-annotation-cache",
   themeChanged: "sona:settings:theme-changed",
   ...CONTENT_CHANNELS,
@@ -102,8 +89,6 @@ function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesI
   const candidate = value as Partial<SaveStudyPreferencesInput>
 
   return (
-    typeof candidate.selectedVoice === "string" &&
-    candidate.selectedVoice.trim().length > 0 &&
     typeof candidate.dailyGoal === "number" &&
     Number.isInteger(candidate.dailyGoal) &&
     candidate.dailyGoal > 0 &&
@@ -115,31 +100,6 @@ function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesI
     typeof candidate.annotationCacheDays === "number" &&
     Number.isInteger(candidate.annotationCacheDays) &&
     candidate.annotationCacheDays > 0
-  );
-}
-
-function isPreviewTtsVoiceInput(value: unknown): value is PreviewTtsVoiceInput {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const candidate = value as Partial<PreviewTtsVoiceInput>
-
-  return typeof candidate.voice === 'string' && candidate.voice.trim().length > 0
-}
-
-function isReadingAudioMode(value: unknown): value is ReadingAudioMode {
-  return value === "standard" || value === "learner-slow";
-}
-
-function isReadingAudioVoice(value: unknown): value is ReadingAudioVoice {
-  return (
-    value === "alloy" ||
-    value === "nova" ||
-    value === "shimmer" ||
-    value === "echo" ||
-    value === "fable" ||
-    value === "onyx"
   );
 }
 
@@ -197,46 +157,6 @@ export function createWindowSonaApi(
           mode,
         ) as Promise<ThemeUpdateResult>;
       },
-      getOpenAiApiKeyStatus() {
-        return preloadIpc.invoke(
-          CHANNELS.getOpenAiApiKeyStatus,
-        ) as Promise<ApiKeyStatus>;
-      },
-      validateOpenAiKey() {
-        return preloadIpc.invoke(
-          CHANNELS.validateOpenAiKey,
-        ) as Promise<ValidateOpenAiKeyResult>;
-      },
-      getReadingAudioMode() {
-        return preloadIpc.invoke(
-          CHANNELS.getReadingAudioMode,
-        ) as Promise<ReadingAudioMode>;
-      },
-      setReadingAudioMode(mode: ReadingAudioMode) {
-        if (!isReadingAudioMode(mode)) {
-          return Promise.reject(new Error("Invalid reading audio mode."));
-        }
-
-        return preloadIpc.invoke(
-          CHANNELS.setReadingAudioMode,
-          mode,
-        ) as Promise<ReadingAudioModeUpdateResult>;
-      },
-      getReadingAudioVoice() {
-        return preloadIpc.invoke(
-          CHANNELS.getReadingAudioVoice,
-        ) as Promise<ReadingAudioVoice>;
-      },
-      setReadingAudioVoice(voice: ReadingAudioVoice) {
-        if (!isReadingAudioVoice(voice)) {
-          return Promise.reject(new Error("Invalid reading audio voice."));
-        }
-
-        return preloadIpc.invoke(
-          CHANNELS.setReadingAudioVoice,
-          voice,
-        ) as Promise<ReadingAudioVoiceUpdateResult>;
-      },
       getStudyPreferences() {
         return preloadIpc.invoke(
           CHANNELS.getStudyPreferences,
@@ -254,20 +174,20 @@ export function createWindowSonaApi(
           input,
         ) as Promise<SaveStudyPreferencesResult>;
       },
-      validateOpenRouterKey() {
+      validateTextKey() {
         return preloadIpc.invoke(
-          CHANNELS.validateOpenRouterKey,
-        ) as Promise<ValidateOpenRouterKeyResult>;
+          CHANNELS.validateTextKey,
+        ) as Promise<ValidateTextKeyResult>;
       },
-      previewTtsVoice(input: PreviewTtsVoiceInput) {
-        if (!isPreviewTtsVoiceInput(input)) {
-          return Promise.reject(new Error("Invalid TTS preview request."));
-        }
-
+      validateVoiceKey() {
         return preloadIpc.invoke(
-          CHANNELS.previewTtsVoice,
-          input,
-        ) as Promise<PreviewTtsVoiceResult>;
+          CHANNELS.validateVoiceKey,
+        ) as Promise<ValidateVoiceKeyResult>;
+      },
+      previewVoice() {
+        return preloadIpc.invoke(
+          CHANNELS.previewVoice,
+        ) as Promise<PreviewVoiceResult>;
       },
       clearAnnotationCache() {
         return preloadIpc.invoke(

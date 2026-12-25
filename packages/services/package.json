@@ -14,9 +14,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@sona/data": "0.1.0",
     "@sona/domain": "0.1.0",
     "@sona/integrations": "0.1.0",
+    "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "srt-parser-2": "^1.2.3",
     "ts-fsrs": "^5.3.2"
   }

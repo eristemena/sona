@@ -12,12 +12,12 @@ import type {
 
 import type { ArticleContentService } from "./article-content-service.js";
 import {
-  GeneratedContentProviderUnavailableError,
   GeneratedContentValidationRejectedError,
   type GeneratedContentService,
 } from "./generated-content-service.js";
 import type { SrtImportService } from "./srt-import-service.js";
 import { PaidLimitError } from "../limits/paid-limit.js";
+import { ClaudeError } from "../providers/claude-error.js";
 
 interface ContentActionsOptions {
   contentRepository: SqliteContentLibraryRepository;
@@ -93,7 +93,7 @@ export function createContentActions({
         return contentRepository.saveContent(draft);
       } catch (error) {
         if (
-          error instanceof GeneratedContentProviderUnavailableError ||
+          error instanceof ClaudeError ||
           error instanceof PaidLimitError
         ) {
           return {

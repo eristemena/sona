@@ -13,10 +13,15 @@ interface UseReadingPlaybackOptions {
   onPlaybackStateChange: (state: ReadingPlaybackState) => void
 }
 
+/** The browser itself tells the time only 4 times a second. A short word needs more. */
+const TIME_STEP_MS = 50
+
 export function useReadingPlayback(options: UseReadingPlaybackOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [durationMs, setDurationMs] = useState<number>(options.fallbackDurationMs ?? 0)
   const playableAudioSrc = options.audioUrl
+  const onTimeChange = useRef(options.onTimeChange)
+  onTimeChange.current = options.onTimeChange
 
   useEffect(() => {
     setDurationMs(options.fallbackDurationMs ?? 0)
@@ -89,6 +94,41 @@ export function useReadingPlayback(options: UseReadingPlaybackOptions) {
       audio.removeEventListener('ended', handleEnded)
     }
   }, [options])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) {
+      return
+    }
+
+    let frame = 0
+    let lastTimeMs = 0
+    const follow = () => {
+      const timeMs = Math.round(audio.currentTime * 1000)
+      if (Math.abs(timeMs - lastTimeMs) >= TIME_STEP_MS) {
+        lastTimeMs = timeMs
+        onTimeChange.current(timeMs)
+      }
+      frame = requestAnimationFrame(follow)
+    }
+    const start = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(follow)
+    }
+    const stop = () => cancelAnimationFrame(frame)
+
+    audio.addEventListener('playing', start)
+    audio.addEventListener('pause', stop)
+    audio.addEventListener('ended', stop)
+    audio.addEventListener('emptied', stop)
+    return () => {
+      stop()
+      audio.removeEventListener('playing', start)
+      audio.removeEventListener('pause', stop)
+      audio.removeEventListener('ended', stop)
+      audio.removeEventListener('emptied', stop)
+    }
+  }, [])
 
   useEffect(() => {
     if (audioRef.current) {

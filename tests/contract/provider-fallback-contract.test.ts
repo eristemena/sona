@@ -11,7 +11,7 @@ describe("provider fallback contract", () => {
       policies: [
         {
           featureArea: "annotation-help",
-          providerOptions: ["openai", "anthropic", "none"],
+          providerOptions: ["anthropic", "none"],
           latencyBudgetMs: 3000,
           sessionUsageCap: {
             maxCalls: 6,

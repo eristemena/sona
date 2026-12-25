@@ -78,6 +78,7 @@ describe('reading view provider unavailable integration', () => {
           ...createLookupUnavailableResult('천천히'),
           grammarExplanation: 'A richer grammar explanation is unavailable right now. Continue reading and try again later.',
         })),
+        getWordStudyStatus: vi.fn(async () => ({ eligibility: 'eligible', reviewCardId: null })),
         addToDeck: vi.fn(),
         saveReadingProgress: vi.fn(async () => undefined),
         flushExposureLog: vi.fn(async () => ({ written: 0 })),
@@ -88,8 +89,8 @@ describe('reading view provider unavailable integration', () => {
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
 
-    expect(await screen.findByText('Unavailable offline')).toBeInTheDocument()
-    expect(screen.getByText('Lookup unavailable · Offline')).toBeInTheDocument()
+    expect(await screen.findByText('No explanation right now')).toBeInTheDocument()
+    expect(screen.getByText('Lookup unavailable · No answer')).toBeInTheDocument()
     expect(screen.getByText('Lookup is not available yet for this reading session.')).toBeInTheDocument()
     expect(screen.getByText('오늘도')).toBeInTheDocument()
 

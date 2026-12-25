@@ -5,7 +5,6 @@
     {
       "featureArea": "annotation-help",
       "providerOptions": [
-        "openai",
         "anthropic",
         "none"
       ],
@@ -21,7 +20,6 @@
     {
       "featureArea": "translation-help",
       "providerOptions": [
-        "openai",
         "anthropic",
         "none"
       ],
@@ -37,8 +35,7 @@
     {
       "featureArea": "tts",
       "providerOptions": [
-        "openai",
-        "google-cloud-tts",
+        "azure-speech",
         "none"
       ],
       "latencyBudgetMs": 10000,

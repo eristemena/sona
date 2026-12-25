@@ -4,10 +4,6 @@ import type {
   SaveStudyPreferencesInput,
   ThemePreferenceMode,
 } from "@sona/domain/contracts/window-sona";
-import type {
-  ReadingAudioMode,
-  ReadingAudioVoice,
-} from "@sona/domain/settings/reading-audio-preference";
 import type { SonaServices } from "@sona/services/create-services";
 import {
   createStudyPreferencesSnapshot,
@@ -16,15 +12,13 @@ import {
 
 import { integer, object, oneOf, rpc } from "./rpc.js";
 
-const voice = oneOf("alloy", "nova", "shimmer", "echo", "fable", "onyx");
-
 export function registerSettingsRoutes(
   app: FastifyInstance,
   {
     settingsRepository,
     contentRepository,
-    openAiSettingsService,
-    openRouterSettingsService,
+    voiceSettingsService,
+    textSettingsService,
   }: SonaServices,
 ) {
   rpc(app, "settings/getThemePreference", null, () =>
@@ -39,52 +33,24 @@ export function registerSettingsRoutes(
       return { themePreference: mode };
     },
   );
+  rpc(app, "settings/validateVoiceKey", null, () =>
+    voiceSettingsService.validateStoredKey(),
+  );
+  rpc(app, "settings/validateTextKey", null, () =>
+    textSettingsService.validateStoredKey(),
+  );
   // Only whether a key is set ever leaves the server.
-  rpc(app, "settings/getOpenAiApiKeyStatus", null, () => ({
-    configured: openAiSettingsService.getProviderKeyStatus().configured,
-  }));
-  rpc(app, "settings/validateOpenAiKey", null, () =>
-    openAiSettingsService.validateStoredKey(),
-  );
-  rpc(app, "settings/validateOpenRouterKey", null, () =>
-    openRouterSettingsService.validateStoredKey(),
-  );
-  rpc(app, "settings/getReadingAudioMode", null, () =>
-    settingsRepository.getReadingAudioMode(),
-  );
-  rpc<ReadingAudioMode>(
-    app,
-    "settings/setReadingAudioMode",
-    oneOf("standard", "learner-slow"),
-    (mode) => {
-      settingsRepository.setReadingAudioMode(mode);
-      return { mode: settingsRepository.getReadingAudioMode() };
-    },
-  );
-  rpc(app, "settings/getReadingAudioVoice", null, () =>
-    settingsRepository.getReadingAudioVoice(),
-  );
-  rpc<ReadingAudioVoice>(
-    app,
-    "settings/setReadingAudioVoice",
-    voice,
-    (value) => {
-      settingsRepository.setReadingAudioVoice(value);
-      return { voice: settingsRepository.getReadingAudioVoice() };
-    },
-  );
   rpc(app, "settings/getStudyPreferences", null, () =>
     createStudyPreferencesSnapshot(
       settingsRepository,
-      openRouterSettingsService,
-      openAiSettingsService,
+      textSettingsService,
+      voiceSettingsService,
     ),
   );
   rpc<SaveStudyPreferencesInput>(
     app,
     "settings/saveStudyPreferences",
     object({
-      selectedVoice: voice,
       dailyGoal: integer,
       koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
       maxLlmCallsPerSession: integer,
@@ -93,17 +59,12 @@ export function registerSettingsRoutes(
     (input) =>
       saveStudyPreferences(
         settingsRepository,
-        openRouterSettingsService,
-        openAiSettingsService,
+        textSettingsService,
+        voiceSettingsService,
         input,
       ),
   );
-  rpc<{ voice: ReadingAudioVoice }>(
-    app,
-    "settings/previewTtsVoice",
-    object({ voice }),
-    (input) => openAiSettingsService.previewVoice(input.voice),
-  );
+  rpc(app, "settings/previewVoice", null, () => voiceSettingsService.previewVoice());
   rpc(app, "settings/clearAnnotationCache", null, () => ({
     removedEntries: contentRepository.clearAnnotationCache(),
   }));

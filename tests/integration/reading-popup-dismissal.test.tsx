@@ -95,6 +95,7 @@ describe('reading popup dismissal integration', () => {
           cacheState: 'fresh',
           modelId: 'openai/gpt-4o-mini',
         })),
+        getWordStudyStatus: vi.fn(async () => null),
         addToDeck: vi.fn(),
         saveReadingProgress: vi.fn(async () => undefined),
         flushExposureLog: vi.fn(async () => ({ written: 0 })),

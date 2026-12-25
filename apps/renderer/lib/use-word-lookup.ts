@@ -43,6 +43,8 @@ function getReviewApi(): WindowSona["review"] | null {
 export function useWordLookup() {
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const [result, setResult] = useState<WordLookupResult | null>(null);
+  // Kept apart from the result, so a reason is never saved on a card.
+  const [grammarFailure, setGrammarFailure] = useState<string | null>(null);
   const [studyStatus, setStudyStatus] = useState<WordStudyStatus | null>(null);
   const [addToDeckResult, setAddToDeckResult] =
     useState<AddToDeckResult | null>(null);
@@ -60,6 +62,8 @@ export function useWordLookup() {
     setResult(null);
     setStudyStatus(null);
     setAddToDeckResult(null);
+    setGrammarFailure(null);
+    setIsLoadingGrammar(false);
     setIsLoadingLookup(true);
 
     const readingApi = getReadingApi();
@@ -69,38 +73,37 @@ export function useWordLookup() {
       return;
     }
 
+    let lookupResult: WordLookupResult;
     try {
-      const lookupResult = await readingApi.lookupWord({
+      lookupResult = await readingApi.lookupWord({
         blockId: input.blockId,
         token: input.token,
         tokenIndex: input.tokenIndex,
         sentenceContext: input.sentenceContext,
       });
+    } catch (error) {
+      const unavailable = createLookupUnavailableResult(input.token);
+      lookupResult = {
+        ...unavailable,
+        sentenceTranslation: explainError(
+          error,
+          unavailable.sentenceTranslation,
+        ),
+      };
+    }
 
-      const nextStudyStatus = await readingApi.getWordStudyStatus({
+    // Also without an explanation the word can go to the deck.
+    const nextStudyStatus = await readingApi
+      .getWordStudyStatus({
         canonicalForm: lookupResult.canonicalForm || input.token,
         surface: lookupResult.surface || input.token,
-      });
+      })
+      .catch(() => null);
 
-      if (requestIdRef.current === requestId) {
-        setResult(lookupResult);
-        setStudyStatus(nextStudyStatus);
-      }
-    } catch (error) {
-      if (requestIdRef.current === requestId) {
-        const unavailable = createLookupUnavailableResult(input.token);
-        setResult({
-          ...unavailable,
-          sentenceTranslation: explainError(
-            error,
-            unavailable.sentenceTranslation,
-          ),
-        });
-      }
-    } finally {
-      if (requestIdRef.current === requestId) {
-        setIsLoadingLookup(false);
-      }
+    if (requestIdRef.current === requestId) {
+      setResult(lookupResult);
+      setStudyStatus(nextStudyStatus);
+      setIsLoadingLookup(false);
     }
   }
 
@@ -109,27 +112,17 @@ export function useWordLookup() {
       return;
     }
 
-    setIsLoadingGrammar(true);
+    const requestId = requestIdRef.current;
     const readingApi = getReadingApi();
     if (!readingApi) {
-      setResult((current) =>
-        current
-          ? {
-              ...current,
-              grammarExplanation:
-                current.grammarExplanation ?? GRAMMAR_EXPLANATION_FALLBACK,
-            }
-          : {
-              ...createLookupUnavailableResult(target.token),
-              grammarExplanation: GRAMMAR_EXPLANATION_FALLBACK,
-            },
-      );
-      setIsLoadingGrammar(false);
+      setGrammarFailure(GRAMMAR_EXPLANATION_FALLBACK);
       return;
     }
 
+    setIsLoadingGrammar(true);
+    setGrammarFailure(null);
     try {
-      const grammarInput = {
+      const grammarResult = await readingApi.explainGrammar({
         blockId: target.blockId,
         token: target.token,
         tokenIndex: target.tokenIndex,
@@ -137,26 +130,18 @@ export function useWordLookup() {
         ...(result?.canonicalForm
           ? { canonicalForm: result.canonicalForm }
           : {}),
-      };
-
-      const grammarResult = await readingApi.explainGrammar(grammarInput);
-      setResult(grammarResult);
+      });
+      if (requestIdRef.current === requestId) {
+        setResult(grammarResult);
+      }
     } catch (error) {
-      const reason = explainError(error, GRAMMAR_EXPLANATION_FALLBACK);
-      setResult((current) =>
-        current
-          ? {
-              ...current,
-              grammarExplanation:
-                current.grammarExplanation ?? reason,
-            }
-          : {
-              ...createLookupUnavailableResult(target.token),
-              grammarExplanation: reason,
-            },
-      );
+      if (requestIdRef.current === requestId) {
+        setGrammarFailure(explainError(error, GRAMMAR_EXPLANATION_FALLBACK));
+      }
     } finally {
-      setIsLoadingGrammar(false);
+      if (requestIdRef.current === requestId) {
+        setIsLoadingGrammar(false);
+      }
     }
   }
 
@@ -177,17 +162,19 @@ export function useWordLookup() {
       return;
     }
 
+    // Without an answer the card stays empty, and the learner can fill it in.
+    const explained = result?.modelId ? result : null;
     try {
       const addResult = await readingApi.addToDeck({
         blockId: target.blockId,
         token: target.token,
         canonicalForm: result?.canonicalForm ?? target.token,
         sentenceContext: target.sentenceContext,
-        meaning: result?.meaning ?? null,
-        grammarPattern: result?.pattern ?? null,
-        grammarDetails: buildGrammarDetails(result),
-        romanization: result?.romanization ?? null,
-        sentenceTranslation: result?.sentenceTranslation ?? null,
+        meaning: explained?.meaning ?? null,
+        grammarPattern: explained?.pattern ?? null,
+        grammarDetails: buildGrammarDetails(explained),
+        romanization: explained?.romanization ?? null,
+        sentenceTranslation: explained?.sentenceTranslation ?? null,
       });
 
       setAddToDeckResult(addResult);
@@ -243,6 +230,7 @@ export function useWordLookup() {
     setResult(null);
     setStudyStatus(null);
     setAddToDeckResult(null);
+    setGrammarFailure(null);
     setIsLoadingLookup(false);
     setIsLoadingGrammar(false);
     setIsAddingToDeck(false);
@@ -250,7 +238,10 @@ export function useWordLookup() {
 
   return {
     target,
-    result,
+    result: result && {
+      ...result,
+      grammarExplanation: result.grammarExplanation ?? grammarFailure,
+    },
     studyStatus,
     addToDeckResult,
     isOpen: Boolean(target),

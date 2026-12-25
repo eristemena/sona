@@ -17,7 +17,7 @@ export async function generateFallbackSpec(
     createProviderFallbackPolicy({
       id: "annotation-help-online",
       featureArea: "annotation-help",
-      providerType: "openai",
+      providerType: "anthropic",
       eligibilityRule:
         "Use only when the learner requests inline annotation help and credentials are configured.",
       requestContractRef: "spikes/llm-fallback/prompts/annotation-help.md",
@@ -45,7 +45,7 @@ export async function generateFallbackSpec(
     createProviderFallbackPolicy({
       id: "tts-online",
       featureArea: "tts",
-      providerType: "google-cloud-tts",
+      providerType: "azure-speech",
       eligibilityRule:
         "Use only for optional audio generation when the learner requests pronunciation support.",
       requestContractRef: "spikes/llm-fallback/prompts/tts.md",

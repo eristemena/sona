@@ -33,7 +33,7 @@ const COPY: Record<
     eyebrow: "Settings",
     title: "Appearance and reading audio are available now.",
     description:
-      "Theme preference and the local OpenAI reading-audio key are both kept after a restart.",
+      "Theme preference and study settings are kept after a restart.",
   },
 };
 

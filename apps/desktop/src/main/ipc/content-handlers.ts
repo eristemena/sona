@@ -18,7 +18,7 @@ interface ContentElectronRuntime {
 interface RegisterContentHandlersOptions {
   contentRepository: SqliteContentLibraryRepository
   articleContentService?: ArticleContentService
-  generatedContentService?: GeneratedContentService
+  generatedContentService: GeneratedContentService
   srtImportService?: SrtImportService
 }
 
@@ -27,7 +27,6 @@ export function registerContentHandlers(
   runtime: ContentElectronRuntime = { ipcMain },
 ) {
   const articleContentService = options.articleContentService ?? new ArticleContentService()
-  const generatedContentService = options.generatedContentService ?? new GeneratedContentService()
   const srtImportService = options.srtImportService ?? new SrtImportService()
 
   runtime.ipcMain.handle(CONTENT_CHANNELS.listLibraryItems, () => {
@@ -41,7 +40,7 @@ export function registerContentHandlers(
   const actions = createContentActions({
     contentRepository: options.contentRepository,
     articleContentService,
-    generatedContentService,
+    generatedContentService: options.generatedContentService,
     srtImportService,
   })
 

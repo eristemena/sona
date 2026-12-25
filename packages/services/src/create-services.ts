@@ -1,7 +1,9 @@
 import type Database from "better-sqlite3";
 
+import { TEXT_MODEL } from "@sona/domain/content";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
 import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
+import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
 
 import { createContentActions } from "./content/content-actions.js";
 import { AnnotationCacheService } from "./content/annotation-cache-service.js";
@@ -15,23 +17,28 @@ import { ReadingProgressService } from "./content/reading-progress-service.js";
 import { ReadingSessionService } from "./content/reading-session-service.js";
 import { ReviewAudioService } from "./content/review-audio-service.js";
 import { ReviewCardService } from "./content/review-card-service.js";
+import { SpeechClipService } from "./content/speech-clip-service.js";
 import { SrtImportService } from "./content/srt-import-service.js";
 import type { CountPaidCall } from "./limits/paid-limit.js";
-import { OpenAiSettingsService } from "./providers/openai-settings-service.js";
-import { createOpenAiTtsProvider } from "./providers/openai-tts-provider.js";
-import { OpenRouterContentGenerator } from "./providers/openrouter-content-generator.js";
-import { OpenRouterReadingAnnotationProvider } from "./providers/openrouter-reading-annotation-provider.js";
-import { OpenRouterSettingsService } from "./providers/openrouter-settings-service.js";
-
-const OPENROUTER_CHAT_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+import { SpeechPace } from "./limits/speech-pace.js";
+import { AzureSpeechProvider, type AzureSpeechOptions } from "./providers/azure-speech.js";
+import { Claude, type ClaudeOptions } from "./providers/claude.js";
+import { ClaudeText } from "./providers/claude-text.js";
+import { TextSettingsService } from "./providers/text-settings-service.js";
+import { VoiceSettingsService } from "./providers/voice-settings-service.js";
 
 export interface CreateServicesOptions {
   database: Database.Database;
   audioDirectory: string;
-  appTitle: string;
-  /** The desktop app reads its keys from the database. */
-  getOpenRouterApiKey?: () => string | null;
-  getOpenAiApiKey?: () => string | null;
+  /** Without a text key only the saved explanations show. */
+  getTextKey?: () => string | null;
+  /** Without a voice key only the saved clips play. */
+  getVoiceKey?: () => string | null;
+  voiceRegion?: string | undefined;
+  /** Only for tests: pretends to be the voice service. */
+  speech?: Pick<AzureSpeechOptions, "fetch" | "speak">;
+  /** Only for tests: pretends to be Claude. */
+  claude?: Pick<ClaudeOptions, "fetch" | "limitMs">;
   /** Called just before each request that costs money. */
   countPaidCall?: CountPaidCall;
 }
@@ -40,33 +47,35 @@ export interface CreateServicesOptions {
 export function createServices({
   database,
   audioDirectory,
-  appTitle,
   countPaidCall,
-  ...keys
+  getTextKey = () => null,
+  getVoiceKey = () => null,
+  voiceRegion,
+  speech,
+  claude: claudeOptions,
 }: CreateServicesOptions) {
   const settingsRepository = new SqliteSettingsRepository(database);
-  const getOpenRouterApiKey =
-    keys.getOpenRouterApiKey ?? (() => settingsRepository.getOpenRouterApiKey());
-  const getOpenAiApiKey =
-    keys.getOpenAiApiKey ?? (() => settingsRepository.getOpenAiApiKey());
   const contentRepository = new SqliteContentLibraryRepository(database);
-  const openRouterOptions = {
-    fetch,
-    getApiKey: getOpenRouterApiKey,
-    endpoint: OPENROUTER_CHAT_ENDPOINT,
-    appTitle,
+  const claude = new Claude({ getKey: getTextKey, countPaidCall, ...claudeOptions });
+  const text = new ClaudeText(claude, TEXT_MODEL);
+  const speechRepository = new SqliteSpeechClipRepository(database);
+  const speechProvider = new AzureSpeechProvider({
+    getKey: getVoiceKey,
+    region: voiceRegion,
+    pace: new SpeechPace({
+      takeRequest: (...input) => speechRepository.takeRequest(...input),
+    }),
+    ...speech,
+  });
+  const clips = new SpeechClipService({
+    repository: speechRepository,
+    audioDirectory,
+    provider: speechProvider,
     countPaidCall,
-  };
-  const openAiTtsProvider = createOpenAiTtsProvider(
-    getOpenAiApiKey,
-    countPaidCall,
-  );
+  });
   const audioCacheService = new AudioCacheService({
     repository: contentRepository,
-    cacheDirectory: audioDirectory,
-    provider: openAiTtsProvider,
-    getReadingAudioMode: () => settingsRepository.getReadingAudioMode(),
-    getReadingAudioVoice: () => settingsRepository.getReadingAudioVoice(),
+    clips,
   });
   const readingProgressService = new ReadingProgressService(contentRepository);
   const knownWordService = new KnownWordService({
@@ -75,9 +84,7 @@ export function createServices({
 
   const articleContentService = new ArticleContentService();
   const srtImportService = new SrtImportService();
-  const generatedContentService = new GeneratedContentService(
-    new OpenRouterContentGenerator(openRouterOptions),
-  );
+  const generatedContentService = new GeneratedContentService(text);
 
   return {
     contentActions: createContentActions({
@@ -86,13 +93,7 @@ export function createServices({
       generatedContentService,
       srtImportService,
     }),
-    openAiSettingsService: new OpenAiSettingsService({
-      fetch,
-      getApiKey: getOpenAiApiKey,
-      countPaidCall,
-      modelsEndpoint: "https://api.openai.com/v1/models",
-      speechEndpoint: "https://api.openai.com/v1/audio/speech",
-    }),
+    voiceSettingsService: new VoiceSettingsService({ provider: speechProvider, clips }),
     settingsRepository,
     contentRepository,
     readingProgressService,
@@ -101,15 +102,10 @@ export function createServices({
     articleContentService,
     srtImportService,
     generatedContentService,
-    openRouterSettingsService: new OpenRouterSettingsService({
-      getApiKey: getOpenRouterApiKey,
-    }),
+    textSettingsService: new TextSettingsService(claude, TEXT_MODEL),
     reviewAudioService: new ReviewAudioService({
       repository: contentRepository,
-      settingsRepository,
-      cacheDirectory: audioDirectory,
-      provider: openAiTtsProvider,
-      hasOpenAiApiKey: () => Boolean(getOpenAiApiKey()?.trim()),
+      clips,
     }),
     dailyReviewService: new DailyReviewService({
       repository: contentRepository,
@@ -125,7 +121,7 @@ export function createServices({
       audioCacheService,
       annotationCacheService: new AnnotationCacheService({
         repository: contentRepository,
-        provider: new OpenRouterReadingAnnotationProvider(openRouterOptions),
+        provider: text,
       }),
       reviewCardService: new ReviewCardService({
         repository: contentRepository,

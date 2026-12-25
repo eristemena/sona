@@ -70,6 +70,17 @@ describe("backup and restore", { timeout: 30_000 }, () => {
     restored.close();
   });
 
+  it("needs the clips of the new voice too, and still opens a backup from before them", async () => {
+    live.exec("INSERT INTO speech_clips VALUES ('h', 'azure', 'v', 'two.mp3', '[]', 1, 1)");
+    await expect(back()).rejects.toThrow("1 audio files are missing, for example two.mp3");
+    writeFileSync(path.join(data, "audio", "two.mp3"), "a new sound");
+    expect((await back()).contents.rows.speech_clips).toBe(1);
+
+    live.exec("DROP TABLE speech_clips; DROP TABLE speech_requests");
+    const { file } = await back(new Date(2026, 0, 1));
+    expect(openBackup(file, path.join(root, "older")).rows).not.toHaveProperty("speech_clips");
+  });
+
   it("is complete while Sona is writing", async () => {
     // Two rows in each step. A copy with an odd number would be half a step.
     const step = live.transaction((id: number) => {

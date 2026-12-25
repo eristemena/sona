@@ -173,7 +173,7 @@ function installWindowSona() {
         timings: [],
         fromCache: false,
         failureMessage:
-          "Hosted block audio is unavailable without an OpenRouter API key.",
+          "Sona has no key for the voice service yet.",
       })),
       lookupWord: vi.fn(),
       explainGrammar: vi.fn(),

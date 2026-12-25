@@ -1,4 +1,5 @@
 // Pretend study data for the container test.
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { createSqliteConnection } from "../../packages/data/dist/sqlite/connection.js";
@@ -14,6 +15,6 @@ database.exec(`
     VALUES ('a:1', 'a', 1, '안녕하세요', 1, 'article', 1);
   INSERT INTO block_audio_assets
     (id, block_id, provider, model_id, voice, text_hash, audio_file_path, timing_format, generation_state, last_accessed_at)
-    VALUES ('clip', 'a:1', 'openai', 'm', 'v', 'h', 'one.mp3', 'verbose_json', 'ready', 1);
+    VALUES ('clip', 'a:1', 'openai', 'm', 'v', '${createHash("sha256").update("v1:standard:안녕하세요").digest("hex")}', 'one.mp3', 'verbose_json', 'ready', 1);
 `);
 database.close();

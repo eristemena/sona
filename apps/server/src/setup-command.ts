@@ -1,8 +1,7 @@
-import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 
-import { dataDirectoryPath, envFilePath } from "./config.js";
+import { envFilePath } from "./config.js";
 import { runSetup } from "./setup.js";
 
 if (!process.stdin.isTTY) {
@@ -32,7 +31,6 @@ lines.on("SIGINT", () => {
 try {
   await runSetup({
     envFile: envFilePath(),
-    databasePath: path.join(dataDirectoryPath(), "sona.db"),
     say: console.log,
     async ask(question, options) {
       if (!options?.secret) {

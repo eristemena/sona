@@ -44,7 +44,6 @@ function installReadingWindowSona() {
       getThemePreference: vi.fn(),
       setThemePreference: vi.fn(),
       subscribeThemeChanges: vi.fn(() => () => undefined),
-      getOpenAiApiKeyStatus: vi.fn(async () => ({ configured: false })),
     },
     content: {
       listLibraryItems: vi.fn(),

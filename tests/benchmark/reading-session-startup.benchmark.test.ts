@@ -6,6 +6,8 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AnnotationCacheService } from '../../packages/services/src/content/annotation-cache-service.js'
+import { SpeechClipService } from '../../packages/services/src/content/speech-clip-service.js'
+import { SqliteSpeechClipRepository } from '../../packages/data/src/sqlite/speech-clip-repository.js'
 import { AudioCacheService } from '../../packages/services/src/content/audio-cache-service.js'
 import { ReadingProgressService } from '../../packages/services/src/content/reading-progress-service.js'
 import { ReadingSessionService } from '../../packages/services/src/content/reading-session-service.js'
@@ -103,19 +105,17 @@ describe('reading session startup benchmark', () => {
 
     const synthesize = vi.fn(async () => ({
       audioData: new Uint8Array([1, 2, 3]),
-      contentType: 'audio/mpeg',
-      latencyMs: 10,
-      estimatedCostUsd: null,
       durationMs: 1600,
+      events: [],
     }))
 
     const audioCacheService = new AudioCacheService({
       repository,
-      cacheDirectory: path.join(directory, 'reading-audio-cache'),
-      provider: {
-        id: 'openai',
-        synthesize,
-      },
+      clips: new SpeechClipService({
+        repository: new SqliteSpeechClipRepository(database),
+        audioDirectory: path.join(directory, 'reading-audio-cache'),
+        provider: { id: "azure", voice: "test", isConfigured: () => true, synthesize, checkKey: async () => undefined },
+      }),
     })
     await audioCacheService.ensureBlockAudio(activeBlockId)
 
@@ -126,8 +126,8 @@ describe('reading session startup benchmark', () => {
       annotationCacheService: new AnnotationCacheService({
         repository,
         provider: {
-          id: 'openrouter',
-          modelId: 'openai/gpt-4o-mini',
+          id: 'claude',
+          modelId: 'claude-sonnet-5-6',
           lookupWord: vi.fn(async () => {
             throw new Error('not used')
           }),

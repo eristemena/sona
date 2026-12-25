@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import {
-  createLookupUnavailableResult,
   toWordLookupResult,
   type AnnotationCacheEntry,
   type GrammarExplanationInput,
@@ -14,10 +13,7 @@ import type {
   ReadingAnnotationResponse,
 } from '@sona/integrations/llm/provider-adapter'
 
-import { PaidLimitError } from '../limits/paid-limit.js'
-
 const DEFAULT_STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000
-const GRAMMAR_EXPLANATION_FALLBACK = 'A richer grammar explanation is unavailable right now. Continue reading and try again later.'
 
 interface AnnotationCacheServiceOptions {
   repository: SqliteContentLibraryRepository
@@ -40,127 +36,84 @@ export class AnnotationCacheService {
     this.staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS
   }
 
+  /** A saved word shows at once. Throws the reason when there is none and none can be made. */
   async lookupWord(input: WordLookupInput, options: AnnotationLookupOptions = {}): Promise<WordLookupResult> {
-    const sentenceContextHash = hashSentenceContext(input.sentenceContext)
     const canonicalCandidate = normalizeLookupToken(options.canonicalCandidate ?? input.token)
-    const timestamp = this.now()
-    const cached = this.options.repository.findAnnotationForLookup({
-      surface: input.token,
-      canonicalForm: canonicalCandidate,
-      sentenceContextHash,
-    })
-
+    const cached = this.findSaved(input, canonicalCandidate)
     if (cached) {
-      const stale = this.isStale(cached, timestamp)
-      const servedEntry = {
-        ...cached,
-        lastServedAt: timestamp,
-        refreshState: stale ? (cached.refreshState === 'refreshing' ? 'refreshing' : 'stale') : 'fresh',
-      } satisfies AnnotationCacheEntry
-
-      this.options.repository.saveAnnotationCacheEntry(servedEntry)
-
-      if (stale) {
-        this.scheduleRefresh(servedEntry, input, canonicalCandidate)
-      }
-
-      return toWordLookupResult(servedEntry)
+      return this.serveSaved(cached, input)
     }
 
-    try {
-      const response = await this.options.provider.lookupWord({
-        token: input.token,
-        sentenceContext: input.sentenceContext,
-        canonicalForm: canonicalCandidate,
-      })
-
-      const entry = this.buildEntry({
-        response,
-        sentenceContextHash,
-        surface: input.token,
-        existingEntry: null,
-        timestamp,
-      })
-
-      this.options.repository.saveAnnotationCacheEntry(entry)
-      return toWordLookupResult(entry)
-    } catch (error) {
-      if (error instanceof PaidLimitError) {
-        throw error
-      }
-      return createLookupUnavailableResult(input.token)
-    }
+    const response = await this.options.provider.lookupWord({
+      token: input.token,
+      sentenceContext: input.sentenceContext,
+      canonicalForm: canonicalCandidate,
+    })
+    return this.saveAnswer(response, input, null)
   }
 
+  /** The same for a word with its grammar. */
   async explainGrammar(input: GrammarExplanationInput, options: AnnotationLookupOptions = {}): Promise<WordLookupResult> {
-    const sentenceContextHash = hashSentenceContext(input.sentenceContext)
     const canonicalCandidate = normalizeLookupToken(options.canonicalCandidate ?? input.canonicalForm ?? input.token)
-    const timestamp = this.now()
-    const cached = this.options.repository.findAnnotationForLookup({
-      surface: input.token,
-      canonicalForm: canonicalCandidate,
-      sentenceContextHash,
+    const cached = this.findSaved(input, canonicalCandidate)
+    if (cached?.grammarExplanation) {
+      return this.serveSaved(cached, input)
+    }
+
+    const response = await this.options.provider.explainGrammar({
+      token: input.token,
+      sentenceContext: input.sentenceContext,
+      canonicalForm: cached?.canonicalForm ?? canonicalCandidate,
     })
-
-    if (cached && cached.grammarExplanation && !this.isStale(cached, timestamp)) {
-      const servedEntry = {
-        ...cached,
-        lastServedAt: timestamp,
-        refreshState: 'fresh',
-      } satisfies AnnotationCacheEntry
-
-      this.options.repository.saveAnnotationCacheEntry(servedEntry)
-      return toWordLookupResult(servedEntry)
-    }
-
-    try {
-      const response = await this.options.provider.explainGrammar({
-        token: input.token,
-        sentenceContext: input.sentenceContext,
-        canonicalForm: cached?.canonicalForm ?? canonicalCandidate,
-      })
-
-      const entry = this.buildEntry({
-        response,
-        sentenceContextHash,
-        surface: cached?.surface ?? input.token,
-        existingEntry: cached ?? null,
-        timestamp,
-      })
-
-      this.options.repository.saveAnnotationCacheEntry(entry)
-      return toWordLookupResult(entry)
-    } catch (error) {
-      if (error instanceof PaidLimitError && !cached?.grammarExplanation) {
-        throw error
-      }
-
-      if (cached) {
-        const servedEntry = {
-          ...cached,
-          lastServedAt: timestamp,
-          refreshState: this.isStale(cached, timestamp) ? 'stale' : 'fresh',
-        } satisfies AnnotationCacheEntry
-
-        this.options.repository.saveAnnotationCacheEntry(servedEntry)
-        return {
-          ...toWordLookupResult(servedEntry),
-          grammarExplanation: servedEntry.grammarExplanation ?? GRAMMAR_EXPLANATION_FALLBACK,
-        }
-      }
-
-      return {
-        ...createLookupUnavailableResult(input.token),
-        grammarExplanation: GRAMMAR_EXPLANATION_FALLBACK,
-      }
-    }
+    return this.saveAnswer(response, input, cached)
   }
 
   async drainRefreshQueue(): Promise<void> {
     await Promise.allSettled([...this.refreshQueue.values()])
   }
 
-  private scheduleRefresh(entry: AnnotationCacheEntry, input: WordLookupInput, canonicalCandidate: string): void {
+  private findSaved(input: WordLookupInput, canonicalForm: string): AnnotationCacheEntry | null {
+    return this.options.repository.findAnnotationForLookup({
+      surface: input.token,
+      canonicalForm,
+      sentenceContextHash: hashSentenceContext(input.sentenceContext),
+    })
+  }
+
+  /** Shows the saved entry now. An old one is made again in the background, for the next time. */
+  private serveSaved(cached: AnnotationCacheEntry, input: WordLookupInput): WordLookupResult {
+    const timestamp = this.now()
+    const stale = this.isStale(cached, timestamp)
+    const served = {
+      ...cached,
+      lastServedAt: timestamp,
+      refreshState: stale ? (cached.refreshState === 'refreshing' ? 'refreshing' : 'stale') : 'fresh',
+    } satisfies AnnotationCacheEntry
+    this.options.repository.saveAnnotationCacheEntry(served)
+
+    if (stale) {
+      this.scheduleRefresh(served, input)
+    }
+    return toWordLookupResult(served)
+  }
+
+  private saveAnswer(
+    response: ReadingAnnotationResponse,
+    input: WordLookupInput,
+    existingEntry: AnnotationCacheEntry | null,
+  ): WordLookupResult {
+    const entry = this.buildEntry({
+      response,
+      sentenceContextHash: hashSentenceContext(input.sentenceContext),
+      surface: existingEntry?.surface ?? input.token,
+      existingEntry,
+      timestamp: this.now(),
+    })
+    this.options.repository.saveAnnotationCacheEntry(entry)
+    return toWordLookupResult(entry)
+  }
+
+  private scheduleRefresh(entry: AnnotationCacheEntry, input: WordLookupInput): void {
     const cacheKey = `${entry.canonicalForm}:${entry.sentenceContextHash}`
     if (this.refreshQueue.has(cacheKey)) {
       return
@@ -172,35 +125,38 @@ export class AnnotationCacheService {
     } satisfies AnnotationCacheEntry
     this.options.repository.saveAnnotationCacheEntry(refreshingEntry)
 
-    const refreshPromise = this.refreshEntry(refreshingEntry, input, canonicalCandidate).finally(() => {
+    const refreshPromise = this.refreshEntry(refreshingEntry, input).finally(() => {
       this.refreshQueue.delete(cacheKey)
     })
 
     this.refreshQueue.set(cacheKey, refreshPromise)
   }
 
-  private async refreshEntry(entry: AnnotationCacheEntry, input: WordLookupInput, canonicalCandidate: string): Promise<void> {
+  private async refreshEntry(entry: AnnotationCacheEntry, input: WordLookupInput): Promise<void> {
+    const { provider, repository } = this.options
+    const request = {
+      token: input.token,
+      sentenceContext: input.sentenceContext,
+      canonicalForm: entry.canonicalForm,
+    }
+    let renewed: AnnotationCacheEntry
     try {
-      const response = await this.options.provider.lookupWord({
-        token: input.token,
-        sentenceContext: input.sentenceContext,
-        canonicalForm: entry.canonicalForm || canonicalCandidate,
-      })
-
-      const refreshedEntry = this.buildEntry({
-        response,
+      renewed = this.buildEntry({
+        // One request for both, so a saved grammar explanation is not lost.
+        response: await (entry.grammarExplanation ? provider.explainGrammar(request) : provider.lookupWord(request)),
         sentenceContextHash: entry.sentenceContextHash,
         surface: entry.surface,
         existingEntry: entry,
         timestamp: this.now(),
       })
-
-      this.options.repository.saveAnnotationCacheEntry(refreshedEntry)
     } catch {
-      this.options.repository.saveAnnotationCacheEntry({
-        ...entry,
-        refreshState: 'stale',
-      })
+      renewed = { ...entry, refreshState: 'stale' }
+    }
+
+    // The learner can ask for the grammar while this waits. That newer answer stays.
+    const current = this.findSaved(input, entry.canonicalForm)
+    if (current && current.refreshedAt === entry.refreshedAt) {
+      repository.saveAnnotationCacheEntry(renewed)
     }
   }
 

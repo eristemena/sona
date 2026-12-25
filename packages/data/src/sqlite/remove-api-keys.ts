@@ -1,66 +1,45 @@
-import Database from "better-sqlite3";
-import { existsSync } from "node:fs";
+import type Database from "better-sqlite3";
 
-const KEY_SETTINGS = {
-  openRouter: "integrations.openRouterApiKey",
-  openAi: "integrations.openaiApiKey",
-} as const;
 const MIGRATION = { version: 10, name: "010_web_remove_api_keys" };
 
-export type StoredApiKeys = Record<keyof typeof KEY_SETTINGS, string | null>;
+/** The desktop app kept its API keys in these settings. The web app uses none of them. */
+export const isApiKeySetting = (key: string) => /^integrations\..*ApiKey$/.test(key);
 
-function readKeys(database: Database.Database): StoredApiKeys {
-  const read = (key: string) => {
-    const row = database
-      .prepare<[string], { value_json: string }>("SELECT value_json FROM settings WHERE key = ?")
-      .get(key);
-    const value = row ? (JSON.parse(row.value_json) as { apiKey?: unknown }).apiKey : null;
-    return typeof value === "string" && value.trim() ? value.trim() : null;
-  };
-  return { openRouter: read(KEY_SETTINGS.openRouter), openAi: read(KEY_SETTINGS.openAi) };
-}
+const keySettings = (database: Database.Database) =>
+  database
+    .prepare<[], { key: string; value_json: string }>("SELECT key, value_json FROM settings")
+    .all()
+    .filter(({ key }) => isApiKeySetting(key));
 
 /** The keys that are still in the study data. */
-export function readStoredApiKeys(databasePath: string): StoredApiKeys {
-  if (!existsSync(databasePath)) {
-    return { openRouter: null, openAi: null };
-  }
-
-  const database = new Database(databasePath, { fileMustExist: true });
-  try {
-    const hasSettings = database
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
-      .get();
-    return hasSettings ? readKeys(database) : { openRouter: null, openAi: null };
-  } finally {
-    database.close();
-  }
+export function readStoredApiKeys(database: Database.Database): string[] {
+  return keySettings(database)
+    .map(({ value_json }) => (JSON.parse(value_json) as { apiKey?: unknown }).apiKey)
+    .filter((key) => typeof key === "string")
+    .map((key) => key.trim())
+    .filter(Boolean);
 }
 
 /**
- * Web data only: takes the API keys out of the database file, also out of its
- * deleted parts. Refuses when a key is not in the protected file yet.
+ * Web data only: takes the API keys of the desktop app out of the database
+ * file, also out of its deleted parts.
  */
-export function removeApiKeys(database: Database.Database, saved: StoredApiKeys) {
-  const stored = readKeys(database);
+export function removeApiKeys(database: Database.Database) {
+  const stored = keySettings(database);
   const done = database
     .prepare("SELECT 1 FROM schema_migrations WHERE version = ?")
     .get(MIGRATION.version);
 
-  if (done && !stored.openRouter && !stored.openAi) {
+  if (done && stored.length === 0) {
     return;
-  }
-  if ((stored.openRouter && !saved.openRouter) || (stored.openAi && !saved.openAi)) {
-    throw new Error(
-      "The study data still has an API key that is not in the protected file. Run: npm run web:setup",
-    );
   }
 
   // Overwrites deleted values with zeros. VACUUM then removes the older ones.
   database.pragma("secure_delete = ON");
-  database
-    .prepare("DELETE FROM settings WHERE key IN (?, ?)")
-    .run(KEY_SETTINGS.openRouter, KEY_SETTINGS.openAi);
+  const remove = database.prepare("DELETE FROM settings WHERE key = ?");
+  for (const { key } of stored) {
+    remove.run(key);
+  }
   // The error text of a voice service can hold a part of a key.
   database
     .prepare("UPDATE block_audio_assets SET failure_reason = NULL WHERE failure_reason IS NOT NULL")

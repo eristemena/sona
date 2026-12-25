@@ -9,18 +9,16 @@ import {
   SunMedium,
   Volume2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { KNOWN_WORD_SEED_PACKS_BY_ID } from "@sona/domain/content/known-word-seeds";
 import type {
-  PreviewTtsVoiceResult,
+  PreviewVoiceResult,
   ProviderKeyStatus,
   SaveStudyPreferencesInput,
 } from "@sona/domain/contracts/window-sona";
-import type { ReadingAudioVoice } from "@sona/domain/settings/reading-audio-preference";
 import {
   STUDY_KOREAN_LEVEL_OPTIONS,
-  STUDY_TTS_VOICE_OPTIONS,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 import type { ThemePreferenceMode } from "@sona/domain/settings/theme-preference";
@@ -49,7 +47,6 @@ const THEME_OPTIONS: Array<{
 ];
 
 interface SettingsDraft {
-  selectedVoice: ReadingAudioVoice;
   dailyGoal: number;
   koreanLevel: StudyKoreanLevel;
   maxLlmCallsPerSession: number;
@@ -64,13 +61,14 @@ export function ThemeSettings() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isTestingOpenAi, setIsTestingOpenAi] = useState(false);
-  const [isTestingOpenRouter, setIsTestingOpenRouter] = useState(false);
+  const [voiceName, setVoiceName] = useState("");
+  const [isTestingVoiceKey, setIsTestingVoiceKey] = useState(false);
+  const [isTestingTextKey, setIsTestingTextKey] = useState(false);
   const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
   const [isReseedingWords, setIsReseedingWords] = useState(false);
   const [isClearingCache, setIsClearingCache] = useState(false);
-  const [openAiStatusMessage, setOpenAiStatusMessage] = useState("");
-  const [openRouterStatusMessage, setOpenRouterStatusMessage] = useState("");
+  const [voiceKeyStatusMessage, setVoiceKeyStatusMessage] = useState("");
+  const [textKeyStatusMessage, setTextKeyStatusMessage] = useState("");
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
   const [generalMessage, setGeneralMessage] = useState<string | null>(null);
   const [advancedMessage, setAdvancedMessage] = useState<string | null>(null);
@@ -78,8 +76,6 @@ export function ThemeSettings() {
   const [isReseedDialogOpen, setIsReseedDialogOpen] = useState(false);
   const [isClearCacheDialogOpen, setIsClearCacheDialogOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  const availableVoices = useMemo(() => STUDY_TTS_VOICE_OPTIONS, []);
 
   useEffect(() => {
     let active = true;
@@ -92,7 +88,6 @@ export function ThemeSettings() {
         }
 
         const nextDraft: SettingsDraft = {
-          selectedVoice: snapshot.selectedVoice as ReadingAudioVoice,
           dailyGoal: snapshot.dailyGoal,
           koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
           maxLlmCallsPerSession: snapshot.maxLlmCallsPerSession,
@@ -100,14 +95,15 @@ export function ThemeSettings() {
         };
 
         setDraft(nextDraft);
+        setVoiceName(snapshot.voiceName);
         setLastSavedSignature(
           getPayloadSignature(nextDraft),
         );
-        setOpenAiStatusMessage(
-          getKeyStatusMessage(snapshot.openAiKeyStatus),
+        setVoiceKeyStatusMessage(
+          getKeyStatusMessage(snapshot.voiceKeyStatus),
         );
-        setOpenRouterStatusMessage(
-          getKeyStatusMessage(snapshot.openRouterKeyStatus),
+        setTextKeyStatusMessage(
+          getKeyStatusMessage(snapshot.textKeyStatus),
         );
       } catch {
         if (active) {
@@ -149,7 +145,6 @@ export function ThemeSettings() {
         const result = await window.sona.settings.saveStudyPreferences(activeDraft);
         const normalizedDraft: SettingsDraft = {
           ...activeDraft,
-          selectedVoice: result.selectedVoice as ReadingAudioVoice,
           dailyGoal: result.dailyGoal,
           koreanLevel: result.koreanLevel as StudyKoreanLevel,
           maxLlmCallsPerSession: result.maxLlmCallsPerSession,
@@ -178,9 +173,6 @@ export function ThemeSettings() {
     );
   }
 
-  const selectedVoiceOption =
-    availableVoices.find((voice) => voice.id === draft.selectedVoice) ??
-    availableVoices[0];
   const selectedLevelLabel =
     STUDY_KOREAN_LEVEL_OPTIONS.find((option) => option.id === draft.koreanLevel)
       ?.label ?? "TOPIK I";
@@ -225,51 +217,27 @@ export function ThemeSettings() {
 
         <SettingsSection label="API Keys">
           <ApiKeyRow
-            isBusy={isTestingOpenAi}
-            label="OpenAI API Key (TTS)"
-            onTest={() => void handleOpenAiValidation()}
-            statusMessage={openAiStatusMessage}
+            isBusy={isTestingVoiceKey}
+            label="Azure Speech Key (TTS)"
+            onTest={() => void handleVoiceKeyValidation()}
+            statusMessage={voiceKeyStatusMessage}
           />
 
           <ApiKeyRow
-            isBusy={isTestingOpenRouter}
-            label="OpenRouter API Key (LLM)"
-            onTest={() => void handleOpenRouterValidation()}
-            statusMessage={openRouterStatusMessage}
+            isBusy={isTestingTextKey}
+            label="Claude API Key (Text)"
+            onTest={() => void handleTextKeyValidation()}
+            statusMessage={textKeyStatusMessage}
           />
 
           {window.sona.account ? (
             <p className="text-[13px] text-(--text-secondary)">
-              Keys stay on the server. To change one, run npm run web:setup
-              there and start Sona again.
+              Keys stay on the server. {howToChangeKey(window.location.hostname)}
             </p>
           ) : null}
         </SettingsSection>
 
         <SettingsSection label="TTS Voice">
-          <div className="flex flex-wrap gap-2">
-            {availableVoices.map((voice) => (
-              <button
-                aria-pressed={draft.selectedVoice === voice.id}
-                className={cn(
-                  "inline-flex h-10 items-center rounded-full border px-4 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
-                  draft.selectedVoice === voice.id
-                    ? "border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-(--text-primary)"
-                    : "border-(--border) bg-(--bg-base) text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)",
-                )}
-                key={voice.id}
-                onClick={() =>
-                  setDraft((current) =>
-                    current ? { ...current, selectedVoice: voice.id } : current,
-                  )
-                }
-                type="button"
-              >
-                {voice.label}
-              </button>
-            ))}
-          </div>
-
           <div className="flex items-center gap-3">
             <Button
               className="rounded-full px-4"
@@ -289,8 +257,7 @@ export function ThemeSettings() {
               Preview
             </Button>
             <p className="text-[13px] text-(--text-secondary)">
-              {selectedVoiceOption?.description ??
-                "Choose the voice used for hosted reading audio."}
+              {voiceName}
             </p>
           </div>
 
@@ -512,45 +479,41 @@ export function ThemeSettings() {
     </section>
   );
 
-  async function handleOpenAiValidation() {
-    setIsTestingOpenAi(true);
+  async function handleVoiceKeyValidation() {
+    setIsTestingVoiceKey(true);
 
     try {
-      const result = await window.sona.settings.validateOpenAiKey();
-      setOpenAiStatusMessage(result.message);
+      const result = await window.sona.settings.validateVoiceKey();
+      setVoiceKeyStatusMessage(result.message);
     } catch (error) {
-      setOpenAiStatusMessage(explainError(error, "The key could not be tested."));
-    } finally {
-      setIsTestingOpenAi(false);
-    }
-  }
-
-  async function handleOpenRouterValidation() {
-    setIsTestingOpenRouter(true);
-
-    try {
-      const result = await window.sona.settings.validateOpenRouterKey();
-      setOpenRouterStatusMessage(result.message);
-    } catch (error) {
-      setOpenRouterStatusMessage(
+      setVoiceKeyStatusMessage(
         explainError(error, "The key could not be tested."),
       );
     } finally {
-      setIsTestingOpenRouter(false);
+      setIsTestingVoiceKey(false);
+    }
+  }
+
+  async function handleTextKeyValidation() {
+    setIsTestingTextKey(true);
+
+    try {
+      const result = await window.sona.settings.validateTextKey();
+      setTextKeyStatusMessage(result.message);
+    } catch (error) {
+      setTextKeyStatusMessage(
+        explainError(error, "The key could not be tested."),
+      );
+    } finally {
+      setIsTestingTextKey(false);
     }
   }
 
   async function handlePreviewVoice() {
-    if (!draft) {
-      return;
-    }
-
     setIsPreviewingVoice(true);
 
     try {
-      const result = await window.sona.settings.previewTtsVoice({
-        voice: draft.selectedVoice,
-      });
+      const result = await window.sona.settings.previewVoice();
 
       setPreviewMessage(result.message);
       await playPreview(result);
@@ -611,7 +574,7 @@ export function ThemeSettings() {
     }
   }
 
-  async function playPreview(result: PreviewTtsVoiceResult) {
+  async function playPreview(result: PreviewVoiceResult) {
     if (!result.ok || !result.audioDataUrl) {
       return;
     }
@@ -755,6 +718,13 @@ function StepperField({
 
 function getPayloadSignature(payload: SaveStudyPreferencesInput): string {
   return JSON.stringify(payload);
+}
+
+/** Sona on this computer has its own setup. A server gets its keys from the Keychain of the Mac. */
+export function howToChangeKey(hostname: string): string {
+  return ["localhost", "127.0.0.1"].includes(hostname)
+    ? "To change one, run npm run web:setup and start Sona again."
+    : "To change one, save it in the Keychain of your Mac. Then run npm run server:voice-key or npm run server:claude-key there.";
 }
 
 function getKeyStatusMessage(status: ProviderKeyStatus): string {

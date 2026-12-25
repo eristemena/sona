@@ -76,10 +76,10 @@ function installReadingWindowSona() {
       lookupWord: vi.fn(async () => ({
         canonicalForm: '천천히',
         surface: '천천히',
-        meaning: 'Unavailable offline',
+        meaning: 'No explanation right now',
         romanization: '',
         pattern: 'Lookup unavailable',
-        register: 'Offline',
+        register: 'No answer',
         sentenceTranslation: 'Lookup is not available yet for this reading session.',
         grammarExplanation: null,
         cacheState: 'miss' as const,
@@ -88,10 +88,10 @@ function installReadingWindowSona() {
       explainGrammar: vi.fn(async () => ({
         canonicalForm: '천천히',
         surface: '천천히',
-        meaning: 'Unavailable offline',
+        meaning: 'No explanation right now',
         romanization: '',
         pattern: 'Lookup unavailable',
-        register: 'Offline',
+        register: 'No answer',
         sentenceTranslation: 'Lookup is not available yet for this reading session.',
         grammarExplanation: 'A richer grammar explanation is unavailable right now. Continue reading and try again later.',
         cacheState: 'miss' as const,
@@ -149,9 +149,9 @@ describe('reading fallback review continuity integration', () => {
     })
 
     await user.click(screen.getByRole('button', { name: '천천히' }))
-    expect(await screen.findByText('Unavailable offline')).toBeInTheDocument()
+    expect(await screen.findByText('No explanation right now')).toBeInTheDocument()
     expect(screen.getByText('Lookup is not available yet for this reading session.')).toBeInTheDocument()
-    expect(screen.getByText('Lookup unavailable · Offline')).toBeInTheDocument()
+    expect(screen.getByText('Lookup unavailable · No answer')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add to deck +' }))
     expect(addToDeck).toHaveBeenCalledWith(
@@ -160,6 +160,11 @@ describe('reading fallback review continuity integration', () => {
         token: '천천히',
         canonicalForm: '천천히',
         sentenceContext: '오늘도 천천히 읽어요',
+        // The words of a failure do not go on the card.
+        meaning: null,
+        grammarPattern: null,
+        grammarDetails: null,
+        sentenceTranslation: null,
       }),
     )
     expect(await screen.findByText('Added 천천히 to your review deck with source context preserved.')).toBeInTheDocument()

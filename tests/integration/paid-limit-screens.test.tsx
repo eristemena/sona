@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReadingAudioControls } from "../../apps/renderer/components/reading/reading-audio-controls";
-import { ThemeSettings } from "../../apps/renderer/components/settings/theme-settings";
+import { howToChangeKey, ThemeSettings } from "../../apps/renderer/components/settings/theme-settings";
 import { useReadingSession } from "../../apps/renderer/lib/use-reading-session";
 import { useReviewSentenceAudio } from "../../apps/renderer/lib/use-review-sentence-audio";
 import { useWordLookup } from "../../apps/renderer/lib/use-word-lookup";
@@ -18,12 +18,10 @@ vi.mock("../../apps/renderer/lib/use-theme-preference", () => ({
 const LIMIT = "You reached the limit for new AI and audio requests. Try again in 12 minutes.";
 const key = { configured: true, lastValidatedAt: null, lastValidationState: "idle" };
 const saved: Record<string, unknown> = {
-  "settings/getOpenAiApiKeyStatus": { configured: true },
   "settings/getStudyPreferences": {
-    openAiKeyStatus: key,
-    openRouterKeyStatus: key,
-    availableVoices: [],
-    selectedVoice: "alloy",
+    voiceKeyStatus: key,
+    textKeyStatus: key,
+    voiceName: "Hyunsu",
     dailyGoal: 20,
     koreanLevel: "topik-i-core",
     maxLlmCallsPerSession: 12,
@@ -73,7 +71,7 @@ describe("the limit is explained", () => {
 
     render(
       <ReadingAudioControls
-        currentTimeMs={0} disabled durationMs={0} isConfigured isUnavailable playbackRate={1} playbackState="idle"
+        currentTimeMs={0} disabled durationMs={0} isUnavailable playbackRate={1} playbackState="idle"
         onPause={vi.fn()} onPlay={vi.fn()} onRateChange={vi.fn()} onReplay={vi.fn()} onSeek={vi.fn()}
         unavailableReason={result.current.audioAsset?.failureMessage}
       />,
@@ -92,5 +90,7 @@ describe("the limit is explained", () => {
     await userEvent.setup().click(await screen.findByRole("button", { name: "Preview" }));
     expect(await screen.findByText(LIMIT)).toBeInTheDocument();
     expect(screen.getByText(/npm run web:setup/)).toBeInTheDocument();
+    expect(howToChangeKey("sona.example.com")).toContain("npm run server:claude-key");
+    expect(howToChangeKey("sona.example.com")).not.toContain("web:setup");
   });
 });

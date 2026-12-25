@@ -39,7 +39,6 @@ export function ReviewScreen() {
   } = useReviewSession();
   const {
     audioRef,
-    isConfigured: isSentenceAudioConfigured,
     canReplay,
     failureMessage: sentenceAudioMessage,
     replay,
@@ -180,7 +179,6 @@ export function ReviewScreen() {
             isSavingDetails={isSavingDetails}
             canReplaySentenceAudio={canReplay}
             showSentenceAudioControl={
-              isSentenceAudioConfigured &&
               Boolean(currentCard.back.romanization) &&
               Boolean(currentCard.back.sentenceContext)
             }

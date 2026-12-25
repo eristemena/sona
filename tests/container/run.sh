@@ -84,7 +84,7 @@ ssh-keygen -q -t ed25519 -N "" -C "sona backup" -f "$work/backup_key"
 part_address() {
   echo "Public address"
   expect "still coming soon" "coming soon" 'curl -s -H "Host: sona.test" http://127.0.0.1/'
-  expect "publish" "goes to Sona" 'sona-admin publish'
+  expect "publish" "goes to Sona" "$h sona-admin publish && new_site_answers"
   expect "the login page" "<title>" 'curl -s -H "Host: sona.test" http://127.0.0.1/login'
   expect "the app needs a login" "401" 'curl -s -o /dev/null -w "%{http_code}" -H "Host: sona.test" http://127.0.0.1/'
   expect "the other site did not change" "other site" 'curl -s -H "Host: other.test" http://127.0.0.1/'
@@ -103,11 +103,17 @@ part_address() {
   expect "cannot reach a private network" "blocked" "$h reach \$(gateway)"
   expect "can reach the Internet" "reached" "$h reach 1.1.1.1"
   expect "the memory limit" "536870912" 'cat /sys/fs/cgroup/system.slice/sona.service/memory.max'
+  echo "Smaller packets to the voice service"
+  expect "the rule is there, only for the user sona" "yes" 'nft list table inet sona | grep -q "skuid $(id -u sona) " && echo yes'
+  expect "it is there one time after a second start" "1" 'systemctl restart sona; sleep 2; nft list ruleset | grep -c "maxseg size set 1360"'
+  expect "a connection of Sona gets it, one of root does not" "sona 1 root 0" "$h small_packets"
+  expect "it is gone when Sona stops" "No such file" 'systemctl stop sona; nft list table inet sona 2>&1'
+  expect "without nft Sona still starts" "back" "mv /usr/sbin/nft /root/nft; systemctl start sona; $h came_back 30; mv /root/nft /usr/sbin/nft"
 }
 
 part_attack() {
   echo "Many wrong passwords at the same moment"
-  box_run 'sona-admin publish; systemctl show -P MainPID sona.service > /root/pid' >/dev/null
+  box_run "$h sona-admin publish; new_site_answers; systemctl show -P MainPID sona.service > /root/pid" >/dev/null
   expect "5 visitors at once: all are checked" "5 401" "$h attack 1 5"
   expect "Sona was not stopped" "same" "$h same_process"
   expect "50 more at once: only 50 in one hour are checked" "45 401" "$h attack 6 55 | tee /root/attack; cat /root/while-attack >&2"
@@ -159,6 +165,14 @@ part_backups() {
   refused "no tunnel" "prohibited|refused|failed" "$(key_ssh -W 127.0.0.1:5003 sona-backup@127.0.0.1 < /dev/null)"
   refused "no file copy" "only read backups|closed|failed" "$(scp -F /dev/null -i "$work/backup_key" -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o "UserKnownHostsFile=$work/config/known_hosts" -P 2299 sona-backup@127.0.0.1:/etc/hostname "$work/x" 2>&1)"
   refused "no login as another user" "denied" "$(key_ssh root@127.0.0.1 newest < /dev/null)"
+  echo "The old clips in the new voice, with a voice service that never answers"
+  box_run 'echo "127.0.0.1 southeastasia.tts.speech.microsoft.com" >> /etc/hosts; sona-admin renew-clips > /root/renew 2>&1; echo "exit $?" >> /root/renew' >/dev/null
+  expect "it finds the old clip" "1 sentences have an old clip" 'cat /root/renew'
+  expect "it can read the key, and says why it stops" "The voice service does not answer" 'cat /root/renew'
+  expect "it says that not everything is done" "exit 1" 'cat /root/renew'
+  expect "a copy from before is kept, and is not a nightly one" "before-new-voice.tar.gz" 'ls /var/backups/sona'
+  expect "a second run keeps that copy" "same" 'cd /var/backups/sona; stat -c "%i %Y" before-* > /root/kept; sona-admin renew-clips >/dev/null 2>&1; stat -c "%i %Y" before-* | cmp - /root/kept && echo same'
+  expect "Sona runs, and the old clip still plays" "/audio/one.mp3" "$h login; call reading/ensureBlockAudio '{\"input\":\"a:1\"}'"
   echo "Undo"
   expect "publish" "goes to Sona" 'sona-admin publish'
   expect "status" "public address: Sona" 'sona-admin status'
@@ -199,12 +213,15 @@ h='. /root/helpers.sh;'
   expect "first version, before there is a password" "It does not run yet" "$(install one)"
   expect "setup again" "is set up" 'sona-admin setup sona.test'
   expect "the data needs a password first" "First set the password" "sona-admin load-data /root/data.tar.gz $(sum "$work/data.tar.gz")"
-  expect "other text than the two keys is refused" "Nothing was changed" "echo 'SONA_PUBLIC_URL=\"https://evil.test\"' | sona-admin add-keys"
-  expect "the keys are saved" "Saved 2 API keys" "printf 'OPENROUTER_API_KEY=\"sk-or-v1-pretend\"\nOPENAI_API_KEY=\"sk-pretend\"\n' | sona-admin add-keys"
+  expect "other text than keys is refused" "Nothing was changed" "echo 'SONA_PUBLIC_URL=\"https://evil.test\"' | sona-admin add-keys"
+  expect "the keys are saved" "Saved 2 API keys" "printf 'AZURE_SPEECH_KEY=\"pretend\"\nANTHROPIC_API_KEY=\"sk-ant-pretend_1\"\n' | sona-admin add-keys"
   expect "the password needs a terminal" "Run this in a terminal" 'echo x | sona-admin password'
   expect "the password is not shown" "hidden" "$h set_password > /root/password-screen; grep -q 'Saved in' /root/password-screen && ! grep -q pretend /root/password-screen && echo hidden || cat /root/password-screen"
   expect "the settings file is for root and Sona only" "640 root sona" 'stat -c "%a %U %G" /etc/sona/sona.env'
-  expect "the settings file has four lines, keys kept" "4" 'grep -cE "^(SONA_PUBLIC_URL|SONA_PASSWORD_HASH|OPENROUTER_API_KEY|OPENAI_API_KEY)=" /etc/sona/sona.env'
+  expect "the settings file has four lines, keys kept" "4" 'grep -cE "^(SONA_PUBLIC_URL|SONA_PASSWORD_HASH|AZURE_SPEECH_KEY|ANTHROPIC_API_KEY)=" /etc/sona/sona.env'
+  expect "only a key can be taken out" "Say which key" "sona-admin remove-key SONA_PASSWORD_HASH"
+  expect "a key that is not there is said" "Nothing was changed" "sona-admin remove-key OLD_API_KEY"
+  expect "an old key is taken out, the rest stays" "Removed OLD_API_KEY.|4|640 root sona" "echo 'OLD_API_KEY=\"pretend\"' >> /etc/sona/sona.env; sona-admin remove-key OLD_API_KEY | paste -sd '|' | tr -d '\n'; echo \"|\$(grep -c = /etc/sona/sona.env)|\$(stat -c '%a %U %G' /etc/sona/sona.env)\""
   expect "the data is loaded and Sona starts" "Sona runs with this data" "sona-admin load-data /root/data.tar.gz $(sum "$work/data.tar.gz")"
   expect "data is not replaced by accident" "Use --replace" "sona-admin load-data /root/data.tar.gz $(sum "$work/data.tar.gz")"
   expect "logged in, the lesson is there" '"a"' "$h login; lessons"

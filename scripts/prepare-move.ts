@@ -28,9 +28,9 @@ import Database from "better-sqlite3";
 
 import { runShellMigrations } from "../packages/data/src/sqlite/migrations/run-migrations.js";
 import {
+  isApiKeySetting,
   readStoredApiKeys,
   removeApiKeys,
-  type StoredApiKeys,
 } from "../packages/data/src/sqlite/remove-api-keys.js";
 
 type Row = Record<string, unknown>;
@@ -39,7 +39,6 @@ type Db = Database.Database;
 export class MoveError extends Error {}
 
 const AUDIO_FOLDERS = ["audio-cache", "reading-audio-cache", "review-audio-cache"];
-const KEY_SETTINGS = ["integrations.openRouterApiKey", "integrations.openaiApiKey"];
 /** Rows of a lesson, with the column that names the lesson or the sentence. */
 const LESSON_TABLES = [
   ["content_library_items", "id"],
@@ -259,7 +258,7 @@ const tablesOf = (database: Db) =>
 
 /** What the row must look like in the web data, or `null` when it must be gone. */
 function expectedRow(table: string, row: Row): Row | null {
-  if (table === "settings" && KEY_SETTINGS.includes(String(row.key))) {
+  if (table === "settings" && isApiKeySetting(String(row.key))) {
     return null;
   }
   if (table === "block_audio_assets") {
@@ -286,10 +285,10 @@ export function compareData(source: Db, result: Db, added: Record<string, Row[]>
     const problems: string[] = [];
 
     if (table === "schema_migrations") {
-      // Three web steps are added: file names, logins, and the keys.
+      // Three web steps are added (file names, logins, keys), and one for the clips of the new voice.
       const versions = after.map(({ version }) => version);
-      const expected = [...before.map(({ version }) => version), 8, 9, 10];
-      if ([...new Set(expected)].join() !== versions.join()) {
+      const expected = [...before.map(({ version }) => version), 8, 9, 10, 11];
+      if ([...new Set(expected)].sort((a, b) => Number(a) - Number(b)).join() !== versions.join()) {
         problems.push(`other steps than expected: ${versions.join(", ")}`);
       }
     } else {
@@ -328,9 +327,10 @@ export function compareData(source: Db, result: Db, added: Record<string, Row[]>
 const nameOf = (row: Row) => String(row.id ?? row.key ?? row.canonical_form ?? row.block_id ?? "?");
 
 /** Looks for the keys and for every 12 characters of them, in every byte. */
-export function filesWithKey(directory: string, keys: StoredApiKeys): string[] {
-  const parts = Object.values(keys).flatMap((key) => {
-    const secret = key?.replace(/^sk-(or-v1-|proj-)?/, "") ?? "";
+export function filesWithKey(directory: string, keys: string[]): string[] {
+  const parts = keys.flatMap((key) => {
+    // The start is the same for many keys, like `sk-abc-`.
+    const secret = key.replace(/^sk-([a-z0-9]{1,5}-)*/, "");
     return Array.from({ length: Math.max(0, secret.length - 11) }, (_, start) =>
       Buffer.from(secret.slice(start, start + 12)),
     );
@@ -408,19 +408,8 @@ export function prepareMove({ main, older, finalCopy, work }: MoveOptions) {
       copyFileSync(file, path.join(audio, name));
     }
 
-    const keys = readStoredApiKeys(path.join(compareFolder, "main.db"));
-    writeFileSync(
-      path.join(work, "keys.env"),
-      [
-        ["OPENROUTER_API_KEY", keys.openRouter],
-        ["OPENAI_API_KEY", keys.openAi],
-      ]
-        .filter(([, value]) => value)
-        .map(([name, value]) => `${name}="${value}"\n`)
-        .join(""),
-      { mode: 0o600 },
-    );
-    removeApiKeys(result, keys);
+    const keys = readStoredApiKeys(source);
+    removeApiKeys(result);
     result.pragma("wal_checkpoint(TRUNCATE)");
 
     const tables = compareData(source, result, plan.added);
@@ -514,7 +503,7 @@ export function reportOf({ plan, tables, problems, clips }: MoveResult): string 
     "",
     `Audio files: ${clips}`,
     problems.length === 0
-      ? "Every row and every clip is the same as before, except the added cards and the two API keys."
+      ? "Every row and every clip is the same as before, except the added cards and the API keys."
       : `STOP. Not expected:\n${problems.map((problem) => `  ${problem}`).join("\n")}`,
     "",
   ].join("\n");

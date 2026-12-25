@@ -6,7 +6,7 @@ import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/ru
 import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
 import { GeneratedContentService } from '../../packages/services/src/content/generated-content-service.js'
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
-import type { PracticeSentenceGenerator } from '../../packages/services/src/providers/openrouter-content-generator.js'
+import type { PracticeSentenceGenerator } from '../../packages/services/src/content/generated-content-service.js'
 import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
 
 describe('generated content difficulty validation', () => {

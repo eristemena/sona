@@ -17,8 +17,6 @@ import {
   type GenerationRequest,
   type KnownWordRecord,
   type LibraryFilter,
-  type PersistedReadingAudioAsset,
-  type ReadingAudioAsset,
   type ReadingBlock,
   type ReviewEventRecord,
   type ReadingSessionSnapshot,
@@ -28,7 +26,6 @@ import {
   type SaveReadingProgressInput,
   type UpdateReviewCardDetailsInput,
   type Token,
-  type WordTiming,
 } from "@sona/domain/content";
 import type {
   DeleteContentResult,
@@ -76,23 +73,6 @@ interface ReadingProgressRow {
   current_time_ms: number;
   highlighted_token_index: number | null;
   updated_at: number;
-}
-
-interface BlockAudioAssetRow {
-  id: string;
-  block_id: string;
-  provider: PersistedReadingAudioAsset["provider"];
-  model_id: string;
-  voice: string;
-  text_hash: string;
-  audio_file_path: string | null;
-  timing_format: PersistedReadingAudioAsset["timingFormat"];
-  timings_json: string | null;
-  duration_ms: number | null;
-  generation_state: PersistedReadingAudioAsset["state"];
-  failure_reason: string | null;
-  generated_at: number | null;
-  last_accessed_at: number;
 }
 
 interface AnnotationCacheRow {
@@ -732,207 +712,6 @@ export class SqliteContentLibraryRepository {
         current_time_ms: input.currentTimeMs,
         highlighted_token_index: input.highlightedTokenIndex,
         updated_at: Date.now(),
-      });
-  }
-
-  getBlockAudioAsset(blockId: string): ReadingAudioAsset | null {
-    const row = this.database
-      .prepare(
-        `
-          SELECT
-            id,
-            block_id,
-            provider,
-            model_id,
-            voice,
-            text_hash,
-            audio_file_path,
-            timing_format,
-            timings_json,
-            duration_ms,
-            generation_state,
-            failure_reason,
-            generated_at,
-            last_accessed_at
-          FROM block_audio_assets
-          WHERE block_id = ?
-          ORDER BY last_accessed_at DESC
-          LIMIT 1
-        `,
-      )
-      .get(blockId) as BlockAudioAssetRow | undefined;
-
-    return row ? mapReadingAudioAssetRow(row) : null;
-  }
-
-  getBlockAudioAssetForCacheKey(
-    blockId: string,
-    modelId: string,
-    voice: string,
-    textHash: string,
-  ): ReadingAudioAsset | null {
-    const row = this.database
-      .prepare(
-        `
-          SELECT
-            id,
-            block_id,
-            provider,
-            model_id,
-            voice,
-            text_hash,
-            audio_file_path,
-            timing_format,
-            timings_json,
-            duration_ms,
-            generation_state,
-            failure_reason,
-            generated_at,
-            last_accessed_at
-          FROM block_audio_assets
-          WHERE block_id = ?
-            AND model_id = ?
-            AND voice = ?
-            AND text_hash = ?
-          LIMIT 1
-        `,
-      )
-      .get(blockId, modelId, voice, textHash) as BlockAudioAssetRow | undefined;
-
-    return row ? mapReadingAudioAssetRow(row) : null;
-  }
-
-  listPersistedBlockAudioAssets(blockId: string): PersistedReadingAudioAsset[] {
-    const rows = this.database
-      .prepare(
-        `
-          SELECT
-            id,
-            block_id,
-            provider,
-            model_id,
-            voice,
-            text_hash,
-            audio_file_path,
-            timing_format,
-            timings_json,
-            duration_ms,
-            generation_state,
-            failure_reason,
-            generated_at,
-            last_accessed_at
-          FROM block_audio_assets
-          WHERE block_id = ?
-          ORDER BY last_accessed_at DESC
-        `,
-      )
-      .all(blockId) as BlockAudioAssetRow[];
-
-    return rows.map(mapPersistedReadingAudioAssetRow);
-  }
-
-  markBlockAudioAssetAccessed(
-    blockId: string,
-    modelId: string,
-    voice: string,
-    textHash: string,
-    lastAccessedAt: number,
-  ): void {
-    this.database
-      .prepare(
-        `
-          UPDATE block_audio_assets
-          SET last_accessed_at = ?
-          WHERE block_id = ?
-            AND model_id = ?
-            AND voice = ?
-            AND text_hash = ?
-        `,
-      )
-      .run(lastAccessedAt, blockId, modelId, voice, textHash);
-  }
-
-  deleteBlockAudioAssetsForBlockExcept(
-    blockId: string,
-    modelId: string,
-    voice: string,
-    textHash: string,
-  ): void {
-    this.database
-      .prepare(
-        `
-          DELETE FROM block_audio_assets
-          WHERE block_id = ?
-            AND NOT (
-              model_id = ?
-              AND voice = ?
-              AND text_hash = ?
-            )
-        `,
-      )
-      .run(blockId, modelId, voice, textHash);
-  }
-
-  saveBlockAudioAsset(asset: PersistedReadingAudioAsset): void {
-    this.database
-      .prepare(
-        `
-          INSERT INTO block_audio_assets (
-            id,
-            block_id,
-            provider,
-            model_id,
-            voice,
-            text_hash,
-            audio_file_path,
-            timing_format,
-            timings_json,
-            duration_ms,
-            generation_state,
-            failure_reason,
-            generated_at,
-            last_accessed_at
-          ) VALUES (
-            @id,
-            @block_id,
-            @provider,
-            @model_id,
-            @voice,
-            @text_hash,
-            @audio_file_path,
-            @timing_format,
-            @timings_json,
-            @duration_ms,
-            @generation_state,
-            @failure_reason,
-            @generated_at,
-            @last_accessed_at
-          )
-          ON CONFLICT(block_id, model_id, voice, text_hash) DO UPDATE SET
-            audio_file_path = excluded.audio_file_path,
-            timings_json = excluded.timings_json,
-            duration_ms = excluded.duration_ms,
-            generation_state = excluded.generation_state,
-            failure_reason = excluded.failure_reason,
-            generated_at = excluded.generated_at,
-            last_accessed_at = excluded.last_accessed_at
-        `,
-      )
-      .run({
-        id: asset.id,
-        block_id: asset.blockId,
-        provider: asset.provider,
-        model_id: asset.modelId,
-        voice: asset.voice,
-        text_hash: asset.textHash,
-        audio_file_path: asset.audioFilePath,
-        timing_format: asset.timingFormat,
-        timings_json: JSON.stringify(asset.timings),
-        duration_ms: asset.durationMs,
-        generation_state: asset.state,
-        failure_reason: asset.failureReason,
-        generated_at: asset.generatedAt,
-        last_accessed_at: asset.lastAccessedAt,
       });
   }
 
@@ -2032,50 +1811,6 @@ function createDerivedTokens(text: string): Token[] {
     surface,
     normalized: surface,
   }));
-}
-
-function mapReadingAudioAssetRow(row: BlockAudioAssetRow): ReadingAudioAsset {
-  const asset: ReadingAudioAsset = {
-    blockId: row.block_id,
-    state: row.generation_state,
-    audioFilePath: row.audio_file_path,
-    durationMs: row.duration_ms,
-    modelId: row.model_id,
-    voice: row.voice,
-    timings: row.timings_json
-      ? (JSON.parse(row.timings_json) as WordTiming[])
-      : [],
-    fromCache: true,
-  };
-
-  if (row.failure_reason) {
-    asset.failureMessage = row.failure_reason;
-  }
-
-  return asset;
-}
-
-function mapPersistedReadingAudioAssetRow(
-  row: BlockAudioAssetRow,
-): PersistedReadingAudioAsset {
-  return {
-    id: row.id,
-    blockId: row.block_id,
-    provider: row.provider,
-    modelId: row.model_id,
-    voice: row.voice,
-    textHash: row.text_hash,
-    audioFilePath: row.audio_file_path,
-    timingFormat: row.timing_format,
-    timings: row.timings_json
-      ? (JSON.parse(row.timings_json) as WordTiming[])
-      : [],
-    durationMs: row.duration_ms,
-    state: row.generation_state,
-    failureReason: row.failure_reason,
-    generatedAt: row.generated_at,
-    lastAccessedAt: row.last_accessed_at,
-  };
 }
 
 function mapAnnotationCacheRow(row: AnnotationCacheRow): AnnotationCacheEntry {

@@ -22,7 +22,7 @@ export interface ReadingAnnotationResponse {
 }
 
 export interface ReadingAnnotationProviderAdapter {
-  id: "openrouter";
+  id: "claude";
   modelId: string;
   lookupWord(
     request: ReadingAnnotationLookupRequest,

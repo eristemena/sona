@@ -27,7 +27,8 @@ async function bootstrapDesktopShell() {
     articleContentService,
     srtImportService,
     generatedContentService,
-    openRouterSettingsService,
+    textSettingsService,
+    voiceSettingsService,
     audioCacheService,
     readingProgressService,
     readingSessionService,
@@ -38,7 +39,6 @@ async function bootstrapDesktopShell() {
   } = createServices({
     database,
     audioDirectory: path.join(app.getPath("userData"), "audio-cache"),
-    appTitle: "Sona Desktop",
   });
   const themePreference = settingsRepository.getThemePreferenceMode()
   nativeTheme.themeSource = themePreference
@@ -48,7 +48,8 @@ async function bootstrapDesktopShell() {
     clearAnnotationCache: () => contentRepository.clearAnnotationCache(),
     settingsRepository,
     windows: () => BrowserWindow.getAllWindows(),
-    openRouterSettingsService,
+    textSettingsService,
+    voiceSettingsService,
   });
   registerContentHandlers({
     articleContentService,

@@ -10,6 +10,7 @@ import type { FastifyInstance, InjectOptions } from "fastify";
 
 import { buildApp } from "../../apps/server/src/app.js";
 import { hashPassword } from "../../apps/server/src/password.js";
+import { pretendSpeak } from "./speech.js";
 import {
   createServices,
   type CreateServicesOptions,
@@ -52,9 +53,7 @@ export async function createTestServer(
   const services = createServices({
     database,
     audioDirectory,
-    appTitle: "Sona test",
-    getOpenRouterApiKey: () => null,
-    getOpenAiApiKey: () => null,
+    speech: { speak: pretendSpeak },
     ...options.services,
   });
   // Fastify tells here about each new server, so every route is seen as it is added.

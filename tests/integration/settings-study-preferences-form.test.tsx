@@ -16,9 +16,9 @@ import { ThemeSettings } from '../../apps/renderer/components/settings/theme-set
 
 const getStudyPreferences = vi.fn()
 const saveStudyPreferences = vi.fn()
-const validateOpenAiKey = vi.fn()
-const validateOpenRouterKey = vi.fn()
-const previewTtsVoice = vi.fn()
+const validateVoiceKey = vi.fn()
+const validateTextKey = vi.fn()
+const previewVoice = vi.fn()
 const clearAnnotationCache = vi.fn()
 const completeKnownWordOnboarding = vi.fn()
 
@@ -29,66 +29,51 @@ class MockAudio {
 
 beforeEach(() => {
   getStudyPreferences.mockResolvedValue({
-    openAiKeyStatus: {
+    voiceKeyStatus: {
       configured: false,
       lastValidatedAt: null,
       lastValidationState: 'idle',
     },
-    openRouterKeyStatus: {
+    textKeyStatus: {
       configured: false,
       lastValidatedAt: null,
       lastValidationState: 'idle',
     },
-    availableVoices: [
-      {
-        id: 'alloy',
-        label: 'Alloy',
-        description: 'Balanced and neutral for everyday listening.',
-      },
-      {
-        id: 'nova',
-        label: 'Nova',
-        description: 'Clear and steady for longer study sessions.',
-      },
-    ],
-    selectedVoice: 'alloy',
+    voiceName: 'Hyunsu',
     dailyGoal: 20,
     koreanLevel: 'topik-i-core',
     maxLlmCallsPerSession: 12,
     annotationCacheDays: 14,
   })
   saveStudyPreferences.mockResolvedValue({
-    openAiKeyStatus: {
+    voiceKeyStatus: {
       configured: true,
       lastValidatedAt: null,
       lastValidationState: 'idle',
     },
-    openRouterKeyStatus: {
+    textKeyStatus: {
       configured: true,
       lastValidatedAt: null,
       lastValidationState: 'idle',
     },
-    selectedVoice: 'nova',
     dailyGoal: 35,
     koreanLevel: 'topik-ii-core',
     maxLlmCallsPerSession: 16,
     annotationCacheDays: 10,
   })
-  validateOpenAiKey.mockResolvedValue({
+  validateVoiceKey.mockResolvedValue({
     ok: true,
     checkedAt: Date.now(),
-    message: 'OpenAI TTS is ready.',
+    message: 'The voice service is ready.',
   })
-  validateOpenRouterKey.mockResolvedValue({
+  validateTextKey.mockResolvedValue({
     ok: true,
     checkedAt: Date.now(),
-    message: 'OpenRouter key is valid.',
+    message: 'The key for Claude works.',
   })
-  previewTtsVoice.mockResolvedValue({
+  previewVoice.mockResolvedValue({
     ok: true,
-    voice: 'nova',
-    sampleText: '안녕하세요, 소나입니다.',
-    message: 'Previewing nova.',
+    message: 'Previewing Hyunsu.',
     audioDataUrl: 'data:audio/mpeg;base64,AQID',
   })
   clearAnnotationCache.mockResolvedValue({ removedEntries: 4 })
@@ -98,9 +83,9 @@ beforeEach(() => {
     settings: {
       getStudyPreferences,
       saveStudyPreferences,
-      validateOpenAiKey,
-      validateOpenRouterKey,
-      previewTtsVoice,
+      validateVoiceKey,
+      validateTextKey,
+      previewVoice,
       clearAnnotationCache,
     },
     review: {
@@ -128,7 +113,9 @@ describe('study preferences form', () => {
       expect(getStudyPreferences).toHaveBeenCalledTimes(1)
     })
 
-    await user.click(screen.getByRole('button', { name: 'Nova' }))
+    // One voice, so there is nothing to choose.
+    expect(screen.getByText('Hyunsu')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /alloy|nova/i })).toBeNull()
 
     const goalInput = screen.getByLabelText('Daily review goal')
     await user.clear(goalInput)
@@ -142,7 +129,6 @@ describe('study preferences form', () => {
 
     await waitFor(() => {
       expect(saveStudyPreferences).toHaveBeenCalledWith({
-        selectedVoice: 'nova',
         dailyGoal: 35,
         koreanLevel: 'topik-ii-core',
         maxLlmCallsPerSession: 12,
@@ -165,13 +151,13 @@ describe('study preferences form', () => {
     await user.click(screen.getByRole('button', { name: 'Preview' }))
 
     await waitFor(() => {
-      expect(validateOpenAiKey).toHaveBeenCalledTimes(1)
-      expect(validateOpenRouterKey).toHaveBeenCalledTimes(1)
-      expect(previewTtsVoice).toHaveBeenCalledWith({ voice: 'alloy' })
+      expect(validateVoiceKey).toHaveBeenCalledTimes(1)
+      expect(validateTextKey).toHaveBeenCalledTimes(1)
+      expect(previewVoice).toHaveBeenCalledTimes(1)
     })
 
-    expect(await screen.findByText('OpenAI TTS is ready.')).toBeInTheDocument()
-    expect(await screen.findByText('OpenRouter key is valid.')).toBeInTheDocument()
-    expect(await screen.findByText('Previewing nova.')).toBeInTheDocument()
+    expect(await screen.findByText('The voice service is ready.')).toBeInTheDocument()
+    expect(await screen.findByText('The key for Claude works.')).toBeInTheDocument()
+    expect(await screen.findByText('Previewing Hyunsu.')).toBeInTheDocument()
   })
 })

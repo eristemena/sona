@@ -1,21 +1,19 @@
 import { createHash } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
 
-const AUDIO_CACHE_PROFILE_VERSION = 'v1'
-const AUDIO_CACHE_FORMAT = 'mp3'
+import { normalizeSpeechText } from '@sona/domain/content/speech-words'
 
-export function buildContentAddressedAudioFileName(
-  text: string,
-  modelId: string,
-  mode: string,
-  voice: string,
-): string {
-  const normalized = text.trim().replace(/\s+/g, ' ')
-  const hash = createHash('sha256')
-    .update(`${AUDIO_CACHE_PROFILE_VERSION}:${modelId}:${mode}:${voice}:${normalized}`)
-    .digest('hex')
+/** The two ways of speaking that the voice from before had. Only to find its clips. */
+const OLD_MODES = ['learner-slow', 'standard']
 
-  return `${hash}.${AUDIO_CACHE_FORMAT}`
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+
+export function hashOldText(text: string): string[] {
+  return OLD_MODES.map((mode) => sha256(`v1:${mode}:${normalizeSpeechText(text)}`))
+}
+
+export function buildOldAudioFileName(text: string, modelId: string, voice: string): string[] {
+  return OLD_MODES.map((mode) => `${sha256(`v1:${modelId}:${mode}:${voice}:${normalizeSpeechText(text)}`)}.mp3`)
 }
 
 export function hasCachedAudioFile(filePath: string): boolean {

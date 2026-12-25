@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createPaidLimit } from "../../packages/services/src/limits/paid-limit.js";
+import { claudeAnswer } from "../setup/claude.js";
+import { pretendSpeak } from "../setup/speech.js";
 import { createTestServer } from "../setup/web-server.js";
 
 const MINUTE = 60_000;
@@ -11,38 +13,37 @@ let paid = 0;
 let server: Awaited<ReturnType<typeof createTestServer>>;
 let count: () => void;
 
-/** Pretends to be OpenAI and OpenRouter. */
-const services = vi.fn(async (input: unknown, init?: RequestInit) => {
-  const url = String(input);
-  if (url.endsWith("/audio/speech")) {
-    paid += 1;
-    return new Response("audio", { headers: { "content-type": "audio/mpeg" } });
+const speak = vi.fn(async (...input: Parameters<typeof pretendSpeak>) => {
+  paid += 1;
+  return pretendSpeak(...input);
+});
+
+/** Answers each of the four text jobs, by the form that it asks for. */
+const claude = vi.fn(async (url: unknown, init?: RequestInit) => {
+  if (!String(url).endsWith("/v1/messages")) {
+    return Response.json({ id: "claude-sonnet-5-6", type: "model" });
   }
-  if (url.endsWith("/audio/transcriptions")) {
-    return Response.json({ duration: 1, words: [] });
+  paid += 1;
+  const { properties } = JSON.parse(String(init?.body)).output_config.format.schema;
+  if (properties.sentences) {
+    return claudeAnswer({ sentences: ["하나예요.", "둘이에요.", "셋이에요.", "넷이에요.", "다섯이에요."] });
   }
-  if (url.endsWith("/chat/completions")) {
-    paid += 1;
-    const schema = JSON.parse(String(init?.body)).response_format.json_schema.name;
-    const content = {
-      generated_practice_sentences: { sentences: ["하나예요.", "둘이에요.", "셋이에요.", "넷이에요.", "다섯이에요."] },
-      difficulty_validation: { validationOutcome: "accepted", validatedDifficulty: 1, explanation: "ok" },
-    }[schema as string] ?? {
-      surface: "날씨가", meaning: "weather", romanization: "", pattern: "", register: "",
-      sentence_translation: "Nice weather.", grammarExplanation: "A note.",
-    };
-    return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+  if (properties.validationOutcome) {
+    return claudeAnswer({ validationOutcome: "accepted", validatedDifficulty: 1, explanation: "ok" });
   }
-  return Response.json({ data: [] });
+  return claudeAnswer({
+    surface: "날씨가", meaning: "weather", romanization: "", pattern: "", register: "",
+    sentence_translation: "Nice weather.", ...(properties.grammarExplanation && { grammarExplanation: "A note." }),
+  });
 });
 
 beforeEach(async () => {
   now = 0;
   paid = 0;
-  vi.stubGlobal("fetch", services);
+  vi.stubGlobal("fetch", async () => Response.json({}));
   count = createPaidLimit(() => now);
   server = await createTestServer(undefined, undefined, {
-    services: { getOpenAiApiKey: () => "test", getOpenRouterApiKey: () => "test", countPaidCall: count },
+    services: { getVoiceKey: () => "test", speech: { speak }, getTextKey: () => "test", claude: { fetch: claude as unknown as typeof fetch }, countPaidCall: count },
   });
 });
 afterEach(async () => {
@@ -84,9 +85,9 @@ describe("the limit on paid requests", () => {
     await server.post("reading/ensureBlockAudio", blockId);
     await server.post("reading/lookupWord", word); // 2
     await server.post("reading/lookupWord", word);
-    await server.post("settings/validateOpenAiKey");
-    await server.post("settings/validateOpenRouterKey");
-    await server.post("settings/previewTtsVoice", { voice: "nova" }); // 3
+    await server.post("settings/validateVoiceKey");
+    await server.post("settings/validateTextKey");
+    await server.post("settings/previewVoice"); // 3
     const generated = await server.post("content/generatePracticeSentences", { topic: "coffee", sentenceCount: 5, difficulty: 1 }); // 4 and 5
     expect(generated.json().result.ok).toBe(true);
 
@@ -105,7 +106,7 @@ describe("the limit on paid requests", () => {
       ["reading/lookupWord", word],
       ["reading/explainGrammar", word],
       ["review/ensureSentenceAudio", { reviewCardId: card.reviewCardId }],
-      ["settings/previewTtsVoice", { voice: "nova" }],
+      ["settings/previewVoice", undefined],
     ] as const) {
       const response = await server.post(method, input);
       expect(response.statusCode, method).toBe(429);
@@ -116,7 +117,7 @@ describe("the limit on paid requests", () => {
     expect(generated.message).toMatch(LIMIT);
 
     expect(paid).toBe(0);
-    expect(server.database.prepare("SELECT * FROM block_audio_assets").all()).toEqual([]);
+    expect(server.database.prepare("SELECT * FROM speech_clips").all()).toEqual([]);
 
     now = 60 * MINUTE;
     expect((await server.post("reading/ensureBlockAudio", blockId)).json().result.state).toBe("ready");
@@ -143,7 +144,7 @@ describe("the limit on paid requests", () => {
 
   it("tries a clip that failed again, and asks once when two devices ask together", async () => {
     const { blockId } = await lesson();
-    services.mockResolvedValueOnce(new Response("", { status: 500 }));
+    speak.mockResolvedValueOnce({ failure: "unreachable" });
     expect((await server.post("reading/ensureBlockAudio", blockId)).json().result.state).not.toBe("ready");
 
     const both = await Promise.all([1, 2].map(() => server.post("reading/ensureBlockAudio", blockId)));

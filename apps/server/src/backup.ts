@@ -61,22 +61,22 @@ function checkDatabase(databasePath: string, clips: Set<string>): Record<string,
       throw new BackupError("The database has an API key in it. A backup must not.");
     }
 
-    const missing = (
-      database
-        .prepare("SELECT audio_file_path FROM block_audio_assets WHERE audio_file_path IS NOT NULL")
-        .pluck()
-        .all() as string[]
-    ).filter((clip) => !clips.has(clip));
-    if (missing.length > 0) {
-      throw new BackupError(`${missing.length} audio files are missing, for example ${missing[0]}.`);
-    }
-
     const tables = database
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
       )
       .pluck()
       .all() as string[];
+    const named = [
+      "SELECT audio_file_path FROM block_audio_assets WHERE audio_file_path IS NOT NULL",
+      // A backup of an older version does not have this one.
+      ...(tables.includes("speech_clips") ? ["SELECT audio_file FROM speech_clips"] : []),
+    ].flatMap((sql) => database.prepare(sql).pluck().all() as string[]);
+    const missing = named.filter((clip) => !clips.has(clip));
+    if (missing.length > 0) {
+      throw new BackupError(`${missing.length} audio files are missing, for example ${missing[0]}.`);
+    }
+
     return Object.fromEntries(
       tables.map((table) => [
         table,

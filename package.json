@@ -23,6 +23,9 @@
     "move:prepare": "tsx scripts/prepare-move.ts",
     "deploy": "node scripts/deploy.mjs",
     "server:password": "node scripts/deploy.mjs --password",
+    "server:voice-key": "node scripts/deploy.mjs --voice-key",
+    "server:claude-key": "node scripts/deploy.mjs --claude-key",
+    "compare-models": "npm run build:server && tsx scripts/compare-models.ts",
     "backup:restore": "npm run build:server && node apps/server/dist/backup-command.js open"
   },
   "workspaces": [

@@ -39,20 +39,15 @@ if (!existsSync(databasePath)) {
 
 const database = createSqliteConnection({ databasePath });
 runShellMigrations(database, { web: true });
-startOrStop(() =>
-  removeApiKeys(database, {
-    openRouter: config.openRouterApiKey,
-    openAi: config.openAiApiKey,
-  }),
-);
+startOrStop(() => removeApiKeys(database));
 
 const app = await buildApp({
   services: createServices({
     database,
     audioDirectory,
-    appTitle: "Sona",
-    getOpenRouterApiKey: () => config.openRouterApiKey,
-    getOpenAiApiKey: () => config.openAiApiKey,
+    getTextKey: () => config.textKey,
+    getVoiceKey: () => config.voiceKey,
+    voiceRegion: config.voiceRegion,
     countPaidCall: createPaidLimit(),
   }),
   database,

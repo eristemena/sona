@@ -11,7 +11,10 @@ Group=sona
 WorkingDirectory=/opt/sona/current
 Environment=NODE_ENV=production PORT=5003
 Environment=SONA_DATA_DIR=/var/lib/sona SONA_ENV_FILE=/etc/sona/sona.env
+# The rule for the voice service: see sona.nft. Without it Sona still starts.
+ExecStartPre=+-/usr/sbin/nft -f /opt/sona/current/deploy/sona.nft
 ExecStart=@NODE@ apps/server/dist/index.js
+ExecStopPost=+-/usr/sbin/nft delete table inet sona
 Restart=always
 RestartSec=5
 TimeoutStopSec=15

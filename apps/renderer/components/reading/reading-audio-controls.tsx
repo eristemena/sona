@@ -12,7 +12,6 @@ interface ReadingAudioControlsProps {
   currentTimeMs: number
   durationMs: number
   disabled: boolean
-  isConfigured: boolean
   isUnavailable: boolean
   unavailableReason?: string | undefined
   onPause: () => void
@@ -26,10 +25,6 @@ interface ReadingAudioControlsProps {
 const PLAYBACK_RATES = [0.75, 1, 1.25] as const
 
 export function ReadingAudioControls(props: ReadingAudioControlsProps) {
-  if (!props.isConfigured) {
-    return null
-  }
-
   const isPlaying = props.playbackState === 'playing' || props.playbackState === 'buffering'
   const canSeek = !props.disabled && props.durationMs > 0
   const sliderMax = Math.max(props.durationMs, props.currentTimeMs, 0)

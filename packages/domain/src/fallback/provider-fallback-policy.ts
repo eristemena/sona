@@ -1,4 +1,4 @@
-export type ProviderType = "openai" | "anthropic" | "google-cloud-tts" | "none";
+export type ProviderType = "anthropic" | "azure-speech" | "none";
 
 export interface ProviderFallbackPolicy {
   id: string;

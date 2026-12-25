@@ -1,8 +1,4 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
-import type {
-  ReadingAudioMode,
-  ReadingAudioVoice,
-} from "../settings/reading-audio-preference.js";
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
 import type {
@@ -53,47 +49,29 @@ export interface ThemeUpdateResult {
   resolvedTheme: ResolvedTheme
 }
 
-export interface ApiKeyStatus {
-  configured: boolean;
-}
-
-export interface ReadingAudioModeUpdateResult {
-  mode: ReadingAudioMode;
-}
-
-export interface ReadingAudioVoiceUpdateResult {
-  voice: ReadingAudioVoice;
-}
-
 export interface ProviderKeyStatus {
   configured: boolean
   lastValidatedAt: number | null
   lastValidationState: 'idle' | 'success' | 'failed'
 }
 
-export interface ValidateOpenRouterKeyResult {
+export interface ValidateTextKeyResult {
   ok: boolean
   checkedAt: number
   message: string
 }
 
-export interface ValidateOpenAiKeyResult {
+export interface ValidateVoiceKeyResult {
   ok: boolean;
   checkedAt: number;
   message: string;
 }
 
-export interface StudyPreferencesVoiceOption {
-  id: string
-  label: string
-  description: string
-}
-
 export interface StudyPreferencesSnapshot {
-  openAiKeyStatus: ProviderKeyStatus;
-  openRouterKeyStatus: ProviderKeyStatus;
-  availableVoices: StudyPreferencesVoiceOption[];
-  selectedVoice: string;
+  voiceKeyStatus: ProviderKeyStatus;
+  textKeyStatus: ProviderKeyStatus;
+  /** The one voice of all audio. */
+  voiceName: string;
   dailyGoal: number;
   koreanLevel: string;
   maxLlmCallsPerSession: number;
@@ -101,7 +79,6 @@ export interface StudyPreferencesSnapshot {
 }
 
 export interface SaveStudyPreferencesInput {
-  selectedVoice: string;
   dailyGoal: number;
   koreanLevel: string;
   maxLlmCallsPerSession: number;
@@ -109,23 +86,16 @@ export interface SaveStudyPreferencesInput {
 }
 
 export interface SaveStudyPreferencesResult {
-  openAiKeyStatus: ProviderKeyStatus;
-  openRouterKeyStatus: ProviderKeyStatus;
-  selectedVoice: string;
+  voiceKeyStatus: ProviderKeyStatus;
+  textKeyStatus: ProviderKeyStatus;
   dailyGoal: number;
   koreanLevel: string;
   maxLlmCallsPerSession: number;
   annotationCacheDays: number;
 }
 
-export interface PreviewTtsVoiceInput {
-  voice: string
-}
-
-export interface PreviewTtsVoiceResult {
+export interface PreviewVoiceResult {
   ok: boolean;
-  voice: string;
-  sampleText: "안녕하세요, 소나입니다.";
   message: string;
   audioDataUrl: string | null;
 }
@@ -142,24 +112,13 @@ export interface WindowSona {
   settings: {
     getThemePreference(): Promise<ThemePreferenceMode>;
     setThemePreference(mode: ThemePreferenceMode): Promise<ThemeUpdateResult>;
-    getOpenAiApiKeyStatus(): Promise<ApiKeyStatus>;
-    validateOpenAiKey(): Promise<ValidateOpenAiKeyResult>;
-    getReadingAudioMode(): Promise<ReadingAudioMode>;
-    setReadingAudioMode(
-      mode: ReadingAudioMode,
-    ): Promise<ReadingAudioModeUpdateResult>;
-    getReadingAudioVoice(): Promise<ReadingAudioVoice>;
-    setReadingAudioVoice(
-      voice: ReadingAudioVoice,
-    ): Promise<ReadingAudioVoiceUpdateResult>;
+    validateVoiceKey(): Promise<ValidateVoiceKeyResult>;
     getStudyPreferences(): Promise<StudyPreferencesSnapshot>;
     saveStudyPreferences(
       input: SaveStudyPreferencesInput,
     ): Promise<SaveStudyPreferencesResult>;
-    validateOpenRouterKey(): Promise<ValidateOpenRouterKeyResult>;
-    previewTtsVoice(
-      input: PreviewTtsVoiceInput,
-    ): Promise<PreviewTtsVoiceResult>;
+    validateTextKey(): Promise<ValidateTextKeyResult>;
+    previewVoice(): Promise<PreviewVoiceResult>;
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;
     subscribeThemeChanges(
       listener: (update: ThemeUpdateResult) => void,

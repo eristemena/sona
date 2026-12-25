@@ -5,6 +5,9 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { AnnotationCacheService } from "../../packages/services/src/content/annotation-cache-service.js";
+import { SpeechClipService } from '../../packages/services/src/content/speech-clip-service.js'
+import { SqliteSpeechClipRepository } from '../../packages/data/src/sqlite/speech-clip-repository.js'
+import { SpeechError } from '../../packages/services/src/providers/speech-error.js'
 import { AudioCacheService } from "../../packages/services/src/content/audio-cache-service.js";
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
 import { registerReadingHandlers } from "../../apps/desktop/src/main/ipc/reading-handlers.js";
@@ -100,7 +103,7 @@ describe('offline content-library startup', () => {
       "review_cards",
       "study_sessions",
     ]);
-    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 11]);
 
     migratedDatabase.close()
   })
@@ -224,10 +227,11 @@ describe('offline content-library startup', () => {
 
     const audioCacheService = new AudioCacheService({
       repository: contentRepository,
-      cacheDirectory: path.join(
-        path.dirname(databasePath),
-        "reading-audio-cache",
-      ),
+      clips: new SpeechClipService({
+        repository: new SqliteSpeechClipRepository(database),
+        audioDirectory: path.join(path.dirname(databasePath), "reading-audio-cache"),
+        provider: { id: "azure", voice: "test", isConfigured: () => false, synthesize: async () => { throw new SpeechError("no-key") }, checkKey: async () => undefined },
+      }),
     });
     const readingSessionService = new ReadingSessionService({
       repository: contentRepository,
@@ -236,8 +240,8 @@ describe('offline content-library startup', () => {
       annotationCacheService: new AnnotationCacheService({
         repository: contentRepository,
         provider: {
-          id: "openrouter",
-          modelId: "openai/gpt-4o-mini",
+          id: "claude",
+          modelId: "claude-sonnet-5-6",
           lookupWord: async () => {
             throw new Error("offline");
           },
@@ -299,7 +303,7 @@ describe('offline content-library startup', () => {
       blockId,
       state: "unavailable",
     });
-    expect(audioAsset.failureMessage).toMatch(/text-first mode/i);
+    expect(audioAsset.failureMessage).toMatch(/still read the text/i);
 
     database.close();
   });

@@ -74,42 +74,6 @@ describe('shell schema contract', () => {
     expect(JSON.parse(storedSetting.value_json)).toEqual({ mode: 'system' })
   })
 
-  it("stores and clears the integrations.openaiApiKey setting through the repository", () => {
-    const database = createTestDatabase();
-    const repository = new SqliteSettingsRepository(database);
-
-    expect(repository.hasOpenAiApiKey()).toBe(false);
-    expect(repository.getOpenAiApiKey()).toBeNull();
-
-    repository.setOpenAiApiKey("  sk-test-openai  ");
-
-    expect(repository.hasOpenAiApiKey()).toBe(true);
-    expect(repository.getOpenAiApiKey()).toBe("sk-test-openai");
-
-    repository.setOpenAiApiKey(null);
-
-    expect(repository.hasOpenAiApiKey()).toBe(false);
-    expect(repository.getOpenAiApiKey()).toBeNull();
-  });
-
-  it("stores and clears the integrations.openRouterApiKey setting through the repository", () => {
-    const database = createTestDatabase();
-    const repository = new SqliteSettingsRepository(database);
-
-    expect(repository.hasOpenRouterApiKey()).toBe(false);
-    expect(repository.getOpenRouterApiKey()).toBeNull();
-
-    repository.setOpenRouterApiKey("  sk-or-local  ");
-
-    expect(repository.hasOpenRouterApiKey()).toBe(true);
-    expect(repository.getOpenRouterApiKey()).toBe("sk-or-local");
-
-    repository.setOpenRouterApiKey(null);
-
-    expect(repository.hasOpenRouterApiKey()).toBe(false);
-    expect(repository.getOpenRouterApiKey()).toBeNull();
-  });
-
   it("seeds and repairs the study.dailyGoal setting through the repository", () => {
     const database = createTestDatabase();
     const repository = new SqliteSettingsRepository(database);
@@ -150,43 +114,4 @@ describe('shell schema contract', () => {
     );
   });
 
-  it("seeds and repairs the study.ttsVoice setting through the repository", () => {
-    const database = createTestDatabase();
-    const repository = new SqliteSettingsRepository(database);
-
-    expect(repository.getStudyTtsVoice()).toBe("alloy");
-
-    let storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.ttsVoice") as { value_json: string };
-
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ voice: "alloy" }),
-    );
-
-    database
-      .prepare("UPDATE settings SET value_json = ? WHERE key = ?")
-      .run(JSON.stringify({ voice: "robot" }), "study.ttsVoice");
-
-    expect(repository.getStudyTtsVoice()).toBe("alloy");
-
-    storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.ttsVoice") as { value_json: string };
-
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ voice: "alloy" }),
-    );
-
-    repository.setStudyTtsVoice("nova");
-    expect(repository.getStudyTtsVoice()).toBe("nova");
-
-    storedSetting = database
-      .prepare("SELECT value_json FROM settings WHERE key = ?")
-      .get("study.ttsVoice") as { value_json: string };
-
-    expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ voice: "nova" }),
-    );
-  });
 })

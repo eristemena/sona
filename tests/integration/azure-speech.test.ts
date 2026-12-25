@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { runShellMigrations } from "@sona/data/sqlite/migrations/run-migrations";
+import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
+import Database from "better-sqlite3";
+
+import { SpeechPace } from "../../packages/services/src/limits/speech-pace.js";
+import { AzureSpeechProvider, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
+import { pretendSpeak } from "../setup/speech.js";
+
+const KEY = "not-a-real-voice-key-1234567890";
+let database: Database.Database;
+let now = 0;
+
+beforeEach(() => {
+  now = 1_000_000;
+  database = new Database(":memory:");
+  runShellMigrations(database, { web: true });
+});
+afterEach(() => database.close());
+
+function createPace(options: { max?: number; maxWaitMs?: number } = {}) {
+  const repository = new SqliteSpeechClipRepository(database);
+  return new SpeechPace({
+    takeRequest: (...input) => repository.takeRequest(...input),
+    now: () => now,
+    wait: async (ms) => { now += ms; },
+    ...options,
+  });
+}
+const status = (code: number) => vi.fn(async () => new Response("a text with the key in it", { status: code }));
+
+describe("the pace for the free tier", () => {
+  it("never lets more than 20 requests go in any 60 seconds, for two programs together", async () => {
+    const sona = createPace({ maxWaitMs: Infinity });
+    const job = createPace({ max: 15, maxWaitMs: Infinity });
+    const times: number[] = [];
+    for (let request = 0; request < 80; request += 1) {
+      await (request % 3 ? job : sona).take();
+      times.push(now);
+      now += 200;
+    }
+    for (const start of times) {
+      expect(times.filter((time) => time >= start && time < start + 60_000).length).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it("leaves places for the learner while the old clips are made again", async () => {
+    const job = createPace({ max: 15 });
+    for (let request = 0; request < 15; request += 1) expect(job.tryTake()).toBe(true);
+    expect(job.tryTake()).toBe(false);
+    for (let request = 0; request < 5; request += 1) expect(createPace().tryTake()).toBe(true);
+    expect(createPace().tryTake()).toBe(false);
+  });
+
+  it("waits a short time, and otherwise says how long it takes", async () => {
+    const pace = createPace();
+    for (let request = 0; request < 20; request += 1) await pace.take();
+    await expect(pace.take()).rejects.toThrow("Too many new clips in one minute. Try again in 61 seconds.");
+    now += 57_000;
+    await expect(pace.take()).resolves.toBeUndefined();
+  });
+
+  it("goes on after a wrong clock", () => {
+    const pace = createPace();
+    now += 10 ** 9;
+    for (let request = 0; request < 20; request += 1) pace.tryTake();
+    now -= 10 ** 9;
+    expect(pace.tryTake()).toBe(true);
+  });
+});
+
+describe("the voice service", () => {
+  const provider = (options: Partial<ConstructorParameters<typeof AzureSpeechProvider>[0]> = {}) =>
+    new AzureSpeechProvider({ getKey: () => KEY, pace: createPace(), speak: pretendSpeak, ...options });
+  const failing = (failure: Extract<SpeechAnswer, { failure: unknown }>["failure"], code = 400) =>
+    provider({ speak: async () => ({ failure }), fetch: status(code) }).synthesize("안녕");
+
+  it("gives a clip with the times of the words", async () => {
+    const clip = await provider().synthesize("안녕 세상");
+    expect(clip.durationMs).toBe(1000);
+    expect(clip.events).toHaveLength(2);
+  });
+
+  it("sends nothing without a key", async () => {
+    const speak = vi.fn(pretendSpeak);
+    await expect(provider({ getKey: () => " ", speak }).synthesize("안녕")).rejects.toThrow("has no key yet");
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it("says why there is no clip, and never repeats what the service wrote", async () => {
+    await expect(failing("used-up")).rejects.toThrow("no free amount left");
+    await expect(failing("too-many")).rejects.toThrow("Too many new clips");
+    await expect(failing("unknown", 401)).rejects.toThrow("refused the key");
+    await expect(failing("unknown", 403)).rejects.toThrow("no free amount left");
+    await expect(failing("unknown", 429)).rejects.toThrow("Too many new clips");
+    await expect(failing("unknown", 503)).rejects.toThrow("does not answer");
+    await expect(failing("unknown", 400)).rejects.toThrow("could not make this audio");
+    await expect(failing("unreachable", 400)).rejects.toThrow("does not answer");
+  });
+
+  it("tests the key without a text, so it uses nothing of the free amount", async () => {
+    const request = status(400);
+    await expect(provider({ fetch: request, region: "eastus" }).checkKey()).resolves.toBeUndefined();
+    const [url, init] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("https://eastus.tts.speech.microsoft.com/");
+    expect(init.body).toBeUndefined();
+
+    await expect(provider({ fetch: status(401) }).checkKey()).rejects.toThrow("refused the key");
+    const offline = vi.fn(async () => { throw new Error("offline"); });
+    await expect(provider({ fetch: offline }).checkKey()).rejects.toThrow("does not answer");
+  });
+});

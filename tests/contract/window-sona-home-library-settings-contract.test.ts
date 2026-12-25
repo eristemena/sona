@@ -19,15 +19,14 @@ describe('window.sona home, library, and settings contract', () => {
       settings: {
         getStudyPreferences: () => Promise<unknown>;
         saveStudyPreferences: (input: {
-          selectedVoice: string;
           dailyGoal: number;
           koreanLevel: string;
           maxLlmCallsPerSession: number;
           annotationCacheDays: number;
         }) => Promise<unknown>;
-        validateOpenAiKey: () => Promise<unknown>;
-        validateOpenRouterKey: () => Promise<unknown>;
-        previewTtsVoice: (input: { voice: string }) => Promise<unknown>;
+        validateVoiceKey: () => Promise<unknown>;
+        validateTextKey: () => Promise<unknown>;
+        previewVoice: () => Promise<unknown>;
         clearAnnotationCache: () => Promise<unknown>;
       };
     };
@@ -37,15 +36,14 @@ describe('window.sona home, library, and settings contract', () => {
     await typedApi.shell.getHomeDashboard()
     await typedApi.settings.getStudyPreferences()
     await typedApi.settings.saveStudyPreferences({
-      selectedVoice: "nova",
       dailyGoal: 20,
       koreanLevel: "topik-i-core",
       maxLlmCallsPerSession: 12,
       annotationCacheDays: 14,
     });
-    await typedApi.settings.validateOpenAiKey();
-    await typedApi.settings.validateOpenRouterKey()
-    await typedApi.settings.previewTtsVoice({ voice: "nova" });
+    await typedApi.settings.validateVoiceKey();
+    await typedApi.settings.validateTextKey()
+    await typedApi.settings.previewVoice();
     await typedApi.settings.clearAnnotationCache();
 
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
@@ -60,7 +58,6 @@ describe('window.sona home, library, and settings contract', () => {
       3,
       "sona:settings:save-study-preferences",
       {
-        selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
         maxLlmCallsPerSession: 12,
@@ -69,16 +66,15 @@ describe('window.sona home, library, and settings contract', () => {
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       4,
-      "sona:settings:validate-openai-key",
+      "sona:settings:validate-voice-key",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       5,
-      "sona:settings:validate-openrouter-key",
+      "sona:settings:validate-text-key",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       6,
-      "sona:settings:preview-tts-voice",
-      { voice: "nova" },
+      "sona:settings:preview-voice",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       7,
@@ -92,17 +88,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        selectedVoice: "",
-        dailyGoal: 20,
-        koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 12,
-        annotationCacheDays: 14,
-      }),
-    ).rejects.toThrow("Invalid study preferences payload.");
-
-    await expect(
-      api.settings.saveStudyPreferences({
-        selectedVoice: "nova",
         dailyGoal: 0,
         koreanLevel: "topik-i-core",
         maxLlmCallsPerSession: 12,
@@ -112,7 +97,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "",
         maxLlmCallsPerSession: 12,
@@ -122,7 +106,6 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
         maxLlmCallsPerSession: 0,
@@ -132,17 +115,12 @@ describe('window.sona home, library, and settings contract', () => {
 
     await expect(
       api.settings.saveStudyPreferences({
-        selectedVoice: "nova",
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
         maxLlmCallsPerSession: 12,
         annotationCacheDays: 0,
       }),
     ).rejects.toThrow("Invalid study preferences payload.");
-
-    await expect(
-      api.settings.previewTtsVoice({ voice: '' }),
-    ).rejects.toThrow('Invalid TTS preview request.')
 
     expect(electronMockState.ipcRenderer.invoke).not.toHaveBeenCalled()
   })

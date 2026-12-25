@@ -1,108 +1,167 @@
-import path from 'node:path'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
+import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
+import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
+import { AnnotationCacheService, hashSentenceContext } from "../../packages/services/src/content/annotation-cache-service.js";
+import { Claude } from "../../packages/services/src/providers/claude.js";
+import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
+import { CLAUDE_KEY, claudeAnswer, claudeFailure, pretendClaude } from "../setup/claude.js";
 
-import { AnnotationCacheService, hashSentenceContext } from '../../packages/services/src/content/annotation-cache-service.js'
-import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
-import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
-import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
+const MODEL = "claude-sonnet-5-6";
+const OLD_MODEL = "openai/gpt-4o-mini";
+const NOW = 1_700_100_000_000;
+const DAY = 24 * 60 * 60 * 1000;
+const SENTENCE = "저는 밥을 먹어요.";
+const word = { blockId: "block-1", token: "먹어요", tokenIndex: 2, sentenceContext: SENTENCE };
+const asEat = { canonicalCandidate: "먹다" };
+const answer = {
+  surface: "먹어요",
+  meaning: "eat (new)",
+  romanization: "meogeoyo",
+  pattern: "-어요 statement",
+  register: "Polite",
+  sentence_translation: "I am eating rice.",
+};
+const withGrammar = { ...answer, grammarExplanation: "A new note." };
 
-const tempDirectories: string[] = []
+let database: ReturnType<typeof createSqliteConnection>;
+let repository: SqliteContentLibraryRepository;
 
-afterEach(() => {
-  while (tempDirectories.length > 0) {
-    rmSync(tempDirectories.pop()!, { force: true, recursive: true })
-  }
-})
+beforeEach(() => {
+  database = createSqliteConnection({ databasePath: ":memory:" });
+  runShellMigrations(database);
+  repository = new SqliteContentLibraryRepository(database);
+});
+afterEach(() => database.close());
 
-describe('annotation cache stale refresh integration', () => {
-  it('returns stale lookup data immediately and refreshes it in the background', async () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sona-annotation-cache-'))
-    tempDirectories.push(directory)
+function save(grammarExplanation: string | null, modelId = OLD_MODEL, staleAfter = NOW + DAY) {
+  repository.saveAnnotationCacheEntry({
+    id: "annotation-1",
+    canonicalForm: "먹다",
+    sentenceContextHash: hashSentenceContext(SENTENCE),
+    surface: "먹어요",
+    meaning: "to eat (old)",
+    romanization: "meogeoyo",
+    pattern: "-어요 statement",
+    register: "Polite",
+    sentenceTranslation: "I eat rice.",
+    grammarExplanation,
+    modelId,
+    responseJson: "{}",
+    createdAt: NOW - DAY,
+    refreshedAt: NOW - DAY,
+    staleAfter,
+    lastServedAt: NOW - DAY,
+    refreshState: "fresh",
+  });
+}
 
-    const database = createSqliteConnection({ databasePath: path.join(directory, 'sona.db') })
-    runShellMigrations(database)
-    const repository = new SqliteContentLibraryRepository(database)
-    const sentenceContext = '저는 밥을 먹어요.'
-    const sentenceContextHash = hashSentenceContext(sentenceContext)
+const saved = () =>
+  repository.findAnnotationForLookup({
+    surface: "먹어요",
+    canonicalForm: "먹다",
+    sentenceContextHash: hashSentenceContext(SENTENCE),
+  });
 
-    repository.saveAnnotationCacheEntry({
-      id: 'annotation-1',
-      canonicalForm: '먹다',
-      sentenceContextHash,
-      surface: '먹어요',
-      meaning: 'to eat in this sentence',
-      romanization: 'meogeoyo',
-      pattern: '-어요 statement',
-      register: 'Polite',
-      sentenceTranslation: 'I eat rice.',
-      grammarExplanation: null,
-      modelId: 'older-model',
-      responseJson: JSON.stringify({ register: 'Polite', sentenceTranslation: 'I eat rice.' }),
-      createdAt: 1_700_000_000_000,
-      refreshedAt: 1_700_000_000_000,
-      staleAfter: 1_700_000_000_500,
-      lastServedAt: 1_700_000_000_500,
-      refreshState: 'stale',
-    })
+function setup(key: string | null, ...answers: Parameters<typeof pretendClaude>) {
+  const claude = pretendClaude(...answers);
+  const text = new ClaudeText(new Claude({ getKey: () => key, fetch: claude.fetch }), MODEL);
+  return { ...claude, service: new AnnotationCacheService({ repository, provider: text, now: () => NOW }) };
+}
 
-    const provider = {
-      id: 'openrouter' as const,
-      modelId: 'openai/gpt-4o-mini',
-      lookupWord: vi.fn(async () => ({
-        canonicalForm: '먹다',
-        surface: '먹어요',
-        meaning: 'eat (updated)',
-        romanization: 'meokda',
-        pattern: '-어요 statement',
-        register: 'Polite',
-        sentenceTranslation: 'I am eating rice.',
-        grammarExplanation: null,
-        modelId: 'openai/gpt-4o-mini',
-        responseJson: JSON.stringify({ register: 'Polite', sentenceTranslation: 'I am eating rice.' }),
-      })),
-      explainGrammar: vi.fn(async () => {
-        throw new Error('not used')
-      }),
+describe("a saved explanation of the old model", () => {
+  it("shows at once, and is new the next time", async () => {
+    save(null);
+    const { service, requests } = setup(CLAUDE_KEY, () => claudeAnswer(answer));
+
+    expect(await service.lookupWord(word, asEat)).toMatchObject({ meaning: "to eat (old)", modelId: OLD_MODEL });
+    await service.drainRefreshQueue();
+
+    expect(await service.lookupWord(word, asEat)).toMatchObject({ meaning: "eat (new)", modelId: MODEL, cacheState: "fresh" });
+    expect(saved()).toMatchObject({ id: "annotation-1", createdAt: NOW - DAY, refreshedAt: NOW });
+    expect(requests).toHaveLength(1);
+  });
+
+  it.each(["lookupWord", "explainGrammar"] as const)("keeps its grammar explanation, by %s", async (method) => {
+    save("An old note.");
+    const { service, requests } = setup(CLAUDE_KEY, () => claudeAnswer(withGrammar));
+
+    expect((await service[method](word, asEat)).grammarExplanation).toBe("An old note.");
+    await service.drainRefreshQueue();
+
+    expect(saved()).toMatchObject({ grammarExplanation: "A new note.", meaning: "eat (new)", modelId: MODEL });
+    expect(requests).toHaveLength(1);
+  });
+
+  it("stays as it is when it cannot be made again, also without a key", async () => {
+    save("An old note.");
+    for (const { service } of [setup(null, () => claudeAnswer(withGrammar)), setup(CLAUDE_KEY, () => claudeFailure(529))]) {
+      expect((await service.lookupWord(word, asEat)).meaning).toBe("to eat (old)");
+      expect((await service.explainGrammar(word, asEat)).grammarExplanation).toBe("An old note.");
+      await service.drainRefreshQueue();
+      expect(saved()).toMatchObject({ meaning: "to eat (old)", grammarExplanation: "An old note.", modelId: OLD_MODEL, refreshState: "stale" });
     }
+  });
 
-    const service = new AnnotationCacheService({
-      repository,
-      provider,
-      now: () => 1_700_100_000_000,
-    })
+  it.each([() => claudeAnswer(answer), () => claudeFailure(529)])(
+    "does not lose the grammar that the learner asks for while it is made again",
+    async (late) => {
+      save(null);
+      let send = () => {};
+      const waiting = new Promise<Response>((resolve) => {
+        send = () => resolve(late());
+      });
+      const { service } = setup(CLAUDE_KEY, () => waiting, () => claudeAnswer(withGrammar));
 
-    const result = await service.lookupWord(
-      {
-        blockId: 'block-1',
-        token: '먹어요',
-        tokenIndex: 2,
-        sentenceContext,
-      },
-      { canonicalCandidate: '먹다' },
-    )
+      await service.lookupWord(word, asEat);
+      expect((await service.explainGrammar(word, asEat)).grammarExplanation).toBe("A new note.");
+      send();
+      await service.drainRefreshQueue();
 
-    expect(result.meaning).toBe('to eat in this sentence')
-    expect(result.cacheState).toBe('stale')
+      expect(saved()).toMatchObject({ grammarExplanation: "A new note.", modelId: MODEL, refreshState: "fresh" });
+    },
+  );
 
-    await service.drainRefreshQueue()
+  it("of the model of now is made again only after its time", async () => {
+    save(null, MODEL);
+    const { service, requests } = setup(CLAUDE_KEY, () => claudeAnswer(answer));
+    await service.lookupWord(word, asEat);
+    expect(requests).toHaveLength(0);
 
-    const refreshed = repository.findAnnotationForLookup({
-      surface: '먹어요',
-      canonicalForm: '먹다',
-      sentenceContextHash,
-    })
+    save(null, MODEL, NOW - 1);
+    await service.lookupWord(word, asEat);
+    await service.drainRefreshQueue();
+    expect(saved()).toMatchObject({ meaning: "eat (new)" });
+  });
+});
 
-    expect(provider.lookupWord).toHaveBeenCalledTimes(1)
-    expect(refreshed).toMatchObject({
-      meaning: 'eat (updated)',
-      sentenceTranslation: 'I am eating rice.',
-      refreshState: 'fresh',
-      modelId: 'openai/gpt-4o-mini',
-    })
+describe("without a saved explanation", () => {
+  it.each([
+    ["Claude refused the key.", () => claudeFailure(401)],
+    ["There is no credit left for Claude.", () => claudeFailure(402)],
+    ["The monthly limit for Claude is reached.", () => claudeFailure(429, "", "enforced_spend_limit_reached")],
+    ["Claude gets too many requests. Try again in a minute.", () => claudeFailure(429)],
+    ["Claude does not answer. Try again later.", () => claudeFailure(529)],
+    ["Claude could not give a good answer. Try again.", () => claudeAnswer("", "refusal")],
+  ])("the learner gets the reason: %s", async (message, failure) => {
+    const { service } = setup(CLAUDE_KEY, failure);
+    await expect(service.lookupWord(word, asEat)).rejects.toThrow(message);
+    await expect(service.explainGrammar(word, asEat)).rejects.toThrow(message);
+    expect(saved()).toBeNull();
+  });
 
-    database.close()
-  })
-})
+  it("the same when only the grammar is missing, and the word stays", async () => {
+    save(null, MODEL);
+    const { service } = setup(null, () => claudeAnswer(withGrammar));
+    await expect(service.explainGrammar(word, asEat)).rejects.toThrow("Sona has no key for Claude yet.");
+    expect(saved()?.meaning).toBe("to eat (old)");
+  });
+
+  it("a mistake in Sona is not hidden behind a message", async () => {
+    const provider = { id: "claude" as const, modelId: MODEL, lookupWord: vi.fn(), explainGrammar: vi.fn() };
+    provider.lookupWord.mockRejectedValue(new TypeError("a mistake"));
+    const service = new AnnotationCacheService({ repository, provider, now: () => NOW });
+    await expect(service.lookupWord(word, asEat)).rejects.toThrow(TypeError);
+  });
+});

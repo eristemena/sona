@@ -8,8 +8,6 @@ import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { explainError } from './web-api'
 
-const DEFAULT_READING_TTS_MODEL_ID = 'gpt-4o-mini-tts'
-
 function getReadingApi(): WindowSona['reading'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
     return null
@@ -24,8 +22,8 @@ function createUnavailableAudioAsset(blockId: string, failureMessage: string): R
     state: 'unavailable',
     audioUrl: null,
     durationMs: null,
-    modelId: DEFAULT_READING_TTS_MODEL_ID,
-    voice: 'alloy',
+    modelId: '',
+    voice: '',
     timings: [],
     failureMessage,
     fromCache: false,
@@ -300,7 +298,8 @@ export function useReadingSession(contentItemId: string | null) {
   return {
     session,
     progress,
-    audioAsset,
+    // A new clip can take seconds. The clip of the sentence before must not play for this one.
+    audioAsset: audioAsset?.blockId === progress.activeBlockId ? audioAsset : null,
     activeBlock,
     isLoadingSession,
     isLoadingAudio,

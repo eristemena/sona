@@ -4,10 +4,6 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createSqliteConnection } from "@sona/data/sqlite/connection";
-import { runShellMigrations } from "@sona/data/sqlite/migrations/run-migrations";
-import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
-
 import { loadConfig, readEnvFile } from "../../apps/server/src/config.js";
 import { checkPassword, hashPassword, isPasswordHash } from "../../apps/server/src/password.js";
 import { runSetup } from "../../apps/server/src/setup.js";
@@ -15,12 +11,10 @@ import { runSetup } from "../../apps/server/src/setup.js";
 const PASSWORD = "a long test password";
 let directory: string;
 let envFile: string;
-let databasePath: string;
 
 beforeEach(() => {
   directory = mkdtempSync(path.join(tmpdir(), "sona-setup-"));
   envFile = path.join(directory, "config", "sona.env");
-  databasePath = path.join(directory, "sona.db");
 });
 afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
@@ -30,7 +24,6 @@ async function setup(answers: string[]) {
   const secretQuestions: string[] = [];
   await runSetup({
     envFile,
-    databasePath,
     say: (message) => shown.push(message),
     ask: async (question, options) => {
       shown.push(question);
@@ -46,15 +39,6 @@ async function setup(answers: string[]) {
   });
   expect(answers).toEqual([]);
   return { shown: shown.join("\n"), secretQuestions };
-}
-
-function saveKeysInData(openRouter: string | null, openAi: string | null) {
-  const database = createSqliteConnection({ databasePath });
-  runShellMigrations(database, { web: true });
-  const settings = new SqliteSettingsRepository(database);
-  settings.setOpenRouterApiKey(openRouter);
-  settings.setOpenAiApiKey(openAi);
-  database.close();
 }
 
 describe("password", () => {
@@ -78,31 +62,24 @@ describe("password", () => {
 });
 
 describe("setup", () => {
-  it("saves the password and moves the keys, and shows none of them", async () => {
-    saveKeysInData("sk-or-from-data", "sk-ai-from-data");
-
-    const { shown, secretQuestions } = await setup([PASSWORD, PASSWORD]);
+  it("saves the password and the keys, and shows none of them", async () => {
+    const { shown, secretQuestions } = await setup([PASSWORD, PASSWORD, "voice-typed", "sk-ant-typed_1"]);
 
     const config = loadConfig(envFile);
     expect(await checkPassword(PASSWORD, config.passwordHash)).toBe(true);
-    expect(config.openRouterApiKey).toBe("sk-or-from-data");
-    expect(config.openAiApiKey).toBe("sk-ai-from-data");
     expect(statSync(envFile).mode & 0o777).toBe(0o600);
-    expect(secretQuestions).toHaveLength(2);
-    for (const secret of [PASSWORD, "from-data", config.passwordHash]) {
+    expect(config.voiceKey).toBe("voice-typed");
+    expect(config.textKey).toBe("sk-ant-typed_1");
+    expect(secretQuestions).toHaveLength(4);
+    for (const secret of [PASSWORD, "voice-typed", "sk-ant-typed_1", config.passwordHash]) {
       expect(shown).not.toContain(secret);
     }
     expect(readFileSync(envFile, "utf8")).not.toContain(PASSWORD);
   });
 
-  it("asks for keys that are missing, hidden too", async () => {
-    const { secretQuestions } = await setup([PASSWORD, PASSWORD, "sk-or-typed", ""]);
-
-    expect(loadConfig(envFile)).toMatchObject({
-      openRouterApiKey: "sk-or-typed",
-      openAiApiKey: null,
-    });
-    expect(secretQuestions).toHaveLength(4);
+  it("works without a key", async () => {
+    await setup([PASSWORD, PASSWORD, "", ""]);
+    expect(loadConfig(envFile)).toMatchObject({ voiceKey: null, textKey: null });
   });
 
   it("refuses a short password and two different ones", async () => {
@@ -111,22 +88,23 @@ describe("setup", () => {
   });
 
   it("keeps everything when run again, also other lines of the file", async () => {
-    await setup([PASSWORD, PASSWORD, "sk-or-typed", "sk-ai-typed"]);
+    await setup([PASSWORD, PASSWORD, "voice-typed", "sk-ant-typed_1"]);
     writeFileSync(envFile, `${readFileSync(envFile, "utf8")}SONA_PUBLIC_URL="https://sona.example.com"\n`);
     const before = readEnvFile(envFile);
 
     await setup(["n", "", ""]);
     expect(readEnvFile(envFile)).toEqual(before);
 
-    await setup(["y", "a second password", "a second password", "", "sk-ai-new"]);
+    await setup(["y", "a second password", "a second password", "", "sk-ant-new"]);
     const after = loadConfig(envFile);
     expect(await checkPassword(PASSWORD, after.passwordHash)).toBe(false);
-    expect(after.openAiApiKey).toBe("sk-ai-new");
+    expect(after.textKey).toBe("sk-ant-new");
+    expect(after.voiceKey).toBe("voice-typed");
     expect(after.publicUrl?.host).toBe("sona.example.com");
   });
 
   it("changes nothing when it stops halfway", async () => {
-    await setup([PASSWORD, PASSWORD, "sk-or-typed", ""]);
+    await setup([PASSWORD, PASSWORD, "voice-typed", ""]);
     const before = readFileSync(envFile, "utf8");
 
     await expect(setup(["y", "a second password"])).rejects.toThrow("No answer");
@@ -165,9 +143,16 @@ describe("start", () => {
     }
   });
 
+  it("accepts another place for the voice, and only a plain name", async () => {
+    const hash = `SONA_PASSWORD_HASH="${await hashPassword(PASSWORD, 10)}"\n`;
+    expect(loadConfig(write(hash)).voiceRegion).toBeUndefined();
+    expect(loadConfig(write(`${hash}AZURE_SPEECH_REGION="eastus"`)).voiceRegion).toBe("eastus");
+    expect(() => loadConfig(write(`${hash}AZURE_SPEECH_REGION="evil.test/x"`))).toThrow("AZURE_SPEECH_REGION");
+  });
+
   it("does not put the keys where other programs can see them", async () => {
-    await setup([PASSWORD, PASSWORD, "sk-or-typed", ""]);
+    await setup([PASSWORD, PASSWORD, "voice-typed", ""]);
     loadConfig(envFile);
-    expect(JSON.stringify(process.env)).not.toContain("sk-or-typed");
+    expect(JSON.stringify(process.env)).not.toContain("voice-typed");
   });
 });

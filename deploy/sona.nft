@@ -1,0 +1,10 @@
+# Between this server and the voice service of Azure, full packets get lost on some roads. The
+# connection then hangs. Smaller packets always arrive. Only for the user sona, only to outside.
+table inet sona
+delete table inet sona
+table inet sona {
+  chain out {
+    type filter hook output priority mangle; policy accept;
+    meta skuid "sona" oifname != "lo" tcp flags & (syn | rst) == syn tcp option maxseg size > 1360 tcp option maxseg size set 1360
+  }
+}

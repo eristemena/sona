@@ -240,17 +240,17 @@ Shown only on first launch (`onboarding_complete: false` in settings). Replaces 
     Sona uses AI for word lookup and
     audio. Both keys stay on your server.
 
-    OpenRouter API Key  (LLM · word lookup)
+    Claude API Key  (text · word lookup)
     ┌──────────────────────────────┐ [Test]
     │                              │
     └──────────────────────────────┘
-    Get your key at openrouter.ai
+    Get your key at platform.claude.com
 
-    OpenAI API Key  (TTS · audio)
+    Azure Speech Key  (TTS · audio)
     ┌──────────────────────────────┐ [Test]
     │                              │
     └──────────────────────────────┘
-    Get your key at platform.openai.com
+    Get your key at portal.azure.com
 ```
 
 - Title: 22px weight 600, centered
@@ -463,7 +463,7 @@ Pinned to the bottom of the main content area (not the window — it scrolls wit
 - Progress scrubber: a simple range input, `--accent` for the filled portion, `--border` for the track. No timestamp labels, no time display. The scrubber communicates position visually, not numerically.
 - Speed: three pill buttons (`0.75×` · `1×` · `1.25×`). Active pill: `--accent` background, white text. Inactive: Ghost style. No dropdown.
 - No "Scrub audio" label. No "Cached block audio is ready." status message. No debug panel. No side panel of any kind.
-- If TTS is not configured (no OpenAI key): the audio bar is hidden entirely. The reading view works in text-only mode with no audio controls visible.
+- If TTS is not configured (no voice key): the audio bar stays, its buttons are off, and it says why. Reading works as usual.
 
 #### Empty / Loading States
 
@@ -873,30 +873,30 @@ GENERAL                              ← 11px weight 500 --text-muted ALL CAPS
 Two separate key fields, same pattern for each:
 
 ```
-OpenRouter API Key (LLM)
+Claude API Key (Text)
 ┌──────────────────────────────────┐ [👁] [Test]
-│  sk-or-••••••••••••••••••••••   │
+│  sk-ant-•••••••••••••••••••••   │
 └──────────────────────────────────┘
 ✓ Connected                          ← --success, 13px, shown after successful test
 ```
 
-- Label above input: "OpenRouter API Key (LLM)" and "OpenAI API Key (TTS)" — clearly labelled with purpose in parentheses
+- Label above input: "Claude API Key (Text)" and "Azure Speech Key (TTS)" — clearly labelled with purpose in parentheses
 - Input: masked by default (••••), height 36px
 - Show/hide toggle: Lucide `Eye` / `EyeOff`, Ghost button, inside input right side
 - "Test" button: Secondary style, 36px height, to the right of the input
 - After successful test: green checkmark + "Connected" in `--success` below the input
 - After failed test: "Connection failed. Check your key." in `--danger` below the input
-- Sublabel below each field: "Get your key at openrouter.ai" / "Get your key at platform.openai.com" — 13px `--text-muted`
+- Sublabel below each field: "Get your key at platform.claude.com" / "Get your key at portal.azure.com" — 13px `--text-muted`
 - Settings are saved immediately on change — no Save button
 
 #### Section: TTS Voice
 
-- **Voice selector:** pill group — alloy · nova · shimmer · echo · fable · onyx. Active pill: `--accent` bg. Wrap to two rows if needed.
-- **Preview button:** Ghost button with Lucide `Volume2` icon, label "Preview voice". Plays a short fixed Korean phrase ("안녕하세요, 소나입니다.") in the selected voice. Button shows a subtle loading state while audio generates.
+- **Voice:** one fixed voice, shown by its name, Hyunsu. No selector.
+- **Preview button:** Ghost button with Lucide `Volume2` icon, label "Preview voice". Plays a short fixed Korean phrase ("안녕하세요, 소나입니다.") in this voice. Button shows a subtle loading state while audio generates.
 
 #### Section: Appearance
 
-- **Theme:** three-way toggle — System · Light · Dark. Same pill style as voice selector.
+- **Theme:** three-way toggle — System · Light · Dark. Same pill style as the TOPIK level.
   - System: follows `prefers-color-scheme`
   - Active pill: `--accent` bg, white text
 

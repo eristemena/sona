@@ -10,8 +10,10 @@ export class ConfigError extends Error {}
 
 export interface ServerConfig {
   passwordHash: string;
-  openRouterApiKey: string | null;
-  openAiApiKey: string | null;
+  textKey: string | null;
+  voiceKey: string | null;
+  /** Where the voice service runs. Only set when it is another place than usual. */
+  voiceRegion: string | undefined;
   /** For example `https://sona.example.com`. Only set when Sona is on the Internet. */
   publicUrl: URL | null;
 }
@@ -57,6 +59,13 @@ function parsePublicUrl(value: string | undefined): URL | null {
   return url;
 }
 
+function parseRegion(value: string | undefined): string | undefined {
+  if (value && !/^[a-z0-9]+$/.test(value)) {
+    throw new ConfigError("AZURE_SPEECH_REGION must be a name like southeastasia");
+  }
+  return value || undefined;
+}
+
 export function loadConfig(file: string): ServerConfig {
   if (!existsSync(file)) {
     throw new ConfigError("Sona has no password yet. Run: npm run web:setup");
@@ -73,8 +82,9 @@ export function loadConfig(file: string): ServerConfig {
 
   return {
     passwordHash: values.SONA_PASSWORD_HASH,
-    openRouterApiKey: values.OPENROUTER_API_KEY?.trim() || null,
-    openAiApiKey: values.OPENAI_API_KEY?.trim() || null,
+    textKey: values.ANTHROPIC_API_KEY?.trim() || null,
+    voiceKey: values.AZURE_SPEECH_KEY?.trim() || null,
+    voiceRegion: parseRegion(values.AZURE_SPEECH_REGION?.trim()),
     publicUrl: parsePublicUrl(values.SONA_PUBLIC_URL),
   };
 }

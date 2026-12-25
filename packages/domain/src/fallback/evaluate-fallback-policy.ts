@@ -33,6 +33,6 @@ function providerOptionsFor(
   featureArea: ProviderFallbackPolicy["featureArea"],
 ): string[] {
   return featureArea === "tts"
-    ? ["openai", "google-cloud-tts", "none"]
-    : ["openai", "anthropic", "none"];
+    ? ["azure-speech", "none"]
+    : ["anthropic", "none"];
 }

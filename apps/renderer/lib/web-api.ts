@@ -55,7 +55,7 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
 
   if (!response.ok || !body) {
     const message = body?.error?.message ?? 'Something went wrong in Sona.'
-    throw [401, 404, 409, 429].includes(response.status) ? new ExplainedError(message) : new Error(message)
+    throw [401, 404, 409, 424, 429].includes(response.status) ? new ExplainedError(message) : new Error(message)
   }
 
   return body.result as Result
@@ -105,16 +105,11 @@ export function createWebSonaApi(): WindowSona {
         themeListeners.forEach((listener) => listener(update))
         return update
       },
-      getOpenAiApiKeyStatus: () => call('settings/getOpenAiApiKeyStatus'),
-      validateOpenAiKey: () => call('settings/validateOpenAiKey'),
-      getReadingAudioMode: () => call('settings/getReadingAudioMode'),
-      setReadingAudioMode: (mode) => call('settings/setReadingAudioMode', mode),
-      getReadingAudioVoice: () => call('settings/getReadingAudioVoice'),
-      setReadingAudioVoice: (voice) => call('settings/setReadingAudioVoice', voice),
       getStudyPreferences: () => call('settings/getStudyPreferences'),
       saveStudyPreferences: (input) => call('settings/saveStudyPreferences', input),
-      validateOpenRouterKey: () => call('settings/validateOpenRouterKey'),
-      previewTtsVoice: (input) => call('settings/previewTtsVoice', input),
+      validateTextKey: () => call('settings/validateTextKey'),
+      validateVoiceKey: () => call('settings/validateVoiceKey'),
+      previewVoice: () => call('settings/previewVoice'),
       clearAnnotationCache: () => call('settings/clearAnnotationCache'),
       subscribeThemeChanges(listener) {
         const media = window.matchMedia('(prefers-color-scheme: light)')

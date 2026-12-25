@@ -1,14 +1,6 @@
 import type Database from "better-sqlite3";
 
 import {
-  normalizeReadingAudioPreferenceRecord,
-  normalizeReadingAudioVoicePreferenceRecord,
-  READING_AUDIO_MODE_SETTING_KEY,
-  READING_AUDIO_VOICE_SETTING_KEY,
-  type ReadingAudioMode,
-  type ReadingAudioVoice,
-} from "@sona/domain/settings/reading-audio-preference";
-import {
   normalizeThemePreferenceRecord,
   resolveThemePreference,
   THEME_PREFERENCE_SETTING_KEY,
@@ -19,17 +11,13 @@ import {
   DEFAULT_DAILY_STUDY_GOAL,
   DEFAULT_MAX_LLM_CALLS_PER_SESSION,
   DEFAULT_STUDY_KOREAN_LEVEL,
-  normalizeStudyTtsVoiceRecord,
   normalizeStudyKoreanLevelRecord,
-  OPENROUTER_API_KEY_SETTING_KEY,
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
   STUDY_MAX_LLM_CALLS_SETTING_KEY,
-  STUDY_TTS_VOICE_SETTING_KEY,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
-const OPENAI_API_KEY_SETTING_KEY = "integrations.openaiApiKey";
 const DAILY_STUDY_GOAL_SETTING_KEY = 'study.dailyGoal'
 export const KNOWN_WORD_ONBOARDING_SETTING_KEY =
   "study.knownWords.onboardingComplete";
@@ -91,37 +79,6 @@ export class SqliteSettingsRepository {
     return parsed.value;
   }
 
-  getOpenRouterApiKey(): string | null {
-    const existing = this.getSetting(OPENROUTER_API_KEY_SETTING_KEY);
-    const parsed = existing
-      ? normalizeApiKeySettingRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      return null;
-    }
-
-    return parsed.apiKey;
-  }
-
-  hasOpenRouterApiKey(): boolean {
-    return this.getOpenRouterApiKey() !== null;
-  }
-
-  getStudyTtsVoice(): ReadingAudioVoice {
-    const existing = this.getSetting(STUDY_TTS_VOICE_SETTING_KEY);
-    const parsed = existing
-      ? normalizeStudyTtsVoiceRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      this.setStudyTtsVoice("alloy");
-      return "alloy";
-    }
-
-    return parsed.voice;
-  }
-
   getStudyKoreanLevel(): StudyKoreanLevel {
     const existing = this.getSetting(STUDY_KOREAN_LEVEL_SETTING_KEY);
     const parsed = existing
@@ -134,53 +91,6 @@ export class SqliteSettingsRepository {
     }
 
     return parsed.level;
-  }
-
-  getReadingAudioMode(): ReadingAudioMode {
-    const existing = this.getSetting(READING_AUDIO_MODE_SETTING_KEY);
-    const parsed = existing
-      ? normalizeReadingAudioPreferenceRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      this.setReadingAudioMode("standard");
-      return "standard";
-    }
-
-    return parsed.mode;
-  }
-
-  getReadingAudioVoice(): ReadingAudioVoice {
-    const existing = this.getSetting(READING_AUDIO_VOICE_SETTING_KEY);
-    const parsed = existing
-      ? normalizeReadingAudioVoicePreferenceRecord(
-          JSON.parse(existing.value_json),
-        )
-      : null;
-
-    if (!existing || !parsed) {
-      this.setReadingAudioVoice("alloy");
-      return "alloy";
-    }
-
-    return parsed.voice;
-  }
-
-  getOpenAiApiKey(): string | null {
-    const existing = this.getSetting(OPENAI_API_KEY_SETTING_KEY);
-    const parsed = existing
-      ? normalizeApiKeySettingRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      return null;
-    }
-
-    return parsed.apiKey;
-  }
-
-  hasOpenAiApiKey(): boolean {
-    return this.getOpenAiApiKey() !== null;
   }
 
   getThemePreferenceMode(): ThemePreferenceMode {
@@ -200,46 +110,6 @@ export class SqliteSettingsRepository {
     return resolved.themePreference;
   }
 
-  setReadingAudioMode(mode: ReadingAudioMode) {
-    const now = new Date().toISOString();
-    const payload = JSON.stringify({ mode });
-    const statement = this.database.prepare(
-      `
-        INSERT INTO settings (key, value_json, updated_at)
-        VALUES (@key, @value_json, @updated_at)
-        ON CONFLICT(key) DO UPDATE SET
-          value_json = excluded.value_json,
-          updated_at = excluded.updated_at
-      `,
-    );
-
-    statement.run({
-      key: READING_AUDIO_MODE_SETTING_KEY,
-      value_json: payload,
-      updated_at: now,
-    });
-  }
-
-  setReadingAudioVoice(voice: ReadingAudioVoice) {
-    const now = new Date().toISOString();
-    const payload = JSON.stringify({ voice });
-    const statement = this.database.prepare(
-      `
-        INSERT INTO settings (key, value_json, updated_at)
-        VALUES (@key, @value_json, @updated_at)
-        ON CONFLICT(key) DO UPDATE SET
-          value_json = excluded.value_json,
-          updated_at = excluded.updated_at
-      `,
-    );
-
-    statement.run({
-      key: READING_AUDIO_VOICE_SETTING_KEY,
-      value_json: payload,
-      updated_at: now,
-    });
-  }
-
   setThemePreferenceMode(mode: ThemePreferenceMode) {
     const now = new Date().toISOString();
     const payload = JSON.stringify({ mode });
@@ -257,44 +127,6 @@ export class SqliteSettingsRepository {
       key: THEME_PREFERENCE_SETTING_KEY,
       value_json: payload,
       updated_at: now,
-    });
-  }
-
-  setOpenAiApiKey(apiKey: string | null) {
-    const normalizedApiKey = normalizeApiKeyInput(apiKey);
-    if (!normalizedApiKey) {
-      this.deleteSetting(OPENAI_API_KEY_SETTING_KEY);
-      return;
-    }
-
-    const now = new Date().toISOString();
-    const payload = JSON.stringify({ apiKey: normalizedApiKey });
-    const statement = this.database.prepare(
-      `
-        INSERT INTO settings (key, value_json, updated_at)
-        VALUES (@key, @value_json, @updated_at)
-        ON CONFLICT(key) DO UPDATE SET
-          value_json = excluded.value_json,
-          updated_at = excluded.updated_at
-      `,
-    );
-
-    statement.run({
-      key: OPENAI_API_KEY_SETTING_KEY,
-      value_json: payload,
-      updated_at: now,
-    });
-  }
-
-  setOpenRouterApiKey(apiKey: string | null) {
-    const normalizedApiKey = normalizeApiKeyInput(apiKey);
-    if (!normalizedApiKey) {
-      this.deleteSetting(OPENROUTER_API_KEY_SETTING_KEY);
-      return;
-    }
-
-    this.setJsonSetting(OPENROUTER_API_KEY_SETTING_KEY, {
-      apiKey: normalizedApiKey,
     });
   }
 
@@ -323,13 +155,6 @@ export class SqliteSettingsRepository {
   setStudyKoreanLevel(level: StudyKoreanLevel) {
     this.setJsonSetting(STUDY_KOREAN_LEVEL_SETTING_KEY, {
       level,
-      updatedAt: Date.now(),
-    });
-  }
-
-  setStudyTtsVoice(voice: ReadingAudioVoice) {
-    this.setJsonSetting(STUDY_TTS_VOICE_SETTING_KEY, {
-      voice,
       updatedAt: Date.now(),
     });
   }
@@ -382,28 +207,6 @@ export class SqliteSettingsRepository {
         updated_at: now,
       });
   }
-}
-
-function normalizeApiKeyInput(apiKey: string | null): string | null {
-  if (typeof apiKey !== "string") {
-    return null;
-  }
-
-  const trimmedApiKey = apiKey.trim();
-  return trimmedApiKey.length > 0 ? trimmedApiKey : null;
-}
-
-function normalizeApiKeySettingRecord(
-  value: unknown,
-): { apiKey: string } | null {
-  if (!value || typeof value !== "object" || !("apiKey" in value)) {
-    return null;
-  }
-
-  const normalizedApiKey = normalizeApiKeyInput(
-    (value as { apiKey?: unknown }).apiKey as string | null,
-  );
-  return normalizedApiKey ? { apiKey: normalizedApiKey } : null;
 }
 
 function normalizeKnownWordOnboardingSettingRecord(

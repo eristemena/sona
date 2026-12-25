@@ -24,13 +24,15 @@ usage() {
   cat <<'TEXT'
 Use: sona-admin <command>
   setup <public name>              services, folders and the backup user. Can run again
-  add-keys                         reads the two API keys from standard input
+  add-keys                         reads API keys from standard input
+  remove-key <name>                takes one key out, for example an old one
   password                         asks for the password, hidden
   install <archive> <sha256>       tries a new version on a copy of the data, then uses it
   rollback                         the previous version comes back. The data stays
   load-data <archive> <sha256> [--replace]
                                    puts study data or a backup in place
   backup                           makes a backup now
+  renew-clips                      makes the clips of the old voice again. Can stop and start again
   backup-key add | remove          the key that may read backups. add reads it from standard input
   publish | unpublish              the public address goes to Sona, or back to what it was
   status
@@ -155,11 +157,22 @@ add_keys() {
   [ -f "$env_file" ] || stop "First run: sona-admin setup"
   lines=$(cat)
   [ -n "$lines" ] || stop "No key came in."
-  if echo "$lines" | grep -qvE '^(OPENROUTER_API_KEY|OPENAI_API_KEY)="[A-Za-z0-9_-]+"$'; then
-    stop "Something else than the two API keys came in. Nothing was changed."
+  if echo "$lines" | grep -qvE '^(AZURE_SPEECH_KEY|ANTHROPIC_API_KEY)="[A-Za-z0-9_-]+"$'; then
+    stop "Something else than API keys came in. Nothing was changed."
   fi
   set_values "$lines"
   say "Saved $(echo "$lines" | wc -l) API keys."
+  if is_live; then restart_sona && say "Sona started again."; fi
+}
+
+remove_key() {
+  local name=${1:-}
+  [[ "$name" =~ ^[A-Z_]+_KEY$ ]] || stop "Say which key, like remove-key AZURE_SPEECH_KEY"
+  grep -q "^$name=" "$env_file" || stop "There is no $name. Nothing was changed."
+  install -m 640 -o root -g sona /dev/null "$env_file.new"
+  grep -v "^$name=" "$env_file" > "$env_file.new" || true
+  mv "$env_file.new" "$env_file"
+  say "Removed $name."
   if is_live; then restart_sona && say "Sona started again."; fi
 }
 
@@ -186,6 +199,28 @@ backup() {
 
 newest_backup() {
   find "$backups" -maxdepth 1 -name 'sona-*.tar.gz' -printf '%f\n' 2>/dev/null | sort | tail -n 1
+}
+
+renew_clips() {
+  local kept=$backups/before-new-voice.tar.gz unit=sona-renew-clips
+  is_live || stop "Sona does not run."
+  # The nightly backup never removes this name. A second run keeps the first copy.
+  if [ ! -f "$kept" ]; then
+    backup
+    cp -p "$backups/$(newest_backup)" "$kept.new"
+    mv "$kept.new" "$kept"
+  fi
+  say "Everything from before is kept in $kept"
+
+  # Like Sona itself: with a network, and with the settings file to read the key.
+  trap 'systemctl stop "$unit.service" 2>/dev/null || true; stop "Stopped. Run this again to go on."' INT TERM HUP
+  systemd-run --quiet --wait --collect --pipe --unit="$unit" \
+    -p User=sona -p Group=sona -p UMask=0077 -p PrivateTmp=yes \
+    -p ProtectSystem=strict -p ProtectHome=yes -p NoNewPrivileges=yes -p MemoryMax=256M \
+    -p ReadWritePaths="$data" \
+    -- /usr/bin/env NODE_ENV=production SONA_DATA_DIR="$data" SONA_ENV_FILE="$env_file" \
+    "$(find_node)" "$(readlink -f "$root/current")/apps/server/dist/renew-clips-command.js" ||
+    stop "Not everything is done. The old clips still play."
 }
 
 install_version() {
@@ -426,9 +461,11 @@ fi
 case "$command" in
   setup | password | backup | rollback | publish | unpublish | status | undo) "$command" "$@" ;;
   add-keys) add_keys ;;
+  remove-key) remove_key "$@" ;;
   install) install_version "$@" ;;
   load-data) load_data "$@" ;;
   backup-key) backup_key "$@" ;;
+  renew-clips) renew_clips ;;
   *)
     usage
     exit 1

@@ -10,7 +10,7 @@ import type { WindowSona } from '../../packages/domain/src/contracts/window-sona
 const playMock = vi.fn().mockResolvedValue(undefined);
 const loadMock = vi.fn();
 
-function installReviewWindowSona(configured = true) {
+function installReviewWindowSona(failureMessage?: string) {
   const submitRating = vi.fn(async () => ({
     reviewCardId: "card-1",
     rating: "good" as const,
@@ -22,18 +22,18 @@ function installReviewWindowSona(configured = true) {
   }));
   const ensureSentenceAudio = vi.fn(async () => ({
     reviewCardId: "card-1",
-    state: "ready" as const,
-    audioUrl: "/tmp/review-sentence.mp3",
-    modelId: "tts-1",
-    voice: "alloy",
+    state: failureMessage ? ("unavailable" as const) : ("ready" as const),
+    audioUrl: failureMessage ? null : "/tmp/review-sentence.mp3",
+    modelId: "azure",
+    voice: "ko-KR-Hyunsu",
     fromCache: false,
+    failureMessage,
   }));
 
   window.sona = {
     shell: { getBootstrapState: vi.fn() },
     settings: {
       getThemePreference: vi.fn(),
-      getOpenAiApiKeyStatus: vi.fn(async () => ({ configured })),
       setThemePreference: vi.fn(),
       subscribeThemeChanges: vi.fn(() => () => undefined),
     },
@@ -148,9 +148,10 @@ describe('review card flip', () => {
     )
   })
 
-  it("keeps review cards text-only when no OpenAI key is configured", async () => {
+  it("says why there is no audio, and the card still works", async () => {
     const user = userEvent.setup();
-    const { ensureSentenceAudio } = installReviewWindowSona(false);
+    const reason = "The voice service has no key yet. You can still read the text.";
+    installReviewWindowSona(reason);
 
     render(<ReviewScreen />);
 
@@ -164,9 +165,9 @@ describe('review card flip', () => {
 
     expect(await screen.findByText("slowly")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Replay sentence audio" }),
-    ).not.toBeInTheDocument();
-    expect(ensureSentenceAudio).not.toHaveBeenCalled();
+      screen.getByRole("button", { name: "Replay sentence audio" }),
+    ).toBeDisabled();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
     expect(playMock).not.toHaveBeenCalled();
   });
 })
