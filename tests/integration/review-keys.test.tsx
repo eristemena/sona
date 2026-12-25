@@ -41,7 +41,7 @@ describe("keys in Review", () => {
       await user.keyboard(key);
     }
 
-    expect(await screen.findByText("Session complete.")).toBeVisible();
+    expect(await screen.findByText("Three words done.")).toBeVisible();
     expect(review.saved).toEqual([
       { reviewCardId: "c1", rating: "again" },
       { reviewCardId: "c2", rating: "good" },
@@ -100,7 +100,7 @@ describe("keys in Review", () => {
 
   it("types in the card form and does not rate", async () => {
     await user.keyboard(" ");
-    await user.click(screen.getByRole("button", { name: "Edit details" }));
+    await user.click(screen.getByRole("button", { name: "Edit card" }));
     await user.type(screen.getByLabelText("Meaning"), " 3");
     expect(screen.getByLabelText("Meaning")).toHaveValue("bread 3");
 

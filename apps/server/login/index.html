@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Sona - Log in</title>
+    <title>Log in - Sona</title>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
@@ -14,7 +14,12 @@
   </head>
   <body>
     <main>
-      <h1>Sona</h1>
+      <h1>
+        <picture>
+          <source srcset="/login/sona-mark-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="/login/sona-mark.svg" alt="Sona" width="242" height="122" />
+        </picture>
+      </h1>
       <form method="post" action="/api/login">
         <label for="password">Password</label>
         <input
@@ -26,10 +31,11 @@
           required
           autofocus
         />
+        <div id="message" role="alert">
+          <noscript>Turn on JavaScript to use Sona.</noscript>
+        </div>
         <button type="submit">Log in</button>
-        <p id="message" role="alert"></p>
       </form>
-      <noscript>Turn on JavaScript to use Sona.</noscript>
     </main>
   </body>
 </html>

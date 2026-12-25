@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import { PropsWithChildren } from 'react'
 
 import { ThemeProvider } from '../lib/theme-provider'
+import { SAVED_THEME_SCRIPT } from '../lib/theme-storage'
 
 import './globals.css'
 import { WebApiBridge } from './web-api-bridge'
 
 export const metadata: Metadata = {
-  title: 'Sona - App Shell',
+  title: 'Sona',
   description: 'Private Korean study app.',
   // The server has these files, next to its login page.
   icons: {
@@ -20,19 +21,15 @@ export const metadata: Metadata = {
   },
 }
 
-// Here and not in globals.css: this address works on the web and in the desktop app.
-const FONT = `@font-face {
-  font-family: Pretendard;
-  src: url(./fonts/PretendardVariable.woff2) format("woff2");
-  font-weight: 45 920;
-  font-display: swap;
-}`
-
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
-        <style dangerouslySetInnerHTML={{ __html: FONT }} />
+        {/* Before the page is drawn, or it starts in the other colours. */}
+        <script dangerouslySetInnerHTML={{ __html: SAVED_THEME_SCRIPT }} />
+        {/* Made by scripts/copy-fonts.mjs. This address works on the web and in the desktop app. */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link href="./fonts/fonts.css" rel="stylesheet" />
       </head>
       <body>
         <WebApiBridge />

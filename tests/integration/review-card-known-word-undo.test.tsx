@@ -121,8 +121,8 @@ describe('review card known-word undo', () => {
     render(<ReviewScreen />)
 
     await screen.findByRole('heading', { name: '천천히' })
-    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
-    await user.click(screen.getByRole('button', { name: 'Mark known' }))
+    await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
+    await user.click(screen.getByRole('button', { name: 'I know this word' }))
 
     expect(markKnownWord).toHaveBeenCalledWith({
       canonicalForm: '천천히',
@@ -132,8 +132,8 @@ describe('review card known-word undo', () => {
       reviewCardId: 'card-1',
     })
 
-    expect(await screen.findByText('Marked 천천히 as known.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Undo known word' }))
+    expect(await screen.findByText('You know 천천히. It does not come back.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(clearKnownWord).toHaveBeenCalledWith({
       canonicalForm: '천천히',

@@ -1,632 +1,456 @@
-"use client";
+'use client'
 
-import {
-  LaptopMinimal,
-  LoaderCircle,
-  Minus,
-  MoonStar,
-  Plus,
-  SunMedium,
-  Volume2,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Volume2 } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
-import { KNOWN_WORD_SEED_PACKS_BY_ID } from "@sona/domain/content/known-word-seeds";
-import type {
-  PreviewVoiceResult,
-  ProviderKeyStatus,
-  SaveStudyPreferencesInput,
-} from "@sona/domain/contracts/window-sona";
-import {
-  STUDY_KOREAN_LEVEL_OPTIONS,
-  type StudyKoreanLevel,
-} from "@sona/domain/settings/study-preferences";
-import type { ThemePreferenceMode } from "@sona/domain/settings/theme-preference";
+import { KNOWN_WORD_SEED_PACKS_BY_ID } from '@sona/domain/content/known-word-seeds'
+import type { SaveStudyPreferencesInput } from '@sona/domain/contracts/window-sona'
+import { STUDY_KOREAN_LEVEL_OPTIONS, type StudyKoreanLevel } from '@sona/domain/settings/study-preferences'
+import type { ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
-import { cn } from "../../lib/utils";
-import { explainError } from "../../lib/web-api";
-import { useThemePreference } from "../../lib/use-theme-preference";
-import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { usePageTitle } from '../../lib/use-page-title'
+import { useThemePreference } from '../../lib/use-theme-preference'
+import { cn } from '../../lib/utils'
+import { explainError } from '../../lib/web-api'
+import { Button } from '../ui/button'
+import { ChoiceButtons } from '../ui/choice-buttons'
+import { ErrorMessage, LoadError } from '../ui/error-message'
+import { Loading } from '../ui/loading'
+import { Question } from '../ui/question'
 
-const THEME_OPTIONS: Array<{
-  mode: ThemePreferenceMode;
-  label: string;
-  icon: typeof LaptopMinimal;
-}> = [
-  { mode: "system", label: "System", icon: LaptopMinimal },
-  { mode: "dark", label: "Dark", icon: MoonStar },
-  { mode: "light", label: "Light", icon: SunMedium },
-];
+const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
+  { value: 'light', label: 'Paper' },
+  { value: 'dark', label: 'Blackboard' },
+  { value: 'system', label: 'Same as computer' },
+]
 
 interface SettingsDraft {
-  dailyGoal: number;
-  koreanLevel: StudyKoreanLevel;
-  annotationCacheDays: number;
+  dailyGoal: number
+  koreanLevel: StudyKoreanLevel
+  annotationCacheDays: number
 }
 
+type Service = 'voice' | 'claude'
+
+/** What stands under the name of a row. A problem is red. */
+interface RowText {
+  text: string
+  isProblem: boolean
+}
+
+const ok = (text: string): RowText => ({ text, isProblem: false })
+const problem = (text: string): RowText => ({ text, isProblem: true })
+
+const SAVE_DELAY_MS = 250
+
 export function ThemeSettings() {
-  const { themePreference, setThemePreference } = useThemePreference();
-  const [draft, setDraft] = useState<SettingsDraft | null>(null);
-  const [lastSavedSignature, setLastSavedSignature] = useState<string | null>(
-    null,
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [voiceName, setVoiceName] = useState("");
-  const [isTestingVoiceKey, setIsTestingVoiceKey] = useState(false);
-  const [isTestingTextKey, setIsTestingTextKey] = useState(false);
-  const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
-  const [isReseedingWords, setIsReseedingWords] = useState(false);
-  const [isClearingCache, setIsClearingCache] = useState(false);
-  const [voiceKeyStatusMessage, setVoiceKeyStatusMessage] = useState("");
-  const [textKeyStatusMessage, setTextKeyStatusMessage] = useState("");
-  const [previewMessage, setPreviewMessage] = useState<string | null>(null);
-  const [generalMessage, setGeneralMessage] = useState<string | null>(null);
-  const [advancedMessage, setAdvancedMessage] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [isReseedDialogOpen, setIsReseedDialogOpen] = useState(false);
-  const [isClearCacheDialogOpen, setIsClearCacheDialogOpen] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  usePageTitle('Settings')
+  const { themePreference, setThemePreference } = useThemePreference()
+  const [draft, setDraft] = useState<SettingsDraft | null>(null)
+  const [saved, setSaved] = useState<SettingsDraft | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveFailure, setSaveFailure] = useState<{ group: 'study' | 'ai'; text: string } | null>(null)
+  const [paperFailure, setPaperFailure] = useState<string | null>(null)
+  const [voiceName, setVoiceName] = useState('')
+  const [voiceText, setVoiceText] = useState<RowText | null>(null)
+  const [knownWordsText, setKnownWordsText] = useState<RowText | null>(null)
+  const [answersText, setAnswersText] = useState<RowText | null>(null)
+  const [keys, setKeys] = useState<Record<Service, { isSet: boolean; result: RowText | null }>>({
+    voice: { isSet: false, result: null },
+    claude: { isSet: false, result: null },
+  })
+  const [logOutFailure, setLogOutFailure] = useState<string | null>(null)
+  const [running, setRunning] = useState<Service | 'listen' | 'known-words' | 'answers' | 'logout' | null>(null)
+  const [question, setQuestion] = useState<'known-words' | 'answers' | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const isOpen = useRef(true)
 
-  useEffect(() => {
-    let active = true;
+  const load = useCallback(async () => {
+    setLoadError(null)
 
-    async function load() {
-      try {
-        const snapshot = await window.sona.settings.getStudyPreferences();
-        if (!active) {
-          return;
-        }
+    try {
+      const snapshot = await window.sona.settings.getStudyPreferences()
+      if (!isOpen.current) {
+        return
+      }
 
-        const nextDraft: SettingsDraft = {
-          dailyGoal: snapshot.dailyGoal,
-          koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
-          annotationCacheDays: snapshot.annotationCacheDays,
-        };
-
-        setDraft(nextDraft);
-        setVoiceName(snapshot.voiceName);
-        setLastSavedSignature(
-          getPayloadSignature(nextDraft),
-        );
-        setVoiceKeyStatusMessage(
-          getKeyStatusMessage(snapshot.voiceKeyStatus),
-        );
-        setTextKeyStatusMessage(
-          getKeyStatusMessage(snapshot.textKeyStatus),
-        );
-      } catch {
-        if (active) {
-          setSaveError("Settings could not be loaded.");
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
+      const loaded: SettingsDraft = {
+        dailyGoal: snapshot.dailyGoal,
+        koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
+        annotationCacheDays: snapshot.annotationCacheDays,
+      }
+      setDraft(loaded)
+      setSaved(loaded)
+      setVoiceName(snapshot.voiceName)
+      setKeys({
+        voice: { isSet: snapshot.voiceKeyStatus.configured, result: null },
+        claude: { isSet: snapshot.textKeyStatus.configured, result: null },
+      })
+    } catch (error) {
+      if (isOpen.current) {
+        setLoadError(explainError(error, 'Settings could not be loaded.'))
       }
     }
-
-    void load();
-
-    return () => {
-      active = false;
-      audioRef.current?.pause();
-      audioRef.current = null;
-    };
-  }, []);
+  }, [])
 
   useEffect(() => {
-    if (!draft || isLoading) {
-      return;
-    }
+    isOpen.current = true
+    void load()
 
-    const signature = getPayloadSignature(draft);
-    if (signature === lastSavedSignature) {
-      return;
+    return () => {
+      isOpen.current = false
+      audioRef.current?.pause()
+      audioRef.current = null
+    }
+  }, [load])
+
+  useEffect(() => {
+    if (!draft || !saved || JSON.stringify(draft) === JSON.stringify(saved)) {
+      return
     }
 
     const timeoutId = window.setTimeout(async () => {
-      setIsSaving(true);
-      setSaveError(null);
-
-      const activeDraft = draft;
+      setSaveFailure(null)
 
       try {
-        const result = await window.sona.settings.saveStudyPreferences(activeDraft);
-        const normalizedDraft: SettingsDraft = {
-          ...activeDraft,
+        const result = await window.sona.settings.saveStudyPreferences(draft satisfies SaveStudyPreferencesInput)
+        const normalized: SettingsDraft = {
           dailyGoal: result.dailyGoal,
           koreanLevel: result.koreanLevel as StudyKoreanLevel,
           annotationCacheDays: result.annotationCacheDays,
-        };
-
-        setDraft(normalizedDraft);
-        setLastSavedSignature(getPayloadSignature(normalizedDraft));
-      } catch {
-        setSaveError("Settings could not be saved locally.");
-      } finally {
-        setIsSaving(false);
+        }
+        setSaved(normalized)
+        // A newer change stays, and is saved next.
+        setDraft((current) => (current === draft ? normalized : current))
+      } catch (error) {
+        setSaveFailure({
+          group: draft.annotationCacheDays === saved.annotationCacheDays ? 'study' : 'ai',
+          text: explainError(error, 'This change was not saved.'),
+        })
       }
-    }, 250);
+    }, SAVE_DELAY_MS)
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [draft, isLoading, lastSavedSignature]);
+    return () => window.clearTimeout(timeoutId)
+  }, [draft, saved])
 
-  if (isLoading || !draft) {
+  if (loadError) {
     return (
-      <section className="flex flex-1 items-center justify-center py-16">
-        <p className="text-sm text-(--text-secondary)">Loading settings...</p>
+      <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
+        <h1 className="title mb-5">Settings</h1>
+        <LoadError message={loadError} onRetry={() => void load()} />
       </section>
-    );
+    )
   }
 
-  const selectedLevelLabel =
-    STUDY_KOREAN_LEVEL_OPTIONS.find((option) => option.id === draft.koreanLevel)
-      ?.label ?? "TOPIK I";
+  if (!draft) {
+    return <Loading className="sheet h-[60vh]" />
+  }
+
+  const change = (part: Partial<SettingsDraft>) =>
+    setDraft((current) => (current ? { ...current, ...part } : current))
+  const levelLabel = STUDY_KOREAN_LEVEL_OPTIONS.find((option) => option.id === draft.koreanLevel)?.label
+  const account = window.sona.account
+
+  function renderSaveFailure(group: 'study' | 'ai') {
+    return saveFailure?.group === group ? (
+      <div className="flex flex-wrap items-center gap-4 border-t border-(--gridlo) py-4">
+        <ErrorMessage>{saveFailure.text}</ErrorMessage>
+        <Button onClick={() => change({})}>Try again</Button>
+      </div>
+    ) : null
+  }
+
+  function renderKeyRow(service: Service, title: string) {
+    const { isSet, result } = keys[service]
+    const isRefused = result?.isProblem === true && /refused the key/.test(result.text)
+    const text = result ?? (isSet ? ok('The key is set.') : problem('The key is not set.'))
+
+    return (
+      <Row
+        help={account && (!isSet || isRefused) ? howToChangeKey(window.location.hostname, service, isSet) : null}
+        text={text}
+        title={title}
+      >
+        {isSet ? (
+          <Button
+            aria-label={`Test ${title}`}
+            onClick={() => void testKey(service)}
+            working={running === service && 'Testing...'}
+          >
+            Test
+          </Button>
+        ) : null}
+      </Row>
+    )
+  }
 
   return (
-    <section className="flex flex-col pb-16 text-(--text-primary)">
-      <header className="border-b border-(--border) pb-5">
-        <h1 className="text-[22px] font-semibold leading-tight text-(--text-primary)">
-          Settings
-        </h1>
-      </header>
+    <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9 desktop:px-14">
+      <h1 className="title">Settings</h1>
 
-      <div className="space-y-10 pt-8">
-        <SettingsSection label="Appearance">
-          <div className="flex flex-wrap gap-2">
-            {THEME_OPTIONS.map((option) => {
-              const Icon = option.icon;
+      <div className="mt-8 grid items-start gap-x-16 gap-y-11 desktop:grid-cols-2">
+        <div className="space-y-11">
+          <Group title="Reading">
+            <Row
+              text={paperFailure ? problem(paperFailure) : ok('Light or dark')}
+              title="Paper"
+            >
+              <ChoiceButtons
+                label="Paper"
+                onChange={(mode) => void choosePaper(mode)}
+                options={PAPER_OPTIONS}
+                value={themePreference}
+              />
+            </Row>
+          </Group>
 
-              return (
-                <button
-                  aria-pressed={themePreference === option.mode}
-                  className={cn(
-                    "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
-                    themePreference === option.mode
-                      ? "border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-(--text-primary)"
-                      : "border-(--border) bg-(--bg-base) text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)",
-                  )}
-                  key={option.mode}
-                  onClick={() => void setThemePreference(option.mode)}
-                  type="button"
-                >
-                  <Icon aria-hidden="true" className="h-4 w-4" />
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-[13px] text-(--text-secondary)">
-            Defaults to your system preference.
-          </p>
-        </SettingsSection>
+          <Group title="Connections">
+            {renderKeyRow('voice', 'Voice service')}
+            {renderKeyRow('claude', 'AI for words and grammar')}
+            <Row text={voiceText ?? ok(`${voiceName}, a Korean man`)} title="Voice">
+              <Button onClick={() => void listen()} working={running === 'listen' && 'Loading...'}>
+                <Volume2 aria-hidden="true" className="size-[18px]" />
+                Listen
+              </Button>
+            </Row>
+          </Group>
 
-        <SettingsSection label="API Keys">
-          <ApiKeyRow
-            isBusy={isTestingVoiceKey}
-            label="Azure Speech Key (TTS)"
-            onTest={() => void handleVoiceKeyValidation()}
-            statusMessage={voiceKeyStatusMessage}
-          />
+        </div>
+        <div className="space-y-11">
+          <Group title="Study">
+            <Row text={ok('Cards in one day')} title="Daily goal">
+              <Stepper
+                label="Daily goal"
+                max={500}
+                min={1}
+                onChange={(dailyGoal) => change({ dailyGoal })}
+                suffix="cards"
+                value={draft.dailyGoal}
+              />
+            </Row>
+            <Row text={ok('Used for words you already know')} title="My Korean level">
+              <ChoiceButtons
+                label="My Korean level"
+                onChange={(koreanLevel) => change({ koreanLevel })}
+                options={STUDY_KOREAN_LEVEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+                value={draft.koreanLevel}
+              />
+            </Row>
+            <Row
+              text={knownWordsText ?? ok('Add the basic words of your level again')}
+              title="Known words"
+            >
+              <Button onClick={() => setQuestion('known-words')}>Add again</Button>
+            </Row>
+            {renderSaveFailure('study')}
+          </Group>
 
-          <ApiKeyRow
-            isBusy={isTestingTextKey}
-            label="Claude API Key (Text)"
-            onTest={() => void handleTextKeyValidation()}
-            statusMessage={textKeyStatusMessage}
-          />
+          <Group title="AI use">
+            <Row text={ok('Then Sona asks the AI again')} title="Remember word answers">
+              <Stepper
+                label="Remember word answers"
+                max={90}
+                min={1}
+                onChange={(annotationCacheDays) => change({ annotationCacheDays })}
+                suffix="days"
+                value={draft.annotationCacheDays}
+              />
+            </Row>
+            <Row text={answersText ?? ok('Cards and lessons stay')} title="Saved word answers">
+              <Button onClick={() => setQuestion('answers')} variant="danger">
+                Clear
+              </Button>
+            </Row>
+            {renderSaveFailure('ai')}
+          </Group>
 
-          {window.sona.account ? (
-            <p className="text-[13px] text-(--text-secondary)">
-              Keys stay on the server. {howToChangeKey(window.location.hostname)}
-            </p>
+          {account ? (
+            <Group title="Login">
+              <Row
+                text={
+                  logOutFailure ? problem(logOutFailure) : ok('Stays logged in for 30 days after the last use')
+                }
+                title="This device"
+              >
+                <Button onClick={() => void logOut(account.logOut)} working={running === 'logout' && 'Logging out...'}>
+                  Log out
+                </Button>
+              </Row>
+            </Group>
           ) : null}
-        </SettingsSection>
-
-        <SettingsSection label="TTS Voice">
-          <div className="flex items-center gap-3">
-            <Button
-              className="rounded-full px-4"
-              disabled={isPreviewingVoice}
-              onClick={() => void handlePreviewVoice()}
-              type="button"
-              variant="secondary"
-            >
-              {isPreviewingVoice ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="mr-2 h-4 w-4 animate-spin"
-                />
-              ) : (
-                <Volume2 aria-hidden="true" className="mr-2 h-4 w-4" />
-              )}
-              Preview
-            </Button>
-            <p className="text-[13px] text-(--text-secondary)">
-              {voiceName}
-            </p>
-          </div>
-
-          {previewMessage ? (
-            <p
-              aria-live="polite"
-              className="text-[13px] text-(--text-secondary)"
-            >
-              {previewMessage}
-            </p>
-          ) : null}
-        </SettingsSection>
-
-        <SettingsSection label="General">
-          <StepperField
-            label="Daily review goal"
-            max={500}
-            min={1}
-            onChange={(value) =>
-              setDraft((current) =>
-                current ? { ...current, dailyGoal: value } : current,
-              )
-            }
-            value={draft.dailyGoal}
-          />
-
-          <div className="space-y-3">
-            <label className="text-[14px] font-medium text-(--text-primary)">
-              My Korean level
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {STUDY_KOREAN_LEVEL_OPTIONS.map((option) => (
-                <button
-                  aria-pressed={draft.koreanLevel === option.id}
-                  className={cn(
-                    "inline-flex h-10 items-center rounded-full border px-4 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
-                    draft.koreanLevel === option.id
-                      ? "border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-(--text-primary)"
-                      : "border-(--border) bg-(--bg-base) text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)",
-                  )}
-                  key={option.id}
-                  onClick={() =>
-                    setDraft((current) =>
-                      current
-                        ? { ...current, koreanLevel: option.id }
-                        : current,
-                    )
-                  }
-                  type="button"
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-[14px] font-medium text-(--text-primary)">
-                Re-seed known words
-              </p>
-              <p className="text-[13px] text-(--text-secondary)">
-                Uses your current level: {selectedLevelLabel}.
-              </p>
-            </div>
-            <Button
-              className="rounded-full px-4"
-              disabled={isReseedingWords}
-              onClick={() => setIsReseedDialogOpen(true)}
-              type="button"
-              variant="ghost"
-            >
-              Re-seed known words
-            </Button>
-          </div>
-
-          {generalMessage ? (
-            <p
-              aria-live="polite"
-              className="text-[13px] text-(--text-secondary)"
-            >
-              {generalMessage}
-            </p>
-          ) : null}
-        </SettingsSection>
-
-        <SettingsSection label="Advanced">
-          <StepperField
-            label="Annotation cache duration"
-            max={90}
-            min={1}
-            onChange={(value) =>
-              setDraft((current) =>
-                current ? { ...current, annotationCacheDays: value } : current,
-              )
-            }
-            suffix="days"
-            value={draft.annotationCacheDays}
-          />
-
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-(--text-primary)">
-                Clear annotation cache
-              </p>
-              <p className="text-[13px] text-(--text-secondary)">
-                Removes saved annotation responses and forces fresh lookups next
-                time.
-              </p>
-            </div>
-            <Button
-              className="h-auto min-h-9 shrink-0 whitespace-nowrap rounded-full px-5 py-2 text-[13px] leading-none"
-              disabled={isClearingCache}
-              onClick={() => setIsClearCacheDialogOpen(true)}
-              type="button"
-              variant="danger"
-            >
-              Clear annotation cache
-            </Button>
-          </div>
-
-          {advancedMessage ? (
-            <p
-              aria-live="polite"
-              className="text-[13px] text-(--text-secondary)"
-            >
-              {advancedMessage}
-            </p>
-          ) : null}
-        </SettingsSection>
-
-        {isSaving ? (
-          <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
-            Saving changes locally...
-          </p>
-        ) : null}
-
-        {saveError ? (
-          <p aria-live="polite" className="text-[13px] text-(--danger)">
-            {saveError}
-          </p>
-        ) : null}
+        </div>
       </div>
 
-      <Dialog onOpenChange={setIsReseedDialogOpen} open={isReseedDialogOpen}>
-        <DialogContent className="w-full max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Re-seed known words?</DialogTitle>
-            <DialogDescription>
-              This adds the {selectedLevelLabel} starter words back into your
-              known-word list. Existing matches stay intact.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              onClick={() => setIsReseedDialogOpen(false)}
-              type="button"
-              variant="secondary"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={isReseedingWords}
-              onClick={() => void handleReseedKnownWords()}
-              type="button"
-              variant="primary"
-            >
-              {isReseedingWords ? "Re-seeding..." : "Confirm"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        onOpenChange={setIsClearCacheDialogOpen}
-        open={isClearCacheDialogOpen}
+      <Question
+        noLabel="Cancel"
+        onNo={() => setQuestion(null)}
+        onYes={() => void addKnownWords()}
+        open={question === 'known-words'}
+        title="Add the basic words again?"
+        working={running === 'known-words' && 'Adding...'}
+        yesLabel="Add again"
+        yesVariant="primary"
       >
-        <DialogContent className="w-full max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Clear annotation cache?</DialogTitle>
-            <DialogDescription>
-              This removes saved annotation responses from local storage. Fresh
-              lookups may use more LLM calls until the cache fills again.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              onClick={() => setIsClearCacheDialogOpen(false)}
-              type="button"
-              variant="secondary"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={isClearingCache}
-              onClick={() => void handleClearAnnotationCache()}
-              type="button"
-              variant="danger"
-            >
-              {isClearingCache ? "Clearing..." : "Confirm"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        Sona adds the {levelLabel} words to the words you know. Words you already have stay.
+      </Question>
+
+      <Question
+        noLabel="Keep them"
+        onNo={() => setQuestion(null)}
+        onYes={() => void clearAnswers()}
+        open={question === 'answers'}
+        title="Clear the saved word answers?"
+        working={running === 'answers' && 'Clearing...'}
+        yesLabel="Clear"
+      >
+        Sona asks the AI again for each word. Your cards and lessons stay.
+      </Question>
     </section>
-  );
+  )
 
-  async function handleVoiceKeyValidation() {
-    setIsTestingVoiceKey(true);
+  async function choosePaper(mode: ThemePreferenceMode) {
+    setPaperFailure(null)
 
     try {
-      const result = await window.sona.settings.validateVoiceKey();
-      setVoiceKeyStatusMessage(result.message);
+      await setThemePreference(mode)
     } catch (error) {
-      setVoiceKeyStatusMessage(
-        explainError(error, "The key could not be tested."),
-      );
-    } finally {
-      setIsTestingVoiceKey(false);
+      setPaperFailure(explainError(error, 'This change was not saved.'))
     }
   }
 
-  async function handleTextKeyValidation() {
-    setIsTestingTextKey(true);
+  async function testKey(service: Service) {
+    setRunning(service)
 
+    let result: RowText
     try {
-      const result = await window.sona.settings.validateTextKey();
-      setTextKeyStatusMessage(result.message);
+      const { validateTextKey, validateVoiceKey } = window.sona.settings
+      const { ok: works, message } = await (service === 'voice' ? validateVoiceKey() : validateTextKey())
+      result = works ? ok(message) : problem(message)
     } catch (error) {
-      setTextKeyStatusMessage(
-        explainError(error, "The key could not be tested."),
-      );
-    } finally {
-      setIsTestingTextKey(false);
+      result = problem(explainError(error, 'The key could not be tested.'))
     }
+
+    setKeys((current) => ({ ...current, [service]: { ...current[service], result } }))
+    setRunning(null)
   }
 
-  async function handlePreviewVoice() {
-    setIsPreviewingVoice(true);
+  async function listen() {
+    setRunning('listen')
+    setVoiceText(null)
 
     try {
-      const result = await window.sona.settings.previewVoice();
+      const { ok: isReady, message, audioDataUrl } = await window.sona.settings.previewVoice()
+      if (!isOpen.current) {
+        return
+      }
+      if (!isReady || !audioDataUrl) {
+        setVoiceText(problem(message))
+        return
+      }
 
-      setPreviewMessage(result.message);
-      await playPreview(result);
+      audioRef.current?.pause()
+      const audio = new Audio(audioDataUrl)
+      audioRef.current = audio
+      audio.onended = () => setVoiceText(null)
+      setVoiceText(ok(message))
+      await audio.play().catch(() => setVoiceText(problem('Your browser did not play the audio. Try again.')))
     } catch (error) {
-      setPreviewMessage(
-        explainError(error, "Voice preview is unavailable right now."),
-      );
+      setVoiceText(problem(explainError(error, 'The voice could not be played.')))
     } finally {
-      setIsPreviewingVoice(false);
+      setRunning(null)
     }
   }
 
-  async function handleReseedKnownWords() {
-    if (!draft) {
-      return;
+  async function addKnownWords() {
+    const pack = draft && KNOWN_WORD_SEED_PACKS_BY_ID.get(draft.koreanLevel)
+    if (!pack) {
+      return
     }
 
-    const seedPack = KNOWN_WORD_SEED_PACKS_BY_ID.get(draft.koreanLevel);
-    if (!seedPack) {
-      setGeneralMessage("No known-word seed pack is available for this level.");
-      setIsReseedDialogOpen(false);
-      return;
-    }
-
-    setIsReseedingWords(true);
+    setRunning('known-words')
 
     try {
-      const result = await window.sona.review.completeKnownWordOnboarding({
-        seedPackId: seedPack.id,
-        selectedWords: seedPack.words,
-      });
-      setGeneralMessage(
-        `Added ${result.insertedCount} known words from ${seedPack.label}.`,
-      );
-      setIsReseedDialogOpen(false);
-    } catch {
-      setGeneralMessage("Known words could not be re-seeded right now.");
+      const { insertedCount } = await window.sona.review.completeKnownWordOnboarding({
+        seedPackId: pack.id,
+        selectedWords: pack.words,
+      })
+      setKnownWordsText(
+        ok(insertedCount === 0 ? 'You have all of them already.' : `${insertedCount} words added.`),
+      )
+    } catch (error) {
+      setKnownWordsText(problem(explainError(error, 'The words were not added.')))
     } finally {
-      setIsReseedingWords(false);
+      setRunning(null)
+      setQuestion(null)
     }
   }
 
-  async function handleClearAnnotationCache() {
-    setIsClearingCache(true);
+  async function clearAnswers() {
+    setRunning('answers')
 
     try {
-      const result = await window.sona.settings.clearAnnotationCache();
-      setAdvancedMessage(
-        result.removedEntries > 0
-          ? `Removed ${result.removedEntries} cached annotation entries.`
-          : "Annotation cache is already clear.",
-      );
-      setIsClearCacheDialogOpen(false);
-    } catch {
-      setAdvancedMessage("Annotation cache could not be cleared.");
+      const { removedEntries } = await window.sona.settings.clearAnnotationCache()
+      setAnswersText(ok(removedEntries === 0 ? 'There are no saved answers.' : 'The saved answers are gone.'))
+    } catch (error) {
+      setAnswersText(problem(explainError(error, 'The saved answers were not cleared.')))
     } finally {
-      setIsClearingCache(false);
+      setRunning(null)
+      setQuestion(null)
     }
   }
 
-  async function playPreview(result: PreviewVoiceResult) {
-    if (!result.ok || !result.audioDataUrl) {
-      return;
-    }
-
-    audioRef.current?.pause();
-    const audio = new Audio(result.audioDataUrl);
-    audioRef.current = audio;
+  async function logOut(send: () => Promise<void>) {
+    setRunning('logout')
+    setLogOutFailure(null)
 
     try {
-      await audio.play();
-    } catch {
-      setPreviewMessage(
-        "Voice preview is ready, but playback could not start automatically.",
-      );
+      await send()
+    } catch (error) {
+      setLogOutFailure(explainError(error, 'You are still logged in. Try again.'))
+    } finally {
+      setRunning(null)
     }
   }
 }
 
-function ApiKeyRow({
-  isBusy,
-  label,
-  onTest,
-  statusMessage,
-}: {
-  isBusy: boolean;
-  label: string;
-  onTest: () => void;
-  statusMessage: string;
-}) {
+function Group({ children, title }: { children: ReactNode; title: string }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div>
-        <p className="text-[14px] font-medium text-(--text-primary)">{label}</p>
-        <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
-          {statusMessage}
-        </p>
-      </div>
-      <Button
-        aria-label={`Test ${label}`}
-        className="rounded-full px-4"
-        disabled={isBusy}
-        onClick={onTest}
-        type="button"
-        variant="secondary"
-      >
-        {isBusy ? "Testing..." : "Test"}
-      </Button>
-    </div>
-  );
+    <section>
+      <h2 className="section-title mb-3">{title}</h2>
+      {children}
+    </section>
+  )
 }
 
-function SettingsSection({
+function Row({
   children,
-  label,
+  help,
+  text,
+  title,
 }: {
-  children: React.ReactNode;
-  label: string;
+  children: ReactNode
+  help?: string | null
+  text: RowText
+  title: string
 }) {
   return (
-    <section className="space-y-5 border-b border-(--border) pb-8 last:border-b-0 last:pb-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-(--text-muted)">
-        {label}
-      </p>
-      <div className="space-y-5">{children}</div>
-    </section>
-  );
+    <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-(--gridlo) py-3">
+      <div className="min-w-0 flex-[1_1_220px]">
+        <p className="text-[17px] font-semibold">{title}</p>
+        <p
+          aria-live="polite"
+          className={cn(text.isProblem ? 'font-medium text-(--red)' : 'text-(--soft)')}
+        >
+          {text.text}
+        </p>
+        {help ? <p className="text-(--soft)">{help}</p> : null}
+      </div>
+      {children}
+    </div>
+  )
 }
 
-function StepperField({
+function Stepper({
   label,
   max,
   min,
@@ -634,82 +458,67 @@ function StepperField({
   suffix,
   value,
 }: {
-  label: string;
-  max: number;
-  min: number;
-  onChange: (value: number) => void;
-  suffix?: string;
-  value: number;
+  label: string
+  max: number
+  min: number
+  onChange: (value: number) => void
+  suffix: string
+  value: number
 }) {
-  const [inputValue, setInputValue] = useState(() => String(value));
+  const suffixId = useId()
+  const [inputValue, setInputValue] = useState(() => String(value))
+  const button = 'grid size-11 place-items-center border-[1.5px] border-(--edge) text-[22px] leading-none hover:bg-(--gridlo)'
 
   useEffect(() => {
-    setInputValue(String(value));
-  }, [value]);
+    setInputValue(String(value))
+  }, [value])
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <label className="text-[14px] font-medium text-(--text-primary)">
-        {label}
-      </label>
-      <div className="flex items-center gap-2 rounded-full border border-(--border) bg-(--bg-base) p-1">
+    <div className="flex items-center gap-3">
+      <div className="flex">
         <button
           aria-label={`Decrease ${label}`}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-(--text-secondary) transition-colors duration-150 hover:bg-(--bg-elevated) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          className={button}
           onClick={() => onChange(Math.max(min, value - 1))}
           type="button"
         >
-          <Minus aria-hidden="true" className="h-4 w-4" />
+          −
         </button>
-        <label className="sr-only" htmlFor={`${label}-input`}>
-          {label}
-        </label>
         <input
-          className="w-20 bg-transparent text-center text-[14px] font-medium text-(--text-primary) outline-none"
-          id={`${label}-input`}
+          aria-describedby={suffixId}
+          aria-label={label}
+          className="h-11 w-16 border-y-[1.5px] border-(--edge) bg-transparent text-center text-[19px] font-semibold"
           inputMode="numeric"
-          max={max}
-          min={min}
           onChange={(event) => {
-            setInputValue(event.target.value);
+            setInputValue(event.target.value)
 
-            const parsedValue = Number.parseInt(event.target.value, 10);
+            const parsedValue = Number.parseInt(event.target.value, 10)
             if (Number.isFinite(parsedValue)) {
-              onChange(Math.max(min, Math.min(max, parsedValue)));
+              onChange(Math.max(min, Math.min(max, parsedValue)))
             }
           }}
           type="text"
           value={inputValue}
         />
-        {suffix ? (
-          <span className="pr-2 text-[13px] text-(--text-secondary)">
-            {suffix}
-          </span>
-        ) : null}
         <button
           aria-label={`Increase ${label}`}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-(--text-secondary) transition-colors duration-150 hover:bg-(--bg-elevated) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          className={button}
           onClick={() => onChange(Math.min(max, value + 1))}
           type="button"
         >
-          <Plus aria-hidden="true" className="h-4 w-4" />
+          +
         </button>
       </div>
+      <span className="text-(--soft)" id={suffixId}>
+        {suffix}
+      </span>
     </div>
-  );
-}
-
-function getPayloadSignature(payload: SaveStudyPreferencesInput): string {
-  return JSON.stringify(payload);
+  )
 }
 
 /** Sona on this computer has its own setup. A server gets its keys from the Keychain of the Mac. */
-export function howToChangeKey(hostname: string): string {
-  return ["localhost", "127.0.0.1"].includes(hostname)
-    ? "To change one, run npm run web:setup and start Sona again."
-    : "To change one, save it in the Keychain of your Mac. Then run npm run server:voice-key or npm run server:claude-key there.";
-}
-
-function getKeyStatusMessage(status: ProviderKeyStatus): string {
-  return status.configured ? "The key is set." : "The key is not set.";
+export function howToChangeKey(hostname: string, service: Service, isSet: boolean): string {
+  return ['localhost', '127.0.0.1'].includes(hostname)
+    ? 'Run npm run web:setup and start Sona again.'
+    : `Save a ${isSet ? 'new ' : ''}key in the Keychain of your Mac. Then run npm run server:${service}-key`
 }

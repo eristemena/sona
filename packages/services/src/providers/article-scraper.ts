@@ -29,18 +29,18 @@ export class ArticleScraper {
       if (error instanceof PublicFetchError) {
         throw new Error(`${error.message} You can paste the text instead.`)
       }
-      throw new Error('The article could not be retrieved. Paste the text instead or try again when the source is reachable.')
+      throw new Error('Sona could not get this page. You can paste the text instead.')
     }
 
     if (!response.ok) {
-      throw new Error('The article could not be retrieved. Paste the text instead or try again when the source is reachable.')
+      throw new Error('Sona could not get this page. You can paste the text instead.')
     }
 
     const html = await response.text()
     const extracted = extractArticleSource(html)
 
     if (!extracted.text) {
-      throw new Error('The article could not be extracted from the provided URL.')
+      throw new Error('Sona found no text on this page. You can paste the text instead.')
     }
 
     return {

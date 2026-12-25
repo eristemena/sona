@@ -57,7 +57,7 @@ export async function buildApp(options: BuildAppOptions) {
       if (file.includes("/_next/static/")) {
         // The name changes with the content.
         reply.header("cache-control", "private, max-age=31536000, immutable");
-      } else if (/\.(woff2|mp3)$/.test(file)) {
+      } else if (/\.(woff2|mp3)$|\/fonts\/fonts\.css$/.test(file)) {
         reply.header("cache-control", "private, max-age=604800");
       }
     },

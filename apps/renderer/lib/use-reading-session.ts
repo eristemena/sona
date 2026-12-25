@@ -6,7 +6,9 @@ import { createDefaultReadingProgress, type ExposureLogEntry, type ReadingSessio
 import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
-import { explainError } from './web-api'
+import { explainError, NOT_READY_MESSAGE } from './web-api'
+
+const NO_AUDIO = 'Audio is unavailable right now. You can still read the text.'
 
 function getReadingApi(): WindowSona['reading'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
@@ -37,6 +39,7 @@ export function useReadingSession(contentItemId: string | null) {
   const [isLoadingSession, setIsLoadingSession] = useState(false)
   const [isLoadingAudio, setIsLoadingAudio] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [loadCount, setLoadCount] = useState(0)
   const progressRef = useRef(progress)
   const pendingExposureEntriesRef = useRef(new Map<string, ExposureLogEntry>())
 
@@ -57,7 +60,7 @@ export function useReadingSession(contentItemId: string | null) {
       setSession(null)
       setAudioAsset(null)
       setProgress(createDefaultReadingProgress())
-      setErrorMessage(contentItemId ? 'Sona is not ready yet. Reload the page.' : null)
+      setErrorMessage(contentItemId ? NOT_READY_MESSAGE : null)
       setIsLoadingSession(false)
       return
     }
@@ -96,7 +99,7 @@ export function useReadingSession(contentItemId: string | null) {
         setSession(null)
         setAudioAsset(null)
         setProgress(createDefaultReadingProgress())
-        setErrorMessage(explainError(error, 'The selected reading session could not be loaded.'))
+        setErrorMessage(explainError(error, 'The lesson could not be loaded.'))
       })
       .finally(() => {
         if (active) {
@@ -107,7 +110,7 @@ export function useReadingSession(contentItemId: string | null) {
     return () => {
       active = false
     }
-  }, [contentItemId])
+  }, [contentItemId, loadCount])
 
   useEffect(() => {
     let active = true
@@ -120,7 +123,7 @@ export function useReadingSession(contentItemId: string | null) {
     }
 
     if (!readingApi) {
-      setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId, 'Sona is not ready yet. Reload the page.'))
+      setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId, NOT_READY_MESSAGE))
       setIsLoadingAudio(false)
       return
     }
@@ -136,7 +139,7 @@ export function useReadingSession(contentItemId: string | null) {
       })
       .catch((error) => {
         if (active) {
-          setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, 'Block audio could not be loaded. Reading stays in text-first mode.')))
+          setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, NO_AUDIO)))
         }
       })
       .finally(() => {
@@ -283,7 +286,7 @@ export function useReadingSession(contentItemId: string | null) {
         setAudioAsset(asset)
       })
       .catch((error) => {
-        setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, 'Block audio could not be loaded. Reading stays in text-first mode.')))
+        setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId!, explainError(error, NO_AUDIO)))
       })
       .finally(() => {
         setIsLoadingAudio(false)
@@ -308,6 +311,7 @@ export function useReadingSession(contentItemId: string | null) {
     persistProgress,
     selectBlock,
     refreshActiveBlockAudio,
+    reloadSession: () => setLoadCount((count) => count + 1),
     closeSession,
   }
 }

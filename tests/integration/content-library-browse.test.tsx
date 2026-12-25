@@ -199,7 +199,7 @@ describe('content library browse integration', () => {
     const user = userEvent.setup()
 
     render(<ContentLibraryScreen />)
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    const results = await screen.findByRole('region', { name: 'Lessons' })
 
     expect(await screen.findAllByText('Seoul Food Column')).not.toHaveLength(0)
     expect(screen.getAllByText('Drama Episode 1')).not.toHaveLength(0)
@@ -236,12 +236,12 @@ describe('content library browse integration', () => {
 
     await user.click(within(cardContainer).getByRole('button', { name: 'Open Coffee Shop Practice' }))
 
-    const detailPane = await screen.findByRole('region', { name: 'Selected content detail' })
+    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
 
     expect(within(detailPane).getByRole('heading', { name: 'Coffee Shop Practice' })).toBeInTheDocument()
     expect(within(detailPane).getByText('따뜻한 라테 한 잔 부탁드려요.')).toBeInTheDocument()
 
-    expect(within(detailPane).getByText(/requested difficulty: 중급/i)).toBeInTheDocument()
+    expect(within(detailPane).getByText(/^Made by Sona\. /)).toBeInTheDocument()
   })
 
   it('opens a dedicated reading view from the detail pane and returns to the library', async () => {
@@ -258,7 +258,7 @@ describe('content library browse integration', () => {
 
     await user.click(within(cardContainer).getByRole('button', { name: 'Open Drama Episode 1' }))
 
-    const detailPane = await screen.findByRole('region', { name: 'Selected content detail' })
+    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
     await user.click(within(detailPane).getByRole('button', { name: 'Open' }))
 
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
@@ -267,6 +267,6 @@ describe('content library browse integration', () => {
 
     await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
 
-    expect(await screen.findByRole('region', { name: 'Content Library results' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Lessons' })).toBeInTheDocument()
   })
 })

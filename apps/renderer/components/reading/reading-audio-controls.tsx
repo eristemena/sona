@@ -4,7 +4,9 @@ import { Pause, Play, RotateCcw } from 'lucide-react'
 
 import type { ReadingPlaybackState } from '@sona/domain/content'
 
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { ErrorMessage } from '../ui/error-message'
 
 interface ReadingAudioControlsProps {
   playbackState: ReadingPlaybackState
@@ -23,46 +25,66 @@ interface ReadingAudioControlsProps {
 }
 
 const PLAYBACK_RATES = [0.75, 1, 1.25] as const
+const FOCUS = 'focus-visible:outline-(--bar-text)'
 
 export function ReadingAudioControls(props: ReadingAudioControlsProps) {
   const isPlaying = props.playbackState === 'playing' || props.playbackState === 'buffering'
-  const canSeek = !props.disabled && props.durationMs > 0
+  const isOff = props.disabled || props.isUnavailable
+  const isLoading = props.disabled && !props.isUnavailable
   const sliderMax = Math.max(props.durationMs, props.currentTimeMs, 0)
   const activePlaybackRate = PLAYBACK_RATES.reduce((closest, candidate) => {
     return Math.abs(candidate - props.playbackRate) < Math.abs(closest - props.playbackRate) ? candidate : closest
   }, PLAYBACK_RATES[0])
 
   return (
-    <section
-      aria-label="Reading audio controls"
-      className="sticky bottom-0 z-20 border-t border-(--border) px-4 py-3 backdrop-blur"
-      style={{ backgroundColor: 'color-mix(in srgb, var(--bg-surface) 92%, var(--bg-base))' }}
-    >
-      <div className="mx-auto flex max-w-180 flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-            className="h-9 w-9 rounded-md px-0"
-            disabled={props.disabled || props.isUnavailable}
-            onClick={isPlaying ? props.onPause : props.onPlay}
-            variant="ghost"
+    <section aria-label="Reading audio controls" className="sticky bottom-0 z-20">
+      {props.isUnavailable ? (
+        <div className="flex min-h-[60px] items-center justify-between gap-4 border-t border-(--line) bg-(--paper) px-5 py-2 desktop:px-10">
+          <ErrorMessage
+            help={props.unavailableReason?.includes('aved audio') ? null : 'Saved audio still plays.'}
           >
-            {isPlaying ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5" />}
-          </Button>
-          <Button
-            aria-label="Replay sentence"
-            className="h-9 w-9 rounded-md px-0"
-            disabled={props.disabled || props.isUnavailable}
-            onClick={props.onReplay}
-            variant="ghost"
-          >
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-          </Button>
+            {props.unavailableReason ?? 'There is no audio for this sentence.'}
+          </ErrorMessage>
+          {props.onRetry ? <Button onClick={props.onRetry}>Try again</Button> : null}
+        </div>
+      ) : null}
 
+      <div className="flex min-h-[78px] flex-wrap items-center gap-2 bg-(--bar) px-4 max-[359px]:py-3 text-(--bar-text) tablet:min-h-[88px] tablet:gap-4 tablet:px-8 desktop:px-10">
+        <button
+          aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
+          className={cn(
+            'grid size-[52px] shrink-0 place-items-center rounded-full bg-(--hl) text-(--on-hl) disabled:opacity-45 tablet:size-[60px]',
+            FOCUS,
+          )}
+          disabled={isOff}
+          onClick={isPlaying ? props.onPause : props.onPlay}
+          type="button"
+        >
+          {isPlaying ? (
+            <Pause aria-hidden="true" className="size-6" fill="currentColor" strokeWidth={0} />
+          ) : (
+            <Play aria-hidden="true" className="ml-1 size-6" fill="currentColor" strokeWidth={0} />
+          )}
+        </button>
+        <button
+          aria-label="Replay sentence"
+          className={cn('grid size-11 shrink-0 place-items-center disabled:opacity-45', FOCUS)}
+          disabled={isOff}
+          onClick={props.onReplay}
+          type="button"
+        >
+          <RotateCcw aria-hidden="true" className="size-[22px]" />
+        </button>
+
+        {isLoading ? (
+          <p className="after-a-moment min-w-0 flex-1" role="status">
+            Loading...
+          </p>
+        ) : (
           <input
             aria-label="Audio progress"
-            className="ml-1 h-2 flex-1 accent-(--accent)"
-            disabled={!canSeek || props.isUnavailable}
+            className={cn('h-11 min-w-[60px] flex-1 accent-(--hl) disabled:opacity-45', FOCUS)}
+            disabled={isOff || props.durationMs <= 0}
             max={sliderMax}
             min={0}
             onChange={(event) => props.onSeek(Number(event.target.value))}
@@ -70,45 +92,29 @@ export function ReadingAudioControls(props: ReadingAudioControlsProps) {
             type="range"
             value={Math.min(props.currentTimeMs, sliderMax)}
           />
+        )}
 
-          <div className="ml-2 flex items-center gap-1.5">
-            {PLAYBACK_RATES.map((rate) => {
-              const active = activePlaybackRate === rate
+        <div aria-label="Speed" className="flex shrink-0" role="group">
+          {PLAYBACK_RATES.map((rate) => {
+            const isActive = activePlaybackRate === rate
 
-              return (
-                <button
-                  className={
-                    active
-                      ? 'rounded-full bg-(--accent) px-2.5 py-1 text-[12px] font-medium text-white transition-colors duration-150 sm:px-3 sm:text-[13px]'
-                      : 'rounded-full border border-(--border) px-2.5 py-1 text-[12px] font-medium text-(--text-secondary) transition-colors duration-150 hover:bg-(--bg-elevated) hover:text-(--text-primary) sm:px-3 sm:text-[13px]'
-                  }
-                  key={rate}
-                  onClick={() => props.onRateChange(rate)}
-                  type="button"
-                >
-                  {rate}x
-                </button>
-              )
-            })}
-          </div>
+            return (
+              <button
+                aria-pressed={isActive}
+                className={cn(
+                  '-ml-px h-11 min-w-11 border border-(--bar-line) px-1 text-[14px] first:ml-0 tablet:px-4 tablet:text-[16px]',
+                  FOCUS,
+                  isActive && 'bg-(--bar-text) font-semibold text-(--on-hl)',
+                )}
+                key={rate}
+                onClick={() => props.onRateChange(rate)}
+                type="button"
+              >
+                {rate}×
+              </button>
+            )
+          })}
         </div>
-
-        {props.isUnavailable ? (
-          <div className="flex items-center justify-between gap-3 text-[13px] text-(--text-secondary)">
-            <div aria-live="polite">
-              <p>Audio unavailable</p>
-              {props.unavailableReason ? <p>{props.unavailableReason}</p> : null}
-            </div>
-            {props.onRetry ? (
-              <Button className="h-8 rounded-md px-3 text-[13px]" onClick={props.onRetry} variant="ghost">
-                <RotateCcw aria-hidden="true" className="mr-2 h-4 w-4" />
-                Retry audio
-              </Button>
-            ) : null}
-          </div>
-        ) : props.disabled ? (
-          <div className="text-[13px] text-(--text-secondary)">Preparing audio</div>
-        ) : null}
       </div>
     </section>
   )

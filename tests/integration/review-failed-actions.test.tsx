@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -29,7 +29,7 @@ function openReview() {
 const button = (name: RegExp) => screen.getByRole("button", { name });
 
 async function openAnswer(user: ReturnType<typeof userEvent.setup>, meaning = "bread") {
-  await user.click(await screen.findByRole("button", { name: "Reveal answer" }));
+  await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
   await screen.findByText(meaning);
 }
 
@@ -61,7 +61,7 @@ describe("a rating that is not saved", () => {
       Object.assign(answers, good);
       await user.click(button(/^Good/));
 
-      expect(await screen.findByText("Saved good. Next review in 3 days.")).toBeVisible();
+      expect(await screen.findByText("빵 comes back in 3 days.")).toBeVisible();
       expect(screen.queryByRole("alert")).toBeNull();
       expect(saved).toEqual([{ reviewCardId: "c1", rating: "good" }]);
       expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
@@ -100,14 +100,14 @@ it("a saved rating does not bring the card back when the next cards cannot be lo
 describe("the card form", () => {
   async function openForm(user: ReturnType<typeof userEvent.setup>) {
     await openAnswer(user);
-    await user.click(button(/edit details/i));
+    await user.click(button(/edit card/i));
     const field = screen.getByLabelText("Meaning");
     await user.clear(field);
     await user.type(field, "loaf");
   }
 
   for (const [name, failure, reason] of [
-    ["a problem", broken, "The card was not saved. Try again."],
+    ["a problem", broken, "The card was not saved."],
     ["no server", noServer, UNREACHABLE],
   ] as const) {
     it(`stays open with its text and the reason: ${name}`, async () => {
@@ -115,13 +115,13 @@ describe("the card form", () => {
       await openForm(user);
 
       answers["review/updateCardDetails"] = failure;
-      await user.click(button(/save details/i));
+      await user.click(button(/save card/i));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(reason);
       expect(screen.getByLabelText("Meaning")).toHaveValue("loaf");
 
       Object.assign(answers, good);
-      await user.click(button(/save details/i));
+      await user.click(button(/save card/i));
       expect(await screen.findByText("loaf")).toBeVisible();
       expect(screen.queryByLabelText("Meaning")).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
@@ -144,7 +144,7 @@ describe("known words", () => {
     await openAnswer(user);
 
     answers["review/markKnownWord"] = broken;
-    await user.click(button(/mark known/i));
+    await user.click(button(/i know this word/i));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("This word was not saved.");
@@ -152,15 +152,15 @@ describe("known words", () => {
     expect(screen.getByText("bread")).toBeVisible();
 
     Object.assign(answers, good);
-    await user.click(button(/mark known/i));
-    expect(await screen.findByText("Marked 빵 as known.")).toBeVisible();
+    await user.click(button(/i know this word/i));
+    expect(await screen.findByText("You know 빵. It does not come back.")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("a failed undo keeps the undo button", async () => {
     const { answers, good, user } = openReview();
     await openAnswer(user);
-    await user.click(button(/mark known/i));
+    await user.click(button(/i know this word/i));
 
     answers["review/clearKnownWord"] = noServer;
     await user.click(await screen.findByRole("button", { name: /undo/i }));
@@ -168,7 +168,7 @@ describe("known words", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(UNREACHABLE);
     Object.assign(answers, good);
-    await user.click(within(alert).getByRole("button", { name: /undo/i }));
+    await user.click(screen.getByRole("button", { name: /undo/i }));
 
     expect(await screen.findByRole("heading", { name: "빵" })).toBeVisible();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());

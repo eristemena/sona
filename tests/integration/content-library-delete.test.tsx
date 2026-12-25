@@ -117,9 +117,9 @@ describe('content library delete integration', () => {
       screen.getByRole("button", { name: "More options for Drama Episode 1" }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    expect(screen.getByRole('dialog', { name: 'Remove Drama Episode 1?' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Delete Drama Episode 1?' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Delete item' }))
+    await user.click(screen.getByRole('button', { name: 'Delete lesson' }))
 
     await waitFor(() => {
       expect(
@@ -136,8 +136,8 @@ describe('content library delete integration', () => {
 
     await user.click(screen.getByRole('button', { name: /review/i }))
 
-    expect(await screen.findByRole('heading', { name: 'Daily review' })).toBeInTheDocument()
-    expect(screen.getByText('Nothing is due right now.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
+    expect(screen.getByText('No words to review now.')).toBeInTheDocument()
   })
 
   it('does not say that the library is empty when it could not be loaded', async () => {
@@ -147,8 +147,8 @@ describe('content library delete integration', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Library' }))
 
-    expect(await screen.findByText('The Content Library could not be loaded.')).toBeInTheDocument()
-    expect(screen.queryByText('Your library is empty')).not.toBeInTheDocument()
-    expect(screen.queryByText(/0 items/)).not.toBeInTheDocument()
+    expect(await screen.findByText('The lessons could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('No lessons yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^0 /)).not.toBeInTheDocument()
   })
 })

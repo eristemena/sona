@@ -52,9 +52,9 @@ describe("a word when Claude has no answer", () => {
     answers["reading/lookupWord"] = refused;
     const { result } = renderHook(() => useWordLookup());
     await act(() => result.current.openLookup(spring));
-    expect(result.current.result?.sentenceTranslation).toBe(REASON);
+    expect(result.current.lookupFailure).toBe(REASON);
     await act(() => result.current.requestGrammarExplanation());
-    expect(result.current.result?.grammarExplanation).toBe(REASON);
+    expect(result.current.grammarFailure).toBe(REASON);
 
     await act(() => result.current.addToDeck());
     expect(card()).toMatchObject({ token: "봄이에요", meaning: null, grammarPattern: null, grammarDetails: null, sentenceTranslation: null });
@@ -64,7 +64,8 @@ describe("a word when Claude has no answer", () => {
     const { result } = renderHook(() => useWordLookup());
     await act(() => result.current.openLookup(spring));
     await act(() => result.current.requestGrammarExplanation());
-    expect(result.current.result).toMatchObject({ meaning: "it is spring", grammarExplanation: REASON });
+    expect(result.current.result).toMatchObject({ meaning: "it is spring", grammarExplanation: null });
+    expect(result.current.grammarFailure).toBe(REASON);
 
     await act(() => result.current.addToDeck());
     expect(card()).toMatchObject({ meaning: "it is spring", grammarDetails: "Polite register." });

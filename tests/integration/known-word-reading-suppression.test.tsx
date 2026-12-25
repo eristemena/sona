@@ -137,8 +137,8 @@ describe('known word reading suppression', () => {
       surface: '천천히',
     })
 
-    expect(await screen.findByRole('button', { name: 'Known word' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Add to deck +' })).not.toBeInTheDocument()
+    expect(await screen.findByText('You know this word.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to deck' })).not.toBeInTheDocument()
     expect(addToDeck).not.toHaveBeenCalled()
   })
 })

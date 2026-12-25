@@ -137,8 +137,7 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
         for (const [, script] of scripts) {
           expect(policy).toContain(createHash("sha256").update(script!).digest("base64"));
         }
-        expect(page.body).toContain("fonts/PretendardVariable.woff2");
-        expect((await get("/fonts/PretendardVariable.woff2")).statusCode).toBe(200);
+        expect(page.body).toContain("./fonts/fonts.css");
 
         const files = [...page.body.matchAll(/(?:src|href)="([^"#]+)"/g)].map((match) => match[1]!);
         for (const file of files.filter((name) => name.endsWith(".css"))) {

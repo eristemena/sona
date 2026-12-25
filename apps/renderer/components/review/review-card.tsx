@@ -1,117 +1,80 @@
-"use client";
+'use client'
 
-import type { RefObject } from "react";
+import type { ComponentProps, ReactNode, RefObject } from 'react'
 
-import type { ReviewQueueCard } from "@sona/domain/content";
+import { cn } from '../../lib/utils'
+import { Button } from '../ui/button'
+import { KeyHint } from '../ui/key-hint'
+import { ReviewCardBack } from './review-card-back'
+import { ReviewCardForm } from './review-card-form'
 
-import { Button } from "../ui/button";
-import { ReviewCardBack } from "./review-card-back";
-import { ReviewCardForm } from "./review-card-form";
-
-interface ReviewCardProps {
-  answerRef: RefObject<HTMLDivElement | null>;
-  card: ReviewQueueCard;
+interface ReviewCardProps extends ComponentProps<typeof ReviewCardBack> {
   /** Why the form was not saved. */
-  failureMessage: string | null;
-  isBusy: boolean;
-  isEditing: boolean;
-  isFlipped: boolean;
-  isMarkingKnown: boolean;
-  isSavingDetails: boolean;
-  canReplaySentenceAudio: boolean;
-  revealRef: RefObject<HTMLButtonElement | null>;
-  showSentenceAudioControl: boolean;
-  onCancelEdit: () => void;
-  onEdit: () => void;
-  onFlip: () => void;
-  onMarkKnown: () => Promise<void>;
-  onReplaySentenceAudio: () => Promise<void>;
-  onSaveDetails: (input: {
-    meaning: string | null;
-    grammarPattern: string | null;
-    grammarDetails: string | null;
-  }) => Promise<void>;
+  formFailure: ReactNode
+  isEditing: boolean
+  isFlipped: boolean
+  isSavingDetails: boolean
+  /** What happened to the card before, or what failed now. */
+  message: ReactNode
+  onCancelEdit: () => void
+  onFlip: () => void
+  onSaveDetails: ComponentProps<typeof ReviewCardForm>['onSave']
+  revealRef: RefObject<HTMLButtonElement | null>
 }
 
 export function ReviewCard({
-  answerRef,
-  card,
-  failureMessage,
-  isBusy,
+  formFailure,
   isEditing,
   isFlipped,
-  isMarkingKnown,
   isSavingDetails,
-  canReplaySentenceAudio,
-  revealRef,
-  showSentenceAudioControl,
+  message,
   onCancelEdit,
-  onEdit,
   onFlip,
-  onMarkKnown,
-  onReplaySentenceAudio,
   onSaveDetails,
+  revealRef,
+  ...back
 }: ReviewCardProps) {
-  const isSentenceCard = /\s/.test(card.front.surface.trim());
+  const { card } = back
+  const isSentenceCard = /\s/.test(card.front.surface.trim())
 
   return (
-    <article className="rounded-[1.75rem] border border-(--border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg-elevated)_92%,transparent),color-mix(in_srgb,var(--bg-surface)_92%,transparent))] p-6 shadow-(--shadow-soft)">
-      <div
-        className={
-          isFlipped ? "space-y-6" : "flex min-h-74 flex-col justify-between"
-        }
-      >
-        <div
-          className={
-            isFlipped
-              ? undefined
-              : "flex flex-1 items-center justify-center text-center"
-          }
+    <article className="sheet flex min-h-[380px] flex-col">
+      <div className="flex flex-1 flex-col px-5 py-7 tablet:px-11 tablet:py-9">
+        <h2
+          className={cn(
+            'font-ko',
+            isSentenceCard
+              ? 'text-[24px] leading-[1.6] tablet:text-[34px]'
+              : 'text-[52px] font-bold leading-tight tablet:text-[80px]',
+          )}
+          lang="ko"
         >
-          <h2
-            className={
-              isSentenceCard
-                ? "text-[20px] font-normal leading-[1.8] tracking-[0.02em] text-(--text-primary)"
-                : "text-[32px] font-medium leading-[1.4] text-(--text-primary)"
-            }
-          >
-            {card.front.surface}
-          </h2>
-        </div>
+          {card.front.surface}
+        </h2>
 
         {isEditing ? (
           <ReviewCardForm
             card={card}
-            failureMessage={failureMessage}
+            failure={formFailure}
             isSaving={isSavingDetails}
             onCancel={onCancelEdit}
             onSave={onSaveDetails}
           />
         ) : isFlipped ? (
-          <ReviewCardBack
-            answerRef={answerRef}
-            card={card}
-            isBusy={isBusy}
-            isMarkingKnown={isMarkingKnown}
-            canReplaySentenceAudio={canReplaySentenceAudio}
-            showSentenceAudioControl={showSentenceAudioControl}
-            onEdit={onEdit}
-            onMarkKnown={onMarkKnown}
-            onReplaySentenceAudio={onReplaySentenceAudio}
-          />
-        ) : null}
-
-        <div className={isFlipped ? "flex justify-end" : "flex justify-center"}>
-          <Button
-            onClick={onFlip}
-            ref={revealRef}
-            type="button"
-            variant={isFlipped ? "secondary" : "primary"}
-          >
-            {isFlipped ? "Answer revealed" : "Reveal answer"}
-          </Button>
-        </div>
+          <ReviewCardBack {...back} />
+        ) : (
+          <div className="mt-auto pt-8">
+            <Button onClick={onFlip} ref={revealRef} variant="primary">
+              Show the meaning
+              <KeyHint>space</KeyHint>
+            </Button>
+          </div>
+        )}
       </div>
+
+      {message ? (
+        <div className="border-t border-(--gridlo) px-5 py-3 tablet:px-11">{message}</div>
+      ) : null}
     </article>
-  );
+  )
 }

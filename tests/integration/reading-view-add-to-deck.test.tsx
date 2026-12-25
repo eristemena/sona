@@ -128,8 +128,7 @@ describe('reading view add-to-deck integration', () => {
     const { addToDeck, getWordStudyStatus } = installReadingWindowSona({
       disposition: "created",
       reviewCardId: "card-1",
-      message:
-        "Added 천천히 to your review deck with source context preserved.",
+      message: "In your deck.",
     });
 
     render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
@@ -139,7 +138,7 @@ describe('reading view add-to-deck integration', () => {
       canonicalForm: "천천히",
       surface: "천천히",
     });
-    await user.click(await screen.findByRole('button', { name: 'Add to deck +' }))
+    await user.click(await screen.findByRole('button', { name: 'Add to deck' }))
 
     expect(addToDeck).toHaveBeenCalledWith({
       blockId: "block-1",
@@ -152,7 +151,7 @@ describe('reading view add-to-deck integration', () => {
       romanization: "cheoncheonhi",
       sentenceTranslation: "Even today, I read slowly.",
     });
-    expect(await screen.findByText('Added 천천히 to your review deck with source context preserved.')).toBeInTheDocument()
+    expect(await screen.findByText('In your deck')).toBeInTheDocument()
   })
 
   it("suppresses a fresh add-to-deck action when the selected word is already active in review", async () => {
@@ -161,8 +160,7 @@ describe('reading view add-to-deck integration', () => {
       {
         disposition: "duplicate-blocked",
         reviewCardId: "card-existing",
-        message:
-          "천천히 is already active in your review deck. No duplicate card was created.",
+        message: "In your deck.",
       },
       {
         canonicalForm: "천천히",
@@ -176,14 +174,8 @@ describe('reading view add-to-deck integration', () => {
 
     await user.click(await screen.findByRole("button", { name: "천천히" }));
 
-    expect(
-      await screen.findByRole("button", { name: "Already in deck" }),
-    ).toBeDisabled();
-    expect(
-      await screen.findByText(
-        "This word already has an active review card, so it is not offered again here.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("In your deck")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to deck" })).toBeNull();
     expect(addToDeck).not.toHaveBeenCalled();
   });
 })

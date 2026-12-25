@@ -68,7 +68,7 @@ describe('desktop shell launch integration', () => {
       resolvedTheme: 'light',
     })
     expect((bootstrapState as { navigation: Array<{ label: string }> }).navigation.map((item) => item.label)).toEqual([
-      'Dashboard',
+      'Today',
       'Library',
       'Review',
       'Settings',

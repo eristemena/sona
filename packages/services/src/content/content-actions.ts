@@ -57,7 +57,7 @@ export function createContentActions({
         const draft = await srtImportService.importFromFile(input);
         return contentRepository.saveContent(draft);
       } catch (error) {
-        return invalid(error, "Subtitle import failed.");
+        return invalid(error, "The subtitles were not added.");
       }
     },
     createArticleFromPaste(
@@ -68,7 +68,7 @@ export function createContentActions({
           articleContentService.createFromPaste(input),
         );
       } catch (error) {
-        return invalid(error, "Article paste failed.");
+        return invalid(error, "The text was not saved.");
       }
     },
     async createArticleFromUrl(
@@ -81,7 +81,7 @@ export function createContentActions({
         return {
           ok: false,
           reason: "scrape-failed",
-          message: plainMessage(error, "Article scrape failed."),
+          message: plainMessage(error, "Sona could not get this page."),
         };
       }
     },
@@ -111,7 +111,7 @@ export function createContentActions({
           };
         }
 
-        return invalid(error, "Generated content could not be created.");
+        return invalid(error, "The sentences were not made. Try again.");
       }
     },
     deleteContent(contentItemId: string): DeleteContentResult {
@@ -136,7 +136,7 @@ export function createContentActions({
       try {
         return contentRepository.updateContent(input);
       } catch (error) {
-        return invalid(error, "Content update failed.");
+        return invalid(error, "Your changes were not saved.");
       }
     },
   };

@@ -17,3 +17,4 @@ artifacts/sqlite/
 packages/*/src/**/*.js
 packages/*/src/**/*.d.ts
 packages/*/src/**/*.d.ts.map
+apps/renderer/public/fonts/

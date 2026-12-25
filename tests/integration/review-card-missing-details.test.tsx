@@ -87,10 +87,10 @@ describe('review card missing details', () => {
     render(<ReviewScreen />)
 
     await screen.findByRole('heading', { name: '천천히' })
-    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+    await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
 
-    expect(await screen.findByText('No saved meaning yet. Add one so this card stays useful offline.')).toBeInTheDocument()
-    expect(screen.getByText('Captured from reading')).toBeInTheDocument()
-    expect(screen.getByText('오늘도 천천히 읽어요')).toBeInTheDocument()
+    expect(await screen.findByText('No meaning yet.')).toBeInTheDocument()
+    expect(screen.getByText('Saved while reading')).toBeInTheDocument()
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '오늘도 천천히 읽어요')).toBeInTheDocument()
   })
 })

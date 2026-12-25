@@ -4,17 +4,16 @@ import { useRef, useState } from "react";
 
 import {
   createLookupUnavailableResult,
-  createReviewCaptureUnavailableResult,
   type AddToDeckResult,
   type WordLookupResult,
 } from "@sona/domain/content";
 import type { WordStudyStatus } from "@sona/domain/contracts/content-review";
 import type { WindowSona } from "@sona/domain/contracts/window-sona";
 
-import { explainError } from "./web-api";
+import { explainError, NOT_READY_MESSAGE } from "./web-api";
 
 const GRAMMAR_EXPLANATION_FALLBACK =
-  "A richer grammar explanation is unavailable right now. Continue reading and try again later.";
+  "Sona could not explain the grammar right now.";
 
 interface LookupTarget {
   anchorElement: HTMLElement;
@@ -48,6 +47,8 @@ export function useWordLookup() {
   const [studyStatus, setStudyStatus] = useState<WordStudyStatus | null>(null);
   const [addToDeckResult, setAddToDeckResult] =
     useState<AddToDeckResult | null>(null);
+  /** Add to deck or Undo did not work. */
+  const [actionFailure, setActionFailure] = useState<string | null>(null);
   const [isLoadingLookup, setIsLoadingLookup] = useState(false);
   const [isLoadingGrammar, setIsLoadingGrammar] = useState(false);
   const [isAddingToDeck, setIsAddingToDeck] = useState(false);
@@ -63,12 +64,17 @@ export function useWordLookup() {
     setStudyStatus(null);
     setAddToDeckResult(null);
     setGrammarFailure(null);
+    setActionFailure(null);
     setIsLoadingGrammar(false);
+    setIsAddingToDeck(false);
     setIsLoadingLookup(true);
 
     const readingApi = getReadingApi();
     if (!readingApi) {
-      setResult(createLookupUnavailableResult(input.token));
+      setResult({
+        ...createLookupUnavailableResult(input.token),
+        sentenceTranslation: NOT_READY_MESSAGE,
+      });
       setIsLoadingLookup(false);
       return;
     }
@@ -115,7 +121,7 @@ export function useWordLookup() {
     const requestId = requestIdRef.current;
     const readingApi = getReadingApi();
     if (!readingApi) {
-      setGrammarFailure(GRAMMAR_EXPLANATION_FALLBACK);
+      setGrammarFailure(NOT_READY_MESSAGE);
       return;
     }
 
@@ -146,21 +152,25 @@ export function useWordLookup() {
   }
 
   async function addToDeck() {
-    if (!target || isAddingToDeck || studyStatus?.eligibility !== "eligible") {
+    // Without a status the server decides.
+    if (
+      !target ||
+      isAddingToDeck ||
+      (studyStatus && studyStatus.eligibility !== "eligible")
+    ) {
+      return;
+    }
+
+    const requestId = requestIdRef.current;
+    const isOpen = () => requestIdRef.current === requestId;
+    setActionFailure(null);
+    const readingApi = getReadingApi();
+    if (!readingApi) {
+      setActionFailure(NOT_READY_MESSAGE);
       return;
     }
 
     setIsAddingToDeck(true);
-    const readingApi = getReadingApi();
-    if (!readingApi) {
-      setAddToDeckResult(
-        createReviewCaptureUnavailableResult(
-          "Sona is not ready yet. Reload the page. No review card was created.",
-        ),
-      );
-      setIsAddingToDeck(false);
-      return;
-    }
 
     // Without an answer the card stays empty, and the learner can fill it in.
     const explained = result?.modelId ? result : null;
@@ -177,15 +187,22 @@ export function useWordLookup() {
         sentenceTranslation: explained?.sentenceTranslation ?? null,
       });
 
-      setAddToDeckResult(addResult);
-    } catch {
-      setAddToDeckResult(
-        createReviewCaptureUnavailableResult(
-          "The selected word could not be saved to your review deck.",
-        ),
-      );
+      if (!isOpen()) {
+        return;
+      }
+      if (addResult.reviewCardId) {
+        setAddToDeckResult(addResult);
+      } else {
+        setActionFailure(addResult.message);
+      }
+    } catch (error) {
+      if (isOpen()) {
+        setActionFailure(explainError(error, "This word was not saved."));
+      }
     } finally {
-      setIsAddingToDeck(false);
+      if (isOpen()) {
+        setIsAddingToDeck(false);
+      }
     }
   }
 
@@ -207,6 +224,8 @@ export function useWordLookup() {
     }
 
     setIsClearingKnown(true);
+    setActionFailure(null);
+    const requestId = requestIdRef.current;
 
     try {
       await reviewApi.clearKnownWord({
@@ -218,7 +237,13 @@ export function useWordLookup() {
         canonicalForm: result.canonicalForm || target.token,
         surface: result.surface || target.token,
       });
-      setStudyStatus(nextStudyStatus);
+      if (requestIdRef.current === requestId) {
+        setStudyStatus(nextStudyStatus);
+      }
+    } catch (error) {
+      if (requestIdRef.current === requestId) {
+        setActionFailure(explainError(error, "Undo did not work."));
+      }
     } finally {
       setIsClearingKnown(false);
     }
@@ -231,6 +256,7 @@ export function useWordLookup() {
     setStudyStatus(null);
     setAddToDeckResult(null);
     setGrammarFailure(null);
+    setActionFailure(null);
     setIsLoadingLookup(false);
     setIsLoadingGrammar(false);
     setIsAddingToDeck(false);
@@ -238,10 +264,12 @@ export function useWordLookup() {
 
   return {
     target,
-    result: result && {
-      ...result,
-      grammarExplanation: result.grammarExplanation ?? grammarFailure,
-    },
+    result,
+    /** Why there is no answer for this word. */
+    lookupFailure:
+      result && !result.modelId ? result.sentenceTranslation : null,
+    grammarFailure,
+    actionFailure,
     studyStatus,
     addToDeckResult,
     isOpen: Boolean(target),
@@ -250,6 +278,7 @@ export function useWordLookup() {
     isAddingToDeck,
     isClearingKnown,
     openLookup,
+    retryLookup: () => (target ? openLookup(target) : undefined),
     addToDeck,
     clearKnownStatus,
     requestGrammarExplanation,

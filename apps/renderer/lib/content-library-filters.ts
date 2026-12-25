@@ -3,25 +3,11 @@ import type {
   SaveContentSuccess,
 } from "@sona/domain/contracts/content-library";
 
-export interface ContentLibraryFilterOption {
-  id: LibraryFilter;
-  label: string;
-  description: string;
-}
-
-export const CONTENT_LIBRARY_FILTER_OPTIONS: ContentLibraryFilterOption[] = [
-  { id: "all", label: "All", description: "Every saved source" },
-  {
-    id: "article",
-    label: "Articles",
-    description: "Pasted or scraped reading material",
-  },
-  { id: "srt", label: "Subtitles", description: "Imported drama dialogue" },
-  {
-    id: "generated",
-    label: "Generated",
-    description: "AI-created practice sentences",
-  },
+export const CONTENT_LIBRARY_FILTER_OPTIONS: Array<{ id: LibraryFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "article", label: "Articles" },
+  { id: "srt", label: "Subtitles" },
+  { id: "generated", label: "Generated" },
 ];
 
 export type LibrarySortOption =
@@ -36,8 +22,8 @@ export const CONTENT_LIBRARY_SORT_OPTIONS: Array<{
 }> = [
   { id: "newest", label: "Newest first" },
   { id: "oldest", label: "Oldest first" },
-  { id: "title-asc", label: "Title (A-Z)" },
-  { id: "title-desc", label: "Title (Z-A)" },
+  { id: "title-asc", label: "Name A to Z" },
+  { id: "title-desc", label: "Name Z to A" },
 ];
 
 export type LibraryItemSummary = SaveContentSuccess["item"];
@@ -55,27 +41,48 @@ export function getSourceTypeLabel(
   return SOURCE_TYPE_LABELS[sourceType];
 }
 
-export function getContentLibraryEmptyState(input: {
-  filter: LibraryFilter;
-  search: string;
-}) {
-  const hasSearch = input.search.trim().length > 0;
-  const isFiltered = input.filter !== "all";
+const SOURCE_LABELS: Record<string, string> = {
+  "Subtitle import": "Subtitle file",
+  "Article paste": "Pasted text",
+  "Article scrape": "From a web page",
+  "Generation request": "Made by Sona",
+};
 
-  if (hasSearch || isFiltered) {
-    return {
-      title: hasSearch
-        ? `No results for "${input.search.trim()}"`
-        : "No items in this view",
-      description: "Try a different search term or clear the filter.",
-    };
+/** The database has the older name of the way a lesson was added. */
+export function getSourceLabel(provenanceLabel: string): string {
+  return SOURCE_LABELS[provenanceLabel] ?? provenanceLabel;
+}
+
+/** Where a lesson comes from. A web page has its address. */
+export function getLessonSource(
+  item: Pick<LibraryItemSummary, "sourceType" | "provenanceLabel" | "provenanceDetail">,
+): { text: string; url: string | null } {
+  const label = getSourceLabel(item.provenanceLabel);
+  const detail = item.provenanceDetail;
+
+  switch (item.sourceType) {
+    case "article":
+      return { text: label, url: /^https?:\/\//.test(detail) ? detail : null };
+    case "srt":
+      return { text: `${label}: ${detail}`, url: null };
+    case "generated":
+      return { text: `${label}. ${detail.split(" · ")[0]}`, url: null };
+  }
+}
+
+const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, "all">, string> = {
+  article: "No articles yet.",
+  srt: "No subtitles yet.",
+  generated: "No generated lessons yet.",
+};
+
+export function getNothingFoundText(filter: LibraryFilter, search: string): string {
+  const searched = search.trim();
+  if (searched || filter === "all") {
+    return `No lessons found for "${searched}".`;
   }
 
-  return {
-    title: "Your library is empty",
-    description:
-      "Import a drama subtitle file, paste a Korean article, or generate practice sentences to get started.",
-  };
+  return EMPTY_FILTER_TEXT[filter];
 }
 
 export function getSentenceCountLabel(blockCount: number): string {
@@ -84,7 +91,7 @@ export function getSentenceCountLabel(blockCount: number): string {
 
 export function getEstimatedReadTimeLabel(blockCount: number): string {
   const minutes = Math.max(1, Math.round(blockCount / 36));
-  return `~${minutes} min read`;
+  return `about ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
 export function applyContentLibraryQuery(input: {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { useId, useRef, useState, type ChangeEvent } from 'react'
 
 import type {
   CreateArticleFromPasteInput,
@@ -11,16 +11,12 @@ import type {
 } from '@sona/domain/contracts/content-library'
 
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { LoginEndedMessage } from '../ui/error-message'
+import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
+import { Dialog } from '../ui/dialog'
+import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
+import { Field, fieldClassName } from '../ui/field'
 
 type AddContentMode = 'subtitle' | 'article-paste' | 'article-scrape' | 'generated'
 
@@ -29,37 +25,14 @@ const MAX_GENERATED_SENTENCE_COUNT = 30
 const DEFAULT_GENERATED_SENTENCE_COUNT = 10
 const MAX_SUBTITLE_FILE_BYTES = 1_000_000
 
-const DIFFICULTY_OPTIONS = [
-  { value: 1, label: '초급' },
-  { value: 2, label: '중급' },
-  { value: 3, label: '고급' },
-] as const
-
 const MODE_OPTIONS: Array<{ id: AddContentMode; label: string; description: string }> = [
-  {
-    id: 'subtitle',
-    label: 'Subtitles',
-    description: 'Import a local Korean .srt subtitle file.',
-  },
-  {
-    id: 'article-paste',
-    label: 'Paste article',
-    description: 'Save Korean article text directly from a local paste.',
-  },
-  {
-    id: 'article-scrape',
-    label: 'Scrape article',
-    description: 'Fetch article text from a reachable URL when network access is available.',
-  },
-  {
-    id: 'generated',
-    label: 'Generate practice',
-    description: 'Create Korean practice sentences for a chosen topic and difficulty.',
-  },
+  { id: 'subtitle', label: 'Subtitle file', description: 'A Korean .srt file from your computer.' },
+  { id: 'article-paste', label: 'Paste Korean text', description: 'Any text that you copied.' },
+  { id: 'article-scrape', label: 'From a web page', description: 'Sona gets the text from an address.' },
+  { id: 'generated', label: 'Make practice sentences', description: 'You choose the topic and the level.' },
 ]
 
 interface AddContentDialogProps {
-  isOpen: boolean
   onClose: () => void
   onSubmitArticlePaste: (input: CreateArticleFromPasteInput) => Promise<SaveContentResult>
   onSubmitArticleUrl: (input: CreateArticleFromUrlInput) => Promise<SaveContentResult>
@@ -67,116 +40,64 @@ interface AddContentDialogProps {
   onSubmitSubtitle: (input: ImportSrtInput) => Promise<SaveContentResult>
 }
 
+/** Every time it opens, it starts empty. */
 export function AddContentDialog({
-  isOpen,
   onClose,
   onSubmitArticlePaste,
   onSubmitArticleUrl,
   onSubmitGenerated,
   onSubmitSubtitle,
 }: AddContentDialogProps) {
-  const subtitleInputId = useId()
-  const sentenceCountInputId = useId()
   const sentenceCountHelpId = useId()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [mode, setMode] = useState<AddContentMode>('subtitle')
-  const [selectedFileContent, setSelectedFileContent] = useState<string | null>(null)
-  const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
+  const [selectedFile, setSelectedFile] = useState<{ name: string; content: string } | null>(null)
   const [articleText, setArticleText] = useState('')
   const [articleUrl, setArticleUrl] = useState('')
   const [topic, setTopic] = useState('')
   const [title, setTitle] = useState('')
   const [sentenceCount, setSentenceCount] = useState(DEFAULT_GENERATED_SENTENCE_COUNT)
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(1)
-  const [pendingDuplicateConfirmation, setPendingDuplicateConfirmation] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  /** Set when the same lesson exists already. The next click saves it again. */
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // A subtitle file is still on the computer.
   const isLoginEnded = useUnsavedText(
-    isOpen && [articleText, articleUrl, topic, title].some((text) => text.trim() !== ''),
+    [articleText, articleUrl, topic, title].some((text) => text.trim() !== ''),
   )
 
-  useEffect(() => {
-    if (!isOpen) {
-      setMode('subtitle')
-      setSelectedFileContent(null)
-      setSelectedFileName(null)
-      setArticleText('')
-      setArticleUrl('')
-      setTopic('')
-      setTitle('')
-      setSentenceCount(DEFAULT_GENERATED_SENTENCE_COUNT)
-      setDifficulty(1)
-      setPendingDuplicateConfirmation(false)
-      setErrorMessage(null)
-      setDuplicateMessage(null)
-      setIsSubmitting(false)
-    }
-  }, [isOpen])
-
-  useEffect(() => {
-    setPendingDuplicateConfirmation(false)
+  function chooseMode(nextMode: AddContentMode) {
+    setMode(nextMode)
     setErrorMessage(null)
     setDuplicateMessage(null)
-  }, [mode])
+  }
 
-  async function submit(confirmDuplicate: boolean) {
+  function send(): Promise<SaveContentResult> {
+    const trimmedTitle = title.trim()
+    const shared = { difficulty, confirmDuplicate: duplicateMessage !== null }
+    const named = trimmedTitle ? { ...shared, title: trimmedTitle } : shared
+
+    switch (mode) {
+      case 'subtitle':
+        return onSubmitSubtitle({
+          fileName: selectedFile?.name ?? '',
+          fileContent: selectedFile?.content ?? '',
+          ...named,
+        })
+      case 'article-paste':
+        return onSubmitArticlePaste({ text: articleText, ...named })
+      case 'article-scrape':
+        return onSubmitArticleUrl({ url: articleUrl, ...named })
+      case 'generated':
+        return onSubmitGenerated({ topic, sentenceCount, ...shared })
+    }
+  }
+
+  async function submit() {
     setIsSubmitting(true)
     setErrorMessage(null)
-
-    const trimmedTitle = title.trim()
-    let result: SaveContentResult
-
-    if (mode === 'subtitle') {
-      const nextInput: ImportSrtInput = {
-        fileName: selectedFileName ?? '',
-        fileContent: selectedFileContent ?? '',
-        difficulty,
-        confirmDuplicate,
-      }
-
-
-      if (trimmedTitle) {
-        nextInput.title = trimmedTitle
-      }
-
-      result = await onSubmitSubtitle(nextInput)
-    } else if (mode === 'article-paste') {
-      const nextInput: CreateArticleFromPasteInput = {
-        text: articleText,
-        difficulty,
-        confirmDuplicate,
-      }
-
-      if (trimmedTitle) {
-        nextInput.title = trimmedTitle
-      }
-
-      result = await onSubmitArticlePaste(nextInput)
-    } else if (mode === 'article-scrape') {
-      const nextInput: CreateArticleFromUrlInput = {
-        url: articleUrl,
-        difficulty,
-        confirmDuplicate,
-      }
-
-      if (trimmedTitle) {
-        nextInput.title = trimmedTitle
-      }
-
-      result = await onSubmitArticleUrl(nextInput)
-    } else {
-      const nextInput: GeneratePracticeSentencesInput = {
-        topic,
-        sentenceCount,
-        difficulty,
-        confirmDuplicate,
-      }
-
-      result = await onSubmitGenerated(nextInput)
-    }
-
+    const result = await send()
     setIsSubmitting(false)
 
     if (result.ok) {
@@ -185,82 +106,38 @@ export function AddContentDialog({
     }
 
     if (result.reason === 'duplicate-warning') {
-      setPendingDuplicateConfirmation(true)
       setDuplicateMessage(result.message)
       return
     }
 
-    setPendingDuplicateConfirmation(false)
     setDuplicateMessage(null)
     // A login that ended has its own message.
     setErrorMessage(hasLoginEnded() ? null : result.message)
   }
 
   async function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
-    setErrorMessage(null)
-    const selectedFile = event.target.files?.[0]
-    if (!selectedFile) {
+    const file = event.target.files?.[0]
+    if (!file) {
       return
     }
 
-    try {
-      if (selectedFile.size === 0 || selectedFile.size > MAX_SUBTITLE_FILE_BYTES) {
-        setSelectedFileName(null)
-        setSelectedFileContent(null)
-        setErrorMessage(
-          selectedFile.size === 0
-            ? 'The selected subtitle file is empty.'
-            : 'The selected subtitle file is larger than 1 MB.',
-        )
-        return
-      }
+    setErrorMessage(null)
+    setDuplicateMessage(null)
+    setSelectedFile(null)
 
-      const contents = await selectedFile.text()
-      setSelectedFileName(selectedFile.name)
-      setSelectedFileContent(contents)
+    try {
+      if (file.size === 0) {
+        setErrorMessage('The file is empty.')
+      } else if (file.size > MAX_SUBTITLE_FILE_BYTES) {
+        setErrorMessage('The file is larger than 1 MB. Choose a smaller one.')
+      } else {
+        setSelectedFile({ name: file.name, content: await file.text() })
+      }
     } catch {
-      setSelectedFileName(null)
-      setSelectedFileContent(null)
-      setErrorMessage('The selected subtitle file could not be read.')
+      setErrorMessage('Sona could not read this file.')
     } finally {
       event.target.value = ''
     }
-  }
-
-  function getPrimaryActionLabel() {
-    if (pendingDuplicateConfirmation) {
-      return isSubmitting ? 'Saving…' : 'Save duplicate anyway'
-    }
-
-    if (mode === 'subtitle') {
-      return isSubmitting ? 'Importing…' : 'Import subtitles'
-    }
-
-    if (mode === 'article-paste') {
-      return isSubmitting ? 'Saving…' : 'Save pasted article'
-    }
-
-    if (mode === 'article-scrape') {
-      return isSubmitting ? 'Scraping…' : 'Scrape article'
-    }
-
-    return isSubmitting ? 'Generating…' : 'Generate practice sentences'
-  }
-
-  function canSubmit() {
-    if (mode === 'subtitle') {
-      return Boolean(selectedFileContent?.trim())
-    }
-
-    if (mode === 'article-paste') {
-      return articleText.trim().length > 0
-    }
-
-    if (mode === 'article-scrape') {
-      return articleUrl.trim().length > 0
-    }
-
-    return topic.trim().length > 0
   }
 
   function handleSentenceCountChange(event: ChangeEvent<HTMLInputElement>) {
@@ -270,240 +147,174 @@ export function AddContentDialog({
       return
     }
 
-    const clampedValue = Math.min(
-      MAX_GENERATED_SENTENCE_COUNT,
-      Math.max(MIN_GENERATED_SENTENCE_COUNT, Math.trunc(nextValue)),
+    setSentenceCount(
+      Math.min(MAX_GENERATED_SENTENCE_COUNT, Math.max(MIN_GENERATED_SENTENCE_COUNT, Math.trunc(nextValue))),
     )
-
-    setSentenceCount(clampedValue)
   }
+
+  const forms = {
+    subtitle: { ready: Boolean(selectedFile?.content.trim()), label: 'Add the subtitles', working: 'Adding...' },
+    'article-paste': { ready: articleText.trim() !== '', label: 'Save the text', working: 'Saving...' },
+    'article-scrape': { ready: articleUrl.trim() !== '', label: 'Get the page', working: 'Getting the page...' },
+    generated: {
+      ready: topic.trim() !== '',
+      label: `Make ${sentenceCount} sentences`,
+      working: `Making ${sentenceCount} sentences...`,
+    },
+  }
+  const form = forms[mode]
+  const error = isLoginEnded ? (
+    <LoginEndedMessage />
+  ) : errorMessage ? (
+    <ErrorMessage>{errorMessage}</ErrorMessage>
+  ) : null
 
   return (
     <Dialog
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          onClose();
-        }
-      }}
-      open={isOpen}
+      className="w-[min(100vw-24px,820px)]"
+      hasCloseButton
+      onClose={onClose}
+      open
+      title="Add a lesson"
     >
-      <DialogContent className="w-full max-w-3xl rounded-[12px] p-6">
-        <DialogHeader>
-          <p className="text-xs uppercase tracking-[0.3em] text-(--text-muted)">
-            Add content
-          </p>
-          <DialogTitle>Save new Korean study material</DialogTitle>
-          <DialogDescription>
-            Import subtitles, paste article text, or scrape an article URL into
-            the shared local library without creating review work automatically.
-          </DialogDescription>
-        </DialogHeader>
+      <div
+        aria-label="Ways to add a lesson"
+        className="mt-6 grid gap-x-6 tablet:grid-cols-2"
+        role="group"
+      >
+        {MODE_OPTIONS.map((option) => {
+          const isActive = option.id === mode
 
-        <div
-          className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4"
-          role="tablist"
-          aria-label="Content add modes"
-        >
-          {MODE_OPTIONS.map((option) => {
-            const active = option.id === mode;
-
-            return (
-              <button
-                aria-pressed={active}
-                className={[
-                  "rounded-[8px] border px-4 py-4 text-left transition-colors",
-                  active
-                    ? "border-transparent bg-(--accent) text-white"
-                    : "border-(--border) bg-(--bg-elevated) text-(--text-primary)",
-                ].join(" ")}
-                key={option.id}
-                onClick={() => setMode(option.id)}
-                type="button"
-              >
-                <span className="block text-sm font-semibold">
-                  {option.label}
-                </span>
-                <span
-                  className={[
-                    "mt-2 block text-xs leading-5",
-                    active ? "text-white/85" : "text-(--text-secondary)",
-                  ].join(" ")}
-                >
-                  {option.description}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-6 grid gap-4">
-          {mode === "subtitle" ? (
-            <>
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-(--text-primary)">
-                  Subtitle file
-                </span>
-                <div className="flex gap-3">
-                  <input
-                    className="h-9 min-w-0 flex-1 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                    placeholder="Choose a local .srt file"
-                    readOnly
-                    type="text"
-                    value={selectedFileName ?? ''}
-                  />
-                  <input
-                    accept=".srt"
-                    className="sr-only"
-                    id={subtitleInputId}
-                    onChange={handleFileSelection}
-                    ref={fileInputRef}
-                    type="file"
-                  />
-                  <Button
-                    onClick={() => fileInputRef.current?.click()}
-                    type="button"
-                    variant="secondary"
-                  >
-                    Browse...
-                  </Button>
-                </div>
-              </label>
-
-              {selectedFileName ? (
-                <p className="text-xs leading-5 text-(--text-secondary)">
-                  Selected file: {selectedFileName}
-                </p>
-              ) : null}
-            </>
-          ) : null}
-
-          {mode === "article-paste" ? (
-            <label className="grid gap-2">
-              <span className="text-sm font-medium text-(--text-primary)">
-                Article text
+          return (
+            <button
+              aria-pressed={isActive}
+              className={cn(
+                'border-l-[3px] px-4 py-2.5 text-left',
+                isActive ? 'border-(--red)' : 'border-(--line) hover:bg-(--gridlo)',
+              )}
+              key={option.id}
+              onClick={() => chooseMode(option.id)}
+              type="button"
+            >
+              <span className={cn('block text-[17px]', isActive ? 'font-semibold' : 'font-medium')}>
+                {option.label}
               </span>
-              <textarea
-                className="min-h-44 rounded-[8px] border border-(--border) bg-(--bg-surface) px-3 py-3 text-sm leading-6 text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                onChange={(event) => setArticleText(event.target.value)}
-                placeholder="Paste Korean article text here"
-                value={articleText}
-              />
-            </label>
-          ) : null}
+              <span className="block text-(--soft)">{option.description}</span>
+            </button>
+          )
+        })}
+      </div>
 
-          {mode === "article-scrape" ? (
-            <label className="grid gap-2">
-              <span className="text-sm font-medium text-(--text-primary)">
-                Article URL
-              </span>
+      <div className="mt-7 grid gap-6">
+        {mode === 'subtitle' ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <input
+              accept=".srt"
+              aria-label="Subtitle file"
+              className="sr-only"
+              onChange={(event) => void handleFileSelection(event)}
+              ref={fileInputRef}
+              tabIndex={-1}
+              type="file"
+            />
+            <Button onClick={() => fileInputRef.current?.click()}>Choose a file</Button>
+            <span className="min-w-0 text-(--soft)">{selectedFile?.name ?? 'No file yet.'}</span>
+          </div>
+        ) : null}
+
+        {mode === 'article-paste' ? (
+          <Field label="Korean text">
+            <textarea
+              className={cn(fieldClassName, 'min-h-44 leading-[1.7]')}
+              lang="ko"
+              onChange={(event) => setArticleText(event.target.value)}
+              placeholder="Paste the text here"
+              value={articleText}
+            />
+          </Field>
+        ) : null}
+
+        {mode === 'article-scrape' ? (
+          <div>
+            <Field label="Address">
               <input
-                className="h-9 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
+                className={fieldClassName}
                 onChange={(event) => setArticleUrl(event.target.value)}
                 placeholder="https://example.com/korean-article"
                 type="url"
                 value={articleUrl}
               />
-            </label>
-          ) : null}
+            </Field>
+            {error ? <div className="mt-3">{error}</div> : null}
+          </div>
+        ) : null}
 
-          {mode === "generated" ? (
-            <>
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-(--text-primary)">
-                  Practice topic
-                </span>
-                <input
-                  className="h-9 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                  onChange={(event) => setTopic(event.target.value)}
-                  placeholder="Ordering coffee, subway directions, weekend plans"
-                  type="text"
-                  value={topic}
-                />
-              </label>
-
-              <div className="grid gap-2">
-                <label className="text-sm font-medium text-(--text-primary)" htmlFor={sentenceCountInputId}>
-                  Sentence count
-                </label>
+        {mode === 'generated' ? (
+          <>
+            <Field label="Topic">
+              <input
+                className={fieldClassName}
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder="Ordering coffee, the subway, plans for the weekend"
+                type="text"
+                value={topic}
+              />
+            </Field>
+            <div>
+              <Field label="Number of sentences">
                 <input
                   aria-describedby={sentenceCountHelpId}
-                  className="h-9 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                  id={sentenceCountInputId}
+                  className={fieldClassName}
                   max={MAX_GENERATED_SENTENCE_COUNT}
                   min={MIN_GENERATED_SENTENCE_COUNT}
                   onChange={handleSentenceCountChange}
                   type="number"
                   value={sentenceCount}
                 />
-                <span className="text-xs leading-5 text-(--text-secondary)" id={sentenceCountHelpId}>
-                  Choose between {MIN_GENERATED_SENTENCE_COUNT} and {MAX_GENERATED_SENTENCE_COUNT} sentences. The default is {DEFAULT_GENERATED_SENTENCE_COUNT}.
-                </span>
-              </div>
-            </>
-          ) : null}
+              </Field>
+              <p className="mt-2 text-(--soft)" id={sentenceCountHelpId}>
+                From {MIN_GENERATED_SENTENCE_COUNT} to {MAX_GENERATED_SENTENCE_COUNT}.
+              </p>
+            </div>
+          </>
+        ) : (
+          <Field label="Title">
+            <input
+              className={fieldClassName}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="You can leave this empty"
+              type="text"
+              value={title}
+            />
+          </Field>
+        )}
 
-          {mode !== "generated" ? (
-            <label className="grid gap-2">
-              <span className="text-sm font-medium text-(--text-primary)">
-                Library title
-              </span>
-              <input
-                className="h-9 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Optional custom title"
-                type="text"
-                value={title}
-              />
-            </label>
-          ) : null}
-
-          <label className="grid gap-2">
-            <span className="text-sm font-medium text-(--text-primary)">
-              Difficulty
-            </span>
-            <select
-              className="h-9 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-              onChange={(event) =>
-                setDifficulty(Number(event.target.value) as 1 | 2 | 3)
-              }
-              value={difficulty}
-            >
-              {DIFFICULTY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div>
+          <p className="mb-2 font-semibold">Level</p>
+          <ChoiceButtons label="Level" onChange={setDifficulty} options={LEVEL_OPTIONS} value={difficulty} />
         </div>
+      </div>
 
-        {duplicateMessage ? (
-          <div className="mt-5 rounded-2xl border border-[color-mix(in_srgb,var(--warning)_50%,var(--border))] bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-            {duplicateMessage}
-          </div>
-        ) : null}
+      {duplicateMessage ? (
+        <p className="mt-6 font-medium" role="status">
+          {duplicateMessage}
+        </p>
+      ) : null}
+      {error && mode !== 'article-scrape' ? <div className="mt-6">{error}</div> : null}
 
-        {isLoginEnded ? (
-          <LoginEndedMessage className="mt-5 rounded-2xl" />
-        ) : errorMessage ? (
-          <div className="mt-5 rounded-2xl border border-[color-mix(in_srgb,var(--danger)_50%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-            {errorMessage}
-          </div>
-        ) : null}
-
-        <DialogFooter className="mt-6">
-          <Button onClick={onClose} variant="secondary">
-            Cancel
-          </Button>
-          <Button
-            disabled={isSubmitting || !canSubmit()}
-            onClick={() => void submit(pendingDuplicateConfirmation)}
-            variant="primary"
-          >
-            {getPrimaryActionLabel()}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button
+          disabled={!form.ready}
+          onClick={() => void submit()}
+          variant="primary"
+          working={isSubmitting && form.working}
+        >
+          {duplicateMessage ? 'Save it again' : form.label}
+        </Button>
+        <Button className="min-h-[54px] px-[26px]" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
     </Dialog>
-  );
+  )
 }

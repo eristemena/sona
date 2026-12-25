@@ -132,7 +132,6 @@ async function pack(folder, arch, label) {
     copy("apps/server/dist", onlyPrograms);
     copy("apps/server/login", onlyPrograms);
     copy("apps/renderer/out", onlyPrograms);
-    copy("apps/renderer/public/fonts/PretendardVariable.woff2");
     copy("deploy");
 
     // Without install scripts. The one file that a script would get comes next.

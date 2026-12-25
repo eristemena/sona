@@ -33,7 +33,7 @@ export class ReviewCardService {
     const block = this.options.repository.getReadingBlock(input.blockId);
     if (!block) {
       return createUnavailableResult(
-        "The selected reading block could not be found. No review card was created.",
+        "This sentence is not in the lesson any more. Open the lesson again.",
       );
     }
 
@@ -42,7 +42,7 @@ export class ReviewCardService {
 
     if (!canonicalForm || !surface) {
       return createUnavailableResult(
-        "The selected word could not be normalized for review. No review card was created.",
+        "This word was not saved.",
       );
     }
 
@@ -99,7 +99,7 @@ function createCreatedResult(card: ReviewCardRecord): AddToDeckResult {
   return {
     disposition: "created",
     reviewCardId: card.id,
-    message: `Added ${card.surface} to your review deck with source context preserved.`,
+    message: "In your deck.",
   };
 }
 
@@ -107,7 +107,7 @@ function createDeferredResult(card: ReviewCardRecord): AddToDeckResult {
   return {
     disposition: "deferred",
     reviewCardId: card.id,
-    message: `Saved ${card.surface} with its reading provenance, but deferred activation because your new-card pacing limit is full.`,
+    message: "Saved. Its card comes later.",
   };
 }
 
@@ -115,7 +115,7 @@ function createDuplicateBlockedResult(card: ReviewCardRecord): AddToDeckResult {
   return {
     disposition: "duplicate-blocked",
     reviewCardId: card.id,
-    message: `${card.surface} is already active in your review deck. No duplicate card was created.`,
+    message: "In your deck.",
   };
 }
 

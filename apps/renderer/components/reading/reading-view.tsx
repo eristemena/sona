@@ -11,6 +11,9 @@ import { useReadingSession } from '../../lib/use-reading-session'
 import { useWordLookup } from '../../lib/use-word-lookup'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { LoadError } from '../ui/error-message'
+import { Loading } from '../ui/loading'
+import { RedCircle } from '../ui/red-circle'
 import { ReadingAudioControls } from './reading-audio-controls'
 import { WordLookupPopup } from './word-lookup-popup'
 
@@ -26,6 +29,7 @@ interface ReadingViewFallbackBlock {
 
 interface ReadingViewFallbackMeta {
   itemTitle: string
+  difficultyBadge?: string
   provenanceLabel: string
   provenanceDetail: string
 }
@@ -49,20 +53,20 @@ export function ReadingView({
     audioAsset,
     activeBlock,
     isLoadingSession,
-    isLoadingAudio,
     errorMessage,
     updateProgress,
     persistProgress,
     selectBlock,
     refreshActiveBlockAudio,
+    reloadSession,
     closeSession,
   } = useReadingSession(contentItemId)
   const wordLookup = useWordLookup()
 
   const { highlightedTokenIndex } = useKaraokeSync(activeBlock, audioAsset, progress.currentTimeMs)
   const displayBlocks = session?.blocks ?? fallbackBlocks
-  const itemTitle = session?.itemTitle ?? fallbackMeta?.itemTitle ?? 'Reading session'
-  const difficultyBadge = extractDifficultyBadge(session?.provenanceDetail ?? fallbackMeta?.provenanceDetail ?? '')
+  const itemTitle = session?.itemTitle ?? fallbackMeta?.itemTitle ?? 'Lesson'
+  const difficultyBadge = fallbackMeta?.difficultyBadge
   const { audioRef, durationMs, playableAudioSrc, pause, play, replay, seek } = useReadingPlayback({
     audioUrl: audioAsset?.state === 'ready' ? audioAsset.audioUrl : null,
     initialTimeMs: progress.currentTimeMs,
@@ -87,110 +91,85 @@ export function ReadingView({
   const isAudioUnavailable = audioAsset?.state === 'unavailable' || audioAsset?.state === 'failed'
 
   return (
-    <section
-      aria-label="Reading view"
-      className="panel-enter flex min-h-0 flex-1 flex-col"
-    >
-      <header className="grid h-13 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-(--border) bg-(--bg-base) px-4 md:px-6">
+    <section aria-label="Reading view" className="flex flex-1 flex-col bg-(--paper)">
+      <header className="sticky top-0 z-30 grid min-h-16 shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 border-b border-(--line) bg-(--paper) px-3 tablet:grid-cols-[1fr_minmax(0,auto)_1fr] tablet:px-6 desktop:px-8">
         <Button
           aria-label="Back to library"
-          className="h-9 w-9 rounded-md px-0"
+          className="justify-self-start font-medium"
           onClick={() => {
-            closeSession();
-            onBack();
+            closeSession()
+            onBack()
           }}
-          variant="ghost"
+          variant="plain"
         >
-          <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+          <ArrowLeft aria-hidden="true" className="size-5" />
+          Library
         </Button>
 
-        <h2 className="truncate text-center text-[16px] font-semibold text-(--text-primary)">
+        <h1 className="order-last col-span-2 truncate px-2 pb-2.5 font-ko text-[18px] font-bold tablet:order-none tablet:col-span-1 tablet:px-0 tablet:pb-0 tablet:text-[20px]">
           {itemTitle}
-        </h2>
+        </h1>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center gap-3 justify-self-end text-(--soft)">
+          {difficultyBadge ? <span lang="ko">{difficultyBadge}</span> : null}
           {onEdit ? (
-            <Button
-              aria-label="Edit content"
-              className="h-8 gap-1.5 px-3 text-[13px]"
-              onClick={onEdit}
-              variant="ghost"
-            >
-              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+            <Button className="font-medium text-(--soft)" onClick={onEdit} variant="plain">
+              <Pencil aria-hidden="true" className="size-4" />
               Edit
             </Button>
           ) : null}
-          {difficultyBadge ? (
-            <span className="rounded-sm border border-(--border) px-2 py-1 text-[11px] font-medium text-(--text-primary)">
-              {difficultyBadge}
-            </span>
-          ) : (
-            <span className="h-7 w-10" aria-hidden="true" />
-          )}
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-180 px-6 pb-30 pt-12">
-          {errorMessage ? (
-            <div className="mb-6 rounded-lg border border-[color-mix(in_srgb,var(--danger)_45%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-              {errorMessage}
-            </div>
-          ) : null}
+      <div className="mx-auto w-full max-w-[860px] flex-1 px-3.5 py-6 tablet:px-10 tablet:py-10">
+        {errorMessage ? (
+          <LoadError className="mb-8" message={errorMessage} onRetry={reloadSession} />
+        ) : isLoadingSession && displayBlocks.length === 0 ? (
+          <Loading className="h-[40vh]" />
+        ) : !isLoadingSession && displayBlocks.length === 0 ? (
+          <p className="text-(--soft)">This lesson has no sentences.</p>
+        ) : null}
 
-          {isLoadingSession ? (
-            <p className="text-sm text-(--text-secondary)">
-              Loading reading content...
-            </p>
-          ) : null}
-          {!isLoadingSession && displayBlocks.length === 0 ? (
-            <div className="text-sm text-(--text-secondary)">
-              No reading content is available yet.
-            </div>
-          ) : null}
+        <div className="space-y-3 tablet:space-y-4">
+          {displayBlocks.map((block) => {
+            const isActive = block.id === activeBlock?.id
 
-          <div className="space-y-6">
-            {displayBlocks.map((block) => {
-              const isActive = block.id === activeBlock?.id;
-
-              return (
-                <section
-                  className="group"
-                  key={block.id}
-                  onClick={() => {
+            return (
+              <div
+                className={isActive ? 'text-(--ink)' : 'text-(--dim)'}
+                key={block.id}
+                onClick={() => {
+                  if (!isActive) {
+                    selectBlock(block.id, { persist: true })
+                  }
+                }}
+              >
+                <ReadingBlockText
+                  block={block}
+                  highlightedTokenIndex={isActive ? highlightedTokenIndex : null}
+                  onTokenClick={({ anchorElement, token, tokenIndex }) => {
                     if (!isActive) {
-                      selectBlock(block.id, { persist: true });
+                      selectBlock(block.id, { persist: true })
                     }
-                  }}
-                >
-                  <ReadingBlockText
-                    block={block}
-                    highlightedTokenIndex={
-                      isActive ? highlightedTokenIndex : null
-                    }
-                    onTokenClick={({ anchorElement, token, tokenIndex }) => {
-                      if (!isActive) {
-                        selectBlock(block.id, { persist: true });
-                      }
 
-                      void wordLookup.openLookup({
-                        anchorElement,
-                        blockId: block.id,
-                        sentenceContext: block.korean,
-                        token,
-                        tokenIndex,
-                      });
-                    }}
-                  />
-                  {block.romanization ? (
-                    <p className="mt-2 text-[15px] italic leading-normal text-(--text-secondary)">
-                      {block.romanization}
-                    </p>
-                  ) : null}
-                </section>
-              );
-            })}
-          </div>
+                    void wordLookup.openLookup({
+                      anchorElement,
+                      blockId: block.id,
+                      sentenceContext: block.korean,
+                      token,
+                      tokenIndex,
+                    })
+                  }}
+                  tappedTokenIndex={
+                    wordLookup.target?.blockId === block.id ? wordLookup.target.tokenIndex : null
+                  }
+                />
+                {block.romanization ? (
+                  <p className="px-1.5 text-(--soft)">{block.romanization}</p>
+                ) : null}
+              </div>
+            )
+          })}
         </div>
       </div>
 
@@ -199,75 +178,56 @@ export function ReadingView({
         disabled={!canPlayAudio}
         durationMs={durationMs}
         isUnavailable={isAudioUnavailable}
-        unavailableReason={audioAsset?.failureMessage}
         onPause={() => {
-          pause();
-          persistProgress({ playbackState: "paused" });
+          pause()
+          persistProgress({ playbackState: 'paused' })
         }}
         onPlay={() => {
-          void play();
+          void play()
         }}
         onRateChange={(playbackRate) => {
-          updateProgress({ playbackRate }, { persist: true });
+          updateProgress({ playbackRate }, { persist: true })
         }}
         onReplay={() => {
-          replay();
-          persistProgress({ playbackState: "playing", currentTimeMs: 0 });
+          replay()
+          persistProgress({ playbackState: 'playing', currentTimeMs: 0 })
         }}
         onRetry={refreshActiveBlockAudio}
         onSeek={(currentTimeMs) => {
-          seek(currentTimeMs);
-          persistProgress({ currentTimeMs, highlightedTokenIndex });
+          seek(currentTimeMs)
+          persistProgress({ currentTimeMs, highlightedTokenIndex })
         }}
         playbackRate={progress.playbackRate}
         playbackState={progress.playbackState}
+        unavailableReason={audioAsset?.failureMessage}
       />
 
       <audio
         ref={audioRef}
         preload="metadata"
-        src={
-          audioAsset?.state === "ready"
-            ? (playableAudioSrc ?? undefined)
-            : undefined
-        }
+        src={audioAsset?.state === 'ready' ? (playableAudioSrc ?? undefined) : undefined}
       />
-      <WordLookupPopup
-        addToDeckResult={wordLookup.addToDeckResult}
-        isAddingToDeck={wordLookup.isAddingToDeck}
-        isClearingKnown={wordLookup.isClearingKnown}
-        isLoadingGrammar={wordLookup.isLoadingGrammar}
-        isLoadingLookup={wordLookup.isLoadingLookup}
-        isOpen={wordLookup.isOpen}
-        lookupResult={wordLookup.result}
-        studyStatus={wordLookup.studyStatus}
-        onAddToDeck={wordLookup.addToDeck}
-        onClearKnownStatus={wordLookup.clearKnownStatus}
-        onDismiss={wordLookup.dismissLookup}
-        onRequestGrammarExplanation={wordLookup.requestGrammarExplanation}
-        target={wordLookup.target}
-      />
+      {wordLookup.target ? <WordLookupPopup lookup={wordLookup} target={wordLookup.target} /> : null}
     </section>
-  );
+  )
 }
 
 function ReadingBlockText({
   block,
   highlightedTokenIndex,
   onTokenClick,
+  tappedTokenIndex,
 }: {
   block: ReadingBlock
   highlightedTokenIndex: number | null
   onTokenClick: (input: { anchorElement: HTMLElement; token: string; tokenIndex: number }) => void
+  tappedTokenIndex: number | null
 }) {
   const segments = useMemo(() => buildReadingSegments(block), [block])
 
-  if (segments.length === 0) {
-    return <p className="text-[24px] leading-[1.9] tracking-[0.02em] text-(--text-primary) md:text-[26px]">{block.korean}</p>
-  }
-
   return (
-    <p className="text-[24px] leading-[1.9] tracking-[0.02em] text-(--text-primary) md:text-[26px]">
+    <p className="px-1.5 font-ko text-[22px] leading-[1.75] desktop:text-[31px]" lang="ko">
+      {segments.length === 0 ? block.korean : null}
       {segments.map((segment) => {
         if (segment.type === 'gap') {
           return <span key={segment.key}>{segment.value}</span>
@@ -278,8 +238,8 @@ function ReadingBlockText({
         return (
           <button
             className={cn(
-              'rounded-sm px-0.5 transition-colors duration-75 linear focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)',
-              isHighlighted ? 'bg-(--accent-subtle) text-(--accent)' : 'text-(--text-primary)',
+              'relative -mx-[3px] border border-transparent px-[3px] leading-[1.45] focus-visible:outline-offset-0',
+              isHighlighted ? 'border-(--hlb) bg-(--hl) text-(--on-hl)' : 'hover:text-(--red)',
             )}
             data-highlighted={isHighlighted ? 'true' : undefined}
             data-token-index={segment.tokenIndex}
@@ -294,6 +254,7 @@ function ReadingBlockText({
             type="button"
           >
             {segment.value}
+            {tappedTokenIndex === segment.tokenIndex ? <RedCircle /> : null}
           </button>
         )
       })}
@@ -347,20 +308,4 @@ function buildReadingSegments(block: ReadingBlock): Array<
   }
 
   return segments
-}
-
-function extractDifficultyBadge(value: string): string | null {
-  if (value.includes('초급')) {
-    return '초급'
-  }
-
-  if (value.includes('중급')) {
-    return '중급'
-  }
-
-  if (value.includes('고급')) {
-    return '고급'
-  }
-
-  return null
 }

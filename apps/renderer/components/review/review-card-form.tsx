@@ -1,126 +1,86 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
 
 import { useUnsavedText } from '../../lib/unsaved-text'
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
+import { LoginEndedMessage } from '../ui/error-message'
+import { Field, fieldClassName } from '../ui/field'
 
 interface ReviewCardFormProps {
-  card: ReviewQueueCard;
-  failureMessage: string | null;
-  isSaving: boolean;
-  onCancel: () => void;
+  card: ReviewQueueCard
+  /** Why it was not saved. */
+  failure: ReactNode
+  isSaving: boolean
+  onCancel: () => void
   onSave: (input: {
-    meaning: string | null;
-    grammarPattern: string | null;
-    grammarDetails: string | null;
-  }) => Promise<void>;
+    meaning: string | null
+    grammarPattern: string | null
+    grammarDetails: string | null
+  }) => Promise<void>
 }
 
-export function ReviewCardForm({
-  card,
-  failureMessage,
-  isSaving,
-  onCancel,
-  onSave,
-}: ReviewCardFormProps) {
-  const [meaning, setMeaning] = useState(card.back.meaning ?? "");
-  const [grammarPattern, setGrammarPattern] = useState(
-    card.back.grammarPattern ?? "",
-  );
-  const [grammarDetails, setGrammarDetails] = useState(
-    card.back.grammarDetails ?? "",
-  );
+export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: ReviewCardFormProps) {
+  const [meaning, setMeaning] = useState(card.back.meaning ?? '')
+  const [grammarPattern, setGrammarPattern] = useState(card.back.grammarPattern ?? '')
+  const [grammarDetails, setGrammarDetails] = useState(card.back.grammarDetails ?? '')
   const isLoginEnded = useUnsavedText(
-    meaning !== (card.back.meaning ?? "") ||
-      grammarPattern !== (card.back.grammarPattern ?? "") ||
-      grammarDetails !== (card.back.grammarDetails ?? ""),
-  );
-
-  async function handleSave() {
-    await onSave({
-      meaning: normalizeField(meaning),
-      grammarPattern: normalizeField(grammarPattern),
-      grammarDetails: normalizeField(grammarDetails),
-    });
-  }
+    meaning !== (card.back.meaning ?? '') ||
+      grammarPattern !== (card.back.grammarPattern ?? '') ||
+      grammarDetails !== (card.back.grammarDetails ?? ''),
+  )
 
   return (
-    <div className="space-y-4 rounded-[1.25rem] border border-(--border) bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] p-4 panel-enter">
-      <div className="space-y-2">
-        <label
-          className="block text-xs font-medium uppercase tracking-[0.22em] text-(--text-muted)"
-          htmlFor="review-card-meaning"
-        >
-          Meaning
-        </label>
+    <div className="mt-7 space-y-6">
+      <Field label="Meaning">
         <textarea
-          className="min-h-24 w-full rounded-xl border border-(--border) bg-(--bg-surface) px-3 py-2 text-sm text-(--text-primary) outline-none focus:border-(--accent)"
-          id="review-card-meaning"
+          className={cn(fieldClassName, 'min-h-14')}
           onChange={(event) => setMeaning(event.target.value)}
+          rows={2}
           value={meaning}
         />
-      </div>
-
-      <div className="space-y-2">
-        <label
-          className="block text-xs font-medium uppercase tracking-[0.22em] text-(--text-muted)"
-          htmlFor="review-card-grammar-pattern"
-        >
-          Grammar pattern
-        </label>
+      </Field>
+      <Field label="Pattern">
         <input
-          className="w-full rounded-xl border border-(--border) bg-(--bg-surface) px-3 py-2 text-sm text-(--text-primary) outline-none focus:border-(--accent)"
-          id="review-card-grammar-pattern"
+          className={fieldClassName}
           onChange={(event) => setGrammarPattern(event.target.value)}
           value={grammarPattern}
         />
-      </div>
-
-      <div className="space-y-2">
-        <label
-          className="block text-xs font-medium uppercase tracking-[0.22em] text-(--text-muted)"
-          htmlFor="review-card-grammar-details"
-        >
-          Grammar details
-        </label>
+      </Field>
+      <Field label="Explanation">
         <textarea
-          className="min-h-24 w-full rounded-xl border border-(--border) bg-(--bg-surface) px-3 py-2 text-sm text-(--text-primary) outline-none focus:border-(--accent)"
-          id="review-card-grammar-details"
+          className={cn(fieldClassName, 'min-h-28')}
           onChange={(event) => setGrammarDetails(event.target.value)}
+          rows={4}
           value={grammarDetails}
         />
-      </div>
+      </Field>
 
-      {isLoginEnded ? (
-        <LoginEndedMessage />
-      ) : failureMessage ? (
-        <ErrorMessage>{failureMessage}</ErrorMessage>
-      ) : null}
+      {isLoginEnded ? <LoginEndedMessage /> : failure}
 
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button
-          disabled={isSaving}
-          onClick={onCancel}
-          type="button"
-          variant="ghost"
-        >
-          Cancel
-        </Button>
-        <Button
-          disabled={isSaving}
-          onClick={() => void handleSave()}
-          type="button"
+          onClick={() =>
+            void onSave({
+              meaning: normalizeField(meaning),
+              grammarPattern: normalizeField(grammarPattern),
+              grammarDetails: normalizeField(grammarDetails),
+            })
+          }
           variant="primary"
+          working={isSaving && 'Saving...'}
         >
-          {isSaving ? "Saving…" : "Save details"}
+          Save card
+        </Button>
+        <Button className="min-h-[54px] px-[26px]" disabled={isSaving} onClick={onCancel}>
+          Cancel
         </Button>
       </div>
     </div>
-  );
+  )
 }
 
 function normalizeField(value: string): string | null {

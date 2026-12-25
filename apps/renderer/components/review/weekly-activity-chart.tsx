@@ -1,6 +1,6 @@
 'use client'
 
-import { Bar, BarChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { Bar, BarChart, LabelList, ResponsiveContainer } from 'recharts'
 
 import type { WeeklyActivityPoint } from '@sona/domain/content/home-dashboard'
 
@@ -10,35 +10,42 @@ interface WeeklyActivityChartProps {
 
 function formatDayLabel(date: string) {
   const parsed = new Date(`${date}T12:00:00`)
-  return parsed.toLocaleDateString(undefined, { weekday: 'short' })
+  return parsed.toLocaleDateString('en-GB', { weekday: 'short' })
 }
 
 export function WeeklyActivityChart({ points }: WeeklyActivityChartProps) {
   return (
-    <div className="h-44 w-full">
-      <ResponsiveContainer>
-        <BarChart data={points} barCategoryGap="28%">
-          <Tooltip
-            cursor={{ fill: 'color-mix(in srgb, var(--accent) 8%, transparent)' }}
-            contentStyle={{
-              border: '1px solid var(--border)',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
-            }}
-            formatter={(value, name) => {
-              return [value ?? 0, name === 'cardsReviewed' ? 'Cards reviewed' : 'Minutes studied']
-            }}
-            labelFormatter={(label) => (typeof label === 'string' ? formatDayLabel(label) : '')}
-          />
-          <Bar dataKey="cardsReviewed" fill="var(--accent)" radius={[10, 10, 4, 4]} />
-        </BarChart>
-      </ResponsiveContainer>
-      <div className="mt-3 grid grid-cols-7 gap-2 text-center text-[11px] uppercase tracking-[0.16em] text-(--text-muted)">
-        {points.map((point) => (
-          <span key={point.date}>{formatDayLabel(point.date)}</span>
-        ))}
+    <>
+      <div aria-hidden="true">
+        <div className="h-44 w-full">
+          <ResponsiveContainer>
+            <BarChart barCategoryGap="28%" data={points} margin={{ top: 24, right: 0, bottom: 0, left: 0 }}>
+              <Bar dataKey="cardsReviewed" fill="var(--red)" isAnimationActive={false}>
+                <LabelList
+                  dataKey="cardsReviewed"
+                  fill="var(--ink)"
+                  formatter={(value) => value || ''}
+                  position="top"
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="mt-2 grid grid-cols-7 text-center text-[13px] font-medium text-(--soft)">
+          {points.map((point) => (
+            <span className={point.isToday ? 'font-semibold text-(--red)' : undefined} key={point.date}>
+              {formatDayLabel(point.date)}
+            </span>
+          ))}
+        </div>
       </div>
-    </div>
+      <ul className="sr-only">
+        {points.map((point) => (
+          <li key={point.date}>
+            {formatDayLabel(point.date)}: {point.cardsReviewed} {point.cardsReviewed === 1 ? 'card' : 'cards'}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

@@ -18,3 +18,21 @@ All on the Mac, with a restored backup. Never with the live data.
 8. **Settings**: the field is gone, and the others still save.
 9. **Way back**: start the version before on the same data, rate a card on another day, and compare `study_days`.
 10. Count all rows again.
+
+## Part 2
+
+Start as above: restored backup, no keys, count all rows.
+
+11. **Each page in both themes at 375, 768, 1280 and 1440 px**: login, Home, Library, Library with the side panel,
+    Add a lesson, Reading, Reading with a word, Edit lesson, Review front, answer and card form, Settings, one
+    question. Nothing is cut off, `scrollWidth` is not larger than the window.
+12. Also 640, 641, 1199 and 1200 px, and page zoom of 200%.
+13. **States**: empty search, stopped server on each page with "Try again", a refused delete, an ended login.
+14. **Theme**: each of the three choices. With "Same as computer", change the computer. Reload: no flash of the other
+    theme.
+15. **Keyboard**: every action without the mouse. The focus line is visible everywhere. "Go to the content" is first.
+16. **Fonts**: turn the fonts off, the text still shows. Note the size of the fonts for each page.
+17. **Login page**: it loads only `/login` files and the icons. Wrong password, wait, slow answer, no JavaScript.
+18. **Parts of today**: import a text, read it, look up a saved word, add a card, rate it, edit and delete the lesson.
+19. Count all rows again. Start the version before on the same data.
+20. One picture of each page for the owner. The pictures do not go into the repo.

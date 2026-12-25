@@ -45,7 +45,7 @@ function installWindowSona() {
       return {
         ok: false as const,
         reason: 'duplicate-warning' as const,
-        message: 'Similar content already exists in the library. Confirm save to continue.',
+        message: 'You already have this lesson.',
         matchingItemIds: [existing.id],
       }
     }
@@ -118,28 +118,29 @@ describe('article paste flow', () => {
 
     render(<ContentLibraryScreen />)
 
-    await user.click(await screen.findByRole('button', { name: 'Add content' }))
-    await user.click(screen.getByRole('button', { name: /Paste article/i }))
-    await user.type(screen.getByRole('textbox', { name: 'Article text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
-    await user.type(screen.getByRole('textbox', { name: 'Library title' }), '서울 시장 산책')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Difficulty' }), '2')
-    await user.click(screen.getByRole('button', { name: 'Save pasted article' }))
+    await screen.findByText('No lessons yet')
+    await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
+    await user.click(screen.getByRole('button', { name: /Paste Korean text/i }))
+    await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), '서울 시장 산책')
+    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
     expect(await screen.findAllByText('서울 시장 산책')).not.toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Articles' }))
 
-    const results = screen.getByRole('region', { name: 'Content Library results' })
+    const results = screen.getByRole('region', { name: 'Lessons' })
     await waitFor(() => {
       expect(within(results).getByText('서울 시장 산책')).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Add content' }))
-    await user.click(screen.getByRole('button', { name: /Paste article/i }))
-    await user.type(screen.getByRole('textbox', { name: 'Article text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
-    await user.click(screen.getByRole('button', { name: 'Save pasted article' }))
+    await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
+    await user.click(screen.getByRole('button', { name: /Paste Korean text/i }))
+    await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
+    await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
-    expect(await screen.findByText('Similar content already exists in the library. Confirm save to continue.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save duplicate anyway' })).toBeInTheDocument()
+    expect(await screen.findByText('You already have this lesson.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save it again' })).toBeInTheDocument()
   })
 })

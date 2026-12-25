@@ -83,8 +83,8 @@ describe('reading view offline fallback integration', () => {
       expect(screen.getByRole('button', { name: 'Play audio' })).toBeDisabled()
     })
     await waitFor(() => {
-      expect(screen.getByText('Audio unavailable')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Retry audio' })).toBeInTheDocument()
+      expect(screen.getByText('Sona has no key for the voice service yet.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     })
   })
 
@@ -159,8 +159,8 @@ describe('reading view offline fallback integration', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Play audio' })).toBeDisabled()
     })
-    expect(screen.getByRole('button', { name: '1.25x' })).toHaveClass('bg-(--accent)')
+    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('slider', { name: 'Audio progress' })).toHaveValue('900')
-    expect(screen.getByText('Audio unavailable')).toBeInTheDocument()
+    expect(screen.getByText('Sona has no key for the voice service yet.')).toBeInTheDocument()
   })
 })

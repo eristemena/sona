@@ -4,15 +4,18 @@ import { useEffect, useRef } from 'react'
 
 import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSession } from '../../lib/use-review-session'
-import { useReviewSentenceAudio } from "../../lib/use-review-sentence-audio";
+import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
 import { useKnownWordOnboarding } from '../../lib/use-known-word-onboarding'
+import { usePageTitle } from '../../lib/use-page-title'
 import { Button } from '../ui/button'
-import { ErrorMessage } from '../ui/error-message'
+import { ErrorMessage, LoadError } from '../ui/error-message'
+import { Loading } from '../ui/loading'
 import { KnownWordOnboarding } from './known-word-onboarding'
 import { ReviewCard } from './review-card'
 import { ReviewRatingGrid } from './review-rating-grid'
 
 export function ReviewScreen() {
+  usePageTitle('Review')
   const {
     status: onboardingStatus,
     isLoading: isLoadingOnboarding,
@@ -44,6 +47,7 @@ export function ReviewScreen() {
     saveCardDetails,
     submitRating,
     undoMarkKnownWord,
+    reload,
   } = useReviewSession();
   const {
     audioRef,
@@ -78,45 +82,65 @@ export function ReviewScreen() {
     }
   }, [currentCardId, isEditing, isFlipped]);
 
+  if (isWaitingForCards && errorMessage) {
+    return (
+      <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
+        <h1 className="title mb-5">Review</h1>
+        <LoadError message={errorMessage} onRetry={() => void reload()} />
+      </section>
+    )
+  }
+
   const undoButton = undoKnownWord ? (
     <Button
       disabled={isBusy || isEditing}
       onClick={() => void undoMarkKnownWord()}
-      type="button"
-      variant="ghost"
+      variant="plain"
     >
-      Undo known word
+      Undo
     </Button>
-  ) : null;
+  ) : null
+
+  const message =
+    failure && failure.place !== 'form' ? (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage>
+        {failure.place === 'undo' ? undoButton : null}
+      </div>
+    ) : submissionMessage ? (
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3" role="status">
+        <p>{submissionMessage}</p>
+        {undoButton}
+      </div>
+    ) : null
 
   return (
-    <section className="flex flex-col gap-6">
-      <div
-        aria-label="Session progress"
-        aria-valuemax={sessionCardTotal || 1}
-        aria-valuemin={0}
-        aria-valuenow={cardsCompleted}
-        className="h-1 overflow-hidden rounded-full bg-(--border)"
-        role="progressbar"
-      >
-        <div
-          className="h-full rounded-full bg-(--accent) transition-[width] duration-200 ease-out"
-          style={{ width: `${progressValue}%` }}
-        />
-      </div>
-
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-[28px] font-bold leading-tight text-(--text-primary)">
-          Daily review
-        </h1>
-        <div className="rounded-full border border-(--border) bg-(--bg-elevated) px-3 py-1 text-sm font-medium text-(--text-primary)">
-          {dueCount}
+    <section className="flex flex-col gap-5">
+      <header className="flex items-end justify-between gap-6">
+        <div>
+          <h1 className="title">Review</h1>
+          <p className="text-(--soft)">
+            {dueCount === 1 ? '1 card is ready' : `${dueCount} cards are ready`}
+          </p>
         </div>
+        {sessionCardTotal > 0 ? (
+          <div className="flex w-[45%] max-w-[420px] items-center gap-4">
+            <div
+              aria-label="Session progress"
+              aria-valuemax={sessionCardTotal}
+              aria-valuemin={0}
+              aria-valuenow={cardsCompleted}
+              className="h-1.5 flex-1 border-b border-(--line)"
+              role="progressbar"
+            >
+              <div className="h-full bg-(--red)" style={{ width: `${progressValue}%` }} />
+            </div>
+            <p className="font-semibold">
+              {cardsCompleted} / {sessionCardTotal}
+            </p>
+          </div>
+        ) : null}
       </header>
-
-      {errorMessage && isWaitingForCards ? (
-        <ErrorMessage>{errorMessage}</ErrorMessage>
-      ) : null}
 
       {!isLoadingOnboarding ? (
         <KnownWordOnboarding
@@ -125,122 +149,63 @@ export function ReviewScreen() {
           status={onboardingStatus}
         />
       ) : null}
-
-      {failure?.place === "undo" ? (
-        <ErrorMessage className="flex items-center justify-between gap-3">
-          <span>{failure.text}</span>
-          {undoButton}
-        </ErrorMessage>
-      ) : submissionMessage ? (
-        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] border border-[color-mix(in_srgb,var(--success)_45%,var(--border))] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-          <span>{submissionMessage}</span>
-          {undoButton}
-        </div>
-      ) : null}
-
-      {onboardingMessage ? (
-        <div className="rounded-[1.25rem] border border-[color-mix(in_srgb,var(--success)_45%,var(--border))] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-          {onboardingMessage}
-        </div>
-      ) : null}
-
       {onboardingErrorMessage ? (
-        <div
-          className="rounded-[1.25rem] border px-4 py-3 text-sm text-(--text-primary)"
-          style={{
-            backgroundColor:
-              "color-mix(in srgb, var(--danger) 12%, transparent)",
-            borderColor: "color-mix(in srgb, var(--danger) 50%, var(--border))",
-          }}
-        >
-          {onboardingErrorMessage}
-        </div>
+        <ErrorMessage help="Try again.">{onboardingErrorMessage}</ErrorMessage>
+      ) : onboardingMessage ? (
+        <p role="status">{onboardingMessage}</p>
       ) : null}
 
-      {failure?.place === "card" && !currentCard ? (
-        <ErrorMessage>{failure.text}</ErrorMessage>
-      ) : null}
+      {isLoading && isWaitingForCards ? <Loading className="sheet h-[380px]" /> : null}
 
-      {isLoading && isWaitingForCards ? (
-        <div className="grid min-h-105 place-items-center rounded-[1.75rem] border border-(--border) bg-(--bg-surface)/70 p-8">
-          <p className="text-sm text-(--text-secondary)">
-            Loading the oldest due cards…
+      {hasCompletedSession || (!isLoading && !currentCard) ? (
+        <div className="sheet px-5 py-10 tablet:px-11 tablet:py-14">
+          <h2 className="section-title">
+            {hasCompletedSession ? describeEnd(sessionCardTotal) : 'No words to review now.'}
+          </h2>
+          <p className="mt-2 text-(--soft)">
+            {hasCompletedSession
+              ? 'The next cards come when it is time for them.'
+              : 'Words that you add while reading come here.'}
           </p>
-        </div>
-      ) : null}
-
-      {hasCompletedSession ||
-      (!isLoading && !errorMessage && !currentCard) ? (
-        <div className="grid min-h-105 place-items-center rounded-[1.75rem] border border-dashed border-(--border) bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_7%,transparent),transparent_58%)] p-8 text-center">
-          <div className="max-w-md space-y-3">
-            {hasCompletedSession ? (
-              <>
-                <p className="text-[22px] font-semibold text-(--text-primary)">
-                  Session complete.
-                </p>
-                <p className="text-sm leading-7 text-(--text-secondary)">
-                  You finished the cards in this review session. Return later to
-                  pick up the remaining due cards.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xs uppercase tracking-[0.32em] text-(--text-muted)">
-                  Calm queue
-                </p>
-                <p className="text-[22px] font-semibold text-(--text-primary)">
-                  Nothing is due right now.
-                </p>
-                <p className="text-sm leading-7 text-(--text-secondary)">
-                  Your queue is clear for the moment. Come back after reading
-                  capture or when the next scheduled cards return.
-                </p>
-              </>
-            )}
-          </div>
+          {message ? <div className="mt-6 border-t border-(--gridlo) pt-4">{message}</div> : null}
         </div>
       ) : null}
 
       {currentCard ? (
-        <div className="mx-auto flex w-full max-w-140 flex-col gap-4">
+        <>
           <ReviewCard
             answerRef={answerRef}
+            audioFailure={sentenceAudioMessage}
+            canReplaySentenceAudio={canReplay}
             card={currentCard}
-            failureMessage={failure?.place === "form" ? failure.text : null}
+            formFailure={
+              failure?.place === 'form' ? <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage> : null
+            }
             isBusy={isBusy}
             isEditing={isEditing}
             isFlipped={isFlipped}
-            revealRef={revealRef}
             isMarkingKnown={isUpdatingKnownWord}
             isSavingDetails={isSavingDetails}
-            canReplaySentenceAudio={canReplay}
-            showSentenceAudioControl={
-              Boolean(currentCard.back.romanization) &&
-              Boolean(currentCard.back.sentenceContext)
-            }
+            message={message}
             onCancelEdit={stopEditing}
             onEdit={startEditing}
             onFlip={revealAnswer}
             onMarkKnown={markCurrentCardKnown}
             onReplaySentenceAudio={replay}
             onSaveDetails={saveCardDetails}
+            revealRef={revealRef}
           />
-          {sentenceAudioMessage ? (
-            <p aria-live="polite" className="text-[13px] text-(--text-secondary)">
-              {sentenceAudioMessage}
-            </p>
-          ) : null}
-          {failure?.place === "card" ? (
-            <ErrorMessage>{failure.text}</ErrorMessage>
-          ) : null}
-          <ReviewRatingGrid
-            disabled={!canRate}
-            onRate={(rating) => void submitRating(rating)}
-          />
+          <ReviewRatingGrid disabled={!canRate} onRate={(rating) => void submitRating(rating)} />
           {/* Its own player for each card, so the sound stops with the card. */}
           <audio key={currentCardId} ref={audioRef} preload="none" />
-        </div>
+        </>
       ) : null}
     </section>
-  );
+  )
+}
+
+const NUMBER_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+
+function describeEnd(count: number): string {
+  return count === 1 ? 'One word done.' : `${NUMBER_WORDS[count - 1] ?? count} words done.`
 }

@@ -130,12 +130,12 @@ describe('import-to-study-to-review boundary', () => {
     render(<AppShell />)
 
     await user.click(await screen.findByRole('button', { name: /library/i }))
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    const results = await screen.findByRole('region', { name: 'Lessons' })
     expect(within(results).getByText('sample-drama')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Open sample-drama' }))
 
-    const detailPane = await screen.findByRole('region', { name: 'Selected content detail' })
+    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
     expect(within(detailPane).getByText('지금 뭐 해?')).toBeInTheDocument()
 
     await user.click(within(detailPane).getByRole('button', { name: 'Open' }))
@@ -144,22 +144,24 @@ describe('import-to-study-to-review boundary', () => {
       within(readingView).getByRole("button", { name: "지금" }),
     ).toBeInTheDocument();
 
+    // The menu is not there while reading.
+    await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
     await user.click(screen.getByRole('button', { name: /review/i }))
 
     expect(
-      await screen.findByRole("heading", { name: "Daily review" }),
+      await screen.findByRole("heading", { name: "Review" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/nothing is due right now/i)).toBeInTheDocument();
+    expect(screen.getByText('No words to review now.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /library/i }))
-    const returnedResults = await screen.findByRole('region', { name: 'Content Library results' })
+    const returnedResults = await screen.findByRole('region', { name: 'Lessons' })
     await user.click(
       within(returnedResults).getByRole("button", {
         name: "Open sample-drama",
       }),
     );
     const returnedDetailPane = await screen.findByRole("region", {
-      name: "Selected content detail",
+      name: "The chosen lesson",
     });
 
     await waitFor(() => {

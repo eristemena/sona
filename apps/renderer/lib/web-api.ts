@@ -5,6 +5,7 @@ import { resolveThemePreference, type SystemTheme, type ThemePreferenceMode } fr
 import { openLogin, reportLogin } from './unsaved-text'
 
 export const SERVER_UNREACHABLE_MESSAGE = 'Sona cannot reach the server. Check that it is running.'
+export const NOT_READY_MESSAGE = 'Sona is not ready yet. Reload the page.'
 
 /** An error whose message tells the learner the reason. */
 class ExplainedError extends Error {
@@ -27,13 +28,6 @@ export function errorStatus(error: unknown): number | null {
   return error instanceof ExplainedError ? error.status : null
 }
 
-/** Sent when the server stops or starts answering. `detail` is true when it cannot be reached. */
-export const SERVER_STATUS_EVENT = 'sona:server-status'
-
-function reportServer(unreachable: boolean) {
-  globalThis.window?.dispatchEvent?.(new CustomEvent(SERVER_STATUS_EVENT, { detail: unreachable }))
-}
-
 interface CallOptions {
   /** Lets the request finish after the page is closed. */
   keepalive?: boolean
@@ -49,11 +43,8 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
       keepalive: options.keepalive ?? false,
     })
   } catch {
-    reportServer(true)
     throw new ExplainedError(SERVER_UNREACHABLE_MESSAGE, null)
   }
-
-  reportServer(false)
 
   const body = (await response.json().catch(() => null)) as
     | { result?: unknown; error?: { message?: string } }

@@ -20,7 +20,7 @@ export class AudioCacheService {
   async ensureBlockAudio(blockId: string): Promise<ReadingAudioAsset> {
     const block = this.options.repository.getReadingBlock(blockId)
     if (!block) {
-      return createUnavailableAsset(blockId, 'This reading block is no longer available.')
+      return createUnavailableAsset(blockId, 'This sentence is not in the lesson any more.')
     }
 
     const saved = this.findSaved(block)

@@ -3,11 +3,25 @@ const field = document.querySelector('#password')
 const button = document.querySelector('button')
 const message = document.querySelector('#message')
 
+let isLoggingIn = false
+
+function say(text, isWaiting = false) {
+  message.textContent = text
+  message.className = isWaiting ? 'wait' : ''
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
-  button.disabled = true
-  message.textContent = ''
+  if (isLoggingIn) {
+    return
+  }
 
+  isLoggingIn = true
+  button.textContent = 'Logging in...'
+  say('')
+  const slow = setTimeout(() => say('This can take a few seconds.', true), 2000)
+
+  let problem
   try {
     const response = await fetch('/api/login', {
       method: 'POST',
@@ -15,16 +29,20 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({ password: field.value }),
     })
     if (response.ok) {
+      clearTimeout(slow)
       location.replace('/')
       return
     }
 
     const body = await response.json().catch(() => null)
-    message.textContent = body?.error?.message ?? 'Something went wrong in Sona.'
+    problem = body?.error?.message ?? 'Something went wrong in Sona.'
   } catch {
-    message.textContent = 'Sona cannot reach the server. Check that it is running.'
+    problem = 'Sona cannot reach the server. Check that it is running.'
   }
 
-  button.disabled = false
+  clearTimeout(slow)
+  isLoggingIn = false
+  button.textContent = 'Log in'
+  say(problem)
   field.select()
 })

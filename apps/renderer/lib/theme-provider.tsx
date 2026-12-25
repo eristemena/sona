@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type PropsWith
 import type { ResolvedTheme, ThemePreferenceMode } from '@sona/domain/contracts/window-sona'
 
 import { fallbackShellBootstrapState, loadShellBootstrapState } from './shell-bootstrap'
+import { applyThemePreference } from './theme-storage'
 
 interface ThemeContextValue {
   themePreference: ThemePreferenceMode
@@ -14,29 +15,25 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-function applyTheme(resolvedTheme: ResolvedTheme) {
-  document.documentElement.dataset.theme = resolvedTheme
-}
-
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [themePreference, setThemePreferenceState] = useState<ThemePreferenceMode>('system')
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('dark')
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light')
 
   useEffect(() => {
     let isActive = true
 
     void loadShellBootstrapState().then((bootstrapState) => {
-      if (!isActive) {
+      // Without an answer, the page keeps the colours it started with.
+      if (!isActive || bootstrapState === fallbackShellBootstrapState) {
         return
       }
 
       setThemePreferenceState(bootstrapState.themePreference)
       setResolvedTheme(bootstrapState.resolvedTheme)
-      applyTheme(bootstrapState.resolvedTheme)
+      applyThemePreference(bootstrapState.themePreference)
     })
 
     if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-      applyTheme(fallbackShellBootstrapState.resolvedTheme)
       return () => {
         isActive = false
       }
@@ -45,7 +42,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     const unsubscribe = window.sona.settings.subscribeThemeChanges((update) => {
       setThemePreferenceState(update.themePreference)
       setResolvedTheme(update.resolvedTheme)
-      applyTheme(update.resolvedTheme)
+      applyThemePreference(update.themePreference)
     })
 
     return () => {
@@ -67,7 +64,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
         const update = await window.sona.settings.setThemePreference(mode)
         setThemePreferenceState(update.themePreference)
         setResolvedTheme(update.resolvedTheme)
-        applyTheme(update.resolvedTheme)
+        applyThemePreference(update.themePreference)
       },
     }),
     [resolvedTheme, themePreference],

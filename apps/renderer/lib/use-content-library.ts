@@ -1,7 +1,6 @@
 'use client'
 
-import { startTransition } from 'react'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
 import type {
   CreateArticleFromPasteInput,
@@ -15,7 +14,7 @@ import type {
 } from "@sona/domain/contracts/content-library";
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
-import { explainError } from './web-api'
+import { explainError, NOT_READY_MESSAGE } from './web-api'
 
 import {
   applyContentLibraryQuery,
@@ -44,20 +43,26 @@ export function useContentLibrary() {
   const [selectedBlocks, setSelectedBlocks] = useState<ContentBlockSummary[]>([])
   const [isLoadingItems, setIsLoadingItems] = useState(true)
   const [isLoadingBlocks, setIsLoadingBlocks] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
+  /** The lessons could not be loaded. */
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  /** The sentences of the chosen lesson could not be loaded. */
+  const [blocksErrorMessage, setBlocksErrorMessage] = useState<string | null>(null)
+  const latestRequest = useRef(0)
 
-  async function refreshItems(preferredItemId?: string) {
+  const refreshItems = useCallback(async (preferredItemId?: string) => {
     const contentApi = getContentApi()
     if (!contentApi) {
-      setCatalogItems([]);
-      setSelectedItemId(null)
+      throw new Error(NOT_READY_MESSAGE)
+    }
+
+    const request = ++latestRequest.current
+    const nextItems = await contentApi.listLibraryItems()
+    if (request !== latestRequest.current) {
       return
     }
 
-    const nextItems = await contentApi.listLibraryItems();
-    setCatalogItems(nextItems);
+    setErrorMessage(null)
+    setCatalogItems(nextItems)
     startTransition(() => {
       setSelectedItemId((current) => {
         const candidateId = preferredItemId ?? current
@@ -68,50 +73,28 @@ export function useContentLibrary() {
         return null
       })
     })
-  }
+  }, [])
+
+  const reload = useCallback(async () => {
+    setIsLoadingItems(true)
+    try {
+      await refreshItems()
+    } catch (error) {
+      setErrorMessage(
+        getContentApi() ? explainError(error, 'The lessons could not be loaded.') : NOT_READY_MESSAGE,
+      )
+    } finally {
+      setIsLoadingItems(false)
+    }
+  }, [refreshItems])
 
   useEffect(() => {
-    let active = true;
-    const contentApi = getContentApi();
-
-    if (!contentApi) {
-      setCatalogItems([]);
-      setIsLoadingItems(false);
-      setErrorMessage(null);
-      return;
-    }
-
-    setIsLoadingItems(true);
-    setErrorMessage(null);
-
-    void refreshItems()
-      .then(() => {
-        if (!active) {
-          return;
-        }
-      })
-      .catch(() => {
-        if (!active) {
-          return;
-        }
-
-        setCatalogItems([]);
-        setSelectedItemId(null);
-        setSelectedBlocks([]);
-        setErrorMessage(
-          "The Content Library could not be loaded.",
-        );
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoadingItems(false);
-        }
-      });
+    void reload()
 
     return () => {
-      active = false;
-    };
-  }, []);
+      latestRequest.current += 1
+    }
+  }, [reload])
 
   const items = useMemo(
     () =>
@@ -139,6 +122,7 @@ export function useContentLibrary() {
     let active = true
     const contentApi = getContentApi()
 
+    setBlocksErrorMessage(null)
     if (!contentApi || !selectedItemId) {
       setSelectedBlocks([])
       setIsLoadingBlocks(false)
@@ -154,10 +138,10 @@ export function useContentLibrary() {
           setSelectedBlocks(blocks)
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) {
           setSelectedBlocks([])
-          setErrorMessage('Sentence blocks could not be loaded for the selected item.')
+          setBlocksErrorMessage(explainError(error, 'The sentences could not be loaded.'))
         }
       })
       .finally(() => {
@@ -180,220 +164,64 @@ export function useContentLibrary() {
     [items, selectedItemId],
   )
 
-  async function deleteContent(contentItemId: string) {
+  /** Returns the reason when the lesson stays. */
+  async function deleteContent(contentItemId: string): Promise<string | null> {
     const contentApi = getContentApi()
     if (!contentApi) {
-      return
+      return NOT_READY_MESSAGE
     }
-
-    setIsDeleting(true)
-    setErrorMessage(null)
 
     try {
       await contentApi.deleteContent(contentItemId)
-      await refreshItems()
     } catch (error) {
+      // It can be gone already.
       await refreshItems().catch(() => undefined)
-      setErrorMessage(explainError(error, 'The selected library item could not be deleted.'))
-    } finally {
-      setIsDeleting(false)
+      return explainError(error, 'The lesson was not deleted.')
     }
+
+    await reload()
+    return null
   }
 
-  async function importSrt(input: ImportSrtInput): Promise<SaveContentResult> {
+  /** The form that asked shows the reason of a failure. The list does not say it again. */
+  async function save<Result extends SaveContentResult | UpdateContentResult>(
+    send: (contentApi: WindowSona['content']) => Promise<Result>,
+    fallback: string,
+  ) {
+    const failure = (message: string) => ({ ok: false as const, reason: 'invalid-input' as const, message })
     const contentApi = getContentApi()
     if (!contentApi) {
-      return {
-        ok: false,
-        reason: 'invalid-input',
-        message: 'Sona is not ready yet. Reload the page.',
-      }
+      return failure(NOT_READY_MESSAGE)
     }
 
-    setIsImporting(true)
-    setErrorMessage(null)
-
     try {
-      const result = await contentApi.importSrt(input)
-
+      const result = await send(contentApi)
       if (result.ok) {
-        await refreshItems(result.item.id)
         setSelectedBlocks(result.blocks)
+        // It is saved, also when the list does not load now.
+        await refreshItems(result.item.id).catch((error) =>
+          setErrorMessage(explainError(error, 'The lessons could not be loaded.')),
+        )
       }
-
-      if (!result.ok && result.reason !== 'duplicate-warning') {
-        setErrorMessage(result.message)
-      }
-
       return result
     } catch (error) {
-      const failure: SaveContentResult = {
-        ok: false,
-        reason: 'invalid-input',
-        message: explainError(error, 'Subtitle import could not be completed.'),
-      }
-      setErrorMessage(failure.message)
-      return failure
-    } finally {
-      setIsImporting(false)
+      return failure(explainError(error, fallback))
     }
   }
 
-  async function createArticleFromPaste(input: CreateArticleFromPasteInput): Promise<SaveContentResult> {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      return {
-        ok: false,
-        reason: 'invalid-input',
-        message: 'Sona is not ready yet. Reload the page.',
-      }
-    }
-
-    setIsImporting(true)
-    setErrorMessage(null)
-
-    try {
-      const result = await contentApi.createArticleFromPaste(input)
-
-      if (result.ok) {
-        await refreshItems(result.item.id)
-        setSelectedBlocks(result.blocks)
-      }
-
-      if (!result.ok && result.reason !== 'duplicate-warning') {
-        setErrorMessage(result.message)
-      }
-
-      return result
-    } catch (error) {
-      const failure: SaveContentResult = {
-        ok: false,
-        reason: 'invalid-input',
-        message: explainError(error, 'Article paste could not be completed.'),
-      }
-      setErrorMessage(failure.message)
-      return failure
-    } finally {
-      setIsImporting(false)
-    }
-  }
-
-  async function createArticleFromUrl(input: CreateArticleFromUrlInput): Promise<SaveContentResult> {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      return {
-        ok: false,
-        reason: 'invalid-input',
-        message: 'Sona is not ready yet. Reload the page.',
-      }
-    }
-
-    setIsImporting(true)
-    setErrorMessage(null)
-
-    try {
-      const result = await contentApi.createArticleFromUrl(input)
-
-      if (result.ok) {
-        await refreshItems(result.item.id)
-        setSelectedBlocks(result.blocks)
-      }
-
-      if (!result.ok && result.reason !== 'duplicate-warning') {
-        setErrorMessage(result.message)
-      }
-
-      return result
-    } catch (error) {
-      const failure: SaveContentResult = {
-        ok: false,
-        reason: 'scrape-failed',
-        message: explainError(error, 'Article scrape could not be completed.'),
-      }
-      setErrorMessage(failure.message)
-      return failure
-    } finally {
-      setIsImporting(false)
-    }
-  }
-
-  async function generatePracticeSentences(input: GeneratePracticeSentencesInput): Promise<SaveContentResult> {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      return {
-        ok: false,
-        reason: 'provider-unavailable',
-        message: 'Sona is not ready yet. Reload the page.',
-      }
-    }
-
-    setIsImporting(true)
-    setErrorMessage(null)
-
-    try {
-      const result = await contentApi.generatePracticeSentences(input)
-
-      if (result.ok) {
-        await refreshItems(result.item.id)
-        setSelectedBlocks(result.blocks)
-      }
-
-      if (!result.ok && result.reason !== 'duplicate-warning') {
-        setErrorMessage(result.message)
-      }
-
-      return result
-    } catch (error) {
-      const failure: SaveContentResult = {
-        ok: false,
-        reason: 'provider-unavailable',
-        message: explainError(error, 'Generated practice sentences could not be created.'),
-      }
-      setErrorMessage(failure.message)
-      return failure
-    } finally {
-      setIsImporting(false)
-    }
-  }
-
-  async function updateContent(input: UpdateContentInput): Promise<UpdateContentResult> {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      return {
-        ok: false,
-        reason: 'invalid-input',
-        message: 'Sona is not ready yet. Reload the page.',
-      }
-    }
-
-    setIsImporting(true)
-    setErrorMessage(null)
-
-    try {
-      const result = await contentApi.updateContent(input)
-
-      if (result.ok) {
-        await refreshItems(result.item.id)
-        setSelectedBlocks(result.blocks)
-      }
-
-      if (!result.ok && result.reason !== 'block-has-review-cards') {
-        setErrorMessage(result.message)
-      }
-
-      return result
-    } catch (error) {
-      const failure: UpdateContentResult = {
-        ok: false,
-        reason: 'invalid-input',
-        message: explainError(error, 'Content update could not be completed.'),
-      }
-      setErrorMessage(failure.message)
-      return failure
-    } finally {
-      setIsImporting(false)
-    }
-  }
+  const importSrt = (input: ImportSrtInput): Promise<SaveContentResult> =>
+    save((contentApi) => contentApi.importSrt(input), 'The subtitles were not added.')
+  const createArticleFromPaste = (input: CreateArticleFromPasteInput): Promise<SaveContentResult> =>
+    save((contentApi) => contentApi.createArticleFromPaste(input), 'The text was not saved.')
+  const createArticleFromUrl = (input: CreateArticleFromUrlInput): Promise<SaveContentResult> =>
+    save((contentApi) => contentApi.createArticleFromUrl(input), 'Sona could not get this page.')
+  const generatePracticeSentences = (input: GeneratePracticeSentencesInput): Promise<SaveContentResult> =>
+    save(
+      (contentApi) => contentApi.generatePracticeSentences(input),
+      'Sona could not make the sentences right now.',
+    )
+  const updateContent = (input: UpdateContentInput): Promise<UpdateContentResult> =>
+    save((contentApi) => contentApi.updateContent(input), 'Your changes were not saved.')
 
   return {
     createArticleFromPaste,
@@ -409,10 +237,11 @@ export function useContentLibrary() {
       search,
       sort,
       resultCount: items.length,
+      totalCount: catalogItems.length,
     },
     errorMessage,
-    isDeleting,
-    isImporting,
+    blocksErrorMessage,
+    reload,
     isLoadingBlocks,
     isLoadingItems,
     selectItem: setSelectedItemId,

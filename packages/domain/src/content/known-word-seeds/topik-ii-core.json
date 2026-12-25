@@ -1,7 +1,7 @@
 {
   "id": "topik-ii-core",
-  "label": "Core intermediate vocabulary",
-  "description": "Open-licensed frequency-based words for learners who want to suppress common intermediate vocabulary.",
+  "label": "More words",
+  "description": "Common words for TOPIK 2",
   "words": [
     { "canonicalForm": "경험", "surface": "경험" },
     { "canonicalForm": "결정", "surface": "결정" },

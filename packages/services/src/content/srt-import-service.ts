@@ -36,12 +36,12 @@ export class SrtImportService {
   async importFromFile(input: ImportSrtInput): Promise<SaveContentDraft> {
     const sourceReference = input.fileName
     if (!sourceReference || !isSupportedSubtitlePath(sourceReference)) {
-      throw new Error('Only .srt subtitle files are supported.')
+      throw new Error('Choose a subtitle file that ends with .srt.')
     }
 
     const fileContents = input.fileContent
     if (!fileContents?.trim()) {
-      throw new Error('The subtitle file is empty.')
+      throw new Error('This file is empty.')
     }
 
     const parser = new SrtParser2()
@@ -50,7 +50,7 @@ export class SrtImportService {
     try {
       lines = parser.fromSrt(fileContents) as SubtitleParserLine[]
     } catch {
-      throw new Error('The subtitle file could not be parsed as valid SRT content.')
+      throw new Error('Sona cannot read this subtitle file.')
     }
 
     const cues: ParsedSubtitleCue[] = lines

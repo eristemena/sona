@@ -6,6 +6,8 @@ import { KNOWN_WORD_SEED_PACKS_BY_ID } from '@sona/domain/content/known-word-see
 import type { KnownWordOnboardingStatus } from '@sona/domain/contracts/content-review'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { explainError, NOT_READY_MESSAGE } from './web-api'
+
 function getReviewApi(): WindowSona['review'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
     return null
@@ -83,10 +85,9 @@ export function useKnownWordOnboarding() {
   async function completeSeedPack(seedPackId: string) {
     const reviewApi = getReviewApi()
     const seedPack = KNOWN_WORD_SEED_PACKS_BY_ID.get(seedPackId)
-    const seedPackSummary = status.availableSeedPacks.find((pack) => pack.id === seedPackId)
 
-    if (!reviewApi || typeof reviewApi.completeKnownWordOnboarding !== 'function' || !seedPack || !seedPackSummary) {
-      setErrorMessage('The known-word onboarding step is unavailable right now.')
+    if (!reviewApi || typeof reviewApi.completeKnownWordOnboarding !== 'function' || !seedPack) {
+      setErrorMessage(NOT_READY_MESSAGE)
       return
     }
 
@@ -105,9 +106,9 @@ export function useKnownWordOnboarding() {
         shouldOnboard: false,
         completedAt: result.onboardingCompletedAt,
       }))
-      setMessage(`Added ${result.insertedCount} known words from ${seedPackSummary.label}.`)
-    } catch {
-      setErrorMessage('The known-word onboarding selection could not be saved right now.')
+      setMessage(`${result.insertedCount} words added. Sona does not make cards for them.`)
+    } catch (error) {
+      setErrorMessage(explainError(error, 'The words were not added.'))
     } finally {
       setIsCompleting(false)
     }

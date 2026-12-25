@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReviewQueueCard, ReviewQueueSnapshot } from '@sona/domain/content'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { explainError, NOT_READY_MESSAGE } from './web-api'
+
 function getReviewApi(): WindowSona['review'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
     return null
@@ -26,7 +28,7 @@ export function useReviewQueue(limit = 50) {
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setErrorMessage('Sona is not ready yet. Reload the page.')
+      setErrorMessage(NOT_READY_MESSAGE)
       setIsLoading(false)
       return
     }
@@ -39,9 +41,9 @@ export function useReviewQueue(limit = 50) {
       if (isLatest()) {
         setSnapshot(nextSnapshot)
       }
-    } catch {
+    } catch (error) {
       if (isLatest()) {
-        setErrorMessage('The daily review queue could not be loaded.')
+        setErrorMessage(explainError(error, 'The cards could not be loaded.'))
       }
     } finally {
       if (isLatest()) {

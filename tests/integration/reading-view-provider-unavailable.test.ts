@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,12 +89,19 @@ describe('reading view provider unavailable integration', () => {
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
 
-    expect(await screen.findByText('No explanation right now')).toBeInTheDocument()
-    expect(screen.getByText('Lookup unavailable · No answer')).toBeInTheDocument()
-    expect(screen.getByText('Lookup is not available yet for this reading session.')).toBeInTheDocument()
+    expect(await screen.findByText('Sona could not look up this word.')).toBeInTheDocument()
     expect(screen.getByText('오늘도')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Explain grammar' }))
-    expect(await screen.findByText(/richer grammar explanation is unavailable right now/i)).toBeInTheDocument()
+    // Without the word, there is no grammar to explain.
+    expect(screen.queryByRole('button', { name: 'Explain grammar' })).not.toBeInTheDocument()
+    vi.mocked(window.sona.reading.lookupWord).mockResolvedValue({
+      ...createLookupUnavailableResult('천천히'),
+      meaning: 'slowly',
+      modelId: 'test-model',
+    })
+    const note = screen.getByRole('dialog', { name: '천천히' })
+    await user.click(within(note).getByRole('button', { name: 'Try again' }))
+    expect(await within(note).findByText('slowly')).toBeInTheDocument()
+    expect(within(note).queryByRole('alert')).not.toBeInTheDocument()
   })
 })

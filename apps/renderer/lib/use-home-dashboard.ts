@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
+
+import { explainError, NOT_READY_MESSAGE } from './web-api'
 
 function getShellApi() {
   if (
@@ -21,47 +23,50 @@ export function useHomeDashboard() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    let active = true
-    const shellApi = getShellApi()
+  const latestRequest = useRef(0)
 
+  const reload = useCallback(async () => {
+    const request = ++latestRequest.current
+    const isLatest = () => request === latestRequest.current
+
+    const shellApi = getShellApi()
     if (!shellApi) {
-      setSnapshot(null)
-      setErrorMessage('Sona is not ready yet. Reload the page.')
+      setErrorMessage(NOT_READY_MESSAGE)
       setIsLoading(false)
       return
     }
 
     setIsLoading(true)
-    setErrorMessage(null)
 
-    void shellApi
-      .getHomeDashboard()
-      .then((nextSnapshot) => {
-        if (active) {
-          setSnapshot(nextSnapshot)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setSnapshot(null)
-          setErrorMessage('The home dashboard could not be loaded from local study data.')
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      active = false
+    try {
+      const nextSnapshot = await shellApi.getHomeDashboard()
+      if (isLatest()) {
+        setSnapshot(nextSnapshot)
+        setErrorMessage(null)
+      }
+    } catch (error) {
+      if (isLatest()) {
+        setErrorMessage(explainError(error, 'Today could not be loaded.'))
+      }
+    } finally {
+      if (isLatest()) {
+        setIsLoading(false)
+      }
     }
   }, [])
+
+  useEffect(() => {
+    void reload()
+
+    return () => {
+      latestRequest.current += 1
+    }
+  }, [reload])
 
   return {
     snapshot,
     isLoading,
     errorMessage,
+    reload,
   }
 }

@@ -1,33 +1,21 @@
-/* The colours are those of apps/renderer/app/globals.css. */
+/* The colours are those of apps/renderer/app/globals.css. This page follows the computer. */
 @font-face {
-  font-family: 'Pretendard';
+  font-family: 'IBM Plex Sans KR';
   src: url('/login/font.woff2') format('woff2');
-  font-weight: 45 920;
+  font-weight: 400 700;
   font-display: swap;
 }
 
 :root {
-  color-scheme: dark light;
-  --bg-base: #0f1117;
-  --bg-surface: #1a1d27;
-  --border: #2e3248;
-  --text-primary: #e8eaf0;
-  --text-secondary: #8b90a8;
-  --accent: #6c8ef5;
-  --accent-hover: #8aa5ff;
-  --danger: #e05c5c;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg-base: #f7f7fa;
-    --bg-surface: #ffffff;
-    --border: #e0e2ed;
-    --text-primary: #1a1d27;
-    --text-secondary: #5a5f7a;
-    --accent: #4a6cf5;
-    --accent-hover: #3355e0;
-  }
+  color-scheme: light dark;
+  --desk: light-dark(#e9edf0, #10241f);
+  --paper: light-dark(#ffffff, #19352d);
+  --ink: light-dark(#18202e, #f1f4ec);
+  --soft: light-dark(#5b6675, #a9c0b5);
+  --red: light-dark(#c62a26, #ff9b86);
+  --btn: light-dark(#18202e, #f1f4ec);
+  --btnt: light-dark(#ffffff, #12261f);
+  --shade: light-dark(#33445514, #00000033);
 }
 
 * {
@@ -39,85 +27,113 @@ body {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 16px;
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 16%, transparent), transparent 34%),
-    var(--bg-base);
-  color: var(--text-primary);
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  padding: 20px;
+  background: var(--desk);
+  color: var(--ink);
+  font: 500 16px/1.5 'IBM Plex Sans KR', sans-serif;
 }
 
 main {
   width: 100%;
-  max-width: 360px;
-  padding: 32px 24px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-surface);
+  max-width: 460px;
+  padding: 48px 56px 40px;
+  background: var(--paper);
+  box-shadow: 0 12px 30px var(--shade);
 }
 
 h1 {
-  margin: 0 0 24px;
-  font-size: 28px;
-  font-weight: 700;
+  margin: 0 0 40px;
+  text-align: center;
 }
 
-form {
-  display: grid;
-  gap: 8px;
+h1 img {
+  display: block;
+  width: auto;
+  height: 122px;
+  margin: 0 auto;
 }
 
 label {
-  font-size: 15px;
-  font-weight: 500;
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
 }
 
-/* 16px stops a phone from zooming in on the field. */
 input {
   width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-base);
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--soft);
+  border-radius: 0;
+  background: none;
+  caret-color: var(--red);
   color: inherit;
   font: inherit;
-  font-size: 16px;
+  font-size: 22px;
 }
 
-button {
-  height: 44px;
-  margin-top: 8px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-button:hover {
-  background: var(--accent-hover);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-input:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+input:focus {
+  border-bottom: 2px solid var(--ink);
+  outline: none;
 }
 
 #message {
-  min-height: 20px;
-  margin: 4px 0 0;
-  color: var(--danger);
-  font-size: 13px;
-  line-height: 20px;
+  min-height: 76px;
+  padding: 10px 0 14px;
+  color: var(--red);
+}
+
+#message.wait {
+  color: var(--soft);
+}
+
+button {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--btn);
+  color: var(--btnt);
+  cursor: pointer;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+button:hover {
+  opacity: 0.88;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  /* High on the screen, so the keyboard does not cover it. */
+  body {
+    place-items: start stretch;
+    padding-top: 96px;
+  }
+
+  main {
+    max-width: none;
+    padding: 36px 24px 28px;
+  }
+
+  h1 {
+    margin-bottom: 34px;
+  }
+
+  h1 img {
+    height: 106px;
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 560px) {
+  body {
+    padding-top: 20px;
+  }
 }

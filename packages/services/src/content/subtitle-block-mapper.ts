@@ -31,7 +31,7 @@ export function mapSubtitleImportToDraft(input: {
     .filter((cue) => cue.sentences.length > 0)
 
   if (usableCues.length === 0) {
-    throw new Error('The subtitle file did not contain any usable Korean subtitle lines.')
+    throw new Error('Sona found no Korean lines in this file.')
   }
 
   const title = deriveSubtitleTitle(input.sourceReference, input.importInput.title)

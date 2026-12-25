@@ -172,16 +172,17 @@ describe('library import dialog submit integration', () => {
 
     render(<ContentLibraryScreen />)
 
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    await screen.findByText('No lessons yet')
+    const results = screen.getByRole('region', { name: 'Lessons' })
 
-    await user.click(await within(results).findByRole('button', { name: 'Add content' }))
+    await user.click(await within(results).findByRole('button', { name: 'Add a lesson' }))
     await user.upload(
       document.querySelector<HTMLInputElement>('input[type="file"]')!,
       Object.assign(new File(['1'], 'drama-episode-5.srt'), { text: async () => '1' }),
     )
-    await user.type(screen.getByPlaceholderText('Optional custom title'), 'Drama Episode 5')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Difficulty' }), '2')
-    await user.click(screen.getByRole('button', { name: 'Import subtitles' }))
+    await user.type(screen.getByPlaceholderText('You can leave this empty'), 'Drama Episode 5')
+    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.click(screen.getByRole('button', { name: 'Add the subtitles' }))
 
     expect(contentApi.importSrt).toHaveBeenCalledWith({
       fileName: 'drama-episode-5.srt',
@@ -192,17 +193,17 @@ describe('library import dialog submit integration', () => {
     })
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Save new Korean study material' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
       expect(screen.getAllByText('Drama Episode 5')).toHaveLength(2)
     })
 
-    await user.click(screen.getByRole('button', { name: 'Add content' }))
-    const dialog = screen.getByRole('dialog', { name: 'Save new Korean study material' })
-    await user.click(within(dialog).getByRole('button', { name: /Paste article/i }))
-    await user.type(screen.getByPlaceholderText('Paste Korean article text here'), '서울의 작은 식당들은 계절마다 다른 이야기를 들려준다.')
-    await user.type(screen.getByPlaceholderText('Optional custom title'), 'Market Notes')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Difficulty' }), '3')
-    await user.click(screen.getByRole('button', { name: 'Save pasted article' }))
+    await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add a lesson' })
+    await user.click(within(dialog).getByRole('button', { name: /Paste Korean text/ }))
+    await user.type(screen.getByPlaceholderText('Paste the text here'), '서울의 작은 식당들은 계절마다 다른 이야기를 들려준다.')
+    await user.type(screen.getByPlaceholderText('You can leave this empty'), 'Market Notes')
+    await user.click(screen.getByRole('radio', { name: '고급' }))
+    await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
     expect(contentApi.createArticleFromPaste).toHaveBeenCalledWith({
       text: '서울의 작은 식당들은 계절마다 다른 이야기를 들려준다.',
@@ -212,7 +213,7 @@ describe('library import dialog submit integration', () => {
     })
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Save new Korean study material' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
       expect(screen.getAllByText('Market Notes')).toHaveLength(2)
     })
   })
@@ -223,13 +224,14 @@ describe('library import dialog submit integration', () => {
 
     render(<ContentLibraryScreen />)
 
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    await screen.findByText('No lessons yet')
+    const results = screen.getByRole('region', { name: 'Lessons' })
 
-    await user.click(await within(results).findByRole('button', { name: 'Add content' }))
-    const dialog = screen.getByRole('dialog', { name: 'Save new Korean study material' })
-    await user.click(within(dialog).getByRole('button', { name: /Generate practice/i }))
-    await user.type(screen.getByPlaceholderText('Ordering coffee, subway directions, weekend plans'), 'ordering coffee')
-    await user.click(screen.getByRole('button', { name: 'Generate practice sentences' }))
+    await user.click(await within(results).findByRole('button', { name: 'Add a lesson' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add a lesson' })
+    await user.click(within(dialog).getByRole('button', { name: /Make practice sentences/ }))
+    await user.type(screen.getByPlaceholderText('Ordering coffee, the subway, plans for the weekend'), 'ordering coffee')
+    await user.click(screen.getByRole('button', { name: /^Make \d+ sentences$/ }))
 
     expect(contentApi.generatePracticeSentences).toHaveBeenNthCalledWith(1, {
       topic: 'ordering coffee',
@@ -239,18 +241,18 @@ describe('library import dialog submit integration', () => {
     })
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Save new Korean study material' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Add content' }))
-    const reopenedDialog = screen.getByRole('dialog', { name: 'Save new Korean study material' })
-    await user.click(within(reopenedDialog).getByRole('button', { name: /Generate practice/i }))
-    await user.type(screen.getByPlaceholderText('Ordering coffee, subway directions, weekend plans'), 'ordering coffee')
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Sentence count' }), {
+    await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
+    const reopenedDialog = screen.getByRole('dialog', { name: 'Add a lesson' })
+    await user.click(within(reopenedDialog).getByRole('button', { name: /Make practice sentences/ }))
+    await user.type(screen.getByPlaceholderText('Ordering coffee, the subway, plans for the weekend'), 'ordering coffee')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Number of sentences' }), {
       target: { value: '12' },
     })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Difficulty' }), '2')
-    await user.click(screen.getByRole('button', { name: 'Generate practice sentences' }))
+    await user.click(screen.getByRole('radio', { name: '중급' }))
+    await user.click(screen.getByRole('button', { name: /^Make \d+ sentences$/ }))
 
     expect(contentApi.generatePracticeSentences).toHaveBeenNthCalledWith(2, {
       topic: 'ordering coffee',

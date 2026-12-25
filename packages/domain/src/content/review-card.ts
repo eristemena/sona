@@ -286,7 +286,7 @@ export function createReviewCardCreatedResult(
   return {
     disposition: "created",
     reviewCardId: card.id,
-    message: `Added ${card.surface} to your review deck with source context preserved.`,
+    message: "In your deck.",
   };
 }
 
@@ -296,7 +296,7 @@ export function createReviewCardDeferredResult(
   return {
     disposition: "deferred",
     reviewCardId: card.id,
-    message: `Saved ${card.surface} with its reading provenance, but deferred activation because your new-card pacing limit is full.`,
+    message: "Saved. Its card comes later.",
   };
 }
 
@@ -306,12 +306,12 @@ export function createReviewDuplicateBlockedResult(
   return {
     disposition: "duplicate-blocked",
     reviewCardId: card.id,
-    message: `${card.surface} is already active in your review deck. No duplicate card was created.`,
+    message: "In your deck.",
   };
 }
 
 export function createReviewCaptureUnavailableResult(
-  message = "Add to deck is not available yet for synced reading.",
+  message = "This word was not saved.",
 ): AddToDeckResult {
   return {
     disposition: "deferred",

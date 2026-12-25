@@ -23,11 +23,9 @@ const LOGIN_FILES = [
   { url: "/login", file: "../login/index.html", type: "text/html; charset=utf-8" },
   { url: "/login/style.css", file: "../login/style.css", type: "text/css; charset=utf-8" },
   { url: "/login/login.js", file: "../login/login.js", type: "text/javascript; charset=utf-8" },
-  {
-    url: "/login/font.woff2",
-    file: "../../renderer/public/fonts/PretendardVariable.woff2",
-    type: "font/woff2",
-  },
+  { url: "/login/font.woff2", file: "../login/font.woff2", type: "font/woff2" },
+  { url: "/login/sona-mark.svg", file: "../login/sona-mark.svg", type: "image/svg+xml" },
+  { url: "/login/sona-mark-dark.svg", file: "../login/sona-mark-dark.svg", type: "image/svg+xml" },
   // The icon of the browser tab, for the app too. Each file has its own address.
   { url: "/favicon.svg", file: "../login/favicon.svg", type: "image/svg+xml" },
   { url: "/favicon.ico", file: "../login/favicon.ico", type: "image/x-icon" },

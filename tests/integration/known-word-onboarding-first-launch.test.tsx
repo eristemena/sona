@@ -104,15 +104,15 @@ describe('known-word onboarding first launch', () => {
 
     render(<ReviewScreen />)
 
-    expect(await screen.findByText('Known words you already own')).toBeInTheDocument()
+    expect(await screen.findByText('Do you know some words already?')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '천천히' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Use TOPIK I core' }))
+    await user.click(screen.getByRole('button', { name: /^Add these words: TOPIK I / }))
 
     expect(completeKnownWordOnboarding).toHaveBeenCalledWith({
       seedPackId: 'topik-i-core',
       selectedWords: KNOWN_WORD_SEED_PACKS_BY_ID.get('topik-i-core')!.words,
     })
-    expect(await screen.findByText('Added 16 known words from TOPIK I core.')).toBeInTheDocument()
+    expect(await screen.findByText('16 words added. Sona does not make cards for them.')).toBeInTheDocument()
   })
 })

@@ -50,7 +50,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
       }
     }).catch((error) => {
       if (!cancelled) {
-        setFailureMessage(explainError(error, 'Sentence audio is unavailable right now.'))
+        setFailureMessage(explainError(error, 'Audio is unavailable right now.'))
       }
     })
 

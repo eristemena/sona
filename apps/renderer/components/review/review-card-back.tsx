@@ -1,123 +1,127 @@
 'use client'
 
-import { Volume2 } from "lucide-react";
-import type { RefObject } from "react";
+import { Volume2 } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
 
+import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { ErrorMessage } from '../ui/error-message'
+import { RedCircle } from '../ui/red-circle'
 
 interface ReviewCardBackProps {
-  answerRef: RefObject<HTMLDivElement | null>;
-  card: ReviewQueueCard;
-  isBusy: boolean;
-  isMarkingKnown: boolean;
-  canReplaySentenceAudio: boolean;
-  showSentenceAudioControl: boolean;
-  onEdit: () => void;
-  onMarkKnown: () => Promise<void>;
-  onReplaySentenceAudio: () => Promise<void>;
+  answerRef: RefObject<HTMLDivElement | null>
+  audioFailure: string | null
+  canReplaySentenceAudio: boolean
+  card: ReviewQueueCard
+  isBusy: boolean
+  isMarkingKnown: boolean
+  onEdit: () => void
+  onMarkKnown: () => Promise<void>
+  onReplaySentenceAudio: () => Promise<void>
 }
 
 export function ReviewCardBack({
   answerRef,
+  audioFailure,
+  canReplaySentenceAudio,
   card,
   isBusy,
   isMarkingKnown,
-  canReplaySentenceAudio,
-  showSentenceAudioControl,
   onEdit,
   onMarkKnown,
   onReplaySentenceAudio,
 }: ReviewCardBackProps) {
+  const { grammarDetails, grammarPattern, meaning, romanization, sentenceContext, sentenceTranslation } = card.back
+
   return (
-    <div
-      className="space-y-4 rounded-[1.25rem] border border-(--border) bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] p-4 outline-none panel-enter"
-      ref={answerRef}
-      tabIndex={-1}
-    >
-      <div>
-        <p className="text-xs uppercase tracking-[0.22em] text-(--text-muted)">
-          Meaning
-        </p>
-        <p className="mt-2 text-[17px] leading-7 text-(--text-primary)">
-          {card.back.meaning ??
-            "No saved meaning yet. Add one so this card stays useful offline."}
-        </p>
-        {card.back.romanization ? (
+    <div className="fade-in mt-4 outline-none" ref={answerRef} tabIndex={-1}>
+      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+        {meaning ? (
+          <p className={cn('pen', getMeaningSize(meaning))}>{meaning}</p>
+        ) : (
+          <p className="text-(--soft)">No meaning yet.</p>
+        )}
+        {romanization ? <p className="text-(--soft)">{romanization}</p> : null}
+      </div>
+
+      {grammarPattern || grammarDetails ? (
+        <div className="mt-6 border-t border-(--gridlo) pt-5">
+          {grammarPattern ? (
+            <>
+              <p className="text-(--soft)">Pattern</p>
+              <p className="text-[17px] font-semibold">{grammarPattern}</p>
+            </>
+          ) : null}
+          {grammarDetails ? <p className="mt-2 max-w-[680px]">{grammarDetails}</p> : null}
+        </div>
+      ) : null}
+
+      {sentenceContext ? (
+        <div className="mt-6 border-t border-(--gridlo) pt-5">
+          <p className="text-(--soft)">Saved while reading</p>
+          <p className="mt-2 font-ko text-[22px] leading-[1.75] tablet:text-[27px]" lang="ko">
+            <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
+          </p>
           <div className="mt-2 flex items-center gap-2">
-            <p className="text-sm italic text-(--text-secondary)">
-              {card.back.romanization}
-            </p>
-            {showSentenceAudioControl ? (
-              <button
-                aria-label="Replay sentence audio"
-                className="inline-flex h-4 w-4 items-center justify-center text-(--text-muted) disabled:opacity-50"
-                disabled={!canReplaySentenceAudio}
-                onClick={() => void onReplaySentenceAudio()}
-                type="button"
-              >
-                <Volume2 aria-hidden="true" className="h-4 w-4" />
-              </button>
-            ) : null}
+            <button
+              aria-label="Replay sentence audio"
+              className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-[3px] text-(--red) enabled:hover:bg-(--gridlo) disabled:opacity-45"
+              disabled={!canReplaySentenceAudio}
+              onClick={() => void onReplaySentenceAudio()}
+              type="button"
+            >
+              <Volume2 aria-hidden="true" className="size-[22px]" />
+            </button>
+            {sentenceTranslation ? <p>{sentenceTranslation}</p> : null}
           </div>
-        ) : null}
-      </div>
-
-      {card.back.grammarPattern ? (
-        <div>
-          <p className="text-xs uppercase tracking-[0.22em] text-(--text-muted)">
-            Pattern
-          </p>
-          <p className="mt-2 text-sm text-(--text-secondary)">
-            {card.back.grammarPattern}
-          </p>
+          {audioFailure ? (
+            <ErrorMessage className="mt-2" help="You can still review.">
+              {audioFailure}
+            </ErrorMessage>
+          ) : null}
         </div>
       ) : null}
 
-      {card.back.grammarDetails ? (
-        <div>
-          <p className="text-xs uppercase tracking-[0.22em] text-(--text-muted)">
-            Grammar details
-          </p>
-          <p className="mt-2 text-sm leading-6 text-(--text-secondary)">
-            {card.back.grammarDetails}
-          </p>
-        </div>
-      ) : null}
-
-      <div className="rounded-2xl border border-[color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color-mix(in_srgb,var(--bg-surface)_86%,transparent)] p-4">
-        <p className="text-xs uppercase tracking-[0.22em] text-(--text-muted)">
-          Captured from reading
-        </p>
-        <p className="mt-3 text-sm leading-7 text-(--text-primary)">
-          {card.back.sentenceContext ?? "Source sentence is unavailable."}
-        </p>
-        {card.back.sentenceTranslation ? (
-          <p className="mt-2 text-sm italic leading-6 text-(--text-secondary)">
-            {card.back.sentenceTranslation}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex justify-end gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <Button
-          disabled={isBusy}
+          disabled={isBusy && !isMarkingKnown}
           onClick={() => void onMarkKnown()}
-          type="button"
-          variant="ghost"
+          working={isMarkingKnown && 'Saving...'}
         >
-          {isMarkingKnown ? "Saving known word…" : "Mark known"}
+          I know this word
         </Button>
-        <Button
-          disabled={isBusy}
-          onClick={onEdit}
-          type="button"
-          variant="secondary"
-        >
-          Edit details
+        <Button disabled={isBusy} onClick={onEdit}>
+          Edit card
         </Button>
       </div>
     </div>
-  );
+  )
+}
+
+function SentenceWithWord({ sentence, word }: { sentence: string; word: string }): ReactNode {
+  const start = sentence.indexOf(word)
+  if (start === -1 || word === sentence.trim()) {
+    return sentence
+  }
+
+  return (
+    <>
+      {sentence.slice(0, start)}
+      <span className="relative inline-block">
+        {word}
+        <RedCircle />
+      </span>
+      {sentence.slice(start + word.length)}
+    </>
+  )
+}
+
+function getMeaningSize(meaning: string): string {
+  if (meaning.length > 28) {
+    return 'text-[38px] tablet:text-[52px]'
+  }
+
+  return meaning.length > 14 ? 'text-[48px] tablet:text-[64px]' : 'text-[64px] tablet:text-[92px]'
 }

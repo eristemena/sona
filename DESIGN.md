@@ -1,1007 +1,745 @@
-# Sona — Design Instructions
+# Sona: Design Guide
 
-> These instructions are authoritative design context for AI coding assistants working on Sona.
-> Follow them precisely. Do not deviate without explicit instruction from the project owner.
+The look is Korean manuscript paper (원고지).
 
----
+This guide is for the person or AI that builds the screens. Follow it. A change to it needs the owner's yes.
 
-## Identity
-
-**Sona** is a Korean language learning web app, designed for a desktop screen first. The name has a soft, Korean-adjacent feel.
-The design must feel calm, focused, and premium — closer to Notion or Linear than to Duolingo.
-This is a tool for extended daily study sessions, so the UI should stay out of the way.
-
----
-
-## Color Palette
-
-### Dark Mode (Default)
-
-| Role | Token | Value |
-|---|---|---|
-| Background | `--bg-base` | `#0F1117` |
-| Surface (cards, panels) | `--bg-surface` | `#1A1D27` |
-| Surface elevated | `--bg-elevated` | `#22263A` |
-| Border | `--border` | `#2E3248` |
-| Text primary | `--text-primary` | `#E8EAF0` |
-| Text secondary | `--text-secondary` | `#8B90A8` |
-| Text muted | `--text-muted` | `#555A72` |
-| Accent (primary) | `--accent` | `#6C8EF5` — soft blue-violet |
-| Accent hover | `--accent-hover` | `#8AA5FF` |
-| Accent subtle (bg tint) | `--accent-subtle` | `#6C8EF514` |
-| Success | `--success` | `#4ECDA4` |
-| Warning | `--warning` | `#F5A623` |
-| Danger | `--danger` | `#E05C5C` |
-
-### Light Mode
-
-| Role | Token | Value |
-|---|---|---|
-| Background | `--bg-base` | `#F7F7FA` |
-| Surface | `--bg-surface` | `#FFFFFF` |
-| Surface elevated | `--bg-elevated` | `#EFEFF4` |
-| Border | `--border` | `#E0E2ED` |
-| Text primary | `--text-primary` | `#1A1D27` |
-| Text secondary | `--text-secondary` | `#5A5F7A` |
-| Text muted | `--text-muted` | `#9399B2` |
-| Accent | `--accent` | `#4A6CF5` |
-| Accent hover | `--accent-hover` | `#3355E0` |
-| Accent subtle | `--accent-subtle` | `#4A6CF510` |
-
-> Always implement both modes. Dark is the default. Respect `prefers-color-scheme` and expose a manual toggle in Settings.
+- **(NEW)** means Sona could not do this before the redesign. See [New features](#new-features).
+- **(LATER)** means do not build it in the redesign.
+- **(NOT DRAWN)** means only the rule exists, no drawing.
+- The redesign comes in five parts. [specs/011-redesign](specs/011-redesign/tasks.md) says which parts are done. Until
+  then, a page can differ from this guide.
 
 ---
 
-## Typography
+## The idea
 
-### Primary Font: Pretendard
+Korean children learn to write on squared paper, one syllable in each square. The teacher marks it with a red pen. Sona looks like that paper.
 
-Pretendard is the primary font for all UI text. It handles Korean (Hangul) and Latin characters
-elegantly in a single typeface — critical for a mixed-language app.
+Four rules hold everything together:
 
-```css
-/* The file is in apps/renderer/public/fonts. Nothing comes from another website. */
+1. **Squares are only for Korean and for counting.** Letters, sentences, cards and days. Never as decoration.
+2. **Red is the teacher.** Red marks what you tapped, what a word means, where you are, what is switched on or chosen, and how a card went. The only red buttons are Clear and Delete.
+3. **Yellow is the voice.** Yellow marks the word you hear now, and the one place where you are now. Nothing else is yellow.
+4. **One main action on each screen.** It is the only filled dark button. All other buttons have an outline or are plain text.
 
-font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-```
+Sona is easy to start after a break. Show the small next step first. Never show a big number of waiting cards, a lost streak, or a message that sounds like blame.
 
-### Type Scale
+---
 
-| Role | Size | Weight | Usage |
+## Colours
+
+Light is called **Paper**. Dark is called **Blackboard**.
+
+| Token | Paper | Blackboard | Use |
 |---|---|---|---|
-| Display | 28px | 700 | Screen titles, splash |
-| Heading 1 | 22px | 600 | Section headers |
-| Heading 2 | 18px | 600 | Card titles, subsections |
-| Body | 15px | 400 | General UI text |
-| Body emphasis | 15px | 500 | Labels, button text |
-| Small | 13px | 400 | Captions, metadata |
-| Micro | 11px | 500 | Badges, tags |
+| `--desk` | `#E9EDF0` | `#10241F` | Page background |
+| `--paper` | `#FFFFFF` | `#19352D` | Sheets, reading area, phone menu |
+| `--ink` | `#18202E` | `#F1F4EC` | Main text, current sentence |
+| `--dim` | `#39424F` | `#C5D3CA` | The other sentences in a lesson |
+| `--soft` | `#5B6675` | `#A9C0B5` | Labels, help text, sentence numbers |
+| `--red` | `#C62A26` | `#FF9B86` | Red pen: meaning, circle, marks, progress |
+| `--hl` | `#FFE254` | `#FFE254` | Spoken word, current position |
+| `--grid` | `#EBA9A5` | `#4D7A6B` | Squares around active Korean, margin line |
+| `--gridlo` | `#F5D6D4` | `#2F5448` | Squares around other Korean, thin dividers |
+| `--line` | `#D3DAE0` | `#2F5448` | Border under the reading header, above the phone menu |
+| `--cal` | `#C3CCD3` | `#3C6456` | Calendar squares |
+| `--edge` | `#7C8896` | `#6F9A8A` | Border of steppers, choice buttons, levels and the file box |
+| `--hlb` | `#9A7B00` | `#E0B800` | Border of the spoken word |
+| `--btn` | `#18202E` | `#F1F4EC` | Main button background |
+| `--btnt` | `#FFFFFF` | `#12261F` | Main button text |
+| `--bar` | `#18202E` | `#0B1A16` | Audio bar |
+| `--knob` | `#FFFFFF` | `#10241F` | Round knob in a switch |
+| `--shade` | `#33445514` | `#00000033` | Sheet shadow |
 
-### Korean Content Text
+Fixed colours, the same in both themes:
 
-For the reading lesson view (where Korean sentences are displayed for study), use a larger,
-more generous size to aid readability:
+- Text on yellow: `#111111`.
+- In the audio bar: text `#FFFFFF`, empty squares and borders `#5E6B7E`, filled squares `#FFE254`.
 
-```css
-/* Korean sentence display */
-font-size: 20px;
-line-height: 1.8;
-letter-spacing: 0.02em;
-font-weight: 400;
-```
+**Contrast, measured.** Text needs 4.5 : 1. A border that shows a control needs 3 : 1.
 
-```css
-/* Korean vocabulary cards */
-font-size: 32px;
-line-height: 1.4;
-font-weight: 500;
-```
+| Pair | Paper | Blackboard |
+|---|---|---|
+| `--ink` on `--paper` / `--desk` | 16.3 / 13.9 | 11.9 / 14.6 |
+| `--dim` on `--paper` / `--desk` | 10.2 / 8.6 | 8.5 / 10.5 |
+| `--soft` on `--paper` / `--desk` | 5.8 / 5.0 | 6.9 / 8.4 |
+| `--red` on `--paper` / `--desk` | 5.6 / 4.7 | 6.5 / 8.0 |
+| `--btnt` on `--btn` | 16.3 | 14.3 |
+| Black on yellow | 14.6 | 14.6 |
+| `--edge` on `--paper` / `--desk` | 3.6 / 3.1 | 4.2 / 5.2 |
+| Border or fill of the spoken word on `--paper` | 4.0 | 10.2 |
+| Empty square on the audio bar | 3.0 | 3.3 |
 
----
+- Do not put `--soft` or `--red` text on `--gridlo`: that is only 4.1 to 4.4 : 1.
+- Never use `--grid`, `--gridlo`, `--cal`, `--edge` or `--hl` as a text colour.
+- The thin lines of the squares are weak on purpose (1.4 to 2.7 : 1). They are only paper. The progress always has its number beside it, for example "7 of 30".
 
-## Spacing & Layout
-
-- Base unit: `4px`
-- Use multiples: `4, 8, 12, 16, 24, 32, 48, 64`
-- Content max-width in main panel: `720px` (reading view), `560px` (SRS review)
-- Sidebar width: `220px` (collapsed: `56px`)
-- Border radius: `8px` (cards), `6px` (buttons/inputs), `4px` (badges), `12px` (modals)
-
----
-
-## Layout Structure
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Sidebar (220px)  │  Main Content Area               │
-│                   │                                  │
-│  • Dashboard      │  [Active screen renders here]    │
-│  • Library        │                                  │
-│  • Review (SRS)   │                                  │
-│  • Settings       │                                  │
-│                   │                                  │
-│                   │                                  │
-└─────────────────────────────────────────────────────┘
-```
-
-The sidebar is always visible on desktop. No hamburger menu needed.
-
-#### Sidebar Header
-
-```
-┌─────────────────────────┐
-│  [icon 32px]  Sona      │  ← app icon left, "Sona" 16px weight 700 --text-primary
-└─────────────────────────┘
-```
-
-- Padding: `20px 16px`
-- No label above the app name (no "STUDY SHELL" or any category label)
-- App icon: rounded square, 32px, `--accent` background, white 소 character or star motif
-
-#### Navigation Items
-
-```
-┌─────────────────────────┐
-│ ■  Dashboard            │  ← inactive
-│─────────────────────────│
-│▌■  Library              │  ← active: --accent left border 2px, --accent-subtle bg
-│─────────────────────────│
-│ ■  Review          [12] │  ← inactive with due count badge
-│─────────────────────────│
-│ ■  Settings             │  ← inactive
-└─────────────────────────┘
-```
-
-- Item height: `40px`, padding: `0 16px`, border-radius: `6px`, margin: `2px 8px`
-- Icon: Lucide, 20px, `--text-muted` when inactive, `--accent` when active
-  - Dashboard: `LayoutDashboard`
-  - Library: `BookOpen`
-  - Review: `Brain`
-  - Settings: `Settings`
-- Label: 14px, weight 500, `--text-secondary` when inactive, `--text-primary` when active
-- Active state: `--accent-subtle` background, `2px solid --accent` left border, label and icon use active colors
-- Hover (inactive only): `--bg-surface` background, `--text-primary` label
-- Due count badge (Review only): small pill, `--accent` background, white text, 11px weight 600, padding `2px 6px`, border-radius `10px`. Hidden when count is 0. Never show a number on any other nav item.
-- No sequential numbers (01, 02, 03, 04) — do not add any numbers to nav items
+**Theme choice:** Paper, Blackboard, or Same as computer.
 
 ---
 
-## Key Screens
+## Fonts
 
-### 0. Onboarding (First Launch)
+| Font | Weights | Use |
+|---|---|---|
+| **Gowun Batang** | 400, 700 | All Korean study text, titles, lesson names |
+| **IBM Plex Sans KR** | 400, 500, 600 | Buttons, labels, help text, numbers, explanations |
+| **Nanum Pen Script** | 400 | The meaning of a word, in red. Nothing else. |
 
-Shown only on first launch (`onboarding_complete: false` in settings). Replaces the entire app window — no sidebar, no navigation. Three steps with a progress indicator. Every step has a "Skip" option.
+**Files.** Serve the fonts from Sona, not from a CDN. Use the packages `@fontsource/gowun-batang`, `@fontsource/ibm-plex-sans-kr` and `@fontsource/nanum-pen-script`. They are split into about 95 parts for each weight, and the browser loads only the parts it needs.
 
-#### Overall Structure
-
-```
-┌──────────────────────────────────────────────────────┐
-│                    ● ○ ○                             │  ← step dots, centered top
-│                                                      │
-│                                                      │
-│                  [step content]                      │  ← centered vertically
-│                                                      │
-│                                                      │
-│         [Skip]              [Continue →]             │  ← footer actions
-└──────────────────────────────────────────────────────┘
-```
-
-- Background: `--bg-base`. No sidebar. No window chrome beyond the standard title bar.
-- Step dots: 3 dots, 8px diameter, `gap: 8px`. Active: `--accent`. Inactive: `--border`.
-- "Skip" button: Ghost style, left-aligned in footer
-- "Continue" button: Primary style, right-aligned in footer, Lucide `ArrowRight` icon after label
-- Page transition between steps: fade + translate-x 16px → 0, `200ms ease`
-
-#### Step 1 — Welcome
-
-```
-        소
-
-    Welcome to Sona
-
-    Your personal Korean reading and
-    review companion. Study at your
-    own pace, with content you choose.
-
-    [Continue →]
-```
-
-- 소 character: 64px, weight 700, `--accent` color — decorative, centered
-- Title: 28px weight 700 `--text-primary`, centered
-- Body: 15px `--text-secondary`, centered, max-width `360px`, line-height 1.7
-- No illustration, no mascot, no animation beyond the page transition
-
-#### Step 2 — Korean Level
-
-```
-    What's your Korean level?
-
-    We'll use this to skip words you
-    already know when you start reading.
-
-    [Complete beginner]
-    [초급  TOPIK 1–2]
-    [중급  TOPIK 3–4]
-    [고급  TOPIK 5–6]
-```
-
-- Title: 22px weight 600 `--text-primary`, centered
-- Sublabel: 14px `--text-secondary`, centered, max-width `320px`
-- Level options: vertical stack of selectable rows, `gap: 8px`, max-width `400px`, centered
-- Each row: `--bg-surface` bg, `1px solid --border` border, `8px` radius, `14px 20px` padding, 15px weight 500 `--text-primary`. Selected: `--accent-subtle` bg, `1px solid --accent` border.
-- TOPIK level rows show the Korean label left + level range right in `--text-muted`
-- One selection required to enable "Continue" — default is "Complete beginner"
-
-#### Step 3 — API Keys
-
-```
-    Set up your API keys
-
-    Sona uses AI for word lookup and
-    audio. Both keys stay on your server.
-
-    Claude API Key  (text · word lookup)
-    ┌──────────────────────────────┐ [Test]
-    │                              │
-    └──────────────────────────────┘
-    Get your key at platform.claude.com
-
-    Azure Speech Key  (TTS · audio)
-    ┌──────────────────────────────┐ [Test]
-    │                              │
-    └──────────────────────────────┘
-    Get your key at portal.azure.com
-```
-
-- Title: 22px weight 600, centered
-- Sublabel: 14px `--text-secondary`, centered, max-width `360px`
-- Key fields: same pattern as Settings — masked input, show/hide toggle, Test button
-- "Skip" on this step shows a note: "You can add keys later in Settings. Word lookup and audio won't work until keys are configured."
-- Keys are not required to complete onboarding — the app is fully usable for text reading without them
-
----
-
-### 1. Dashboard
-
-Calm and informational. No celebrations, no motivational copy. Just the data the learner needs to decide what to do next.
-
-#### Overall Layout
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│  Good morning                                                │  ← greeting, --text-muted 14px
-│                                                              │
-│  ┌─────────────────────────┐  ┌──────────────────────────┐  │
-│  │  12                     │  │  Continue reading         │  │
-│  │  cards due today        │  │  카페에서 커피 주문하기    │  │
-│  │                         │  │  [Continue →]            │  │
-│  │  [Start Review]         │  └──────────────────────────┘  │
-│  └─────────────────────────┘                                 │
-│                                                              │
-│  This week                                                   │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │  [bar chart — 7 days]                                │   │
-│  └──────────────────────────────────────────────────────┘   │
-│                                                              │
-│  Recently added                                              │
-│  반갑습니다 · Nice to meet you                               │
-│  주문하다 · to order                                         │
-│  ···                                                         │
-└──────────────────────────────────────────────────────────────┘
-```
-
-#### Greeting
-
-- "Good morning" / "Good afternoon" / "Good evening" based on local time — 14px `--text-muted`, no name (app doesn't know the user's name)
-- If no activity ever: replace with "Welcome to Sona" — shown only on the very first open
-
-#### Review Count Card
-
-- Background: `--bg-surface`, border: `1px solid --border`, border-radius: `8px`, padding: `24px`
-- Count: 48px weight 700 `--accent` — large and prominent
-- Label: "cards due today" — 14px `--text-secondary` below the count
-- "Start Review" button: Primary style, `margin-top: 16px`
-- If count is 0: count shows "0" in `--text-muted`, label changes to "You're all caught up", button changes to "Browse Library" (Secondary style)
-
-#### Continue Reading Card
-
-- Background: `--bg-surface`, border: `1px solid --border`, border-radius: `8px`, padding: `24px`
-- Label: "Continue reading" — 11px weight 500 `--text-muted` ALL CAPS
-- Content title: 16px weight 600 `--text-primary`, single line with ellipsis
-- "Continue" button: Secondary style with Lucide `ArrowRight` icon
-- If no content ever opened: card shows "Start reading" label, "Browse Library" button — no content title
-
-#### Weekly Activity Chart
-
-- Section label: "This week" — 13px weight 500 `--text-secondary`
-- Recharts `BarChart`, 7 bars (Mon–Sun), height `80px`
-- Bar color: `--accent`, bar-radius: `4px` on top corners
-- No axis labels, no gridlines, no legend. Bars only.
-- Today's bar: `--accent` at full opacity. Past days: `--accent` at 50%. Future days: `--border`.
-- If no activity: all bars at zero height — show the empty chart, no placeholder text
-
-#### Streak
-
-- Displayed as a single line below the greeting: Lucide `Flame` icon (16px, `--warning`) + "7 day streak" in 13px `--text-secondary`
-- Only shown when streak ≥ 2 days. Hidden when streak is 0 or 1 — no "0 day streak" label.
-- No banner, no celebration, no prominent placement. Subtle and informational only.
-
-#### Recently Added Vocabulary
-
-- Section label: "Recently added" — 13px weight 500 `--text-secondary`
-- List of last 5 words added to deck, each row: Korean word (15px weight 500 `--text-primary`) + `·` separator + English gloss (15px `--text-secondary`). One row per word, `gap: 8px`.
-- If no words yet: "Words you add while reading will appear here." in 14px `--text-muted`
-- No "See all" link — Dashboard is a summary, not a list manager
-
-### 2. Reading View
-
-The most important screen. Must feel like a clean reading environment — closer to a Kindle or a well-designed article page than a language app. The UI chrome should be invisible; only the Korean text and the word popup demand attention.
-
-#### Overall Layout
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│  ← Back          카페에서 커피 주문하기            [초급 badge] │  ← header bar
-│──────────────────────────────────────────────────────────────│
-│                                                              │
-│                   아메리카노 주세요.                           │
-│                                                              │
-│                   따뜻한 라떼 하나 주문할게요.                  │  ← reading body
-│                                                              │
-│                   커피 한 잔 주세요.                           │
-│                                                              │
-│                        ...                                   │
-│                                                              │
-│──────────────────────────────────────────────────────────────│
-│  ▶  ↺   ————————————————●————————  0.8×  1×  1.25×          │  ← audio bar (pinned bottom)
-└──────────────────────────────────────────────────────────────┘
-```
-
-#### Header Bar
-
-- Height: `52px`, background `--bg-base`, bottom border `1px solid --border`
-- Left: back arrow (Lucide `ArrowLeft`, 20px, Ghost button) — navigates back to Library
-- Center: content title, 16px weight 600 `--text-primary`, truncated with ellipsis if too long
-- Right: difficulty badge (`초급` / `중급` / `고급`) — same badge style as Library cards
-- No other controls in the header. No debug info, no block counters, no source type label.
-
-#### Reading Body
-
-- Centered column, max-width `720px`, horizontal margin auto
-- Padding: `48px` top, `120px` bottom (leaves room for the pinned audio bar)
-- All ContentBlock sentences render as a **single continuous flow of text** — not as separate cards, not as numbered blocks. No "BLOCK 1", "BLOCK 2" labels. No "Make active" buttons. The text reads like a document.
-- Sentence spacing: `margin-bottom: 24px` between sentences
-- Korean text: Pretendard, 20px, weight 400, line-height 1.8, `--text-primary`
-- Romanization (when toggled on): renders on its own line directly below the Korean sentence, 14px italic `--text-secondary`, line-height 1.4
-
-#### Karaoke Highlight
-
-As TTS audio plays, the currently spoken word is highlighted inline within the flowing text:
-- Background: `--accent-subtle` (`#6C8EF514`)
-- Text color: `--accent`
-- Border-radius: `4px`, padding: `0 2px`
-- Transition: `80ms linear` — advances word by word as audio plays
-- Only one word highlighted at a time. No sentence-level highlight, no block-level highlight.
-- When audio is paused or stopped, highlight is removed entirely.
-
-#### Tap-to-Lookup Popup
-
-Tapping any word (whether audio is playing or not) opens an inline popup anchored below the tapped word.
-
-**Critical positioning rules — read carefully:**
-- The popup must use `position: absolute` (or `position: fixed`) with a high `z-index` (at least `100`). It floats above all other content.
-- It must **never** affect page layout. It must **never** cause a scrollbar to appear. It must **never** push other elements down.
-- The reading body's `overflow` must remain `auto` — the popup must not interact with scroll at all.
-- Anchor the popup to the bounding rect of the tapped word element using `getBoundingClientRect()`. Position it below the word by default; if the word is near the bottom of the viewport, flip it above.
-- The popup renders inside a React portal (`ReactDOM.createPortal`) attached to `document.body` — not inside the reading text container. This is the only way to guarantee it doesn't affect layout.
-
-```
-┌─────────────────────────────────────┐
-│  줄래?                        [✕]   │  ← tapped word (18px 600) + close button
-│  jul-lae                            │  ← romanization (13px italic --text-secondary)
-│                                     │
-│  Will you (do something for me)?    │  ← construction meaning (15px --text-primary)
-│  ─────────────────────────────────  │  ← divider
-│  -(아/어) 줄래? · Request · Informal │  ← grammar pattern · register (13px --text-muted)
-│                                     │
-│  "Will you take me to a place my    │  ← full sentence translation (13px --text-secondary
-│  poor imagination can't picture?"   │     italic, max 3 lines)
-│                                     │
-│  [Explain grammar]  [Add to deck +] │  ← two action buttons
-└─────────────────────────────────────┘
-```
-
-- Width: `280px`, background `--bg-elevated`, border `1px solid --border`, border-radius `8px`, padding `16px`
-- Shadow: `0 4px 16px rgba(0,0,0,0.4)`
-- Animate in: fade + translate-y 8px → 0, `150ms ease`
-- Dismiss: click outside the popup, or tap the `✕` button
-
-**Annotation is sentence-contextual, not word-isolated.** The LLM receives the full sentence alongside the tapped word and explains the word *in the context of that sentence*. This is essential for Korean — grammatical constructions like -(아/어) 줄래?, -(으)론, -(ㄹ) 수 없다 are meaningless without sentence context. The popup always shows:
-1. The tapped surface form (as it appears in the text)
-2. Its romanization
-3. The meaning of the word/construction in this sentence — not a dictionary definition
-4. The grammatical pattern it belongs to, and register
-5. A natural English translation of the full sentence — so the learner can verify their understanding of the whole, not just the tapped word
-
-**Do not show:** "Source model", model name, internal IDs, canonical form separately, or any debug metadata.
-
-**Do not use a grid or table layout** — render as a simple vertical stack in this exact order: tapped form → romanization → construction meaning → divider → grammar pattern line → sentence translation → action buttons.
-
-- "Explain grammar" is a Ghost button — triggers a deeper LLM call, expands the popup downward with a grammar note (see below)
-- "Add to deck +" is a Secondary button — adds the word to `srs_cards`. Changes to "✓ Added" (disabled, `--success` color) after tap. If word is already in deck or in `known_words`, shows "Already known" (disabled, muted) from the start.
-- The popup grows downward when grammar is expanded — it does not reposition or jump
-- Only one popup open at a time — tapping a new word closes the previous popup instantly
-
-#### Grammar Explanation (expanded popup)
-
-When "Explain grammar" is tapped, the popup expands below the divider:
-
-```
-│  ─────────────────────────────────  │
-│  Grammar note                       │  ← 11px weight 500 --text-muted ALL CAPS
-│                                     │
-│  주문하다 is a transitive verb...    │  ← LLM explanation, 14px --text-primary,
-│  commonly used with -을/를...        │     line-height 1.6, max 4 sentences
-│                                     │
-│  Usage: 커피를 주문하다              │  ← example, 14px --text-secondary italic
-└─────────────────────────────────────┘
-```
-
-- While loading: show a subtle shimmer placeholder (2 lines) inside the expanded area — not a spinner
-- If LLM call fails: show "Couldn't load explanation. Tap to retry." in `--text-muted`, 13px
-
-#### Audio Bar (pinned bottom)
-
-Pinned to the bottom of the main content area (not the window — it scrolls with the content area but sticks to the bottom edge). Height `56px`, background `--bg-surface`, top border `1px solid --border`.
-
-```
-  ▶  ↺    ─────────────●────────────    0.75×  1×  1.25×
-```
-
-- Play/pause: Lucide `Play` / `Pause`, 20px, Ghost button, `width: 36px height: 36px`
-- Replay sentence: Lucide `RotateCcw`, 16px, Ghost button — replays the current sentence from its start
-- Progress scrubber: a simple range input, `--accent` for the filled portion, `--border` for the track. No timestamp labels, no time display. The scrubber communicates position visually, not numerically.
-- Speed: three pill buttons (`0.75×` · `1×` · `1.25×`). Active pill: `--accent` background, white text. Inactive: Ghost style. No dropdown.
-- No "Scrub audio" label. No "Cached block audio is ready." status message. No debug panel. No side panel of any kind.
-- If TTS is not configured (no voice key): the audio bar stays, its buttons are off, and it says why. Reading works as usual.
-
-#### Empty / Loading States
-
-- On first open of a ContentBlock: show the Korean text immediately (never wait for TTS to render text). Audio bar shows a loading state (play button disabled, progress bar grayed out) while TTS generates. Once audio is ready the play button becomes active — no full-screen loader.
-- If TTS generation fails: audio bar shows a subtle "Audio unavailable" label (13px `--text-muted`) with a Lucide `RefreshCw` retry icon. Text reading continues to work normally.
-
-### 3. SRS Review (Flashcard)
-
-A calm, focused review environment. Single column, no sidebars, no panels. The card is the only thing that matters.
-
-#### Overall Layout
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│  ████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  │  ← progress bar (4px)
-│                                                              │
-│  Daily Review                               12 cards left   │  ← header
-│                                                              │
-│              ┌──────────────────────────┐                   │
-│              │                          │                   │
-│              │      반갑습니다           │                   │  ← card front (Korean only)
-│              │                          │                   │
-│              │   [Reveal answer]        │                   │
-│              └──────────────────────────┘                   │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
-```
-
-After flip:
-
-```
-│              ┌──────────────────────────┐                   │
-│              │  반갑습니다               │                   │  ← Korean (smaller, top)
-│              │  bangapseumnida           │                   │  ← romanization
-│              │  ─────────────────────   │                   │
-│              │  Nice to meet you.        │                   │  ← English meaning
-│              │                          │                   │
-│              │  반가워요, 처음 뵙겠습니다  │                   │  ← example sentence
-│              │  (Nice to meet you,      │                   │  ← sentence translation
-│              │  formal context)         │                   │
-│              └──────────────────────────┘                   │
-│                                                              │
-│         [다시]    [어려움]    [좋음]    [쉬움]               │  ← rating buttons
-│         Again      Hard       Good      Easy                │
-```
-
-#### Progress Bar
-
-- Height: `4px`, full width of the content area, no border-radius
-- Filled portion: `--accent`
-- Unfilled portion: `--border`
-- No number label on the bar. No percentage text.
-- Sits flush at the very top of the content area, above all other elements
-
-#### Header
-
-- "Daily Review" — 22px weight 600 `--text-primary`, left-aligned
-- Cards remaining — 13px `--text-secondary` right-aligned, e.g. "12 cards left". Updates after each rating.
-- No instructional paragraph. No "Work the oldest due cards first" copy. No explanatory text of any kind.
-
-#### Card
-
-- Max-width: `560px`, centered horizontally, margin auto
-- Background: `--bg-surface`, border: `1px solid --border`, border-radius: `12px`, padding: `40px`
-- Shadow: `0 2px 8px rgba(0,0,0,0.25)`
-- **Card front:** Korean text only — no romanization, no English, no hints. The learner must attempt recall before flipping.
-  - Korean: Pretendard, 32px (vocabulary) or 20px (sentence), weight 500, `--text-primary`, centered
-  - "Reveal answer" button: Primary style, centered below the Korean text, `margin-top: 32px`
-- **Card back (after flip):**
-  - Korean: 20px weight 500 `--text-primary` (reduced from front size)
-  - Romanization: 14px italic `--text-secondary`, directly below Korean
-  - Divider: `1px solid --border`, `margin: 16px 0`
-  - English meaning: 18px weight 500 `--text-primary`
-  - Example sentence: 14px `--text-secondary`, Korean sentence from original reading context
-  - Example translation: 13px italic `--text-muted`
-- **Do not show:** FSRS state labels ("LEARNING", "REVIEW", "NEW"), due date, card ID, "DUE NOW" label, or any internal scheduler data
-- **Do not show romanization on the card front** — it removes the recall challenge
-
-#### Card Flip Animation
-
-- Framer Motion `rotateY`: front 0° → 180°, back starts at -180° → 0°
-- Duration: `300ms`, easing: `ease`
-- `backfaceVisibility: hidden` on both faces — prevents seeing through the card mid-flip
-- No bounce, no spring
-
-#### Rating Buttons
-
-Appear below the card only after the card is flipped. Hidden before flip.
-
-```
-┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
-│  다시     │ │  어려움   │ │  좋음    │ │  쉬움    │
-│  Again   │ │  Hard    │ │  Good    │ │  Easy    │
-└──────────┘ └──────────┘ └──────────┘ └──────────┘
-```
-
-- Layout: 4-column grid, equal width, `gap: 8px`, max-width `560px`, centered
-- Height: `56px` (tall enough for two lines of text)
-- Korean label: 15px weight 600, top line
-- English subtitle: 12px weight 400 `--text-muted`, bottom line
-- Colors:
-  - 다시 (Again): `--danger` at 15% bg, `--danger` text. Hover: `--danger` at 25% bg
-  - 어려움 (Hard): `--warning` at 15% bg, `--warning` text. Hover: `--warning` at 25% bg
-  - 좋음 (Good): `--accent` bg, white text. Hover: `--accent-hover` bg
-  - 쉬움 (Easy): `--success` at 15% bg, `--success` text. Hover: `--success` at 25% bg
-- Border-radius: `8px`. No border. Transition: `120ms ease`.
-- Animate in after flip: fade + translate-y 8px → 0, `150ms ease`, `100ms` delay after flip completes
-
-#### Session Complete Screen
-
-When all cards in the session are rated, replace the card with:
-
-```
-              [Lucide CheckCircle, 48px, --success]
-
-              Session complete
-
-              You reviewed 12 cards.
-              Next session: tomorrow · 8 cards due
-
-              [Back to Dashboard]
-```
-
-- Title: 22px weight 600 `--text-primary`, centered
-- Body: 15px `--text-secondary`, centered
-- Button: Primary style, centered, `margin-top: 32px`
-- No confetti. No celebration animation. No streak pop-up. Calm acknowledgment only.
-
-### 4. Content Library
-
-The Library is a two-column layout: a card grid on the left, a detail panel on the right.
-The detail panel is hidden until a card is selected.
-
-#### Overall Layout
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  [Add content]                              [Search library   🔍]│
-│                                                                  │
-│  Saved content                                                   │
-│  3 items in your local library                                   │
-│                                                                  │
-│  [All]  Articles  Subtitles  Generated                           │
-│                                                                  │
-│  ┌──────────────┐  ┌──────────────┐  │  ┌─────────────────────┐ │
-│  │  Card        │  │  Card        │  │  │  Detail panel       │ │
-│  │  (unselected)│  │  (selected)  │  │  │                     │ │
-│  └──────────────┘  └──────────────┘  │  └─────────────────────┘ │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-- Card grid: fluid 2-column grid with `gap: 16px`, fills available width left of the detail panel
-- Detail panel: fixed `360px` wide, slides in from the right with `200ms ease` when a card is selected
-- When no card is selected, the card grid expands to fill the full width (3-column)
-- The divider between grid and panel is `1px solid --border`, no shadow
-
-#### Header Row
-
-- Left: title "Saved content" in Heading 1 (22px, weight 600) with item count below in Small (13px, `--text-secondary`) — e.g. "3 items in your local library"
-- Right: "Add content" primary button (36px height, `--accent` background)
-- Below the title/button row: search input, full width minus button width, height 36px, placeholder "Search by title or source", Lucide `Search` icon inside left side of input
-
-#### Filter Tabs
-
-Pill-style tabs, not a dropdown. Rendered as a horizontal row below the search input.
-
-```
-Active tab:   bg --accent, text white, border-radius 20px, padding 6px 16px, font-size 14px weight 500
-Inactive tab: bg transparent, text --text-secondary, border 1px solid --border, same sizing
-              Hover: bg --bg-elevated, text --text-primary
-```
-
-Tabs: All · Articles · Subtitles · Generated. Switching tabs filters cards with no page reload — no animation needed, instant.
-
-#### Content Card (unselected)
-
-Size: full width of its grid column, height auto (minimum `120px`).
-
-```
-┌────────────────────────────────────────┐
-│ [icon]  SUBTITLE          [초급 badge] │  ← top row: source icon + type label left, badge right
-│         Drama Title                    │  ← title: 18px weight 600, --text-primary
-│                                        │
-│ 1,603 sentences · ~45 min read         │  ← metadata: 13px --text-secondary
-│                                        │
-│ [Open]                    [⋯]          │  ← actions: primary button left, overflow menu right
-└────────────────────────────────────────┘
-```
-
-- Background: `--bg-surface`, border: `1px solid --border`, border-radius: `8px`, padding: `16px 20px`
-- Source type label: ALL CAPS, 11px, weight 500, `--text-muted` — e.g. "SUBTITLE", "ARTICLE", "GENERATED"
-- Source icon: Lucide `FileText` for articles, `Film` for subtitles, `Sparkles` for generated. Size 16px, color `--text-muted`
-- Title: 18px, weight 600, `--text-primary`, single line with ellipsis if too long
-- Metadata row: sentence count + estimated read time, separated by `·`, 13px `--text-secondary`
-- "Open" button: Secondary style (bg `--bg-elevated`), 32px height, label "Open"
-- Overflow `⋯` button: Ghost style, 32px × 32px, Lucide `MoreHorizontal` icon — reveals dropdown with "Delete" (danger color)
-- Hover state: border transitions to `--accent` at 40% opacity, `150ms ease`
-- No thumbnail image — source icon is the only visual identifier
-
-#### Content Card (selected)
-
-Same as unselected, but:
-- Border: `1px solid --accent`
-- Background: `--accent-subtle`
-- "Open" button changes to Primary style (`--accent` background)
-- No hover effect (already selected)
-
-#### Detail Panel
-
-Slides in from right when a card is selected. Fixed width `360px`. Background `--bg-surface`, left border `1px solid --border`. Padding `24px`.
-
-```
-┌──────────────────────────────────────┐
-│  SUBTITLE                  [✕ close] │  ← type label + close button (Ghost, Lucide X, 20px)
-│  Drama Title                         │  ← title: 22px weight 600, --text-primary
-│  Subtitle import                     │  ← source method: 13px --text-secondary
-│                                      │
-│  [초급 badge]   1,603 SENTENCES      │  ← badge + sentence count (13px weight 500 --text-muted ALL CAPS)
-│                                      │
-│  ──────────────────────────────────  │  ← divider: 1px --border
-│                                      │
-│  SOURCE DETAILS                      │  ← section label: 11px weight 500 --text-muted ALL CAPS
-│  reply.srt                           │  ← filename or URL: 13px --text-primary, monospace for filenames
-│                                      │
-│  ──────────────────────────────────  │
-│                                      │
-│  SENTENCE PREVIEW                    │  ← section label
-│                                      │
-│  ┌────────────────────────────────┐  │
-│  │ Sentence 1                     │  │  ← sentence card
-│  │ 국민건강증진법에 따른 담배...   │  │
-│  └────────────────────────────────┘  │
-│  ┌────────────────────────────────┐  │
-│  │ Sentence 2                     │  │
-│  │ 기존 담배사업법은 담배를...     │  │
-│  └────────────────────────────────┘  │
-│  (scrollable, max 4 sentences shown) │
-│                                      │
-│  ──────────────────────────────────  │
-│                                      │
-│  [Open]          [Delete]            │  ← primary action left, danger action right
-└──────────────────────────────────────┘
-```
-
-- Close button: top-right, Ghost style, Lucide `X` icon 20px — collapses the panel, deselects the card
-- Section labels: 11px, weight 500, `--text-muted`, ALL CAPS, `margin-bottom: 8px`
-- Source detail value: 13px `--text-primary`; filenames in `font-family: monospace`; URLs truncated with ellipsis
-- Sentence preview cards: `--bg-elevated` background, `8px` border-radius, `12px 16px` padding, `gap: 8px` between cards
-- Sentence text: 15px, weight 400, `--text-primary`, line-height 1.6. No sentence number label, no "NO TIMING METADATA" label — that is internal data, not user-relevant
-- Scrollable area contains sentence preview cards only — header and action row stay fixed
-- "Open" button: Primary style, full width of its half, opens the reading view for this content
-- "Delete" button: Danger style (`--danger` text, `--danger` at 15% bg), triggers a confirmation dialog before deleting
-
-#### Import Modal
-
-Triggered by "Add content" button. A centered dialog, max-width `480px`, border-radius `12px`, background `--bg-surface`, border `1px solid --border`, padding `32px`.
-
-```
-┌─────────────────────────────────────────┐
-│  Add content                      [✕]   │  ← title 18px 600 + close button
-│                                         │
-│  ┌──────────────┐  ┌──────────────┐    │
-│  │  📄           │  │  ✨          │    │  ← two source type tabs
-│  │  Import file  │  │  Generate    │    │
-│  └──────────────┘  └──────────────┘    │
-│                                         │
-│  --- [ Import tab content ] ---         │
-│                                         │
-│  [Cancel]              [Import]         │  ← footer actions
-└─────────────────────────────────────────┘
-```
-
-- Title: 18px weight 600 `--text-primary`
-- Close button: Ghost, Lucide `X`, top-right
-- Two tabs at top: "Import file" and "Generate". Same pill tab style as Library filter tabs.
-- Footer: "Cancel" Ghost button left, primary action button right
-- Animate in: fade + scale 0.97 → 1, `150ms ease`. Backdrop: `rgba(0,0,0,0.5)`.
-
-**Import file tab — two sub-options (SRT or paste):**
-
-```
-  How would you like to add content?
-
-  ┌─────────────────────────────────┐
-  │  🎬  Import SRT subtitle file   │  ← selectable row
-  │  Drag a .srt file or browse     │
-  └─────────────────────────────────┘
-  ┌─────────────────────────────────┐
-  │  📋  Paste Korean text          │  ← selectable row
-  │  Article, lyrics, or any text   │
-  └─────────────────────────────────┘
-```
-
-- Sub-option rows: `--bg-elevated` bg, `1px solid --border` border, `8px` radius, `16px` padding. Selected: `--accent-subtle` bg, `1px solid --accent` border.
-- Icon: 20px, `--text-muted`
-- Label: 15px weight 500 `--text-primary`
-- Sublabel: 13px `--text-muted`
-
-When "Import SRT file" selected: show a file drop zone below:
-```
-  ┌─────────────────────────────────┐
-  │                                 │
-  │   Drop .srt file here           │
-  │   or  [Browse files]            │
-  │                                 │
-  └─────────────────────────────────┘
-```
-- Drop zone: `--bg-elevated` bg, `2px dashed --border`, `8px` radius, `80px` height, centered text 14px `--text-muted`
-- On file selected: show filename + file size in the drop zone, border changes to `--accent`
-
-When "Paste Korean text" selected: show a textarea below:
-```
-  ┌─────────────────────────────────┐
-  │  Paste Korean text here...      │
-  │                                 │
-  │                                 │
-  └─────────────────────────────────┘
-  Title (optional)
-  ┌─────────────────────────────────┐
-  │                                 │
-  └─────────────────────────────────┘
-```
-- Textarea: height `160px`, `--bg-elevated` bg, `1px solid --border`, `6px` radius, Pretendard 15px, `--text-primary`
-- Title input: standard input, 36px height, placeholder "e.g. BBC Korean article"
-
-**Generate tab:**
-
-```
-  Topic
-  ┌─────────────────────────────────┐
-  │  e.g. ordering coffee           │
-  └─────────────────────────────────┘
-
-  Difficulty
-  [초급]  중급  고급
-
-  Number of sentences
-  ┌────────┐
-  │  10    │ − +
-  └────────┘
-```
-
-- Topic: standard text input, placeholder "e.g. ordering coffee, at the airport"
-- Difficulty: pill selector, same style as onboarding level selector. Default: 초급.
-- Sentence count: number input with stepper, range 5–30, default 10
-- Primary button label changes to "Generate" on this tab
-- While generating: button shows a subtle loading spinner, label "Generating…". Input fields remain visible but disabled.
-
-#### Sort Controls
-
-Rendered as a row to the right of the filter tabs, right-aligned:
-
-```
-Sort: [Date added ▾]
-```
-
-- A single dropdown (shadcn/ui Select), 36px height, options: "Date added", "Difficulty", "Read time"
-- Label "Sort:" in 13px `--text-muted` before the dropdown
-- No sort direction toggle for v1 — always descending (newest/hardest/longest first)
-
-#### Empty State (no content imported yet)
-
-Centered in the content area, vertically and horizontally:
-
-```
-    [Lucide BookOpen icon, 48px, --text-muted]
-
-    Your library is empty
-
-    Import a drama subtitle file, paste a Korean article,
-    or generate practice sentences to get started.
-
-    [Add content]
-```
-
-- Title: 18px, weight 600, `--text-primary`
-- Body: 14px, `--text-secondary`, centered, max-width `320px`
-- Button: Primary style, centered below the body text, `margin-top: 24px`
-
-#### Empty State (filter returns no results)
-
-Same layout, but:
-- Icon: Lucide `SearchX`, 48px, `--text-muted`
-- Title: "No results for "[query]""
-- Body: "Try a different search term or clear the filter."
-- No button — just the message
-
-### 5. Settings
-
-Simple vertical form layout. No tabs, no sidebar navigation within Settings. Max-width `640px`, centered. Sections separated by a section header and a `1px solid --border` divider.
-
-#### Section Header Style
-
-```
-GENERAL                              ← 11px weight 500 --text-muted ALL CAPS
-──────────────────────────────────   ← 1px --border divider below
-```
-
-#### Section: General
-
-- **Daily review goal:** number input with `−` / `+` stepper buttons. Label: "Daily review goal". Sublabel: "Cards per session · default 50" in 13px `--text-muted`.
-- **TOPIK level:** pill selector (Complete beginner · 초급 · 중급 · 고급). Active pill: `--accent` bg. Label: "My Korean level". Sublabel: "Used to suppress already-known words from your deck."
-- **Re-seed known words:** Ghost button with Lucide `RefreshCw` icon. Label: "Re-seed known words". Sublabel: "Adds words from your selected level to the known list. Does not remove words you've already studied." Triggers a confirmation dialog before running.
-
-#### Section: API Keys
-
-Two separate key fields, same pattern for each:
-
-```
-Claude API Key (Text)
-┌──────────────────────────────────┐ [👁] [Test]
-│  sk-ant-•••••••••••••••••••••   │
-└──────────────────────────────────┘
-✓ Connected                          ← --success, 13px, shown after successful test
-```
-
-- Label above input: "Claude API Key (Text)" and "Azure Speech Key (TTS)" — clearly labelled with purpose in parentheses
-- Input: masked by default (••••), height 36px
-- Show/hide toggle: Lucide `Eye` / `EyeOff`, Ghost button, inside input right side
-- "Test" button: Secondary style, 36px height, to the right of the input
-- After successful test: green checkmark + "Connected" in `--success` below the input
-- After failed test: "Connection failed. Check your key." in `--danger` below the input
-- Sublabel below each field: "Get your key at platform.claude.com" / "Get your key at portal.azure.com" — 13px `--text-muted`
-- Settings are saved immediately on change — no Save button
-
-#### Section: TTS Voice
-
-- **Voice:** one fixed voice, shown by its name, Hyunsu. No selector.
-- **Preview button:** Ghost button with Lucide `Volume2` icon, label "Preview voice". Plays a short fixed Korean phrase ("안녕하세요, 소나입니다.") in this voice. Button shows a subtle loading state while audio generates.
-
-#### Section: Appearance
-
-- **Theme:** three-way toggle — System · Light · Dark. Same pill style as the TOPIK level.
-  - System: follows `prefers-color-scheme`
-  - Active pill: `--accent` bg, white text
-
-#### Section: Advanced
-
-- **Annotation cache TTL:** number input (days), label "Annotation cache duration", sublabel "Cached annotations older than this are refreshed in the background. Default: 30 days."
-- **Clear annotation cache:** Danger Ghost button, label "Clear annotation cache", sublabel "Forces all word annotations to be re-fetched from the LLM. Cannot be undone." Triggers a confirmation dialog.
-
----
-
-## Components
-
-### Buttons
-
-```
-Primary:   bg --accent, text white, hover --accent-hover
-Secondary: bg --bg-elevated, text --text-primary, border --border
-Ghost:     bg transparent, text --text-secondary, hover bg --bg-surface
-Danger:    bg --danger at 15% opacity, text --danger, hover bg --danger at 25%
-```
-
-All buttons: `height 36px`, `padding 0 16px`, `border-radius 6px`, `font-weight 500`,
-`font-size 14px`. Transition: `150ms ease` on background and color.
-
-### Inputs
-
-- Height: `36px`
-- Border: `1px solid --border`
-- Background: `--bg-surface`
-- Focus ring: `2px solid --accent` (no default browser outline)
-- Border radius: `6px`
-- Font: Pretendard 14px
-
-### Cards
-
-- Background: `--bg-surface`
-- Border: `1px solid --border`
-- Border radius: `8px`
-- Padding: `20px 24px`
-- Subtle shadow (dark mode): `0 1px 3px rgba(0,0,0,0.3)`
-- Hover (interactive cards only): border color transitions to `--accent` at 40% opacity
-
-### Badges / Difficulty Tags
-
-```
-초급 (Beginner):     bg --success at 15%, text --success
-중급 (Intermediate): bg --warning at 15%, text --warning
-고급 (Advanced):     bg --danger at 15%, text --danger
-```
-
-Font: 11px, weight 500, padding `2px 8px`, border-radius `4px`.
-
----
-
-## Motion & Animation
-
-Use **Framer Motion** for all animations. Keep motion subtle — this is a study tool, not a game.
-
-| Interaction | Animation |
+| Measured with the Google Fonts files, which are split the same way | Size |
 |---|---|
-| Page transition | Fade + translate-y 8px → 0, 200ms ease |
-| SRS card flip | 3D rotateY 0° → 180°, 300ms ease |
-| Tap-to-lookup popup | Fade + translate-y 8px → 0, 150ms ease |
-| Karaoke word highlight | Background color transition, 80ms linear |
-| Button press | Scale 0.97, 100ms ease |
-| Sidebar collapse | Width transition, 200ms ease |
-| Toast notification | Slide in from top-right, 200ms ease |
+| All six weights on the server | 8.3 MB |
+| Library, Settings, Login | 20 to 75 KB |
+| Today, Review, Reading | 200 to 285 KB |
+| Reading without squares (the largest) | 375 KB |
 
-Do not use bounce or spring animations. Prefer `ease` or `easeOut` timing.
+This is the first visit. Later, the browser has them already. All 11,172 Korean syllables are in all three fonts, so no letter falls back to another font.
+
+**Licence.** All three have the SIL Open Font License 1.1. Free to use and to serve yourself. Keep the licence text next to the font files. "Plex" and "Nanum" are reserved names: do not cut or change those files yourself and keep the name. Use the parts as they are published.
+
+Fallbacks: `serif` for Gowun Batang, `sans-serif` for the other two. Use `font-display: swap`. A square has a fixed size, so nothing moves when the font arrives.
+
+| Text | Font | Desktop | Phone |
+|---|---|---|---|
+| Screen title | Gowun Batang 700 | 32 to 46 px | 28 px |
+| Section title | Gowun Batang 700 | 27 px | 22 px |
+| Lesson name in a list | Gowun Batang 700 | 22 px | 19 px |
+| Word in the word note | Gowun Batang 700 | 44 px | 32 px |
+| Meaning, Review | Nanum Pen Script | 92 px | 64 px |
+| Meaning, word note | Nanum Pen Script | 50 px | 40 px |
+| English sentence between squares | Gowun Batang 400 | 27 px, line height 42 px | 19 px |
+| Lesson text, no squares | Gowun Batang 400, current one 700 | 31 px, line height 1.75 | 22 px |
+| Main button | IBM Plex Sans KR 600 | 17 px | 17 px |
+| Normal text | IBM Plex Sans KR 400 | 16 px, line height 1.5 | 16 px |
+| Smallest text | IBM Plex Sans KR 500 | 13 px | 13 px |
+
+- Titles in English also use Gowun Batang.
+- Use normal sentence case. No capital-letter labels and no wide letter spacing.
+- Set `word-break: keep-all`, so Korean words do not break in the middle.
+- **A long meaning gets smaller, not cut.** The longest one today has 86 letters.
+
+| Letters in the meaning | Review | Review, phone | Word note | Word note, phone |
+|---|---|---|---|---|
+| Short | 92 px | 64 px | 50 px | 40 px |
+| Medium | 64 px, above 14 | 48 px, above 14 | 38 px, above 20 | 32 px, above 20 |
+| Long | 52 px, above 28 | 38 px, above 28 | 29 px, above 45 | 25 px, above 45 |
+
+- **A long lesson name** stays on one line and ends with "…" in the Library and in the Reading header. The full name is in the tooltip and for the screen reader. On a card ("Saved while reading") it can use two lines.
+- A long pattern, explanation or translation takes more lines. Nothing is cut. If a sheet gets too full, the sheet scrolls and the buttons stay.
 
 ---
 
-## Icons
+## Squares
 
-Use **Lucide React** exclusively for all icons. Do not mix icon libraries.
-Icon size: `16px` for inline/UI icons, `20px` for navigation, `24px` for empty states.
+There are four kinds.
+
+### 1. Practice squares (one word, big)
+
+For the word on Home and on a review card. Each square has a thin cross inside in `--gridlo`.
+
+| Place | Square | Letter |
+|---|---|---|
+| Review, front | 212 px | 70% of the square |
+| Home | 186 px | 70% |
+| Review, back | 168 px | 70% |
+| Phone | 77 px | 70% |
+
+These are the largest sizes. For a long word use `min(size, free width / number of letters)`, so the word always stays on one row.
+
+### 2. Text squares (sentences)
+
+| | Desktop | Phone |
+|---|---|---|
+| Square | 41 px | (free width + 9) / 10, about 37 px |
+| Columns | 20 at most | 10 |
+| Letter | 66% of the square, Gowun Batang 700 | same |
+| Space between rows | 11 px | 8 px |
+
+Rules for laying out a sentence:
+
+- One syllable in each square. A space is one empty square.
+- Break the row **between words**. The empty squares at the end of the row stay visible.
+- A new row never starts with an empty square.
+- **Every sign has its own square** and stays with its word: comma, full stop, quotes, brackets, dash, %, and any other sign, also an emoji. Never leave a sign out.
+- Two or more dots in a row ("..." or "…") share one square.
+- A row never ends with an opening quote or bracket, and never starts with a closing sign. This works by itself, because a sign moves with its word.
+- The yellow and the red circle go from the first to the last **letter** of a word. Signs before and after stay outside. A click on a sign opens its word.
+- Only a word that is longer than a full row breaks inside the word.
+- English capital letters: one in each square. Small English letters and digits: two in each square at 50% of the square, as on real Korean paper.
+- **A sentence without any Korean has no squares.** It is a normal line. Song lyrics have many of these. The words still open the word note.
+- Neighbour squares share one 1 px border (`margin-right: -1px`).
+
+### 3. Progress squares (counting)
+
+One square is one sentence or one card.
+
+| State | Look |
+|---|---|
+| Done | Filled red |
+| Now | Filled yellow, red border |
+| Not yet | Empty, `--grid` border |
+
+In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Above 80 sentences, show one normal bar. (NOT DRAWN)
+
+### 4. Calendar squares (days)
+
+30 × 30 px, one for each day of this month. Today has a red border and a red number. A study day has a red ○ mark behind the number.
 
 ---
 
-## Korean Language Specifics
+## The red pen
 
-- **Always display difficulty labels in Korean**: 초급, 중급, 고급
-- **Romanization** (romanized Korean text) should render in italic, slightly muted (`--text-secondary`)
-- **Hangul** characters must never be truncated with ellipsis mid-character — always truncate at word boundaries
-- The app logo / splash screen should incorporate a Hangul character as a decorative element
-  (suggest: 소 from 소나 as a subtle watermark or geometric motif)
+These shapes are drawn by hand on purpose. Copy the paths. Do not replace them with perfect shapes or icons.
+
+**Circle around the tapped word.** `viewBox="0 0 100 100"`, `preserveAspectRatio="none"`, line 2.6 px with `vector-effect: non-scaling-stroke`, round ends. It goes 9 px outside the word on the left and right, and 8 px at the top and bottom. It does not go around the full stop.
+
+```
+M18 14C48 -2 92 4 98 42C103 82 62 102 32 97C4 92 -6 50 8 26C16 10 42 2 66 5
+```
+
+**Marks for the four ratings.** `viewBox="0 0 48 48"`, shown at 46 px, line 3.2, round ends.
+
+| Rating | Key (NEW) | Mark | Path |
+|---|---|---|---|
+| 다시 Again | 1 | / | `M31 9L13 39` |
+| 어려움 Hard | 2 | △ | `M24 9L40 38H9Z` |
+| 좋음 Good | 3 | ○ | `M27 8C10 6 6 24 11 33C17 44 38 42 41 26C43 13 32 7 21 10` |
+| 쉬움 Easy | 4 | ◎ | `M27 5C8 3 3 24 8 34C15 47 41 45 45 26C47 11 33 3 19 8` and `M26 15C16 14 14 24 17 29C21 35 33 33 34 25C34 18 29 15 23 17` |
+
+---
+
+## Logo and icons
+
+소나 in two squares of Korean writing paper. The app draws the mark itself (`apps/renderer/components/ui/logo.tsx`). The login page and the icons have their files in `apps/server/login/`. All shapes are outlines drawn for Sona, so no font and no font licence is needed.
+
+| File | Use |
+|---|---|
+| `sona-mark.svg`, `sona-mark-dark.svg` | The mark: top menu, login page, phone Home. The dark file is for Blackboard. |
+| `sona-name.svg`, `sona-name-dark.svg` | The mark with the name "Sona". For places outside the app, such as a README. |
+| `sona-mark-one-colour.svg`, `sona-name-one-colour.svg` | One colour. Put the SVG in the page, and it takes the text colour (`currentColor`). |
+| `favicon.svg`, `favicon.ico` | Browser tab. The ICO file has 16, 32 and 48 px. |
+| `apple-touch-icon.png` (180 px) | iPhone and iPad home screen |
+| `icon-192.png`, `icon-512.png` | Android home screen, web app manifest |
+| `sona-icon.svg` | The source of the large icons |
+
+- **Colours:** `--red` on `--paper` or `--desk`. On photos or other colours, use one colour, black or white.
+- **Icons are the same in both themes:** white 소 on `#C62A26`. They show only 소, because two letters are not clear at 16 px.
+- `favicon.svg` and the 16 px picture have a simpler 소, drawn on a grid of 16 px. Do not make the large icon smaller for this size.
+- **Smallest size:** the mark is 24 px high or more. Below that, use the icon.
+- **Free space** around the mark: at least a quarter of its height.
+- Give the logo the text "Sona" for screen readers.
+- The icons fill the full square. The phone rounds the corners itself. Do not mark them as "maskable" in the manifest: Android could then cut the letter.
+- Do not stretch the mark, change the letters, fill the squares or use only 나.
+
+---
+
+## Spacing and shape
+
+- Page edge: 48 px on desktop, 20 px on a phone. The Reading screen uses 40 px, and 14 px on a phone.
+- Space between sheets: 24 px on desktop, 16 px on a phone.
+- Inside a sheet: 44 to 64 px on desktop, 20 px on a phone.
+- **Sheets have square corners.** Buttons and small keys have 3 px. Only switches and the Play button are round.
+- Sheet shadow: `0 12px 30px var(--shade)`. No other shadows, except above the word note on a phone.
+- Do not put a sheet inside a sheet. Use a thin `--gridlo` line to divide.
+
+---
+
+## Parts used on many screens
+
+**Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Review, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. The number of due cards stands after Review in small red text. Hide it when it is 0. The menu is not shown in Reading, Add a lesson, or during a review.
+
+**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a review.
+
+**Logo.** The mark, 32 px high. See [Logo and icons](#logo-and-icons).
+
+**Buttons**
+
+| Kind | Look | Use |
+|---|---|---|
+| Main | `--btn`, 54 px high, padding 26 px, 3 px corners | One on each screen |
+| Outline | 1.5 px `--ink` border, no fill, 44 to 54 px high | Second choice |
+| Plain | Text only, weight 600 | Third choice, for example "Done for today" |
+| Danger | Outline and text in `--red` | Clear, Delete |
+
+On hover, the main button goes to 88% opacity and an outline button gets a `--gridlo` fill. A disabled button has 45% opacity.
+
+A button that is working keeps its full colour, so the text stays easy to read. Its text says what happens ("Logging in...", "Testing..."), and a second click does nothing. No spinner.
+
+**Key hint.** A small box with the key name inside the button, 13 px. Hide it on touch screens.
+
+**Input.** No box. One line under the text: 2 px `--ink` when active, 1.5 px `--soft` when not. The label is above, weight 600. The text cursor is red.
+
+**Switch.** 50 × 28 px in Settings, 38 × 22 px in the Reading header. On is `--red`, off is `--soft`.
+
+**Choice buttons.** Joined in one row with 1.5 px `--edge` borders. The chosen one is filled with `--btn`.
+
+**Icons.** Lucide, 2 px line, 16 to 24 px. An icon without text needs an `aria-label`.
+
+---
+
+## Screens
+
+### Today (Home)
+
+**Main action:** "Show the meaning" of the first due card.
+
+- Left, the big sheet: one line of welcome, the first card in practice squares, the sentence it came from, and the main button. **(NEW)**
+- Beside the button: "5 cards, about 2 minutes. The other 22 can wait." **(NEW)**
+- "Show the meaning", or the space key, opens the Review screen with the answer of this card already open.
+- Right, top: "Or keep reading", the lesson name, the current sentence, progress squares, and Continue. Continue opens the lesson at that sentence. A finished lesson is not shown here: take the last lesson that is not finished. If all are finished, show the last one with "Read again", without a sentence number. (NOT DRAWN)
+- Right, bottom: the last five saved words.
+- Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
+- Phone: the first card and "Or keep reading" only.
+
+| Case | What Home shows |
+|---|---|
+| Last study was yesterday or today | "Here is your next card." |
+| Longer ago | "Welcome back. Here is your first card." Never say how many days were missed. |
+| No cards are due | The lesson takes the big sheet, and "Read from sentence 7" is the main button. |
+| No lessons and no cards | "Add your first lesson" is the main button. Beside it: "Do you know some words already?" with "Add basic words". This replaces the "Known words you already own" box, which was in Review. |
+| Loading | The menu and empty sheets in the right size. (NOT DRAWN) |
+
+### Library
+
+**Main action:** "Add a lesson".
+
+- One sheet with one row for each lesson, 66 px high, with thin lines between.
+- A row shows: name, kind and level, progress squares **(NEW)**, "7 of 30" **(NEW)**, and a menu with three dots.
+- **Finished lesson:** all squares are red, and "finished" stands in `--red`, weight 600, in the place of "7 of 30". **New lesson:** all squares are empty, and it says "30 sentences" in `--soft`. (NOT DRAWN)
+- **Two lessons with the same name:** each of them shows its date in small `--soft` text after the name: "added 3 August". Add the year if it is not this year. Other rows show no date.
+- **A click on the row opens the lesson at once.** There is no side panel. The source of the lesson, which is in the panel today, moves to Edit lesson.
+- The three dots hold Edit and Delete. Delete asks first.
+- If the list cannot load, the title is "Lessons" without a number, and there is no "add your first lesson" text.
+- Tabs: All, Articles, Subtitles, Generated. Search and sort stay on the same line.
+- Sort: Last read **(NEW)**, Newest first, Oldest first, Name A to Z, Name Z to A. It starts with "Last read".
+- No lessons: "No lessons yet", what a lesson can be, and "Add a lesson". Nothing found: "No lessons found for …" with "Clear search". The search box keeps its text. An empty tab says "No subtitles yet." (or articles, or generated lessons) and has no "Clear search".
+- Phone: name, "7 of 30" and the three dots on one line, progress squares below. "Add" is a plus button.
+
+### Add a lesson
+
+**Main action:** the button at the bottom. Its text says what will happen, for example "Make 10 sentences".
+
+- This is a full page, not a dialog. The back link goes to the Library.
+- Left: the four ways, in this order: Make practice sentences, Paste Korean text, From a web page, Subtitle file.
+- Right: only the fields for the chosen way.
+
+| Way | Fields (all have Level and an optional Title) |
+|---|---|
+| Make practice sentences | Topic, number of sentences (5 to 30, start at 10) |
+| Paste Korean text | Text area |
+| From a web page | Address |
+| Subtitle file | File button, also accepts a dropped `.srt` file |
+
+- Number of sentences: a row of 30 squares. It must also work with the arrow keys, as a slider.
+- Levels: 초급, 중급, 고급. The small text "TOPIK 1 to 2" and so on helps the user to choose.
+- If Sona cannot make the lesson, the reason stands above the main button, once.
+- If the same lesson exists already, say so above the main button, and change the button to "Save it again".
+- File problems: "The file is empty.", "The file is larger than 1 MB. Choose a smaller one.", "Sona could not read this file." The button is disabled until there is a good file.
+- Phone: first the four ways, then the fields on a second step.
+- 641 to 1199 px: the four ways stand in two columns above the fields.
+
+### Reading
+
+**Main action:** Play. It is the yellow round button.
+
+- Header, 64 px: back to the Library, lesson name, squares switch **(NEW)**, level, Edit.
+- **Lessons open with squares.** The switch remembers the last choice.
+- Sentences stand on the left with their number. The current sentence is in `--ink`, its squares in `--grid`, its number in red with a sound icon. The other sentences are in `--dim` with `--gridlo`.
+- The spoken word has yellow squares with a `--hlb` border. The tapped word has the red circle. One word can have both.
+- A click on a word opens the word note. A click on a sentence number plays that sentence.
+- Keep the current sentence in view. Scroll only when it leaves the middle half of the screen. Stop this while the user scrolls by hand, until the next sentence starts.
+
+**Word note**, on the right, behind a double red margin line. It never covers the text. From top to bottom:
+
+1. The word, and how to say it in Latin letters
+2. The meaning in red pen
+3. The pattern, in one line
+4. The grammar explanation, after "Explain grammar"
+5. The whole sentence in English
+6. Add to deck, and Explain grammar or Hide grammar
+
+- The note stays open when audio plays. Only the X, the Esc key or another word changes it.
+- All states:
+
+| State | In the place of the buttons |
+|---|---|
+| New word | "Add to deck" and "Explain grammar" |
+| In the deck | ✓ "In your deck", and "Explain grammar" |
+| Known | "You know this word." and "Undo" |
+| Saved, but the day has enough new cards | ✓ "Saved. Its card comes later." |
+| Looking it up | Only the word and "Looking it up" |
+| Grammar is on its way | Two grey lines, and the button says "Explaining..." |
+
+- **No answer for a word**: the reason from the server in `--red`, in the place of the meaning. Then "Words you looked up before still open.", the buttons "Try again" and "Add to deck", and "A card you add now has no meaning yet." Leave out the app's titles "No explanation right now" and "Lookup unavailable · No answer".
+- **No answer for the grammar:** the reason stands in the place of the explanation, with "Try again". The meaning stays. The reason is never saved on a card.
+- An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
+- With no word chosen: "Click a word to see what it means." in `--soft`. On a phone and at 768 px there is no note then.
+
+**Audio bar**, 88 px, always at the bottom: previous, Play, next, repeat, one square for each sentence, "7 of 30", and speed 0.75×, 1×, 1.25×.
+
+- When a sentence ends, the next one starts. "Keep playing" in Settings can turn this off. **(NEW)**
+- A click on a square goes to that sentence.
+- **Changed from today:** the squares replace the slider. You can go to a sentence, but not to a second inside a sentence. The repeat button starts the sentence again.
+- While the lesson itself is loading, Play is at 45% and the squares are empty.
+- The place of "7 of 30" has a fixed width, so the squares do not move when its text changes.
+- 641 to 1199 px and phone: speed is one button that changes on each tap. The phone bar is 78 px, without the squares.
+- Phone: the three dots at the top hold the squares switch and "Edit lesson".
+
+**Audio that is not ready.** With "Keep playing", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
+
+- The next sentence is already the current one. Nothing in the text is yellow.
+- Its square on the bar has a yellow border and is empty.
+- After 500 ms, "Loading..." stands in the place of "8 of 30". On a phone, it stands at the top in the place of "8/30".
+- The button stays Pause, in full colour. A press on it stops the waiting. The audio does not start later by itself.
+- When the audio is ready, it starts at once. When it fails, the strip above the bar shows the reason ([No audio](#no-audio)).
+- The same look is used after Play, or after a click on a sentence, when that audio must be made first.
+- A new clip takes 1 to 20 seconds. After 5 seconds, the strip above the bar says in `--soft`: "New audio can take up to 20 seconds." It looks like the strip for [no audio](#no-audio), without a button, and closes by itself. (NOT DRAWN)
+
+**Finished.** A lesson is finished when its last sentence was played or chosen.
+
+- After the last sentence, the audio stops. All squares on the bar are yellow, "finished" stands in the place of "30 of 30", and the button is Play. Play starts again at sentence 1. The page does not jump before that.
+- If the last sentence was only chosen, the bar still says "30 of 30", and Play plays that sentence. The Library already says "finished".
+- Opened again, the lesson starts at sentence 1, with the normal bar. The Library keeps "finished" until sentence 2 is played or any other sentence is chosen. So a look inside does not remove it.
+
+**The saved sentence was deleted.** The lesson opens at the next sentence that is left. If there is none after it, it opens at the last one. No message. This alone does not make the lesson finished.
+
+**Without squares:** normal lines, 31 px. The spoken word has a yellow background, the tapped word has the same red circle.
+
+After a reload during audio, the lesson opens at the same place, paused, with Play shown. The word at that place stays yellow.
+
+Edit opens [Edit lesson](#edit-lesson).
+
+### Edit lesson
+
+**Main action:** "Save changes".
+
+- The same page as Reading, without squares and without the audio bar. Typing in squares is slow, so sentences are normal lines, 24 px.
+- Each sentence is an input with its number, and a bin to remove it. A changed sentence says "Edited", a new one says "New".
+- "Add a sentence here" shows under the sentence you are in.
+- On the right: title, where the lesson comes from, level, what changed, and the two buttons.
+- **The source** stands under the title, in `--soft`:
+
+| Lesson | Text |
+|---|---|
+| Made by Sona | Made by Sona. Topic: Ordering coffee |
+| Pasted text | Pasted text |
+| Subtitle file | Subtitle file, and its name if the app has it |
+| Web page | From a web page. Below it the address, as a link in `--ink` with a line under it |
+
+- The address opens in a new tab, so new text on this page is safe. Leave out "https://". It can use two lines, then "…". The full address is in the tooltip.
+- An error stands above the buttons. The right side stays in view while the sentences scroll, so the error is always visible. On a phone it stands above "Save changes" at the bottom.
+- After a login that ended, the message stands above the buttons. After a login in another tab, saving works again and the message goes away. "Discard" then opens the login page.
+- "Save changes" is disabled when nothing changed or no sentence is left.
+- "Stop editing" and "Discard" do the same. They ask first if there are changes.
+- If a saved change touches review cards, ask first, with the app's words: "2 review cards will be reset for the edited sentences." or "2 review cards will be lost if you delete these sentences." The buttons are "Save anyway" (red outline) and "Go back".
+- Phone: title and level first, then the sentences, and "Save changes" stays at the bottom. "Stop editing" at the top also discards.
+
+### Review
+
+**Main action:** first "Show the meaning", then the four ratings.
+
+- Header: "Stop for now", one square for each card in this round, "card 2 of 5", and "I know this word". The back also has "Edit card".
+- "Stop for now" keeps all ratings that are already given.
+- After a rating, the next card opens. At the bottom of its sheet, small text in `--soft` says when the last card comes back: "빵 comes back in 3 days.". For 1 day: "빵 comes back tomorrow." For less than 1 day: "빵 comes back soon." Never "in 0 days". It stays until the next card is rated.
+- After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
+- If a rating fails, the card stays open with its answer, so the user can choose again at once.
+- **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
+- **Back:** the same word, the meaning in red pen, how to say it, the sentence with its English, and on the right the pattern and the lesson it came from.
+- The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
+- Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
+- **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page.
+- A card without a meaning says "No meaning yet." in `--soft`, with "Edit card" beside it. Without a sentence, the space stays empty.
+- The sound button is always there. Without a clip it is at 45%, and the reason stands under the sentence.
+- While a new clip is made, the sound button is at 45%, and after 500 ms "Loading..." stands under the sentence in `--soft`. The ratings work as normal. (NOT DRAWN)
+- Phone: "Edit card" and "I know this word" stand at the bottom of the sheet. An error or a message takes their place for that card.
+- On a short window, the content scrolls and the buttons stay at the bottom.
+
+**When something is not saved.** Never use a green box, and never the place of a success text. The card stays open as it was.
+
+| What failed | Text in `--red` | Place |
+|---|---|---|
+| A rating | Your rating was not saved. | The strip at the bottom of the card. Then in `--soft`: "Choose your rating again." |
+| I know this word | This word was not saved. | The same strip, on the front and on the back. Then in `--soft`: "Try again." |
+| Undo | Undo did not work. | The same strip, and "Undo" stays |
+| Edit card | The card was not saved. Try again. | Above "Save card". The form stays open with the text |
+| Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card" |
+
+- If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." is different: the next card opens and shows it.
+- The number after Review in the menu goes down after each rating and after "I know this word". After Undo it goes up again.
+- After a good "Save card", the form closes and the card shows the new text. No message.
+- If the login ends and there is no new text on the page, the login page opens at once.
+- The word note in Reading uses the same texts for "Add to deck", "I know this word" and "Undo", above its buttons.
+
+**End of the round:** one filled red square for each card, "Five words done.", and the number of study days. Then three choices: read on, 5 more words, done for today. If no cards are left, hide "5 more words".
+
+A list of the words with their marks can come here **(LATER)**.
+
+**Nothing is due:** "No words to review now." and the lesson to continue.
+
+### Settings
+
+Changes are saved at once. There is no Save button, and no main action.
+
+| Group | Settings |
+|---|---|
+| Reading | Paper, Squares in lessons **(NEW)**, Keep playing **(NEW)**, Voice |
+| Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words |
+| AI use | Limit for new AI and audio (text only), Remember word answers, Saved word answers |
+| Connections and login | AI for words and grammar, Voice service, This device |
+
+**API keys.** Never show a key, and never have a field to type one. Each service has a status and a Test button. All states: Good texts are in `--soft`, problems in `--red`.
+
+| State | AI for words and grammar | Voice service |
+|---|---|---|
+| Settings opens | The key is set. | The key is set. |
+| Test is running | The text does not change. The button says "Testing...". | The same |
+| The key works | The key for Claude works. | The voice service is ready. |
+| The key is refused | Claude refused the key. | The voice service refused the key. |
+| No credit | There is no credit left for Claude. | |
+| The month is used up | The monthly limit for Claude is reached. | The voice service has no free amount left. New audio has to wait, saved audio still plays. |
+| Too many requests | Claude gets too many requests. Try again in a minute. | Too many new clips in one minute. Try again in 61 seconds. |
+| No answer | Claude does not answer. Try again later. | The voice service does not answer. Try again later. |
+| Another problem | Claude could not give a good answer. Try again. | The voice service could not make this audio. Try again later. |
+| No key | The key is not set. There is no Test button. | The same |
+
+The texts come from the server. Show them as they are. The same texts show in the word note, in Add a lesson and under the audio.
+
+**Service names:** use only the names in the first column: "AI for words and grammar" and "Voice service". Do not write "Claude API Key (Text)" or "Azure Speech Key (TTS)" as labels. "Claude" is only in the messages of the server. Never write Azure, OpenAI or OpenRouter.
+
+**Voice.** There is one voice, so there is no list. The row shows "Hyunsu, a Korean man" and "Listen". The name comes from the server. While Sona gets the audio, the button says "Loading..." and keeps its colour. While it plays: "Previewing Hyunsu."
+
+For a refused or missing key, add in `--soft`: "Save a new key in the Keychain of your Mac. Then run npm run server:claude-key" For the voice it is `server:voice-key`. If the key is missing, it starts with "Save a key". When Sona runs on the Mac itself: "Run npm run web:setup and start Sona again." Settings opens with "The key is set." and does not test by itself, so do not write "Working" there.
+
+**Log out** is in the row "This device". There is no sidebar any more, so it stands here. It ends the login of this device only, does not ask first, and opens the login page. The app saves the open lesson first.
+
+**The limit** is fixed: 100 new requests in one hour and 300 in one day. It is text, not a setting.
+
+**Removed:** "Max LLM calls per session" and "Daily goal". See [Other decisions](#other-decisions).
+
+- "Clear" and "Add again" ask first.
+- Phone: one column, in the order Reading, Study, AI use, Connections and login.
+
+### Login
+
+**Main action:** "Log in".
+
+- One sheet, 460 px wide, in the middle of the desk. On a phone it has the full width and starts 96 px from the top, so the keyboard does not cover it.
+- From top to bottom: the logo mark (122 px high, phone 106 px), the password input, a place for one message, and the button.
+- The message place is always 76 px high, so the button does not move.
+- No user name, no sign-up and no "forgot password". The input works with a password manager.
+
+| State | Message, in `--red` |
+|---|---|
+| Wrong password | That password is not right. |
+| Must wait | Too many wrong passwords. Try again in 15 minutes. |
+| No server | Sona cannot reach the server. Check that it is running. |
+
+- The time is in minutes, and from 2 hours in hours: "Try again in 3 hours."
+- Without JavaScript, the page shows "Turn on JavaScript to use Sona." in `--red`, in the place of the message.
+- The title of the browser tab is "Log in - Sona". The logo has the text "Sona" for screen readers.
+- The server sends the text and the real time. Do not count down on the page. A new try shows the new time.
+- After a wrong password, select the text in the input, so the user can type again at once.
+- While it checks, the button says "Logging in..." and keeps its colour. After 2 seconds, the message place says "This can take a few seconds." in `--soft`. During an attack with many wrong passwords, a login can take about 10 seconds.
+- The login page also opens when a login ends while Sona is open. If there is new text in Edit lesson, Add a lesson or Edit card, the page stays and shows "Your login ended. Copy your new text, then reload the page." above the main button. 
+
+**Technical limits**
+
+- The page may load only its own files, without a login. So it cannot use the app's fonts or CSS. Use the logo SVG files, and give the page one small IBM Plex Sans KR file with Latin letters only.
+- The saved theme is behind the login. This page follows the light or dark setting of the computer.
+
+---
+
+## Loading, errors and questions
+
+**One rule for errors:** say what happened and what to do, in `--red`, weight 500, next to the thing that failed. Then, in `--soft`, what still works. Keep everything the user typed. No pop-up, no icon, no red box.
+
+### The server does not answer
+
+The text is always: "Sona cannot reach the server. Check that it is running."
+
+| Where | Place of the message | Line in `--soft` |
+|---|---|---|
+| Today, Library, Settings | In the place of the content, with "Try again" | Your lessons will show when the server runs again. (Library only) |
+| Review | A 64 px strip at the bottom of the open card, above the ratings | Then choose your rating again. |
+| Reading, audio | The strip above the audio bar | |
+| Reading, word note | In the place of the meaning, with "Try again". No "Add to deck", because it cannot be saved now | |
+| Add and Edit a lesson | Above the main button. All text stays. | |
+
+- There is no bar at the top of the page for this.
+- Never show an empty library, "No words to review now", or 0 cards when the data did not load. Hide the number after Review in the menu.
+- "Sona is not ready yet. Reload the page." uses the same places, with "Reload" in the place of "Try again".
+
+### A refused save or delete
+
+| Case | Text from the app | Place |
+|---|---|---|
+| Lesson changed in another tab | This lesson was changed in another tab. Copy your new text, then reload the page. | Edit, above the buttons |
+| Lesson deleted in another tab | This lesson was deleted. Reload the page. | Edit, above the buttons |
+| Lesson has review cards | This lesson has review cards, so it cannot be deleted. | The delete sheet stays open and changes, with only "Close" |
+| Lesson already deleted | This lesson was already deleted. | The same. After "Close", the row is gone. |
+| Card rated in another tab | This card was already reviewed. | Review, the strip on the next card |
+
+Keep the user's text on the screen after a refused save. Do not reload by itself.
+
+### The limit on paid requests
+
+The text comes from the server: "You reached the limit for new AI and audio requests. Try again in 23 minutes." From 2 hours, the time is in hours.
+
+| Where | Place of the message | Line in `--soft` |
+|---|---|---|
+| Word note | In the place of the meaning, with "Try again" and "Add to deck" below | Words you looked up before still open. |
+| Audio in Reading | A 60 px strip above the audio bar, with an X to close it | Saved audio still plays. |
+| Audio in Review | Under the sentence | You can still review. |
+| Add a lesson | Above the main button | Your topic stays here. You can still paste text or use a subtitle file. |
+| Listen in Settings | In the Voice row, in the place of the small text | |
+
+- "Explain grammar" shows the message in the place of the explanation. The meaning stays.
+- With "Keep playing", audio stops at the first sentence that has no saved audio and cannot get it. The strip opens there.
+- Without a playing word, nothing is yellow in the text.
+
+### A refused web address
+
+The message stands under the address, in `--red`. Every text ends with "You can paste the text instead."
+
+| Reason | Text from the app |
+|---|---|
+| Internal or private address, also after a redirect | Sona can only import pages from the public Internet. |
+| Longer than 15 seconds | The page took too long to answer. |
+| Larger than 5 MB | The page is too large to import. |
+| Too many redirects | The page sends the reader to too many other addresses. |
+
+### No audio
+
+- Reading: the 60 px strip above the audio bar shows the reason from the server, then "Saved audio still plays." in `--soft`, and a "Try again" button. If the reason already says that, leave the second text out. Nothing is yellow in the text.
+- Review: the message stands under the sentence.
+- The audio bar is always there, also without a voice key. For a sentence without audio, Play and repeat are then at 45%. Previous, next, the squares and saved audio still work.
+- The app shows a small title "Audio unavailable" above the reason. Leave the title out. The reason says it already.
+
+### Other cases
+
+- **Loading a list or a lesson:** empty squares or empty rows in the right size, so nothing jumps. No spinner on the full page. Show this only after 200 ms.
+- **Loading a meaning:** the word shows at once. The meaning place shows "Looking it up" in `--soft`.
+- **Making a lesson:** the button shows "Making 10 sentences..." and keeps its colour. The page stays open.
+- **Any question** is a sheet of 520 px in the middle with square corners, over a dark layer (`#0B121C`, 60%). The button names the action: "Delete lesson", not "OK". Esc closes it.
+
+---
+
+## Screen widths
+
+| Width | Layout |
+|---|---|
+| 1440 px and more | The full layout. The content is at most 1344 px wide and stays in the middle. Reading uses the full width. |
+| 1200 to 1439 px | The same layout. In Reading, the word note shrinks from 510 px to 360 px, and the text keeps 20 columns. On Home, the calendar text goes under the squares. |
+| 641 to 1199 px | One column on every screen, 32 px page edge. A Library row has two lines. On a review card, the explanation goes under the sentence. In Reading, the word note is a sheet at the bottom, and the text uses as many 41 px columns as fit, up to 20. The top menu stays. |
+| 640 px and less | Phone layout with the bottom menu. Reading has 10 columns and no sentence numbers. |
+
+Check 375, 768, 1280 and 1440 px in the real app, in both themes. There must be no sideways scrolling.
+
+On a phone, the word note may cover the lower part of the text. Scroll the current sentence above it. The note is at most 45% of the screen height and scrolls inside.
+
+---
+
+## Movement
+
+Keep it small and short.
+
+- The red circle draws itself around the word in 250 ms.
+- The meaning on a review card fades in, in 150 ms. No card flip.
+- The word note on a phone slides up in 200 ms.
+- The yellow highlight jumps from word to word with no fade, so it stays in time with the voice.
+- With `prefers-reduced-motion`, turn all of this off.
 
 ---
 
 ## Accessibility
 
-- Minimum contrast ratio: 4.5:1 for body text, 3:1 for large text (WCAG AA)
-- All interactive elements must have visible focus states (use `--accent` focus ring)
-- Korean TTS audio must have a visible play/pause control at all times during playback
-- Do not rely on color alone to convey meaning (pair color badges with text labels)
-- All images and icons must have `aria-label` or `alt` text
+- **A screen reader must read a word as one word.** Each word is one button with the full word as its name. The squares inside are hidden from the screen reader.
+- Korean text has `lang="ko"`. The page itself has `lang="en"`.
+- Copying a sentence from the squares must give normal text with normal spaces.
+- Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
+- Keyboard focus: a 2 px `--ink` line, 3 px outside the element. In the audio bar the line is white.
+- Touch areas are at least 44 × 44 px, also when the icon is smaller. The text squares on a phone are about 37 px high: add the space between rows to the touch area.
+- Page zoom to 200% must work. A 1440 px window then has the 768 px layout.
+
+**Keyboard**
+
+| Where | Keys |
+|---|---|
+| Everywhere | Tab goes through the controls in reading order. The first stop is "Go to the content", which shows only when it has focus. |
+| Today | Space opens the first card. |
+| Review | Space shows the meaning. 1 to 4 rate the card. |
+| Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
+| Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
+| Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
+| Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. |
+
+- The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
+- After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
+- Messages such as "빵 comes back in 3 days." and all errors are read by the screen reader without moving the focus (`aria-live`).
 
 ---
 
-## What to Avoid
+## Words in the app
 
-- No gradients on UI surfaces (gradients only acceptable in illustrations or logo)
-- No drop shadows heavier than `0 4px 12px rgba(0,0,0,0.2)`
-- No full-page modals for small interactions — use inline popups or side panels
-- No Duolingo-style gamification chrome (no XP bars, no mascots, no celebration confetti)
-- No skeleton loaders with aggressive pulse animations — use a subtle fade
-- Do not use emoji in UI text
-- Do not use system default fonts — always load Pretendard
+- Short, plain English. Use the same name for one thing everywhere: lesson, card, word, deck.
+- A button says what it does: "Add a lesson", "Show the meaning".
+- Use "lesson", not "content", "item" or "block". Do not show technical words such as TTS, LLM, cache or seed.
+- No exclamation marks and no praise that was not earned. "Five words done." is enough.
+- "Local" and "locally" are never used: the data is on the server.
+- For known words: "Choose the words you already know. Sona then does not make cards for them. You can change this later."
+
+---
+
+## New features
+
+Sona could not do these before the redesign.
+
+| Feature | Where | Decision |
+|---|---|---|
+| Start with 5 cards, and a setting for the number | Home, Review, Settings | Yes |
+| First card on Home, with its sentence | Home | Yes |
+| Audio goes on to the next sentence, and "Keep playing" | Reading, Settings | Yes. It may make missing audio by itself, one sentence ahead |
+| Your place in each lesson | Library | Yes. "Finished" after the last sentence, then again from sentence 1 |
+| Number keys and space | Home, Review | Yes |
+| Switch for the squares | Reading, Settings | Yes |
+| Sort lessons by "Last read" | Library | Yes, with the final yes |
+| Word list at the end of Review | Review | Later |
+
+## Changes that are not in the list above
+
+These are small, but they change what the app did.
+
+| Today | In this design |
+|---|---|
+| The Library sorts by date or name | It can also sort by "Last read", and starts with it |
+| The audio bar has a slider | One square for each sentence. No jump to a second inside a sentence |
+| A click on a lesson opens a side panel with four sentences and the source | It opens the lesson. The source is in Edit lesson |
+| Home shows a streak and a chart of seven days | A calendar of this month and the number of study days |
+| Review asks about known words | Today asks, and only when there are no lessons |
+
+## Other decisions
+
+Decided by the owner:
+
+- **Study days:** a day counts as a study day after the first card is rated. A full review is not needed.
+- **"Max LLM calls per session" goes away.** The setting does nothing today, and the fixed limit does the job.
+- **"Daily goal" goes away.** No page of this design uses it. 5 cards and "5 more words" do its job.
+- **An older day with only a saved rating counts as a study day too.**
+- **The web address of an article is on the Edit page**, and it can be opened.
+- **A finished lesson keeps "finished"** in the Library until sentence 2 is played or another sentence is chosen.
+- **Today offers the last lesson that is not finished.** If all are finished, it says "Read again".
+- **If the saved sentence was deleted**, the lesson opens at the next sentence that is left, or at the last one.
+
+---
+
+## Do not
+
+- Use red for a normal button, or yellow for anything except the voice and the current place.
+- Add gradients, glass effects, paper texture, or pictures of pens and notebooks.
+- Round the corners of the sheets.
+- Use Nanum Pen Script for Korean study text, buttons or labels.
+- Put squares around English text, titles or menus.
+- Show a streak, a lost day, or a big number of waiting cards.

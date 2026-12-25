@@ -111,7 +111,7 @@ describe('reading progress persistence integration', () => {
     await waitFor(() => {
       expect(screen.getByText('천천히')).toHaveAttribute('data-highlighted', 'true')
     })
-    expect(screen.getByRole('button', { name: '1.25x' })).toHaveClass('bg-(--accent)')
+    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('slider', { name: 'Audio progress' })).toHaveValue('650')
   })
 })

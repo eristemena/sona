@@ -123,8 +123,8 @@ describe('synced reading audio integration', () => {
       expect(screen.getByText('안녕하세요')).toHaveAttribute('data-highlighted', 'true')
     })
 
-    await user.click(screen.getByRole('button', { name: '1.25x' }))
-    expect(screen.getByRole('button', { name: '1.25x' })).toHaveClass('bg-(--accent)')
+    await user.click(screen.getByRole('button', { name: '1.25×' }))
+    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.change(screen.getByRole('slider', { name: 'Audio progress' }), { target: { value: '1300' } })
     await waitFor(() => {
@@ -165,7 +165,7 @@ describe('synced reading audio integration', () => {
     const playButton = await screen.findByRole('button', { name: 'Play audio' })
     await waitFor(() => expect(playButton).toBeEnabled())
 
-    await user.click(screen.getByText('날씨가').closest('section')!)
+    await user.click(screen.getByText('날씨가').closest('p')!)
     await waitFor(() => expect(playButton).toBeDisabled())
     expect(container.querySelector('audio')).not.toHaveAttribute('src')
 

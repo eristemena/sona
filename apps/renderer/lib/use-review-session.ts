@@ -7,7 +7,7 @@ import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { hasLoginEnded } from './unsaved-text'
 import { useReviewQueue } from './use-review-queue'
-import { errorStatus, explainError, SERVER_UNREACHABLE_MESSAGE } from './web-api'
+import { errorStatus, explainError, NOT_READY_MESSAGE } from './web-api'
 
 function getReviewApi(): WindowSona['review'] {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
@@ -19,26 +19,34 @@ function getReviewApi(): WindowSona['review'] {
 
 class NotReadyError extends Error {}
 
-/** The reason, and then what to do. */
-function describeFailure(error: unknown, fallback: string, nextStep = ''): string {
-  if (error instanceof NotReadyError) {
-    return 'Sona is not ready yet. Reload the page.'
-  }
-
-  const reason = explainError(error, fallback)
-  if (!nextStep || errorStatus(error) !== null) {
-    return reason
-  }
-
-  return reason === SERVER_UNREACHABLE_MESSAGE
-    ? `${reason} Then ${nextStep}`
-    : `${reason} ${nextStep.charAt(0).toUpperCase()}${nextStep.slice(1)}`
-}
-
-/** Where the learner looks when it fails. */
+/** Where the learner looks when it fails: the reason, and then what to do. */
 interface ReviewFailure {
   place: 'card' | 'form' | 'undo'
   text: string
+  help: string | null
+}
+
+function describeFailure(
+  place: ReviewFailure['place'],
+  error: unknown,
+  fallback: string,
+  nextStep: string,
+): ReviewFailure {
+  if (error instanceof NotReadyError) {
+    return { place, text: NOT_READY_MESSAGE, help: null }
+  }
+
+  // With a status, the server said why. The same action does not help then.
+  return {
+    place,
+    text: explainError(error, fallback),
+    help: errorStatus(error) === null ? nextStep : null,
+  }
+}
+
+function describeReturn(surface: string, days: number): string {
+  const when = days < 1 ? 'soon' : days === 1 ? 'tomorrow' : `in ${days} days`
+  return `${surface} comes back ${when}.`
 }
 
 export function useReviewSession(limit = 50) {
@@ -131,7 +139,7 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const { id: reviewCardId, dueAt: expectedDueAt } = currentCard.front
+    const { id: reviewCardId, dueAt: expectedDueAt, surface } = currentCard.front
     const reachedSessionEnd =
       sessionStartedAt !== null &&
       sessionCardTotal > 0 &&
@@ -157,7 +165,7 @@ export function useReviewSession(limit = 50) {
         if (reachedSessionEnd) {
           setSessionStartedAt(null)
         }
-        setSubmissionMessage(`Saved ${rating}. Next review in ${result.scheduledDays} day${result.scheduledDays === 1 ? '' : 's'}.`)
+        setSubmissionMessage(describeReturn(surface, result.scheduledDays))
         void refresh()
       },
       (error) => {
@@ -167,10 +175,7 @@ export function useReviewSession(limit = 50) {
           void refresh()
         }
 
-        return {
-          place: 'card',
-          text: describeFailure(error, 'Your rating was not saved.', 'choose your rating again.'),
-        }
+        return describeFailure('card', error, 'Your rating was not saved.', 'Choose your rating again.')
       },
     )
   }
@@ -196,13 +201,9 @@ export function useReviewSession(limit = 50) {
           ),
         )
         setEditingCardId(null)
-        setSubmissionMessage('Saved review details for this card.')
         void refresh()
       },
-      (error) => ({
-        place: 'form',
-        text: describeFailure(error, 'The card was not saved. Try again.'),
-      }),
+      (error) => describeFailure('form', error, 'The card was not saved.', 'Try again.'),
     )
   }
 
@@ -227,10 +228,7 @@ export function useReviewSession(limit = 50) {
         setUndoKnownWord({ canonicalForm, reviewCardId, surface })
         void refresh()
       },
-      (error) => ({
-        place: 'card',
-        text: describeFailure(error, 'This word was not saved.', 'try again.'),
-      }),
+      (error) => describeFailure('card', error, 'This word was not saved.', 'Try again.'),
     )
   }
 
@@ -239,20 +237,16 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const { canonicalForm, reviewCardId, surface } = undoKnownWord
+    const { canonicalForm, reviewCardId } = undoKnownWord
 
     await run(
       setIsUpdatingKnownWord,
       async (reviewApi) => {
         await reviewApi.clearKnownWord({ canonicalForm, reviewCardId })
         setUndoKnownWord(null)
-        setSubmissionMessage(`Restored ${surface} to review.`)
         void refresh()
       },
-      (error) => ({
-        place: 'undo',
-        text: describeFailure(error, 'Undo did not work.'),
-      }),
+      (error) => describeFailure('undo', error, 'Undo did not work.', 'Try again.'),
     )
   }
 
@@ -271,7 +265,7 @@ export function useReviewSession(limit = 50) {
     isUpdatingKnownWord,
     // Undo stays until another word is known.
     submissionMessage:
-      submissionMessage ?? (undoKnownWord ? `Marked ${undoKnownWord.surface} as known.` : null),
+      submissionMessage ?? (undoKnownWord ? `You know ${undoKnownWord.surface}. It does not come back.` : null),
     failure,
     undoKnownWord,
     revealAnswer: () => setOpenCardId(currentCard?.front.id ?? null),
@@ -284,5 +278,6 @@ export function useReviewSession(limit = 50) {
     saveCardDetails,
     submitRating,
     undoMarkKnownWord,
+    reload: refresh,
   };
 }

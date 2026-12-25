@@ -45,7 +45,7 @@ const SAMPLE_ITEMS = [
 
 function getVisibleTitles(results: HTMLElement) {
   return within(results)
-    .getAllByRole('heading', { level: 3 })
+    .getAllByRole('heading', { level: 2 })
     .map((element) => element.textContent)
 }
 
@@ -93,7 +93,7 @@ describe('content library client-side querying', () => {
 
     render(<ContentLibraryScreen />)
 
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    const results = await screen.findByRole('region', { name: 'Lessons' })
 
     await waitFor(() => {
       expect(getVisibleTitles(results)).toEqual([

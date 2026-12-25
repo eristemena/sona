@@ -89,12 +89,12 @@ export class ArticleContentService {
   }): SaveContentDraft {
     const normalizedText = normalizeArticleText(input.text)
     if (!normalizedText) {
-      throw new Error('Paste Korean article text to continue.')
+      throw new Error('Write or paste a Korean text first.')
     }
 
     const sentences = splitKoreanArticleSentences(normalizedText)
     if (sentences.length === 0) {
-      throw new Error('The article did not contain any usable Korean sentences.')
+      throw new Error('Sona found no Korean sentences.')
     }
 
     const title = deriveArticleTitle({

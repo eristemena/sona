@@ -66,7 +66,7 @@ export function normalizeDifficultyValidationResult(
   const validationOutcome = input.validationOutcome
 
   if (validationOutcome !== 'accepted' && validationOutcome !== 'relabeled' && validationOutcome !== 'rejected') {
-    throw new Error('The generation validator returned an invalid result.')
+    throw new Error('The sentences were not made. Try again.')
   }
 
   if (validationOutcome === 'rejected') {

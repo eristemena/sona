@@ -66,6 +66,8 @@ describe("without a login", () => {
       "GET /login",
       "GET /login/font.woff2",
       "GET /login/login.js",
+      "GET /login/sona-mark-dark.svg",
+      "GET /login/sona-mark.svg",
       "GET /login/style.css",
       "POST /api/login",
     ]);

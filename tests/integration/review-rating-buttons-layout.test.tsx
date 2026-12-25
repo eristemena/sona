@@ -88,13 +88,13 @@ describe('review rating buttons layout', () => {
     await screen.findByRole('heading', { name: '천천히' })
 
     const ratingGrid = screen.getByRole('group', { name: 'Recall rating' })
-    expect(ratingGrid.className).toContain('grid-cols-2')
+    expect(ratingGrid.className).toContain('grid-cols-4')
 
     for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeDisabled()
     }
 
-    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+    await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
 
     for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeEnabled()
@@ -106,13 +106,13 @@ describe('review rating buttons layout', () => {
     installReviewWindowSona()
     render(<ReviewScreen />)
 
-    await user.click(await screen.findByRole('button', { name: 'Reveal answer' }))
+    await user.click(await screen.findByRole('button', { name: /^Show the meaning/ }))
     window.sona.review.submitRating = vi.fn(async () => Promise.reject(new Error('stopped')))
     window.sona.review.getQueue = vi.fn(async () => Promise.reject(new Error('stopped')))
     await user.click(screen.getByRole('button', { name: /^Good/ }))
 
-    expect(await screen.findByText('Your rating was not saved. Choose your rating again.')).toBeInTheDocument()
+    expect(await screen.findByText('Your rating was not saved.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '천천히' })).toBeInTheDocument()
-    expect(screen.queryByText('Nothing is due right now.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No words to review now.')).not.toBeInTheDocument()
   })
 })

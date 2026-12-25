@@ -11,7 +11,7 @@ function installReadingWindowSona() {
   const addToDeck = vi.fn(async () => ({
     disposition: 'created' as const,
     reviewCardId: 'card-1',
-    message: 'Added 천천히 to your review deck with source context preserved.',
+    message: 'In your deck',
   }))
 
   window.sona = {
@@ -80,7 +80,7 @@ function installReadingWindowSona() {
         romanization: '',
         pattern: 'Lookup unavailable',
         register: 'No answer',
-        sentenceTranslation: 'Lookup is not available yet for this reading session.',
+        sentenceTranslation: 'Sona could not look up this word.',
         grammarExplanation: null,
         cacheState: 'miss' as const,
         modelId: null,
@@ -92,7 +92,7 @@ function installReadingWindowSona() {
         romanization: '',
         pattern: 'Lookup unavailable',
         register: 'No answer',
-        sentenceTranslation: 'Lookup is not available yet for this reading session.',
+        sentenceTranslation: 'Sona could not look up this word.',
         grammarExplanation: 'A richer grammar explanation is unavailable right now. Continue reading and try again later.',
         cacheState: 'miss' as const,
         modelId: null,
@@ -149,11 +149,10 @@ describe('reading fallback review continuity integration', () => {
     })
 
     await user.click(screen.getByRole('button', { name: '천천히' }))
-    expect(await screen.findByText('No explanation right now')).toBeInTheDocument()
-    expect(screen.getByText('Lookup is not available yet for this reading session.')).toBeInTheDocument()
-    expect(screen.getByText('Lookup unavailable · No answer')).toBeInTheDocument()
+    expect(await screen.findByText('Sona could not look up this word.')).toBeInTheDocument()
+    expect(screen.getByText('A card you add now has no meaning yet.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Add to deck +' }))
+    await user.click(screen.getByRole('button', { name: 'Add to deck' }))
     expect(addToDeck).toHaveBeenCalledWith(
       expect.objectContaining({
         blockId: 'block-1',
@@ -167,7 +166,7 @@ describe('reading fallback review continuity integration', () => {
         sentenceTranslation: null,
       }),
     )
-    expect(await screen.findByText('Added 천천히 to your review deck with source context preserved.')).toBeInTheDocument()
+    expect(await screen.findByText('In your deck')).toBeInTheDocument()
 
     audio.currentTime = 0.95
     fireEvent(audio, new Event('timeupdate'))

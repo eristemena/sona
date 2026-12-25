@@ -161,6 +161,10 @@ export interface SaveContentDraft {
   confirmDuplicate?: boolean;
 }
 
+function countReviewCards(count: number): string {
+  return count === 1 ? "1 review card" : `${count} review cards`;
+}
+
 export class SqliteContentLibraryRepository {
   constructor(private readonly database: Database.Database) {}
 
@@ -307,7 +311,7 @@ export class SqliteContentLibraryRepository {
           reason: "block-has-review-cards",
           blockIds: blockIdsToDelete,
           reviewCardCount,
-          message: `${reviewCardCount} review card(s) will be lost if you delete these sentences.`,
+          message: `${countReviewCards(reviewCardCount)} will be lost if you delete these sentences.`,
         };
       }
     }
@@ -335,7 +339,7 @@ export class SqliteContentLibraryRepository {
           reason: "block-has-review-cards",
           blockIds: editBlockIds,
           reviewCardCount: editReviewCount,
-          message: `${editReviewCount} review card(s) will be reset for the edited sentences.`,
+          message: `${countReviewCards(editReviewCount)} will be reset for the edited sentences.`,
         };
       }
     }
@@ -1550,7 +1554,7 @@ export class SqliteContentLibraryRepository {
         ok: false,
         reason: "duplicate-warning",
         message:
-          "Similar content already exists in the library. Confirm save to continue.",
+          "You already have this lesson.",
         matchingItemIds: duplicateCheck.matchingItemIds,
       };
 

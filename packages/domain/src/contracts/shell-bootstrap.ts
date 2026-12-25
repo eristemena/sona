@@ -18,7 +18,7 @@ export interface ShellBootstrapState {
 }
 
 export const DEFAULT_NAVIGATION_DESTINATIONS: NavigationDestination[] = [
-  { id: 'dashboard', label: 'Dashboard', order: 1 },
+  { id: 'dashboard', label: 'Today', order: 1 },
   { id: 'library', label: 'Library', order: 2 },
   { id: 'review', label: 'Review', order: 3 },
   { id: 'settings', label: 'Settings', order: 4 },

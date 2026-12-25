@@ -17,7 +17,7 @@ export function assertGenerationTopic(topic: string): string {
   const normalizedTopic = normalizeGenerationTopic(topic)
 
   if (!normalizedTopic) {
-    throw new Error('Enter a topic to generate practice sentences.')
+    throw new Error('Write a topic first.')
   }
 
   return normalizedTopic

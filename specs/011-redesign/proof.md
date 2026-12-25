@@ -42,3 +42,33 @@
 - Open: a rating with a real card, by the owner on the live site.
 - The desktop app was built, not opened. A phone, and other browsers than Edge.
 - A screen reader. The errors have `role="alert"`.
+
+## Part 2: The new look
+
+### On the Mac (2026-12-25)
+
+- 448 tests in 111 files, type check and build are good. Container test: 94 good, 0 wrong.
+- New tests: `look.test.ts` (contrast of all colour pairs, no old colour, no "local") and `app-pages.test.tsx` (a stopped server on each page, tab titles, the menu, "Log out").
+- `npm audit --omit=dev`: 0 problems. The tools that build and pack Sona have warnings, as before.
+- By hand in Edge on a restored backup: all pages at 375, 768, 1280 and 1440 px in the light or the dark theme, the main
+  ones in both. Also 320, 640, 641, 1199 and 1200 px. Nothing is wider than the page. All buttons are at least 44 px.
+- Audio, the yellow word, the word note, a word without a key, no audio, a rating, and all pages without a server.
+- The rows of the backup before and after: nothing was lost. Only two test ratings and the reading were added.
+- No key, server name or real sentence in the changed files.
+
+### On the real server (2026-12-25, 20:19)
+
+- The owner saw a picture of each page and said yes in the chat. A backup was made first. The new version and the version
+  before both opened a copy of the data, with 14 lessons.
+- The backup from just before against the live data after the deploy: the same number of rows in all tables. After the
+  look at the pages, one row more in `exposure_log`, because a lesson was opened.
+- At the public address in Edge: Today, Library, Settings, Review with an answer, a lesson, its edit page and Add a
+  lesson, some in the light and some in the dark theme. Nothing was saved or rated. The three fonts come from Sona.
+  No error on a page or in the log. Memory: 53 MB.
+- Cloudflare adds its own script for statistics to the pages. The rules of Sona block it, so it does not run.
+
+### Not tested
+
+- On the real server: the login page by eye (it answers, with its font and logo), a phone size, and a rating.
+- The desktop app was built, not opened. A real phone, and other browsers than Edge. A screen reader.
+- New AI answers and new audio, because these cost money.

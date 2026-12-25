@@ -13,11 +13,11 @@ export const STUDY_KOREAN_LEVEL_OPTIONS: Array<{
 }> = [
   {
     id: 'topik-i-core',
-    label: 'TOPIK I',
+    label: 'TOPIK 1',
   },
   {
     id: 'topik-ii-core',
-    label: 'TOPIK II',
+    label: 'TOPIK 2',
   },
 ]
 

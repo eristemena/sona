@@ -25,7 +25,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1100,
     minHeight: 700,
     title: "Sona",
-    backgroundColor: "#0F1117",
+    backgroundColor: "#e9edf0",
     show: false,
     webPreferences: {
       contextIsolation: true,

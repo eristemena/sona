@@ -118,13 +118,13 @@ describe('review card detail edit', () => {
     render(<ReviewScreen />)
 
     await screen.findByRole('heading', { name: '천천히' })
-    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
-    await user.click(screen.getByRole('button', { name: 'Edit details' }))
+    await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
+    await user.click(screen.getByRole('button', { name: 'Edit card' }))
 
     await user.type(screen.getByLabelText('Meaning'), 'slowly in this sentence')
-    await user.type(screen.getByLabelText('Grammar pattern'), 'Adverbial pacing')
-    await user.type(screen.getByLabelText('Grammar details'), 'Neutral register. Describes the reading tempo.')
-    await user.click(screen.getByRole('button', { name: 'Save details' }))
+    await user.type(screen.getByLabelText('Pattern'), 'Adverbial pacing')
+    await user.type(screen.getByLabelText('Explanation'), 'Neutral register. Describes the reading tempo.')
+    await user.click(screen.getByRole('button', { name: 'Save card' }))
 
     expect(updateCardDetails).toHaveBeenCalledWith({
       reviewCardId: 'card-1',
@@ -135,7 +135,7 @@ describe('review card detail edit', () => {
 
     await waitFor(() => {
       expect(getQueue).toHaveBeenCalledTimes(2)
-      expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Edit card' })).toBeInTheDocument()
       expect(screen.getByText('slowly in this sentence')).toBeInTheDocument()
       expect(screen.getByText('Even today, I read slowly.')).toBeInTheDocument()
     })

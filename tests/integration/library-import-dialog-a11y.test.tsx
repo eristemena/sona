@@ -47,19 +47,18 @@ describe('library import dialog accessibility', () => {
 
     render(<ContentLibraryScreen />)
 
-    expect(await screen.findByText('Your library is empty')).toBeInTheDocument()
+    expect(await screen.findByText('No lessons yet')).toBeInTheDocument()
     expect(
-      screen.getByText('Import a drama subtitle file, paste a Korean article, or generate practice sentences to get started.'),
+      screen.getByText('Add a text that you want to read. Sona cuts it into sentences and reads it to you.'),
     ).toBeInTheDocument()
 
-    const results = screen.getByRole('region', { name: 'Content Library results' })
-    await user.click(within(results).getByRole('button', { name: 'Add content' }))
+    const results = screen.getByRole('region', { name: 'Lessons' })
+    await user.click(within(results).getByRole('button', { name: 'Add a lesson' }))
 
-    expect(screen.getByRole('dialog', { name: 'Save new Korean study material' })).toBeInTheDocument()
-    expect(screen.getByText('Import subtitles, paste article text, or scrape an article URL into the shared local library without creating review work automatically.')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Add a lesson' })).toBeInTheDocument()
 
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByRole('dialog', { name: 'Save new Korean study material' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Add a lesson' })).not.toBeInTheDocument()
   })
 })

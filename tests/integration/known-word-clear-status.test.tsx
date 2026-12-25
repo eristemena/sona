@@ -149,9 +149,9 @@ describe('known word clear status', () => {
     render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
-    expect(await screen.findByRole('button', { name: 'Known word' })).toBeDisabled()
+    expect(await screen.findByText('You know this word.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Clear known status' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(clearKnownWord).toHaveBeenCalledWith({
       canonicalForm: '천천히',
@@ -160,10 +160,10 @@ describe('known word clear status', () => {
 
     await waitFor(() => {
       expect(getWordStudyStatus).toHaveBeenCalledTimes(2)
-      expect(screen.getByRole('button', { name: 'Add to deck +' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Add to deck' })).toBeEnabled()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Add to deck +' }))
+    await user.click(screen.getByRole('button', { name: 'Add to deck' }))
     expect(addToDeck).toHaveBeenCalledTimes(1)
   })
 })

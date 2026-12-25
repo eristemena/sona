@@ -112,14 +112,14 @@ describe('study preferences form', () => {
     })
 
     // One voice, so there is nothing to choose.
-    expect(screen.getByText('Hyunsu')).toBeInTheDocument()
+    expect(screen.getByText('Hyunsu, a Korean man')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /alloy|nova/i })).toBeNull()
 
-    const goalInput = screen.getByLabelText('Daily review goal')
+    const goalInput = screen.getByLabelText('Daily goal')
     await user.clear(goalInput)
     await user.type(goalInput, '35')
 
-    await user.click(screen.getByRole('button', { name: 'TOPIK II' }))
+    await user.click(screen.getByRole('radio', { name: 'TOPIK 2' }))
 
     expect(screen.queryByText(/LLM calls/i)).toBeNull()
 
@@ -137,6 +137,15 @@ describe('study preferences form', () => {
   })
 
   it('runs inline key tests and voice preview actions', async () => {
+    const isSet = { configured: true, lastValidatedAt: null, lastValidationState: 'idle' }
+    getStudyPreferences.mockResolvedValue({
+      voiceKeyStatus: isSet,
+      textKeyStatus: isSet,
+      voiceName: 'Hyunsu',
+      dailyGoal: 20,
+      koreanLevel: 'topik-i-core',
+      annotationCacheDays: 14,
+    })
     const user = userEvent.setup()
 
     render(<ThemeSettings />)
@@ -147,7 +156,7 @@ describe('study preferences form', () => {
 
     await user.click(screen.getAllByRole('button', { name: /^Test / })[0])
     await user.click(screen.getAllByRole('button', { name: /^Test / })[1])
-    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    await user.click(screen.getByRole('button', { name: 'Listen' }))
 
     await waitFor(() => {
       expect(validateVoiceKey).toHaveBeenCalledTimes(1)

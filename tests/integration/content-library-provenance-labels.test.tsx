@@ -96,11 +96,11 @@ describe('content library provenance labels', () => {
 
     render(<ContentLibraryScreen />)
 
-    const results = await screen.findByRole('region', { name: 'Content Library results' })
+    const results = await screen.findByRole('region', { name: 'Lessons' })
     await within(results).findByText('Seoul Food Column')
-    expect(within(results).getByText('Article')).toBeInTheDocument()
-    expect(within(results).getByText('Subtitle')).toBeInTheDocument()
-    expect(within(results).getByText('Generated')).toBeInTheDocument()
+    expect(within(results).getByText(/^Article ·/)).toBeInTheDocument()
+    expect(within(results).getByText(/^Subtitle ·/)).toBeInTheDocument()
+    expect(within(results).getByText(/^Generated ·/)).toBeInTheDocument()
 
     const generatedCard = screen.getByText('Coffee Shop Practice').closest('article')
     if (!generatedCard) {
@@ -109,10 +109,8 @@ describe('content library provenance labels', () => {
 
     await user.click(within(generatedCard).getByRole('button', { name: 'Open Coffee Shop Practice' }))
 
-    const detailPane = await screen.findByRole('region', { name: 'Selected content detail' })
-    expect(within(detailPane).getByText('Generated')).toBeInTheDocument()
-    expect(within(detailPane).getByText('Generation request')).toBeInTheDocument()
-    expect(within(detailPane).getByText(/requested difficulty: 중급/i)).toBeInTheDocument()
+    const detailPane = await screen.findByRole('region', { name: 'The chosen lesson' })
+    expect(within(detailPane).getByText(/^Made by Sona\. /)).toBeInTheDocument()
     expect(within(detailPane).getByText('따뜻한 라테 한 잔 부탁드려요.')).toBeInTheDocument()
   })
 })

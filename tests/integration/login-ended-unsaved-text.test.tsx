@@ -74,16 +74,16 @@ async function editLesson() {
   const app = openLibrary();
   await app.user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
   await app.user.click(await screen.findByRole("button", { name: "Open" }));
-  await app.user.click(await screen.findByRole("button", { name: "Edit content" }));
+  await app.user.click(await screen.findByRole("button", { name: "Edit" }));
   const field = await screen.findByDisplayValue("안녕");
-  return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Discard" })) };
+  return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Stop editing" })) };
 }
 
 async function addLesson() {
   const app = openLibrary();
-  await app.user.click(await screen.findByRole("button", { name: /add content/i }));
-  await app.user.click(await screen.findByRole("button", { name: /paste article/i }));
-  const field = screen.getByLabelText("Article text");
+  await app.user.click(await screen.findByRole("button", { name: "Add a lesson" }));
+  await app.user.click(await screen.findByRole("button", { name: /paste korean text/i }));
+  const field = screen.getByLabelText("Korean text");
   return { ...app, field, leave: () => app.user.click(screen.getByRole("button", { name: "Cancel" })) };
 }
 
@@ -92,16 +92,16 @@ async function editCard() {
   const server = pretendServer(answers);
   const user = userEvent.setup();
   render(<ReviewScreen />);
-  await user.click(await screen.findByRole("button", { name: "Reveal answer" }));
-  await user.click(await screen.findByRole("button", { name: /edit details/i }));
+  await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
+  await user.click(await screen.findByRole("button", { name: /edit card/i }));
   const field = screen.getByLabelText("Meaning");
   return { ...server, user, field, leave: () => user.click(screen.getByRole("button", { name: "Cancel" })) };
 }
 
 for (const [name, open, save] of [
-  ["Edit lesson", editLesson, "Save"],
-  ["Add a lesson", addLesson, "Save pasted article"],
-  ["Edit card", editCard, "Save details"],
+  ["Edit lesson", editLesson, "Save changes"],
+  ["Add a lesson", addLesson, "Save the text"],
+  ["Edit card", editCard, "Save card"],
 ] as const) {
   describe(`the login ends in ${name}`, () => {
     it("Save keeps the page and the new text", async () => {
@@ -133,7 +133,7 @@ for (const [name, open, save] of [
       await leave();
       if (name === "Edit lesson") {
         expect(openedPages).toEqual([]);
-        await user.click(screen.getAllByRole("button", { name: "Discard" }).at(-1)!);
+        await user.click(screen.getByRole("button", { name: "Discard changes" }));
       }
       await waitFor(() => expect(openedPages).toEqual(["/login"]));
     });

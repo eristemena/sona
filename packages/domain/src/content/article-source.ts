@@ -93,11 +93,11 @@ export function normalizeArticleUrl(url: string): string {
   try {
     parsed = new URL(normalized)
   } catch {
-    throw new Error('Enter a valid article URL to continue.')
+    throw new Error('This is not a web address.')
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Only http and https article URLs are supported.')
+    throw new Error('The address must start with http or https.')
   }
 
   parsed.hash = ''

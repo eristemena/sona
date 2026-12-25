@@ -48,6 +48,8 @@ All decided by the owner.
 - Q: May "Keep playing" make missing audio by itself? → A: Yes, one sentence ahead.
 - Q: Where is the web address of an article? → A: On the Edit page.
 - Q: How are lessons sorted? → A: By "Last read" at first.
+- Q: What shows that the server cannot be reached? → A: The message stands in the page, next to what failed. The
+  bar at the top goes away in part 2, because it covers the header.
 - Not in this phase: working without a connection, a home screen app, a change to when cards come back.
 
 ## User Scenarios & Testing *(mandatory)*

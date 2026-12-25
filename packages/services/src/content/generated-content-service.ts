@@ -109,7 +109,7 @@ export class GeneratedContentService {
   }): SaveContentDraft {
     const normalizedSentences = normalizeGeneratedSentences(input.sentences)
     if (normalizedSentences.length === 0) {
-      throw new Error('Generated content did not contain any usable Korean sentences.')
+      throw new Error('The AI wrote no Korean sentences. Try again.')
     }
 
     const title = input.title;

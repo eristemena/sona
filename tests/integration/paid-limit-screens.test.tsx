@@ -59,9 +59,9 @@ describe("the limit is explained", () => {
     const target = { anchorElement: document.body, blockId: "block", token: "안녕", tokenIndex: 0, sentenceContext: "안녕" };
 
     await act(() => result.current.openLookup(target));
-    expect(result.current.result?.sentenceTranslation).toBe(LIMIT);
+    expect(result.current.lookupFailure).toBe(LIMIT);
     await act(() => result.current.requestGrammarExplanation());
-    expect(result.current.result?.grammarExplanation).toBe(LIMIT);
+    expect(result.current.grammarFailure).toBe(LIMIT);
   });
 
   it("for a clip in reading", async () => {
@@ -86,10 +86,10 @@ describe("the limit is explained", () => {
 
   it("for the voice preview in Settings", async () => {
     render(<ThemeSettings />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Preview" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Listen" }));
     expect(await screen.findByText(LIMIT)).toBeInTheDocument();
-    expect(screen.getByText(/npm run web:setup/)).toBeInTheDocument();
-    expect(howToChangeKey("sona.example.com")).toContain("npm run server:claude-key");
-    expect(howToChangeKey("sona.example.com")).not.toContain("web:setup");
+    expect(howToChangeKey("localhost", "claude", false)).toContain("npm run web:setup");
+    expect(howToChangeKey("sona.example.com", "claude", true)).toContain("npm run server:claude-key");
+    expect(howToChangeKey("sona.example.com", "claude", true)).not.toContain("web:setup");
   });
 });

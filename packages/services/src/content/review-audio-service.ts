@@ -20,12 +20,12 @@ export class ReviewAudioService {
     const { repository, clips } = this.options
     const card = repository.getReviewCard(reviewCardId)
     if (!card) {
-      return createUnavailableAsset(reviewCardId, 'This review card is no longer available.')
+      return createUnavailableAsset(reviewCardId, 'This card is not there any more.')
     }
 
     const sentence = card.sentenceContext?.trim()
     if (!sentence) {
-      return createUnavailableAsset(card.id, 'Source sentence audio is unavailable for this review card.')
+      return createUnavailableAsset(card.id, 'There is no audio for this sentence.')
     }
 
     try {

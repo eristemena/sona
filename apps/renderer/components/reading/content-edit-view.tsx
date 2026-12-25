@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
@@ -9,21 +9,10 @@ import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contr
 import type { ContentBlockSummary } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
-import { LoginEndedMessage } from '../ui/error-message'
-
-const DIFFICULTY_OPTIONS = [
-  { value: 1, label: '초급' },
-  { value: 2, label: '중급' },
-  { value: 3, label: '고급' },
-] as const
+import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
+import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
+import { Field, fieldClassName } from '../ui/field'
+import { Question } from '../ui/question'
 
 interface EditBlock {
   tempId: string
@@ -71,11 +60,10 @@ export function ContentEditView({
   const [deletedBlockIds, setDeletedBlockIds] = useState<string[]>([])
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [reviewCardWarning, setReviewCardWarning] = useState<{
-    message: string
-    pendingInput: UpdateContentInput
-  } | null>(null)
+  const [reviewCardWarning, setReviewCardWarning] = useState<string | null>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  /** The sentence that the learner is in. A new one can come after it. */
+  const [currentId, setCurrentId] = useState<string | null>(null)
   const nextTempIdRef = useRef(1)
 
   const hasChanges = useMemo(() => {
@@ -125,6 +113,7 @@ export function ContentEditView({
       next.splice(afterIndex + 1, 0, newBlock)
       return next
     })
+    setCurrentId(newTempId)
   }
 
   function buildUpdateInput(acknowledgeReviewCardDeletion?: boolean): UpdateContentInput {
@@ -179,17 +168,14 @@ export function ContentEditView({
       }
 
       if (result.reason === 'block-has-review-cards') {
-        setReviewCardWarning({
-          message: result.message,
-          pendingInput: input,
-        })
+        setReviewCardWarning(result.message)
         return
       }
 
       // A login that ended has its own message.
       setErrorMessage(hasLoginEnded() ? null : result.message)
     } catch {
-      setErrorMessage('An unexpected error occurred while saving.')
+      setErrorMessage('Your changes were not saved.')
     } finally {
       setIsSaving(false)
     }
@@ -214,160 +200,91 @@ export function ContentEditView({
     }
   }, [])
 
+  const lastId = blocks[blocks.length - 1]?.tempId
+  const addAfterId = blocks.some((block) => block.tempId === currentId) ? currentId : lastId
+
   return (
-    <section aria-label="Edit content" className="flex min-h-0 flex-1 flex-col">
-      <header className="grid h-13 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-(--border) bg-(--bg-base) px-4 md:px-6">
-        <Button
-          className="h-8 px-3 text-[13px]"
-          onClick={handleDiscard}
-          variant="ghost"
-        >
-          Discard
-        </Button>
-
-        <h2 className="truncate text-center text-[16px] font-semibold text-(--text-primary)">
-          Editing
-        </h2>
-
-        <Button
-          className="h-8 px-4 text-[13px]"
-          disabled={!canSave || isSaving}
-          onClick={() => handleSave()}
-          variant="primary"
-        >
-          {isSaving ? 'Saving…' : 'Save'}
-        </Button>
+    <section aria-label="Edit lesson" className="flex flex-1 flex-col bg-(--paper)">
+      {/* The message stays in view while the sentences scroll. */}
+      <header className="sticky top-0 z-30 border-b border-(--line) bg-(--paper) px-3 tablet:px-6 desktop:px-8">
+        <div className="grid min-h-[70px] grid-cols-[1fr_auto] items-center gap-3 tablet:grid-cols-[1fr_auto_1fr]">
+          <Button className="justify-self-start font-medium" onClick={handleDiscard} variant="plain">
+            <X aria-hidden="true" className="size-5" />
+            Stop editing
+          </Button>
+          <h1 className="hidden font-ko text-[20px] font-bold tablet:block">Edit lesson</h1>
+          <Button
+            className="justify-self-end px-[18px] tablet:px-[26px]"
+            disabled={!canSave}
+            onClick={() => void handleSave()}
+            variant="primary"
+            working={isSaving && 'Saving...'}
+          >
+            Save changes
+          </Button>
+        </div>
+        {isLoginEnded ? (
+          <LoginEndedMessage className="pb-3" />
+        ) : errorMessage ? (
+          <ErrorMessage className="pb-3">{errorMessage}</ErrorMessage>
+        ) : null}
       </header>
 
-      {isLoginEnded ? <LoginEndedMessage className="sticky top-0 z-10 mt-4 rounded-lg" /> : null}
+      <div className="mx-auto w-full max-w-[860px] flex-1 px-5 py-8 tablet:px-10">
+        <Field label="Title">
+          <input className={fieldClassName} onChange={(e) => setTitle(e.target.value)} type="text" value={title} />
+        </Field>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-180 px-6 pb-30 pt-8">
-          {errorMessage ? (
-            <div className="mb-6 rounded-lg border border-[color-mix(in_srgb,var(--danger)_45%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
-              {errorMessage}
-            </div>
-          ) : null}
+        <div className="mt-7">
+          <p className="mb-2 font-semibold">Level</p>
+          <ChoiceButtons label="Level" onChange={setDifficulty} options={LEVEL_OPTIONS} value={difficulty} />
+        </div>
 
-          <div className="space-y-5">
-            <div>
-              <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-(--text-muted)">
-                Title
-              </label>
-              <input
-                className="mt-2 h-10 w-full rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-[15px] text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-base)"
-                onChange={(e) => setTitle(e.target.value)}
-                type="text"
-                value={title}
+        <h2 className="section-title mt-10">
+          {blocks.length} {blocks.length === 1 ? 'sentence' : 'sentences'}
+        </h2>
+        {blocks.length === 0 ? (
+          <p className="mt-3 text-(--soft)">Add at least one sentence. Then you can save.</p>
+        ) : null}
+
+        <div className="mt-3">
+          <AddBlockButton onClick={() => handleAddBlock(-1)} />
+          {blocks.map((block, index) => (
+            <div key={block.tempId} onFocus={() => setCurrentId(block.tempId)}>
+              <EditBlockRow
+                block={block}
+                index={index}
+                onDelete={() => handleDeleteBlock(block.tempId)}
+                onTextChange={(value) => handleBlockTextChange(block.tempId, value)}
+                {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
               />
+              {block.tempId === addAfterId ? <AddBlockButton onClick={() => handleAddBlock(index)} /> : null}
             </div>
-
-            <div>
-              <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-(--text-muted)">
-                Difficulty
-              </label>
-              <select
-                className="mt-2 h-10 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-base)"
-                onChange={(e) =>
-                  setDifficulty(Number(e.target.value) as RequiredDifficultyLevel)
-                }
-                value={difficulty}
-              >
-                {DIFFICULTY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-8">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[11px] font-medium uppercase tracking-[0.18em] text-(--text-muted)">
-                Sentences ({blocks.length})
-              </h3>
-            </div>
-
-            <div className="mt-4 space-y-2">
-              <AddBlockButton onClick={() => handleAddBlock(-1)} />
-
-              {blocks.map((block, index) => (
-                <div key={block.tempId}>
-                  <EditBlockRow
-                    block={block}
-                    index={index}
-                    onDelete={() => handleDeleteBlock(block.tempId)}
-                    onTextChange={(value) =>
-                      handleBlockTextChange(block.tempId, value)
-                    }
-                    {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
-                  />
-                  <AddBlockButton onClick={() => handleAddBlock(index)} />
-                </div>
-              ))}
-            </div>
-
-            {blocks.length === 0 ? (
-              <p className="mt-4 text-center text-sm text-(--text-secondary)">
-                No sentences. Add at least one to save.
-              </p>
-            ) : null}
-          </div>
+          ))}
         </div>
       </div>
 
-      <Dialog
-        onOpenChange={(open) => {
-          if (!open) setReviewCardWarning(null)
-        }}
+      <Question
+        noLabel="Go back"
+        onNo={() => setReviewCardWarning(null)}
+        onYes={() => void handleConfirmReviewCardDeletion()}
         open={reviewCardWarning !== null}
+        title="Save the changes?"
+        yesLabel="Save anyway"
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Review progress will be affected</DialogTitle>
-            <DialogDescription>
-              {reviewCardWarning?.message}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={() => setReviewCardWarning(null)} variant="secondary">
-              Cancel
-            </Button>
-            <Button
-              disabled={isSaving}
-              onClick={handleConfirmReviewCardDeletion}
-              variant="danger"
-            >
-              {isSaving ? 'Saving…' : 'Continue anyway'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        {reviewCardWarning}
+      </Question>
 
-      <Dialog
-        onOpenChange={(open) => {
-          if (!open) setShowDiscardConfirm(false)
-        }}
+      <Question
+        noLabel="Keep editing"
+        onNo={() => setShowDiscardConfirm(false)}
+        onYes={onDiscard}
         open={showDiscardConfirm}
+        title="Leave without saving?"
+        yesLabel="Discard changes"
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Discard changes?</DialogTitle>
-            <DialogDescription>
-              You have unsaved changes that will be lost.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={() => setShowDiscardConfirm(false)} variant="secondary">
-              Keep editing
-            </Button>
-            <Button onClick={onDiscard} variant="danger">
-              Discard
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        Your changes will be lost.
+      </Question>
     </section>
   )
 }
@@ -389,66 +306,52 @@ function EditBlockRow({
   const isModified = !block.isNew && block.korean !== block.originalKorean
 
   useEffect(() => {
+    // Only for a browser that cannot do it itself.
     const el = ref.current
-    if (el) {
+    if (el && !window.CSS?.supports?.('field-sizing', 'content')) {
       el.style.height = 'auto'
       el.style.height = `${el.scrollHeight}px`
     }
   }, [block.korean])
 
   return (
-    <div className="group relative rounded-lg border border-(--border) bg-(--bg-surface) transition-colors duration-100 focus-within:border-(--accent)">
-      <div className="flex items-start gap-2 px-4 py-3">
-        <span className="mt-1.5 shrink-0 text-[11px] font-medium tabular-nums text-(--text-muted)">
-          {index + 1}
-        </span>
-        <textarea
-          className="min-h-[2.4em] flex-1 resize-none bg-transparent text-[16px] leading-[1.8] text-(--text-primary) outline-none placeholder:text-(--text-muted) md:text-[18px]"
-          onChange={(e) => onTextChange(e.target.value)}
-          placeholder="Enter Korean sentence…"
-          ref={(el) => {
-            ref.current = el
-            textareaRef?.(el)
-          }}
-          rows={1}
-          value={block.korean}
-        />
-        <div className="mt-1 flex shrink-0 items-center gap-1.5">
-          {block.isNew ? (
-            <span className="rounded-sm bg-(--accent-subtle) px-1.5 py-0.5 text-[10px] font-medium text-(--accent)">
-              New
-            </span>
-          ) : null}
-          {isModified ? (
-            <span className="rounded-sm bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-0.5 text-[10px] font-medium text-(--warning)">
-              Edited
-            </span>
-          ) : null}
-          <button
-            aria-label={`Delete sentence ${index + 1}`}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-(--text-muted) opacity-0 transition-all duration-100 hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:text-(--danger) focus-visible:opacity-100 group-hover:opacity-100"
-            onClick={onDelete}
-            type="button"
-          >
-            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+    <div className="flex items-start gap-3 border-b border-(--gridlo) focus-within:border-(--ink)">
+      <span aria-hidden="true" className="w-6 shrink-0 pt-4 text-[13px] font-medium text-(--soft)">
+        {index + 1}
+      </span>
+      <textarea
+        aria-label={`Sentence ${index + 1}`}
+        className="min-w-0 flex-1 resize-none bg-transparent py-2 font-ko [field-sizing:content] text-[19px] leading-[1.7] outline-none tablet:text-[24px]"
+        lang="ko"
+        onChange={(e) => onTextChange(e.target.value)}
+        placeholder="Write a Korean sentence"
+        ref={(el) => {
+          ref.current = el
+          textareaRef?.(el)
+        }}
+        rows={1}
+        value={block.korean}
+      />
+      {block.isNew || isModified ? (
+        <span className="shrink-0 pt-4 text-[13px] font-medium text-(--soft)">{block.isNew ? 'New' : 'Edited'}</span>
+      ) : null}
+      <button
+        aria-label={`Delete sentence ${index + 1}`}
+        className="mt-1 grid size-11 shrink-0 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink)"
+        onClick={onDelete}
+        type="button"
+      >
+        <Trash2 aria-hidden="true" className="size-[18px]" />
+      </button>
     </div>
   )
 }
 
 function AddBlockButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="flex justify-center py-1">
-      <button
-        className="flex h-7 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium text-(--text-muted) transition-colors duration-100 hover:bg-(--bg-elevated) hover:text-(--text-secondary)"
-        onClick={onClick}
-        type="button"
-      >
-        <Plus aria-hidden="true" className="h-3 w-3" />
-        Add sentence
-      </button>
-    </div>
+    <Button className="my-1 ml-6 font-medium text-(--soft)" onClick={onClick} variant="plain">
+      <Plus aria-hidden="true" className="size-[18px]" />
+      Add a sentence here
+    </Button>
   )
 }

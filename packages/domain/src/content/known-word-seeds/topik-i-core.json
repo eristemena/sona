@@ -1,7 +1,7 @@
 {
   "id": "topik-i-core",
-  "label": "Core beginner vocabulary",
-  "description": "Open-licensed frequency-based starter words for learners who already know common beginner Korean.",
+  "label": "Basic words",
+  "description": "Common words for TOPIK 1",
   "words": [
     { "canonicalForm": "가다", "surface": "가다" },
     { "canonicalForm": "오다", "surface": "오다" },

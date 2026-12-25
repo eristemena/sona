@@ -1,46 +1,62 @@
 'use client'
 
+import { useState } from 'react'
+
 import type { LibraryItemSummary } from '../../lib/content-library-filters'
+import { getSentenceCountLabel } from '../../lib/content-library-filters'
 import { Button } from '../ui/button'
+import { Dialog } from '../ui/dialog'
+import { ErrorMessage } from '../ui/error-message'
+import { Question } from '../ui/question'
 
 interface ContentDeleteDialogProps {
-  deleting: boolean
-  item: LibraryItemSummary | null
-  onCancel: () => void
-  onConfirm: (contentItemId: string) => void
+  item: LibraryItemSummary
+  onClose: () => void
+  /** Returns the reason when the lesson stays. */
+  onDelete: (contentItemId: string) => Promise<string | null>
 }
 
-export function ContentDeleteDialog({ deleting, item, onCancel, onConfirm }: ContentDeleteDialogProps) {
-  if (!item) {
-    return null
+export function ContentDeleteDialog({ item, onClose, onDelete }: ContentDeleteDialogProps) {
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
+
+  async function handleDelete() {
+    setIsDeleting(true)
+    const reason = await onDelete(item.id)
+    setIsDeleting(false)
+
+    if (reason) {
+      setRefusal(reason)
+    } else {
+      onClose()
+    }
+  }
+
+  if (refusal) {
+    return (
+      <Dialog onClose={onClose} open title={item.title}>
+        <ErrorMessage className="mt-4 text-[17px]">{refusal}</ErrorMessage>
+        <Button className="mt-8" onClick={onClose} variant="primary">
+          Close
+        </Button>
+      </Dialog>
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-[color:color-mix(in_srgb,var(--bg-base)_72%,transparent)] p-4 backdrop-blur-sm">
-      <div
-        aria-describedby="content-delete-description"
-        aria-labelledby="content-delete-title"
-        aria-modal="true"
-        className="w-full max-w-md rounded-[12px] border border-(--border) bg-(--bg-surface) p-6 shadow-[0_18px_40px_rgba(0,0,0,0.28)]"
-        role="dialog"
-      >
-        <p className="text-xs uppercase tracking-[0.3em] text-(--text-muted)">Delete library item</p>
-        <h2 className="mt-3 text-xl font-semibold text-(--text-primary)" id="content-delete-title">
-          Remove {item.title}?
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-(--text-secondary)" id="content-delete-description">
-          This removes the saved content and its sentence blocks from the local library. It does not create any review work or recovery backlog.
-        </p>
-
-        <div className="mt-6 flex justify-end gap-3">
-          <Button onClick={onCancel} variant="secondary">
-            Cancel
-          </Button>
-          <Button disabled={deleting} onClick={() => onConfirm(item.id)} variant="danger">
-            {deleting ? 'Deleting…' : 'Delete item'}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <Question
+      noLabel="Keep it"
+      onNo={onClose}
+      onYes={() => void handleDelete()}
+      open
+      title={`Delete ${item.title}?`}
+      working={isDeleting && 'Deleting...'}
+      yesLabel="Delete lesson"
+    >
+      {item.blockCount === 1
+        ? 'The lesson and its sentence go away.'
+        : `The lesson and its ${getSentenceCountLabel(item.blockCount)} go away.`}{' '}
+      You cannot undo this.
+    </Question>
   )
 }
