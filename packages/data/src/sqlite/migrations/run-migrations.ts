@@ -35,14 +35,14 @@ function resolveMigrationDirectory(): string {
   throw new Error('Unable to locate shell migration directory.')
 }
 
-function loadShellMigrations(): ShellMigration[] {
+function loadShellMigrations(prefixes: readonly string[]): ShellMigration[] {
   const migrationDirectory = resolveMigrationDirectory()
 
   return readdirSync(migrationDirectory)
     .filter(
       (fileName) =>
         fileName.endsWith(".sql") &&
-        SUPPORTED_MIGRATION_PREFIXES.some((prefix) =>
+        prefixes.some((prefix) =>
           fileName.includes(prefix),
         ),
     )
@@ -58,7 +58,16 @@ function loadShellMigrations(): ShellMigration[] {
     });
 }
 
-export function runShellMigrations(database: Database.Database) {
+export interface MigrationOptions {
+  /** Web data only. The desktop app must not run these on the desktop data. */
+  web?: boolean
+}
+
+export function runShellMigrations(database: Database.Database, options: MigrationOptions = {}) {
+  const prefixes = options.web
+    ? [...SUPPORTED_MIGRATION_PREFIXES, 'web_audio']
+    : SUPPORTED_MIGRATION_PREFIXES
+
   database.exec(
     `
       CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -77,7 +86,7 @@ export function runShellMigrations(database: Database.Database) {
     'SELECT version FROM schema_migrations WHERE version = @version',
   )
 
-  for (const migration of loadShellMigrations()) {
+  for (const migration of loadShellMigrations(prefixes)) {
     if (appliedMigrationLookup.get({ version: migration.version })) {
       continue
     }

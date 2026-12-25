@@ -8,7 +8,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { SrtImportService } from '../../apps/desktop/src/main/content/srt-import-service.js'
+import { SrtImportService } from '../../packages/services/src/content/srt-import-service.js'
 import { AppShell } from '../../apps/renderer/components/shell/app-shell.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
@@ -39,9 +39,8 @@ describe('import-to-study-to-review boundary', () => {
 
     const importService = new SrtImportService({
       now: () => 1_713_700_000_000,
-      readFile: (filePath, encoding) => Promise.resolve(readFileSync(filePath, encoding)),
     })
-    const importResult = repository.saveContent(await importService.importFromFile({ filePath: sourcePath, difficulty: 1 }))
+    const importResult = repository.saveContent(await importService.importFromFile({ fileName: 'sample-drama.srt', fileContent: readFileSync(sourcePath, 'utf8'), difficulty: 1 }))
 
     expect(importResult).toMatchObject({
       ok: true,
@@ -67,6 +66,7 @@ describe('import-to-study-to-review boundary', () => {
         ),
       },
       settings: {
+        getOpenAiApiKeyStatus: vi.fn(async () => ({ configured: false })),
         getThemePreference: vi.fn(),
         setThemePreference: vi.fn(),
         subscribeThemeChanges: vi.fn(() => () => undefined),
@@ -76,7 +76,6 @@ describe('import-to-study-to-review boundary', () => {
         getContentBlocks: vi.fn(async (contentItemId: string) =>
           repository.getContentBlocks(contentItemId),
         ),
-        browseSubtitleFile: vi.fn(async () => null),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),
@@ -90,7 +89,7 @@ describe('import-to-study-to-review boundary', () => {
         ensureBlockAudio: vi.fn(async (blockId: string) => ({
           blockId,
           state: "unavailable" as const,
-          audioFilePath: null,
+          audioUrl: null,
           durationMs: null,
           modelId: "gpt-4o-mini-tts",
           voice: "alloy",

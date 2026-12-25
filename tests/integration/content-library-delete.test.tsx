@@ -51,6 +51,7 @@ describe('content library delete integration', () => {
         ),
       },
       settings: {
+        getOpenAiApiKeyStatus: vi.fn(async () => ({ configured: false })),
         getThemePreference: vi.fn(),
         setThemePreference: vi.fn(),
         subscribeThemeChanges: vi.fn(() => () => undefined),
@@ -58,7 +59,6 @@ describe('content library delete integration', () => {
       content: {
         listLibraryItems: vi.fn(async () => state.currentItems),
         getContentBlocks: vi.fn(async () => []),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),

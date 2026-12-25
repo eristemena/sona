@@ -65,7 +65,6 @@ describe('content library client-side querying', () => {
       content: {
         listLibraryItems,
         getContentBlocks: vi.fn(async () => []),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),

@@ -10,7 +10,7 @@ function installReadingWindowSona() {
   const ensureBlockAudio = vi.fn(async (blockId: string) => ({
     blockId,
     state: 'ready' as const,
-    audioFilePath: '/tmp/restored-reading-audio.mp3',
+    audioUrl: '/tmp/restored-reading-audio.mp3',
     durationMs: 1400,
     modelId: 'gpt-4o-mini-tts',
     voice: 'alloy',
@@ -33,7 +33,6 @@ function installReadingWindowSona() {
     content: {
       listLibraryItems: vi.fn(),
       getContentBlocks: vi.fn(),
-      browseSubtitleFile: vi.fn(),
       importSrt: vi.fn(),
       createArticleFromPaste: vi.fn(),
       createArticleFromUrl: vi.fn(),

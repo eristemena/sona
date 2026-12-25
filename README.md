@@ -1,12 +1,12 @@
 # Sona
 
-Sona is a local-first Korean study desktop app. The repository is a TypeScript monorepo containing an Electron app with a Next.js static-export renderer, local SQLite persistence, OpenAI TTS integration, and OpenRouter LLM integration for annotations and content generation.
+Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer (and the older Electron app, kept as a way back), local SQLite persistence, OpenAI TTS integration, and OpenRouter LLM integration for annotations and content generation.
 
 The product direction is intentionally narrow:
 
-- Local-first by default
+- The learner owns the server and the data
 - Learner-owned source material and provenance
-- No required accounts, telemetry, or cloud persistence
+- No telemetry or third-party cloud storage; API keys stay on the server
 - Desktop-first study flows with calm, durable UI
 
 ## Features
@@ -18,11 +18,11 @@ The product direction is intentionally narrow:
 - **Known word tracking** with onboarding seed packs and manual marking
 - **Home dashboard** with daily review summary and resume-reading entry points
 - **Settings** for theme preference, API keys (OpenAI, OpenRouter), TTS voice and mode selection
-- **Offline-first** core flows remain usable without API keys or network access
+- Saved lessons and old audio work without API keys
 
 ## Prerequisites
 
-- Node.js 20 or newer
+- Node.js 26 (`nvm use`)
 - npm
 - macOS for the current desktop packaging flow
 
@@ -46,6 +46,24 @@ Build all workspaces:
 npm run build
 ```
 
+Run the web app, then open <http://127.0.0.1:5003>:
+
+```bash
+npm run web
+```
+
+It listens on this computer only, because it has no login yet. Its data is in `~/Library/Application Support/sona-web/`. Set `PORT` or `SONA_DATA_DIR` to change them.
+
+To copy your desktop data into the web app (quit the desktop app first; the desktop data is only read):
+
+```bash
+npm run web:copy-data
+```
+
+Add `-- --replace` to copy again. The old web data is kept as a backup folder.
+
+The desktop app is built for Electron's SQLite. After `npm run rebuild:native` in `apps/desktop`, run `npm rebuild better-sqlite3` before you use the web app or the tests again.
+
 Launch the desktop app:
 
 ```bash
@@ -68,8 +86,10 @@ npm run dev:renderer
 
 - `npm test` runs the Vitest suite
 - `npm run test:watch` runs Vitest in watch mode
-- `npm run build` builds domain, data, integrations, renderer, and desktop
+- `npm run build` builds all packages, the renderer, the desktop app, and the server
 - `npm run typecheck` typechecks all workspaces
+- `npm run web` builds everything and starts the web server
+- `npm run web:copy-data` copies the desktop data for the web app
 - `npm run dev:renderer` starts the renderer dev server
 - `npm run dev:desktop` builds all packages then starts the Electron app
 - `npm run package:desktop` builds and packages the macOS desktop app
@@ -84,11 +104,13 @@ npm run dev:renderer
 apps/
   desktop/     Electron main process, preload bridge, packaging config
   renderer/    Next.js renderer and UI
+  server/      Fastify web server
 
 packages/
   data/        SQLite access, migrations, repository, workloads
   domain/      Shared contracts, content models, review logic, settings
   integrations/ LLM and TTS provider adapters (OpenAI, OpenRouter)
+  services/    Study logic shared by the server and the desktop app
 
 spikes/
   tokenizer/
@@ -120,9 +142,8 @@ Useful documents:
 
 ## Architecture Notes
 
-- SQLite access is restricted to the Electron main process
-- The renderer stays unprivileged and consumes a typed preload bridge (`window.sona`)
-- Core study flows are designed to stay usable without API keys or network access
+- Only the server (or the Electron main process) reads SQLite
+- The renderer uses one typed contract, `window.sona`: HTTP in the browser, preload bridge in Electron
 - TTS audio is content-addressed on disk so reading and review share cached files
 - Review scheduling uses the FSRS algorithm with per-card difficulty and stability tracking
 - Background workloads handle annotation refresh, reading-exposure logging, and SRS harvesting
@@ -131,7 +152,7 @@ Useful documents:
 
 Sona is governed by a small set of product rules that shape all work:
 
-- Local-first learning
+- Learner-owned server
 - Learner-owned content pipeline
 - Bounded review load
 - Reading and listening reinforce each other

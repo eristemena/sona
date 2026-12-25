@@ -23,7 +23,7 @@ function installReviewWindowSona(configured = true) {
   const ensureSentenceAudio = vi.fn(async () => ({
     reviewCardId: "card-1",
     state: "ready" as const,
-    audioFilePath: "/tmp/review-sentence.mp3",
+    audioUrl: "/tmp/review-sentence.mp3",
     modelId: "tts-1",
     voice: "alloy",
     fromCache: false,
@@ -40,7 +40,6 @@ function installReviewWindowSona(configured = true) {
     content: {
       listLibraryItems: vi.fn(),
       getContentBlocks: vi.fn(),
-      browseSubtitleFile: vi.fn(),
       importSrt: vi.fn(),
       createArticleFromPaste: vi.fn(),
       createArticleFromUrl: vi.fn(),

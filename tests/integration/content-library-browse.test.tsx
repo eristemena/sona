@@ -166,7 +166,7 @@ function installWindowSona() {
       ensureBlockAudio: vi.fn(async (blockId: string) => ({
         blockId,
         state: "unavailable" as const,
-        audioFilePath: null,
+        audioUrl: null,
         durationMs: null,
         modelId: "gpt-4o-mini-tts",
         voice: "alloy",

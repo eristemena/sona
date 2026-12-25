@@ -48,6 +48,8 @@ export interface ReviewQueueSnapshot {
 export interface SubmitReviewRatingInput {
   reviewCardId: string;
   rating: ReviewRating;
+  /** Due time of the card as the screen saw it. A different value means it was already reviewed. */
+  expectedDueAt?: number;
   sessionCompletion?: {
     startedAt: number;
     cardsReviewed: number;
@@ -89,6 +91,14 @@ export interface ReviewSentenceAudioAsset {
   failureMessage?: string;
   fromCache: boolean;
 }
+
+/** What the UI receives: an address it can play, never a path on disk. */
+export type PlayableReviewSentenceAudioAsset = Omit<
+  ReviewSentenceAudioAsset,
+  "audioFilePath"
+> & {
+  audioUrl: string | null;
+};
 
 export interface ReviewEventRecord {
   id: string;

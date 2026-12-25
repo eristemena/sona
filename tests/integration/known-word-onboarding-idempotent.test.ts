@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { KnownWordOnboardingService } from '../../apps/desktop/src/main/content/known-word-onboarding-service.js'
+import { KnownWordOnboardingService } from '../../packages/services/src/content/known-word-onboarding-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'

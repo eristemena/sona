@@ -13,7 +13,11 @@ export type {
   WordLookupInput,
   WordLookupResult,
 } from '../content/annotation-cache.js'
-export type { AudioGenerationState, ReadingAudioAsset, WordTiming } from '../content/reading-audio.js'
+export type {
+  AudioGenerationState,
+  PlayableReadingAudioAsset as ReadingAudioAsset,
+  WordTiming,
+} from '../content/reading-audio.js'
 export type {
   ReadingBlock,
   ReadingPlaybackState,

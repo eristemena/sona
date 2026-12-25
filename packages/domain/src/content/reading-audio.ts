@@ -19,6 +19,11 @@ export interface ReadingAudioAsset {
   fromCache: boolean
 }
 
+/** What the UI receives: an address it can play, never a path on disk. */
+export type PlayableReadingAudioAsset = Omit<ReadingAudioAsset, 'audioFilePath'> & {
+  audioUrl: string | null
+}
+
 export interface PersistedReadingAudioAsset {
   id: string
   blockId: string

@@ -4,8 +4,8 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { ReviewCardService } from '../../apps/desktop/src/main/content/review-card-service.js'
-import { hashSentenceContext } from '../../apps/desktop/src/main/content/annotation-cache-service.js'
+import { ReviewCardService } from '../../packages/services/src/content/review-card-service.js'
+import { hashSentenceContext } from '../../packages/services/src/content/annotation-cache-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'

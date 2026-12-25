@@ -178,15 +178,15 @@ describe('shell schema contract', () => {
       expect.objectContaining({ voice: "alloy" }),
     );
 
-    repository.setStudyTtsVoice("coral");
-    expect(repository.getStudyTtsVoice()).toBe("coral");
+    repository.setStudyTtsVoice("nova");
+    expect(repository.getStudyTtsVoice()).toBe("nova");
 
     storedSetting = database
       .prepare("SELECT value_json FROM settings WHERE key = ?")
       .get("study.ttsVoice") as { value_json: string };
 
     expect(JSON.parse(storedSetting.value_json)).toEqual(
-      expect.objectContaining({ voice: "coral" }),
+      expect.objectContaining({ voice: "nova" }),
     );
   });
 })

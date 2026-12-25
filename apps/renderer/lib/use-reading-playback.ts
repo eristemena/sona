@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReadingPlaybackState } from '@sona/domain/content'
 
 interface UseReadingPlaybackOptions {
-  audioFilePath: string | null
+  audioUrl: string | null
   initialTimeMs: number
   playbackRate: number
   fallbackDurationMs: number | null
@@ -16,7 +16,7 @@ interface UseReadingPlaybackOptions {
 export function useReadingPlayback(options: UseReadingPlaybackOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [durationMs, setDurationMs] = useState<number>(options.fallbackDurationMs ?? 0)
-  const playableAudioSrc = normalizeAudioSource(options.audioFilePath)
+  const playableAudioSrc = options.audioUrl
 
   useEffect(() => {
     setDurationMs(options.fallbackDurationMs ?? 0)
@@ -153,24 +153,4 @@ export function useReadingPlayback(options: UseReadingPlaybackOptions) {
     replay,
     seek,
   }
-}
-
-function normalizeAudioSource(audioFilePath: string | null): string | null {
-  if (!audioFilePath) {
-    return null
-  }
-
-  if (/^(file|https?|blob|data):/i.test(audioFilePath)) {
-    return audioFilePath
-  }
-
-  if (audioFilePath.startsWith('/')) {
-    return `file://${encodeURI(audioFilePath)}`
-  }
-
-  if (/^[A-Za-z]:[\\/]/.test(audioFilePath)) {
-    return `file:///${encodeURI(audioFilePath.replace(/\\/g, '/'))}`
-  }
-
-  return audioFilePath
 }

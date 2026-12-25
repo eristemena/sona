@@ -25,6 +25,7 @@ type AddContentMode = 'subtitle' | 'article-paste' | 'article-scrape' | 'generat
 const MIN_GENERATED_SENTENCE_COUNT = 5
 const MAX_GENERATED_SENTENCE_COUNT = 30
 const DEFAULT_GENERATED_SENTENCE_COUNT = 10
+const MAX_SUBTITLE_FILE_BYTES = 1_000_000
 
 const DIFFICULTY_OPTIONS = [
   { value: 1, label: '초급' },
@@ -77,7 +78,6 @@ export function AddContentDialog({
   const sentenceCountHelpId = useId()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [mode, setMode] = useState<AddContentMode>('subtitle')
-  const [filePath, setFilePath] = useState('')
   const [selectedFileContent, setSelectedFileContent] = useState<string | null>(null)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
   const [articleText, setArticleText] = useState('')
@@ -94,7 +94,6 @@ export function AddContentDialog({
   useEffect(() => {
     if (!isOpen) {
       setMode('subtitle')
-      setFilePath('')
       setSelectedFileContent(null)
       setSelectedFileName(null)
       setArticleText('')
@@ -125,16 +124,12 @@ export function AddContentDialog({
 
     if (mode === 'subtitle') {
       const nextInput: ImportSrtInput = {
+        fileName: selectedFileName ?? '',
+        fileContent: selectedFileContent ?? '',
         difficulty,
         confirmDuplicate,
       }
 
-      if (selectedFileContent && selectedFileName) {
-        nextInput.fileName = selectedFileName
-        nextInput.fileContent = selectedFileContent
-      } else {
-        nextInput.filePath = filePath
-      }
 
       if (trimmedTitle) {
         nextInput.title = trimmedTitle
@@ -202,10 +197,20 @@ export function AddContentDialog({
     }
 
     try {
+      if (selectedFile.size === 0 || selectedFile.size > MAX_SUBTITLE_FILE_BYTES) {
+        setSelectedFileName(null)
+        setSelectedFileContent(null)
+        setErrorMessage(
+          selectedFile.size === 0
+            ? 'The selected subtitle file is empty.'
+            : 'The selected subtitle file is larger than 1 MB.',
+        )
+        return
+      }
+
       const contents = await selectedFile.text()
       setSelectedFileName(selectedFile.name)
       setSelectedFileContent(contents)
-      setFilePath(selectedFile.name)
     } catch {
       setSelectedFileName(null)
       setSelectedFileContent(null)
@@ -237,7 +242,7 @@ export function AddContentDialog({
 
   function canSubmit() {
     if (mode === 'subtitle') {
-      return filePath.trim().length > 0
+      return Boolean(selectedFileContent?.trim())
     }
 
     if (mode === 'article-paste') {
@@ -329,19 +334,15 @@ export function AddContentDialog({
             <>
               <label className="grid gap-2">
                 <span className="text-sm font-medium text-(--text-primary)">
-                  Subtitle file path
+                  Subtitle file
                 </span>
                 <div className="flex gap-3">
                   <input
                     className="h-9 min-w-0 flex-1 rounded-[6px] border border-(--border) bg-(--bg-surface) px-3 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2 focus:ring-offset-(--bg-surface)"
-                    onChange={(event) => {
-                      setSelectedFileContent(null);
-                      setSelectedFileName(null);
-                      setFilePath(event.target.value);
-                    }}
                     placeholder="Choose a local .srt file"
+                    readOnly
                     type="text"
-                    value={filePath}
+                    value={selectedFileName ?? ''}
                   />
                   <input
                     accept=".srt"

@@ -4,9 +4,9 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ReviewAudioService } from '../../apps/desktop/src/main/content/review-audio-service.js'
+import { ReviewAudioService } from '../../packages/services/src/content/review-audio-service.js'
 import type { ReviewCardRecord } from '../../packages/domain/src/content/review-card.js'
-import { getDefaultOpenAiTtsModel } from '../../apps/desktop/src/main/providers/openai-tts-provider.js'
+import { getDefaultOpenAiTtsModel } from '../../packages/services/src/providers/openai-tts-provider.js'
 
 const tempDirectories: string[] = []
 
@@ -116,8 +116,8 @@ describe('review sentence audio cache integration', () => {
       fromCache: true,
     })
     expect(firstAsset.audioFilePath).toBe(secondAsset.audioFilePath)
-    expect(existsSync(firstAsset.audioFilePath!)).toBe(true)
-    expect(Array.from(readFileSync(firstAsset.audioFilePath!))).toEqual([4, 2, 4, 2])
+    expect(existsSync(path.join(directory, 'review-audio-cache', firstAsset.audioFilePath!))).toBe(true)
+    expect(Array.from(readFileSync(path.join(directory, 'review-audio-cache', firstAsset.audioFilePath!)))).toEqual([4, 2, 4, 2])
   })
 })
 

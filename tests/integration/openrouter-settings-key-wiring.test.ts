@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { OpenRouterContentGenerator } from '../../apps/desktop/src/main/providers/openrouter-content-generator.js'
-import { OpenRouterReadingAnnotationProvider } from '../../apps/desktop/src/main/providers/openrouter-reading-annotation-provider.js'
+import { OpenRouterContentGenerator } from '../../packages/services/src/providers/openrouter-content-generator.js'
+import { OpenRouterReadingAnnotationProvider } from '../../packages/services/src/providers/openrouter-reading-annotation-provider.js'
 
 describe('OpenRouter settings key wiring', () => {
   it('reads the current settings-backed key lazily for reading lookup and generated content requests', async () => {

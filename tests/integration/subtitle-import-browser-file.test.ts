@@ -8,7 +8,7 @@ import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/c
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
-import { SrtImportService } from '../../apps/desktop/src/main/content/srt-import-service.js'
+import { SrtImportService } from '../../packages/services/src/content/srt-import-service.js'
 import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
 
 describe('subtitle import from browser-selected file contents', () => {

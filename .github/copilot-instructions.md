@@ -1,5 +1,5 @@
 <!-- SPECKIT START -->
-Active feature plan: [specs/006-home-library-settings/plan.md](../specs/006-home-library-settings/plan.md)
+Active feature plan: [specs/007-web-server/plan.md](../specs/007-web-server/plan.md)
 Read this plan before implementing or revising anything for the active feature.
 <!-- SPECKIT END -->
 
@@ -17,7 +17,7 @@ Read this plan before implementing or revising anything for the active feature.
 
 ## Non-Negotiables
 
-- Preserve local-first behavior. Core study flows must not require accounts, cloud persistence, telemetry, or mandatory network access.
+- Keep learner data on the learner's own server. No user accounts, third-party storage, or telemetry. Saved lessons and review must keep working when AI or voice services are down.
 - Preserve learner-owned provenance. Learner-supplied or learner-approved content is the source of truth, and derived study material must remain inspectable and editable.
 - Keep review load bounded. Any feature that creates scheduled work must define caps, pacing, deferment, and backlog recovery.
 - Keep reading, listening, and review state connected, with explicit fallback behavior when TTS or audio is unavailable.

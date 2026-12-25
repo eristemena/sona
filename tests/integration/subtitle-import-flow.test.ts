@@ -9,7 +9,7 @@ import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/c
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
-import { SrtImportService } from '../../apps/desktop/src/main/content/srt-import-service.js'
+import { SrtImportService } from '../../packages/services/src/content/srt-import-service.js'
 import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
 
 const tempDirectories: string[] = []
@@ -38,7 +38,7 @@ describe('subtitle import flow', () => {
     registerContentHandlers(
       {
         contentRepository: repository,
-        srtImportService: new SrtImportService({ now: () => 1_713_600_000_000, readFile: (filePath, encoding) => Promise.resolve(readFileSync(filePath, encoding)) }),
+        srtImportService: new SrtImportService({ now: () => 1_713_600_000_000 }),
       },
       { ipcMain: electronMockState.ipcMain },
     )
@@ -48,7 +48,7 @@ describe('subtitle import flow', () => {
       throw new Error('Expected the import-srt IPC handler to be registered.')
     }
 
-    const firstResult = await importHandler(undefined, { filePath: sourcePath, difficulty: 1 })
+    const firstResult = await importHandler(undefined, { fileName: 'sample-drama.srt', fileContent: readFileSync(sourcePath, 'utf8'), difficulty: 1 })
     expect(firstResult).toMatchObject({ ok: true })
     expect(repository.listLibraryItems()).toHaveLength(1)
 
@@ -56,7 +56,7 @@ describe('subtitle import flow', () => {
     expect(blocks).toHaveLength(3)
     expect(blocks.map((block) => block.audioOffset)).toEqual([1.2, 4.5, 8.1])
 
-    const duplicateWarning = await importHandler(undefined, { filePath: sourcePath, difficulty: 1 })
+    const duplicateWarning = await importHandler(undefined, { fileName: 'sample-drama.srt', fileContent: readFileSync(sourcePath, 'utf8'), difficulty: 1 })
     expect(duplicateWarning).toEqual(
       expect.objectContaining({
         ok: false,
@@ -65,7 +65,8 @@ describe('subtitle import flow', () => {
     )
 
     const confirmedDuplicate = await importHandler(undefined, {
-      filePath: sourcePath,
+      fileName: 'sample-drama.srt',
+      fileContent: readFileSync(sourcePath, 'utf8'),
       difficulty: 1,
       confirmDuplicate: true,
     })

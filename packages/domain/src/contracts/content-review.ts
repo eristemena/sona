@@ -14,7 +14,7 @@ export type {
   EnsureReviewSentenceAudioInput,
   ReviewQueueSnapshot,
   ReviewRating,
-  ReviewSentenceAudioAsset,
+  PlayableReviewSentenceAudioAsset as ReviewSentenceAudioAsset,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
   UpdateReviewCardDetailsInput,

@@ -20,7 +20,6 @@ function installReadingWindowSona() {
     content: {
       listLibraryItems: vi.fn(),
       getContentBlocks: vi.fn(),
-      browseSubtitleFile: vi.fn(),
       importSrt: vi.fn(),
       createArticleFromPaste: vi.fn(),
       createArticleFromUrl: vi.fn(),
@@ -59,7 +58,7 @@ function installReadingWindowSona() {
       ensureBlockAudio: vi.fn(async () => ({
         blockId: 'block-1',
         state: 'ready',
-        audioFilePath: '/tmp/greeting-practice.mp3',
+        audioUrl: '/tmp/greeting-practice.mp3',
         durationMs: 1800,
         modelId: 'gpt-4o-mini-tts',
         voice: 'alloy',

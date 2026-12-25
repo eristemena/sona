@@ -2,7 +2,8 @@
 
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { createDefaultReadingProgress, type ExposureLogEntry, type ReadingAudioAsset, type ReadingSessionProgress, type ReadingSessionSnapshot } from '@sona/domain/content'
+import { createDefaultReadingProgress, type ExposureLogEntry, type ReadingSessionProgress, type ReadingSessionSnapshot } from '@sona/domain/content'
+import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 const DEFAULT_READING_TTS_MODEL_ID = 'gpt-4o-mini-tts'
@@ -19,7 +20,7 @@ function createUnavailableAudioAsset(blockId: string, failureMessage: string): R
   return {
     blockId,
     state: 'unavailable',
-    audioFilePath: null,
+    audioUrl: null,
     durationMs: null,
     modelId: DEFAULT_READING_TTS_MODEL_ID,
     voice: 'alloy',

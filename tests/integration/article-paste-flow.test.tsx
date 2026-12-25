@@ -93,7 +93,6 @@ function installWindowSona() {
     content: {
       listLibraryItems,
       getContentBlocks: vi.fn(async () => []),
-      browseSubtitleFile: vi.fn(async () => null),
       importSrt: vi.fn(),
       createArticleFromPaste,
       createArticleFromUrl: vi.fn(),

@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react'
 
-import type { ReadingAudioAsset, ReadingBlock, WordTiming } from '@sona/domain/content'
+import type { ReadingBlock, WordTiming } from '@sona/domain/content'
+import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
 
 export type KaraokeTimingMode = 'provider' | 'estimated' | 'none'
 

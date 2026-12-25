@@ -14,3 +14,6 @@ Thumbs.db
 .vscode/
 .idea/
 artifacts/sqlite/
+packages/*/src/**/*.js
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.d.ts.map

@@ -4,15 +4,15 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ArticleContentService } from "../../apps/desktop/src/main/content/article-content-service.js";
-import { GeneratedContentService } from "../../apps/desktop/src/main/content/generated-content-service.js";
+import { ArticleContentService } from "../../packages/services/src/content/article-content-service.js";
+import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
-import { SrtImportService } from "../../apps/desktop/src/main/content/srt-import-service.js";
+import { SrtImportService } from "../../packages/services/src/content/srt-import-service.js";
 import { loadCorpusSegments } from "../../packages/domain/src/fixtures/corpus-loader.js";
 import { createStudyCandidateProvenance } from "../../packages/domain/src/provenance/study-candidate-provenance.js";
-import type { PracticeSentenceGenerator } from "../../apps/desktop/src/main/providers/openrouter-content-generator.js";
+import type { PracticeSentenceGenerator } from "../../packages/services/src/providers/openrouter-content-generator.js";
 
 const tempDirectories: string[] = [];
 
@@ -67,12 +67,10 @@ describe("provenance artifact integrity", () => {
 
     const service = new SrtImportService({
       now: () => 1_713_600_000_000,
-      readFile: async (filePath, encoding) =>
-        (await import("node:fs/promises")).readFile(filePath, encoding),
     });
 
     const result = repository.saveContent(
-      await service.importFromFile({ filePath: sourcePath, difficulty: 1 }),
+      await service.importFromFile({ fileName: "sample-drama.srt", fileContent: readFileSync(sourcePath, "utf8"), difficulty: 1 }),
     );
     expect(result).toMatchObject({ ok: true });
 
@@ -88,8 +86,8 @@ describe("provenance artifact integrity", () => {
       .all() as Array<{ audio_offset: number | null }>;
 
     expect(sourceRecord).toEqual({
-      file_path: sourcePath,
-      display_source: sourcePath,
+      file_path: "sample-drama.srt",
+      display_source: "sample-drama.srt",
     });
     expect(blockRows.map((row) => row.audio_offset)).toEqual([1.2, 4.5, 8.1]);
   });

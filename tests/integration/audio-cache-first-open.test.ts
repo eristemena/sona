@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AudioCacheService } from '../../apps/desktop/src/main/content/audio-cache-service.js'
+import { AudioCacheService } from '../../packages/services/src/content/audio-cache-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
@@ -108,8 +108,8 @@ describe('audio cache first open integration', () => {
     })
     expect(asset.timings).toHaveLength(3)
     expect(asset.audioFilePath).not.toBeNull()
-    expect(existsSync(asset.audioFilePath!)).toBe(true)
-    expect(Array.from(readFileSync(asset.audioFilePath!))).toEqual([1, 2, 3, 4])
+    expect(existsSync(path.join(directory, 'reading-audio-cache', asset.audioFilePath!))).toBe(true)
+    expect(Array.from(readFileSync(path.join(directory, 'reading-audio-cache', asset.audioFilePath!)))).toEqual([1, 2, 3, 4])
     expect(persisted).toMatchObject({
       blockId,
       state: 'ready',

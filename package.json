@@ -5,17 +5,19 @@
   "description": "Local-first Korean study feasibility spike workspace.",
   "type": "module",
   "scripts": {
-    "build": "npm run build --workspace @sona/domain && npm run build --workspace @sona/data && npm run build --workspace @sona/integrations && npm run build --workspace @sona/renderer && npm run build --workspace @sona/desktop",
-    "typecheck": "npm run typecheck --workspace @sona/domain && npm run typecheck --workspace @sona/data && npm run typecheck --workspace @sona/integrations && npm run typecheck --workspace @sona/renderer && npm run typecheck --workspace @sona/desktop",
+    "build": "npm run build --workspace @sona/domain && npm run build --workspace @sona/data && npm run build --workspace @sona/integrations && npm run build --workspace @sona/services && npm run build --workspace @sona/renderer && npm run build --workspace @sona/desktop && npm run build --workspace @sona/server",
+    "typecheck": "npm run typecheck --workspace @sona/domain && npm run typecheck --workspace @sona/data && npm run typecheck --workspace @sona/integrations && npm run typecheck --workspace @sona/services && npm run typecheck --workspace @sona/renderer && npm run typecheck --workspace @sona/desktop && npm run typecheck --workspace @sona/server",
     "dev:renderer": "npm run dev --workspace @sona/renderer",
-    "dev:desktop": "npm run build --workspace @sona/domain && npm run build --workspace @sona/data && npm run build --workspace @sona/integrations && npm run build --workspace @sona/renderer && npm run build --workspace @sona/desktop && npm run start --workspace @sona/desktop",
+    "dev:desktop": "npm run build --workspace @sona/domain && npm run build --workspace @sona/data && npm run build --workspace @sona/integrations && npm run build --workspace @sona/services && npm run build --workspace @sona/renderer && npm run build --workspace @sona/desktop && npm run start --workspace @sona/desktop",
     "wipe:library": "bash scripts/wipe-library-keep-settings.sh",
     "package:desktop": "npm run build && npm run package --workspace @sona/desktop && npm rebuild better-sqlite3",
     "spike:tokenizer": "tsx spikes/tokenizer/src/run-tokenizer-spike.ts",
     "spike:llm-fallback": "tsx spikes/llm-fallback/src/generate-fallback-spec.ts",
     "spike:sqlite-concurrency": "tsx spikes/sqlite-concurrency/src/run-sqlite-concurrency.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "web": "npm run build && npm run start --workspace @sona/server",
+    "web:copy-data": "node scripts/copy-desktop-data.mjs"
   },
   "workspaces": [
     "apps/*",
@@ -43,5 +45,8 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^4.0.7"
+  },
+  "engines": {
+    "node": ">=26 <27"
   }
 }

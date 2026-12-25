@@ -24,7 +24,7 @@ describe('library import dialog submit integration', () => {
       }>,
     }
 
-    const importSrt = vi.fn(async (input: { filePath?: string; title?: string; difficulty: number; confirmDuplicate?: boolean }) => {
+    const importSrt = vi.fn(async (input: { fileName: string; title?: string; difficulty: number; confirmDuplicate?: boolean }) => {
       state.items = [
         {
           id: 'subtitle-1',
@@ -33,7 +33,7 @@ describe('library import dialog submit integration', () => {
           difficulty: input.difficulty,
           difficultyBadge: input.difficulty === 1 ? '초급' : input.difficulty === 2 ? '중급' : '고급',
           provenanceLabel: 'Subtitle import',
-          provenanceDetail: input.filePath ?? 'inline.srt',
+          provenanceDetail: input.fileName,
           createdAt: 2,
           blockCount: 1,
         },
@@ -143,7 +143,6 @@ describe('library import dialog submit integration', () => {
       content: {
         listLibraryItems: vi.fn(async () => [...state.items]),
         getContentBlocks: vi.fn(async () => []),
-        browseSubtitleFile: vi.fn(),
         importSrt,
         createArticleFromPaste,
         createArticleFromUrl: vi.fn(),
@@ -176,13 +175,17 @@ describe('library import dialog submit integration', () => {
     const results = await screen.findByRole('region', { name: 'Content Library results' })
 
     await user.click(within(results).getByRole('button', { name: 'Add content' }))
-    await user.type(screen.getByPlaceholderText('Choose a local .srt file'), '/tmp/drama-episode-5.srt')
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      Object.assign(new File(['1'], 'drama-episode-5.srt'), { text: async () => '1' }),
+    )
     await user.type(screen.getByPlaceholderText('Optional custom title'), 'Drama Episode 5')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Difficulty' }), '2')
     await user.click(screen.getByRole('button', { name: 'Import subtitles' }))
 
     expect(contentApi.importSrt).toHaveBeenCalledWith({
-      filePath: '/tmp/drama-episode-5.srt',
+      fileName: 'drama-episode-5.srt',
+      fileContent: '1',
       title: 'Drama Episode 5',
       difficulty: 2,
       confirmDuplicate: false,

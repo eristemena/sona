@@ -155,7 +155,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX Performance optimization across all stories
 - [ ] TXXX [P] Additional unit tests for uncovered logic in tests/unit/
 - [ ] TXXX Security hardening
-- [ ] TXXX Validate offline startup and no-account operation
+- [ ] TXXX Validate that saved content works when outside services are down
 - [ ] TXXX Validate migration, backup, or export safety for learner data
 - [ ] TXXX Validate review-load caps and backlog recovery behavior
 - [ ] TXXX Run quickstart.md validation

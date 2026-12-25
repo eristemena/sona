@@ -1,6 +1,6 @@
 import type { ReviewCardActivationState } from './review-card.js'
 
-export const DEFAULT_ACTIVE_NEW_CARD_LIMIT = 20
+export const DEFAULT_ACTIVE_NEW_CARD_LIMIT = 50
 
 export interface ReviewPacingSnapshot {
   activeCardCount: number

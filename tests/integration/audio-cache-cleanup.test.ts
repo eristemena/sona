@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AudioCacheService } from '../../apps/desktop/src/main/content/audio-cache-service.js'
+import { AudioCacheService } from '../../packages/services/src/content/audio-cache-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
@@ -127,7 +127,7 @@ describe('audio cache cleanup integration', () => {
     expect(firstAsset.audioFilePath).not.toBeNull()
     expect(refreshedAsset.audioFilePath).not.toBeNull()
     expect(refreshedAsset.audioFilePath).not.toBe(firstAsset.audioFilePath)
-    expect(existsSync(refreshedAsset.audioFilePath!)).toBe(true)
+    expect(existsSync(path.join(directory, 'reading-audio-cache', refreshedAsset.audioFilePath!))).toBe(true)
     expect(persistedAssets).toHaveLength(1)
     expect(persistedAssets[0]).toMatchObject({
       blockId,
@@ -242,7 +242,7 @@ describe('audio cache cleanup integration', () => {
     expect(standardAsset.audioFilePath).not.toBeNull()
     expect(learnerSlowAsset.audioFilePath).not.toBeNull()
     expect(learnerSlowAsset.audioFilePath).not.toBe(standardAsset.audioFilePath)
-    expect(existsSync(learnerSlowAsset.audioFilePath!)).toBe(true)
+    expect(existsSync(path.join(directory, 'reading-audio-cache', learnerSlowAsset.audioFilePath!))).toBe(true)
     expect(persistedAssets).toHaveLength(1)
     expect(persistedAssets[0]).toMatchObject({
       blockId,

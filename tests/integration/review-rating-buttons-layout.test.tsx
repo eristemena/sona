@@ -11,6 +11,7 @@ function installReviewWindowSona() {
   window.sona = {
     shell: { getBootstrapState: vi.fn() },
     settings: {
+      getOpenAiApiKeyStatus: vi.fn(async () => ({ configured: false })),
       getThemePreference: vi.fn(),
       setThemePreference: vi.fn(),
       subscribeThemeChanges: vi.fn(() => () => undefined),
@@ -18,7 +19,6 @@ function installReviewWindowSona() {
     content: {
       listLibraryItems: vi.fn(),
       getContentBlocks: vi.fn(),
-      browseSubtitleFile: vi.fn(),
       importSrt: vi.fn(),
       createArticleFromPaste: vi.fn(),
       createArticleFromUrl: vi.fn(),

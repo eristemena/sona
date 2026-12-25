@@ -7,7 +7,7 @@
 
 ## Identity
 
-**Sona** is a Korean language learning desktop app. The name has a soft, Korean-adjacent feel.
+**Sona** is a Korean language learning web app, designed for a desktop screen first. The name has a soft, Korean-adjacent feel.
 The design must feel calm, focused, and premium — closer to Notion or Linear than to Duolingo.
 This is a tool for extended daily study sessions, so the UI should stay out of the way.
 

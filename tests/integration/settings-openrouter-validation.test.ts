@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { OpenRouterSettingsService } from '../../apps/desktop/src/main/providers/openrouter-settings-service.js'
+import { OpenRouterSettingsService } from '../../packages/services/src/providers/openrouter-settings-service.js'
 
 describe('OpenRouter settings validation', () => {
   it('reports success for a reachable models endpoint and tracks the last validation state', async () => {

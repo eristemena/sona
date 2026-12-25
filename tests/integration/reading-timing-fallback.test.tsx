@@ -26,7 +26,6 @@ describe('reading timing fallback integration', () => {
       content: {
         listLibraryItems: vi.fn(),
         getContentBlocks: vi.fn(),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),
@@ -65,7 +64,7 @@ describe('reading timing fallback integration', () => {
         ensureBlockAudio: vi.fn(async () => ({
           blockId: 'block-1',
           state: 'ready',
-          audioFilePath: '/tmp/estimated-timing.mp3',
+          audioUrl: '/tmp/estimated-timing.mp3',
           durationMs: 1800,
           modelId: 'gpt-4o-mini-tts',
           voice: 'alloy',

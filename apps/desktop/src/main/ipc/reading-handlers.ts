@@ -1,10 +1,12 @@
 import { ipcMain } from 'electron'
 
+import { toFileUrlAudio } from './file-url-audio.js'
+
 import { READING_CHANNELS } from '@sona/domain/contracts/content-reading'
 
-import { AudioCacheService } from '../content/audio-cache-service.js'
-import { ReadingProgressService } from '../content/reading-progress-service.js'
-import { ReadingSessionService } from '../content/reading-session-service.js'
+import { AudioCacheService } from '@sona/services/content/audio-cache-service'
+import { ReadingProgressService } from '@sona/services/content/reading-progress-service'
+import { ReadingSessionService } from '@sona/services/content/reading-session-service'
 
 interface ReadingElectronRuntime {
   ipcMain: {
@@ -27,7 +29,9 @@ export function registerReadingHandlers(
   })
 
   runtime.ipcMain.handle(READING_CHANNELS.ensureBlockAudio, (_event, blockId: string) => {
-    return options.readingSessionService.ensureBlockAudio(blockId)
+    return options.readingSessionService
+      .ensureBlockAudio(blockId)
+      .then((asset) => toFileUrlAudio(asset, options.audioCacheService.getCacheDirectory()))
   })
 
   runtime.ipcMain.handle(READING_CHANNELS.lookupWord, (_event, input) => {

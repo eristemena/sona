@@ -19,7 +19,6 @@ describe('library import dialog accessibility', () => {
       content: {
         listLibraryItems: vi.fn(async () => []),
         getContentBlocks: vi.fn(async () => []),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),

@@ -14,8 +14,7 @@ describe('window.sona content preload contract', () => {
 
     await api.content.listLibraryItems();
     await api.content.getContentBlocks('item-1')
-    await api.content.browseSubtitleFile()
-    await api.content.importSrt({ filePath: '/tmp/sample.srt', difficulty: 1 })
+    await api.content.importSrt({ fileName: 'sample.srt', fileContent: '1', difficulty: 1 })
     await api.content.createArticleFromPaste({ text: '안녕하세요.', difficulty: 2 })
     await api.content.createArticleFromUrl({ url: 'https://example.com', difficulty: 2 })
     await api.content.generatePracticeSentences({ topic: 'coffee shop', sentenceCount: 10, difficulty: 3 })
@@ -26,27 +25,26 @@ describe('window.sona content preload contract', () => {
       "sona:content:list-library-items",
     );
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(2, 'sona:content:get-content-blocks', 'item-1')
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(3, 'sona:content:browse-subtitle-file')
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      4,
+      3,
       'sona:content:import-srt',
-      { filePath: '/tmp/sample.srt', difficulty: 1 },
+      { fileName: 'sample.srt', fileContent: '1', difficulty: 1 },
     )
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      5,
+      4,
       'sona:content:create-article-from-paste',
       { text: '안녕하세요.', difficulty: 2 },
     )
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      6,
+      5,
       'sona:content:create-article-from-url',
       { url: 'https://example.com', difficulty: 2 },
     )
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
-      7,
+      6,
       'sona:content:generate-practice-sentences',
       { topic: 'coffee shop', sentenceCount: 10, difficulty: 3 },
     )
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(8, 'sona:content:delete-content', 'item-1')
+    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(7, 'sona:content:delete-content', 'item-1')
   })
 })

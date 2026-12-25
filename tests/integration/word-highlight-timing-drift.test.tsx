@@ -26,7 +26,6 @@ describe('word highlight timing drift integration', () => {
       content: {
         listLibraryItems: vi.fn(),
         getContentBlocks: vi.fn(),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),
@@ -65,7 +64,7 @@ describe('word highlight timing drift integration', () => {
         ensureBlockAudio: vi.fn(async () => ({
           blockId: 'block-1',
           state: 'ready',
-          audioFilePath: '/tmp/repeated-word.mp3',
+          audioUrl: '/tmp/repeated-word.mp3',
           durationMs: 1500,
           modelId: 'gpt-4o-mini-tts',
           voice: 'alloy',

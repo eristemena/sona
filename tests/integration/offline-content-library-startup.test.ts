@@ -4,14 +4,14 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { AnnotationCacheService } from "../../apps/desktop/src/main/content/annotation-cache-service.js";
-import { AudioCacheService } from "../../apps/desktop/src/main/content/audio-cache-service.js";
+import { AnnotationCacheService } from "../../packages/services/src/content/annotation-cache-service.js";
+import { AudioCacheService } from "../../packages/services/src/content/audio-cache-service.js";
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
 import { registerReadingHandlers } from "../../apps/desktop/src/main/ipc/reading-handlers.js";
 import { registerShellHandlers } from '../../apps/desktop/src/main/ipc/shell-handlers.js'
-import { ReadingProgressService } from "../../apps/desktop/src/main/content/reading-progress-service.js";
-import { ReadingSessionService } from "../../apps/desktop/src/main/content/reading-session-service.js";
-import { ReviewCardService } from "../../apps/desktop/src/main/content/review-card-service.js";
+import { ReadingProgressService } from "../../packages/services/src/content/reading-progress-service.js";
+import { ReadingSessionService } from "../../packages/services/src/content/reading-session-service.js";
+import { ReviewCardService } from "../../packages/services/src/content/review-card-service.js";
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
@@ -100,7 +100,7 @@ describe('offline content-library startup', () => {
       "review_cards",
       "study_sessions",
     ]);
-    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
     migratedDatabase.close()
   })

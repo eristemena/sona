@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { OpenAiSettingsService } from '../../apps/desktop/src/main/providers/openai-settings-service.js'
+import { OpenAiSettingsService } from '../../packages/services/src/providers/openai-settings-service.js'
 
 describe('OpenAI settings validation', () => {
   it('reports success for a reachable models endpoint and tracks the last validation state', async () => {

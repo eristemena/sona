@@ -173,7 +173,6 @@ export interface WindowSona {
     getContentBlocks(
       contentItemId: string,
     ): Promise<SaveContentSuccess["blocks"]>;
-    browseSubtitleFile(): Promise<string | null>;
     importSrt(input: ImportSrtInput): Promise<SaveContentResult>;
     createArticleFromPaste(
       input: CreateArticleFromPasteInput,

@@ -320,11 +320,6 @@ export function createWindowSonaApi(
           contentItemId,
         ) as ReturnType<WindowSona["content"]["getContentBlocks"]>;
       },
-      browseSubtitleFile() {
-        return preloadIpc.invoke(CHANNELS.browseSubtitleFile) as ReturnType<
-          WindowSona["content"]["browseSubtitleFile"]
-        >;
-      },
       importSrt(input: ImportSrtInput) {
         return preloadIpc.invoke(CHANNELS.importSrt, input) as ReturnType<
           WindowSona["content"]["importSrt"]

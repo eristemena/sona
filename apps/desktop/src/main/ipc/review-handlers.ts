@@ -1,15 +1,17 @@
 import { ipcMain } from 'electron'
 
+import { toFileUrlAudio } from './file-url-audio.js'
+
 import type {
   EnsureReviewSentenceAudioInput,
   SubmitReviewRatingInput,
 } from "@sona/domain/content/review-card";
 import { REVIEW_CHANNELS } from '@sona/domain/contracts/content-review'
 
-import { DailyReviewService } from '../content/daily-review-service.js'
-import { KnownWordOnboardingService } from '../content/known-word-onboarding-service.js'
-import { KnownWordService } from '../content/known-word-service.js'
-import { ReviewAudioService } from "../content/review-audio-service.js";
+import { DailyReviewService } from '@sona/services/content/daily-review-service'
+import { KnownWordOnboardingService } from '@sona/services/content/known-word-onboarding-service'
+import { KnownWordService } from '@sona/services/content/known-word-service'
+import { ReviewAudioService } from "@sona/services/content/review-audio-service";
 
 interface ReviewElectronRuntime {
   ipcMain: {
@@ -35,9 +37,11 @@ export function registerReviewHandlers(
   runtime.ipcMain.handle(
     REVIEW_CHANNELS.ensureSentenceAudio,
     (_event, input) => {
-      return options.reviewAudioService.ensureSentenceAudio(
-        normalizeEnsureSentenceAudioInput(input),
-      );
+      return options.reviewAudioService
+        .ensureSentenceAudio(normalizeEnsureSentenceAudioInput(input))
+        .then((asset) =>
+          toFileUrlAudio(asset, options.reviewAudioService.getCacheDirectory()),
+        );
     },
   );
 
@@ -112,6 +116,9 @@ function normalizeSubmitRatingInput(value: unknown): SubmitReviewRatingInput {
   return {
     reviewCardId: input.reviewCardId,
     rating: input.rating,
+    ...(typeof input.expectedDueAt === 'number'
+      ? { expectedDueAt: input.expectedDueAt }
+      : {}),
     ...(sessionCompletion
       ? {
           sessionCompletion: {

@@ -4,9 +4,9 @@ import { createSqliteConnection } from '../../packages/data/src/sqlite/connectio
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
-import { ArticleContentService } from '../../apps/desktop/src/main/content/article-content-service.js'
+import { ArticleContentService } from '../../packages/services/src/content/article-content-service.js'
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
-import { ArticleScraper } from '../../apps/desktop/src/main/providers/article-scraper.js'
+import { ArticleScraper } from '../../packages/services/src/providers/article-scraper.js'
 import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
 
 describe('article scrape fallback', () => {

@@ -1,5 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -10,7 +9,7 @@ import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/c
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
 import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
-import { SrtImportService } from '../../apps/desktop/src/main/content/srt-import-service.js'
+import { SrtImportService } from '../../packages/services/src/content/srt-import-service.js'
 import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
 
 const tempDirectories: string[] = []
@@ -41,7 +40,7 @@ describe('subtitle import error handling', () => {
     registerContentHandlers(
       {
         contentRepository: repository,
-        srtImportService: new SrtImportService({ now: () => 1_713_600_000_000, readFile }),
+        srtImportService: new SrtImportService({ now: () => 1_713_600_000_000 }),
       },
       { ipcMain: electronMockState.ipcMain },
     )
@@ -51,7 +50,7 @@ describe('subtitle import error handling', () => {
       throw new Error('Expected the import-srt IPC handler to be registered.')
     }
 
-    const result = await importHandler(undefined, { filePath: invalidSubtitlePath, difficulty: 2 })
+    const result = await importHandler(undefined, { fileName: path.basename(invalidSubtitlePath), fileContent: readFileSync(invalidSubtitlePath, 'utf8'), difficulty: 2 })
     expect(result).toEqual(
       expect.objectContaining({
         ok: false,

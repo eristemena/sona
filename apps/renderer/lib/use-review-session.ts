@@ -94,6 +94,7 @@ export function useReviewSession(limit = 50) {
       const result = await reviewApi.submitRating({
         reviewCardId: currentCard.front.id,
         rating,
+        expectedDueAt: currentCard.front.dueAt,
         ...(reachedSessionEnd
           ? {
               sessionCompletion: {
@@ -108,8 +109,11 @@ export function useReviewSession(limit = 50) {
         setSessionStartedAt(null)
       }
       setSubmissionMessage(`Saved ${rating}. Next review in ${result.scheduledDays} day${result.scheduledDays === 1 ? '' : 's'}.`)
-    } catch {
-      setSubmissionMessage('The rating could not be saved right now.')
+    } catch (error) {
+      setSubmissionMessage(
+        error instanceof Error ? error.message : 'The rating could not be saved right now.',
+      )
+      await refresh()
     } finally {
       setIsSubmitting(false)
       setIsFlipped(false)

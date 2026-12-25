@@ -42,7 +42,7 @@ describe('window.sona preload contract', () => {
     await typedApi.settings.getReadingAudioMode();
     await typedApi.settings.setReadingAudioMode("learner-slow");
     await typedApi.settings.getReadingAudioVoice();
-    await typedApi.settings.setReadingAudioVoice("coral");
+    await typedApi.settings.setReadingAudioVoice("nova");
 
     expect(name).toBe('sona')
     expect(electronMockState.contextBridge.exposeInMainWorld).toHaveBeenCalledWith('sona', expect.any(Object))
@@ -73,7 +73,7 @@ describe('window.sona preload contract', () => {
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(
       8,
       "sona:settings:set-reading-audio-voice",
-      "coral",
+      "nova",
     );
 
     await expect(typedApi.settings.setThemePreference('sepia')).rejects.toThrow('Invalid theme preference mode.')

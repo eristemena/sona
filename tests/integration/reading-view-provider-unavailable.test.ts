@@ -27,7 +27,6 @@ describe('reading view provider unavailable integration', () => {
       content: {
         listLibraryItems: vi.fn(),
         getContentBlocks: vi.fn(),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),
@@ -66,7 +65,7 @@ describe('reading view provider unavailable integration', () => {
         ensureBlockAudio: vi.fn(async () => ({
           blockId: 'block-1',
           state: 'unavailable',
-          audioFilePath: null,
+          audioUrl: null,
           durationMs: null,
           modelId: 'gpt-4o-mini-tts',
           voice: 'alloy',

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { ReviewQueueCard, ReviewSentenceAudioAsset } from '@sona/domain/content/review-card'
+import type { ReviewQueueCard } from '@sona/domain/content/review-card'
+import type { ReviewSentenceAudioAsset } from '@sona/domain/contracts/content-review'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 function getReviewApi(): WindowSona['review'] | null {
@@ -69,8 +70,8 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
       }
 
       setAsset(nextAsset)
-      if (nextAsset.state === 'ready' && nextAsset.audioFilePath) {
-        await playAudio(audioRef.current, nextAsset.audioFilePath)
+      if (nextAsset.state === 'ready' && nextAsset.audioUrl) {
+        await playAudio(audioRef.current, nextAsset.audioUrl)
       }
     })
 
@@ -79,34 +80,29 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
     }
   }, [card?.back.sentenceContext, card?.front.id, isConfigured, isFlipped])
 
-  const canReplay = asset?.state === 'ready' && Boolean(asset.audioFilePath)
+  const canReplay = asset?.state === 'ready' && Boolean(asset.audioUrl)
 
   return {
     audioRef,
     isConfigured,
     canReplay,
     replay: async () => {
-      if (!canReplay || !asset?.audioFilePath) {
+      if (!canReplay || !asset?.audioUrl) {
         return
       }
 
-      await playAudio(audioRef.current, asset.audioFilePath, true)
+      await playAudio(audioRef.current, asset.audioUrl, true)
     },
   }
 }
 
-async function playAudio(audio: HTMLAudioElement | null, audioFilePath: string, restart = false) {
+async function playAudio(audio: HTMLAudioElement | null, audioUrl: string, restart = false) {
   if (!audio) {
     return
   }
 
-  const normalizedSource = normalizeAudioSource(audioFilePath)
-  if (!normalizedSource) {
-    return
-  }
-
-  if (audio.src !== normalizedSource) {
-    audio.src = normalizedSource
+  if (audio.src !== audioUrl) {
+    audio.src = audioUrl
     audio.load()
   }
 
@@ -122,24 +118,4 @@ async function playAudio(audio: HTMLAudioElement | null, audioFilePath: string, 
   } catch {
     return
   }
-}
-
-function normalizeAudioSource(audioFilePath: string | null): string | null {
-  if (!audioFilePath) {
-    return null
-  }
-
-  if (/^(file|https?|blob|data):/i.test(audioFilePath)) {
-    return audioFilePath
-  }
-
-  if (audioFilePath.startsWith('/')) {
-    return `file://${encodeURI(audioFilePath)}`
-  }
-
-  if (/^[A-Za-z]:[\\/]/.test(audioFilePath)) {
-    return `file:///${encodeURI(audioFilePath.replace(/\\/g, '/'))}`
-  }
-
-  return audioFilePath
 }

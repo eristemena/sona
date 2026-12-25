@@ -73,19 +73,19 @@
 -->
 
 - What happens when the learner imports content with missing metadata, malformed timing, or duplicate text?
-- How does the system behave when TTS or audio generation is unavailable while the learner is offline?
+- How does the system behave when TTS or audio generation is unavailable?
 - How does the system prevent new content from creating an unmanageable review spike after skipped study days?
 
-## Local-First & Learning Load Impact *(mandatory)*
+## Data Ownership & Learning Load Impact *(mandatory)*
 
 <!--
   ACTION REQUIRED: Describe the constitution-sensitive impact of the feature.
 -->
 
-### Local Data & Privacy
+### Learner Data & Privacy
 
-- What learner data is created, updated, migrated, imported, exported, or deleted locally?
-- Does any part of the feature use the network? If yes, explain why it is optional and how the core flow still works without it.
+- What learner data is created, updated, migrated, imported, exported, or deleted on the server?
+- Does any part of the feature call an outside service? If yes, say what text it receives and what still works when it is down.
 
 ### Source Material & Provenance
 
@@ -112,7 +112,7 @@
 ### Functional Requirements
 
 - **FR-001**: System MUST [specific capability tied to the learner workflow]
-- **FR-002**: System MUST [local-first data or offline behavior requirement]  
+- **FR-002**: System MUST [data ownership or service-down behavior requirement]  
 - **FR-003**: Users MUST be able to [inspect or edit derived study material]
 - **FR-004**: System MUST [persist learner progress, provenance, or settings]
 - **FR-005**: System MUST [bound review creation, pacing, or backlog recovery]
@@ -120,7 +120,7 @@
 
 *Example of marking unclear requirements:*
 
-- **FR-007**: System MUST store learner data in [NEEDS CLARIFICATION: local file format, embedded database, or other storage not specified]
+- **FR-007**: System MUST store learner data in [NEEDS CLARIFICATION: file format, embedded database, or other server storage not specified]
 - **FR-008**: System MUST generate audio via [NEEDS CLARIFICATION: OS-native TTS, bundled engine, or optional provider not specified]
 
 ### Key Entities *(include if feature involves data)*
@@ -150,7 +150,7 @@
   chosen when the feature description did not specify certain details.
 -->
 
-- [Assumption about target users, e.g., "The primary learner is a self-directed Korean learner using a desktop device"]
-- [Assumption about scope boundaries, e.g., "Accounts, subscriptions, and mandatory cloud sync are out of scope"]
-- [Assumption about data/environment, e.g., "Imported source material and study progress are stored locally first"]
+- [Assumption about target users, e.g., "The primary learner is a self-directed Korean learner using a browser on a desktop-class screen"]
+- [Assumption about scope boundaries, e.g., "User accounts, subscriptions, and third-party storage are out of scope"]
+- [Assumption about data/environment, e.g., "Imported source material and study progress are stored on the learner's own server"]
 - [Dependency on existing system/service, e.g., "Any TTS provider is optional and the feature keeps a usable non-TTS fallback"]

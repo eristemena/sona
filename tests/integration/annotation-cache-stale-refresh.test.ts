@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AnnotationCacheService, hashSentenceContext } from '../../apps/desktop/src/main/content/annotation-cache-service.js'
+import { AnnotationCacheService, hashSentenceContext } from '../../packages/services/src/content/annotation-cache-service.js'
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'

@@ -66,7 +66,7 @@ export function ReadingView({
   const itemTitle = session?.itemTitle ?? fallbackMeta?.itemTitle ?? 'Reading session'
   const difficultyBadge = extractDifficultyBadge(session?.provenanceDetail ?? fallbackMeta?.provenanceDetail ?? '')
   const { audioRef, durationMs, playableAudioSrc, pause, play, replay, seek } = useReadingPlayback({
-    audioFilePath: audioAsset?.state === 'ready' ? audioAsset.audioFilePath : null,
+    audioUrl: audioAsset?.state === 'ready' ? audioAsset.audioUrl : null,
     initialTimeMs: progress.currentTimeMs,
     playbackRate: progress.playbackRate,
     fallbackDurationMs: audioAsset?.durationMs ?? null,
@@ -115,7 +115,7 @@ export function ReadingView({
     }
   }, [])
 
-  const canPlayAudio = audioAsset?.state === 'ready' && Boolean(audioAsset.audioFilePath)
+  const canPlayAudio = audioAsset?.state === 'ready' && Boolean(audioAsset.audioUrl)
   const showAudioBar = isAudioConfigured || isLoadingAudio || audioAsset?.state === 'ready' || audioAsset?.state === 'failed'
   const isAudioUnavailable = (audioAsset?.state === 'unavailable' || audioAsset?.state === 'failed') && isAudioConfigured
 

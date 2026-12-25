@@ -23,7 +23,6 @@ export type {
 export const CONTENT_CHANNELS = {
   listLibraryItems: 'sona:content:list-library-items',
   getContentBlocks: 'sona:content:get-content-blocks',
-  browseSubtitleFile: 'sona:content:browse-subtitle-file',
   importSrt: 'sona:content:import-srt',
   createArticleFromPaste: 'sona:content:create-article-from-paste',
   createArticleFromUrl: 'sona:content:create-article-from-url',
@@ -33,9 +32,8 @@ export const CONTENT_CHANNELS = {
 } as const
 
 export interface ImportSrtInput {
-  filePath?: string
-  fileName?: string
-  fileContent?: string
+  fileName: string
+  fileContent: string
   title?: string
   difficulty: RequiredDifficultyLevel
   confirmDuplicate?: boolean

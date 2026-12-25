@@ -31,6 +31,6 @@
   },
   "dependencies": {
     "@sona/domain": "0.1.0",
-    "better-sqlite3": "^11.8.1"
+    "better-sqlite3": "~12.11.1"
   }
 }

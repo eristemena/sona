@@ -4,6 +4,7 @@ import { PropsWithChildren } from 'react'
 import { ThemeProvider } from '../lib/theme-provider'
 
 import './globals.css'
+import { WebApiBridge } from './web-api-bridge'
 
 export const metadata: Metadata = {
   title: 'Sona - App Shell',
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: PropsWithChildren) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
+        <WebApiBridge />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

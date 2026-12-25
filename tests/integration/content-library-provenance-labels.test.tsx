@@ -68,7 +68,6 @@ describe('content library provenance labels', () => {
             createdAt: 1,
           },
         ]),
-        browseSubtitleFile: vi.fn(),
         importSrt: vi.fn(),
         createArticleFromPaste: vi.fn(),
         createArticleFromUrl: vi.fn(),

@@ -2,7 +2,7 @@ import { ipcMain, nativeTheme } from 'electron'
 
 import { createShellBootstrapState, DEFAULT_NAVIGATION_DESTINATIONS } from '@sona/domain/contracts/shell-bootstrap'
 
-import type { DailyReviewService } from '../content/daily-review-service.js'
+import type { DailyReviewService } from '@sona/services/content/daily-review-service'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 
 const GET_BOOTSTRAP_STATE_CHANNEL = 'sona:shell:get-bootstrap-state'

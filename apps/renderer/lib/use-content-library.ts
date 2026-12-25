@@ -97,7 +97,7 @@ export function useContentLibrary() {
         setSelectedItemId(null);
         setSelectedBlocks([]);
         setErrorMessage(
-          "The Content Library could not be loaded from the local desktop bridge.",
+          "The Content Library could not be loaded.",
         );
       })
       .finally(() => {
@@ -194,21 +194,6 @@ export function useContentLibrary() {
       setErrorMessage('The selected library item could not be deleted.')
     } finally {
       setIsDeleting(false)
-    }
-  }
-
-  async function browseSubtitleFile(): Promise<string | null> {
-    const contentApi = getContentApi()
-    if (!contentApi) {
-      setErrorMessage('The desktop content bridge is unavailable.')
-      return null
-    }
-
-    try {
-      return await contentApi.browseSubtitleFile()
-    } catch {
-      setErrorMessage('The subtitle file picker could not be opened.')
-      return null
     }
   }
 
@@ -408,7 +393,6 @@ export function useContentLibrary() {
   }
 
   return {
-    browseSubtitleFile,
     createArticleFromPaste,
     createArticleFromUrl,
     generatePracticeSentences,

@@ -1,0 +1,31 @@
+import type { FastifyError, FastifyInstance } from "fastify";
+
+import { ReviewAlreadyRecordedError } from "@sona/services/content/daily-review-service";
+
+/** Answers with plain words. Paths, keys and program details stay in the log. */
+export function registerErrorHandler(app: FastifyInstance) {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const send = (status: number, message: string) =>
+      reply.code(status).send({ error: { message } });
+
+    if (error instanceof ReviewAlreadyRecordedError) {
+      return send(409, error.message);
+    }
+
+    if (error.statusCode === 413) {
+      return send(413, "That is too large to send to Sona.");
+    }
+
+    if (error.statusCode !== undefined && error.statusCode < 500) {
+      return send(error.statusCode, "Sona received input it cannot use.");
+    }
+
+    request.log.error(error);
+
+    if (/was not found|no longer available/i.test(error.message)) {
+      return send(404, "That item was not found. Reload the page.");
+    }
+
+    return send(500, "Something went wrong in Sona.");
+  });
+}

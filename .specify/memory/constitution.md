@@ -1,37 +1,43 @@
 <!--
 Sync Impact Report
-Version change: N/A -> 1.0.0
+Version change: 1.0.0 -> 2.0.0 (MAJOR: Principle I redefined, offline rule removed)
+Rationale: Sona moves from a desktop app to a private web app on the learner's
+own server (decided 2026-12-25, Phases 7 to 10).
 Modified principles:
-- Template Principle 1 -> I. Local-First Learning
-- Template Principle 2 -> II. Learner-Owned Content Pipeline
-- Template Principle 3 -> III. Bounded Review Load
-- Template Principle 4 -> IV. Listening and Reading Reinforce Each Other
-- Template Principle 5 -> V. Personal-Use Simplicity, Public-Ready Architecture
-Added sections:
+- I. Local-First Learning -> I. Learner-Owned Server
+Unchanged principles: II, III, IV, V
+Modified sections:
 - Product Boundaries
 - Delivery Workflow
-Removed sections:
-- None
-Templates requiring updates:
+Added sections: None
+Removed sections: None
+Templates and guidance:
 - ✅ .specify/templates/plan-template.md
 - ✅ .specify/templates/spec-template.md
 - ✅ .specify/templates/tasks-template.md
-Follow-up TODOs:
-- None
+- ✅ .github/copilot-instructions.md
+- ⚠ README.md (update when the web server exists, Phase 7)
+- ⚠ DESIGN.md (still says "desktop app" and "keys stay on your device";
+  the look does not change in Phase 7)
+Follow-up TODOs: None
 -->
 # Sona Constitution
 
 ## Core Principles
 
-### I. Local-First Learning
+### I. Learner-Owned Server
 Sona MUST store learner content, schedules, progress, generated study material,
-and settings on the local device by default. Core study flows MUST NOT require
-accounts, remote persistence, telemetry, or cloud-only processing. Any future
-network capability MUST be strictly additive, disabled by default, and unable to
-change the offline learning loop.
+audio, and settings on a server that the learner controls. Learner data MUST NOT
+be kept on third-party storage, except for backups that the learner sets up.
+Sona MUST NOT send telemetry. Outside services, such as language models and
+voice, MAY receive only the text needed for the request. When such a service is
+down or not set up, saved lessons and review MUST keep working. Using Sona
+without a connection to its server is not required. API keys MUST stay on the
+server: they MUST NOT be sent to the browser or committed to the repository.
+The server MUST listen only on the local machine until it requires a password.
 
-Rationale: privacy, ownership, and offline reliability are product promises, not
-implementation details.
+Rationale: privacy and ownership are product promises. They depend on who
+controls the data, not on which machine shows it.
 
 ### II. Learner-Owned Content Pipeline
 Every learning loop MUST begin from learner-supplied or learner-approved
@@ -76,13 +82,14 @@ distribution behind a redesign.
 
 ## Product Boundaries
 
-- Sona MUST optimize for self-directed Korean language study on desktop-class
-	environments first.
+- Sona MUST run in a web browser and optimize for self-directed Korean language
+	study on desktop-class screens first.
 - The product MUST support learner-provided source material as the primary path
 	to new study content; generated material may supplement that flow but MUST NOT
 	become the only meaningful path.
-- The product MUST remain usable without subscriptions, user identity,
-	multi-tenant infrastructure, or mandatory online services.
+- The product MUST NOT need subscriptions, user accounts, or multi-tenant
+	infrastructure. One password for the learner is allowed.
+- Paid outside services MUST NOT be required to study saved content.
 - Changes to persistence MUST preserve existing learner data through explicit
 	migrations, import/export compatibility, or documented recovery steps.
 
@@ -90,16 +97,16 @@ distribution behind a redesign.
 
 - Every specification MUST document the local data it creates or mutates, the
 	source provenance it preserves, the review-load impact it introduces, and any
-	offline or TTS fallback behavior.
-- Every implementation plan MUST pass a Constitution Check covering local-first
-	operation, learner-owned content, bounded review load, listening and reading
+	fallback behavior when TTS or another outside service is not available.
+- Every implementation plan MUST pass a Constitution Check covering
+	learner-owned server operation, learner-owned content, bounded review load, listening and reading
 	integration, and complexity justification for any new dependency.
 - Any feature that changes scheduling, persistence, content derivation,
 	import/export, or TTS orchestration MUST include automated regression coverage
 	plus a manual acceptance path from import to study to review.
-- Release readiness MUST verify offline startup, upgrade safety for existing
-	learner data, and that no new flow silently introduces account or cloud
-	requirements.
+- Release readiness MUST verify that saved content works without outside
+	services, that existing learner data survives the upgrade, and that no new
+	flow sends learner data to third-party storage.
 
 ## Governance
 
@@ -118,4 +125,4 @@ distribution behind a redesign.
 - Operational guidance may evolve in other files, but those files MUST remain
 	consistent with this constitution.
 
-**Version**: 1.0.0 | **Ratified**: 2026-04-18 | **Last Amended**: 2026-04-18
+**Version**: 2.0.0 | **Ratified**: 2026-04-18 | **Last Amended**: 2026-12-25

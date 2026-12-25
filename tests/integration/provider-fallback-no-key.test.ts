@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GeneratedContentService } from "../../apps/desktop/src/main/content/generated-content-service.js";
+import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
 import { registerContentHandlers } from "../../apps/desktop/src/main/ipc/content-handlers.js";
-import { OpenRouterContentGenerator } from "../../apps/desktop/src/main/providers/openrouter-content-generator.js";
+import { OpenRouterContentGenerator } from "../../packages/services/src/providers/openrouter-content-generator.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
@@ -67,6 +67,7 @@ describe("provider fallback no-key behavior", () => {
 
     const result = await generateHandler(undefined, {
       topic: "coffee shop",
+      sentenceCount: 10,
       difficulty: 2,
     });
 

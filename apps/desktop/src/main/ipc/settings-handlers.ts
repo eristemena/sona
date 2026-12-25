@@ -1,13 +1,7 @@
 import { BrowserWindow, ipcMain, nativeTheme } from "electron";
 import type {
   SaveStudyPreferencesInput,
-  StudyPreferencesSnapshot,
 } from "@sona/domain/contracts/window-sona";
-import { STUDY_TTS_VOICE_OPTIONS } from "@sona/domain/settings/study-preferences";
-import {
-  isStudyKoreanLevel,
-  type StudyKoreanLevel,
-} from "@sona/domain/settings/study-preferences";
 
 import {
   isReadingAudioMode,
@@ -20,9 +14,13 @@ import {
   type ThemePreferenceMode,
 } from "@sona/domain/settings/theme-preference";
 
+import {
+  createStudyPreferencesSnapshot,
+  saveStudyPreferences,
+} from "@sona/services/settings/study-preferences-actions";
 import type { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
-import { OpenAiSettingsService } from "../providers/openai-settings-service.js";
-import { OpenRouterSettingsService } from "../providers/openrouter-settings-service.js";
+import { OpenAiSettingsService } from "@sona/services/providers/openai-settings-service";
+import { OpenRouterSettingsService } from "@sona/services/providers/openrouter-settings-service";
 
 const CHANNELS = {
   getThemePreference: "sona:settings:get-theme-preference",
@@ -193,45 +191,12 @@ export function registerSettingsHandlersWithRuntime(
   runtime.ipcMain.handle(
     CHANNELS.saveStudyPreferences,
     (_event, input: SaveStudyPreferencesInput) => {
-      const normalizedInput = normalizeStudyPreferencesInput(input);
-
-      if ("openRouterApiKey" in normalizedInput) {
-        options.settingsRepository.setOpenRouterApiKey(
-          normalizedInput.openRouterApiKey,
-        );
-      }
-      if ("openAiApiKey" in normalizedInput) {
-        options.settingsRepository.setOpenAiApiKey(
-          normalizedInput.openAiApiKey,
-        );
-      }
-      options.settingsRepository.setReadingAudioVoice(
-        normalizedInput.selectedVoice,
+      return saveStudyPreferences(
+        options.settingsRepository,
+        openRouterSettingsService,
+        openAiSettingsService,
+        input,
       );
-      options.settingsRepository.setDailyStudyGoal(normalizedInput.dailyGoal);
-      options.settingsRepository.setStudyKoreanLevel(
-        normalizedInput.koreanLevel,
-      );
-      options.settingsRepository.setMaxLlmCallsPerSession(
-        normalizedInput.maxLlmCallsPerSession,
-      );
-      options.settingsRepository.setAnnotationCacheDays(
-        normalizedInput.annotationCacheDays,
-      );
-      openAiSettingsService.markConfigurationChanged();
-      openRouterSettingsService.markConfigurationChanged();
-
-      return {
-        openAiKeyStatus: openAiSettingsService.getProviderKeyStatus(),
-        openRouterKeyStatus: openRouterSettingsService.getProviderKeyStatus(),
-        selectedVoice: options.settingsRepository.getReadingAudioVoice(),
-        dailyGoal: options.settingsRepository.getDailyStudyGoal(),
-        koreanLevel: options.settingsRepository.getStudyKoreanLevel(),
-        maxLlmCallsPerSession:
-          options.settingsRepository.getMaxLlmCallsPerSession(),
-        annotationCacheDays:
-          options.settingsRepository.getAnnotationCacheDays(),
-      };
     },
   );
   runtime.ipcMain.handle(CHANNELS.clearAnnotationCache, () => ({
@@ -242,73 +207,3 @@ export function registerSettingsHandlersWithRuntime(
 }
 
 export { CHANNELS as SETTINGS_CHANNELS, emitThemeChanged };
-
-function createStudyPreferencesSnapshot(
-  settingsRepository: SqliteSettingsRepository,
-  openRouterSettingsService: OpenRouterSettingsService,
-  openAiSettingsService: OpenAiSettingsService,
-): StudyPreferencesSnapshot {
-  return {
-    openAiKeyStatus: openAiSettingsService.getProviderKeyStatus(),
-    openRouterKeyStatus: openRouterSettingsService.getProviderKeyStatus(),
-    availableVoices: STUDY_TTS_VOICE_OPTIONS,
-    selectedVoice: settingsRepository.getReadingAudioVoice(),
-    dailyGoal: settingsRepository.getDailyStudyGoal(),
-    koreanLevel: settingsRepository.getStudyKoreanLevel(),
-    maxLlmCallsPerSession: settingsRepository.getMaxLlmCallsPerSession(),
-    annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
-  };
-}
-
-function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {
-  if (!input || typeof input !== "object") {
-    throw new Error("Invalid study preferences input.");
-  }
-
-  if (!isStudyKoreanLevel(input.koreanLevel)) {
-    throw new Error("Invalid study preferences Korean level.");
-  }
-
-  if (!isReadingAudioVoice(input.selectedVoice)) {
-    throw new Error("Invalid study preferences voice.");
-  }
-
-  if (
-    typeof input.dailyGoal !== "number" ||
-    !Number.isFinite(input.dailyGoal)
-  ) {
-    throw new Error("Invalid daily study goal.");
-  }
-
-  return {
-    selectedVoice: input.selectedVoice,
-    dailyGoal: Math.max(1, Math.min(500, Math.trunc(input.dailyGoal))),
-    koreanLevel: input.koreanLevel as StudyKoreanLevel,
-    maxLlmCallsPerSession: Math.max(
-      1,
-      Math.min(50, Math.trunc(input.maxLlmCallsPerSession)),
-    ),
-    annotationCacheDays: Math.max(
-      1,
-      Math.min(90, Math.trunc(input.annotationCacheDays)),
-    ),
-    ...(Object.prototype.hasOwnProperty.call(input, "openAiApiKey")
-      ? {
-          openAiApiKey:
-            typeof input.openAiApiKey === "string" &&
-            input.openAiApiKey.trim().length > 0
-              ? input.openAiApiKey.trim()
-              : null,
-        }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(input, "openRouterApiKey")
-      ? {
-          openRouterApiKey:
-            typeof input.openRouterApiKey === "string" &&
-            input.openRouterApiKey.trim().length > 0
-              ? input.openRouterApiKey.trim()
-              : null,
-        }
-      : {}),
-  };
-}
