@@ -1176,6 +1176,19 @@ export class SqliteContentLibraryRepository {
     const weeklyByDate = new Map(
       weeklyRows.map((row) => [row.study_date, row]),
     );
+    // Also the cards of a review that was not finished.
+    const ratingsByDate = new Map(
+      this.database
+        .prepare(
+          `
+            SELECT date(reviewed_at / 1000, 'unixepoch', 'localtime') AS study_date, COUNT(*)
+            FROM review_events
+            GROUP BY study_date
+          `,
+        )
+        .raw()
+        .all() as Array<[string, number]>,
+    );
 
     const recentVocabulary = this.database
       .prepare(
@@ -1212,17 +1225,9 @@ export class SqliteContentLibraryRepository {
       )
       .get() as ResumeContextRow | undefined;
 
-    const streakRows = this.database
-      .prepare(
-        `
-          SELECT DISTINCT study_date
-          FROM study_sessions
-          WHERE cards_reviewed > 0
-          ORDER BY study_date DESC
-        `,
-      )
-      .all() as Array<{ study_date: string }>;
-    const studyDays = new Set(streakRows.map((row) => row.study_date));
+    const studyDays = new Set(
+      this.database.prepare("SELECT study_date FROM study_days").pluck().all() as string[],
+    );
 
     return {
       generatedAt,
@@ -1241,7 +1246,13 @@ export class SqliteContentLibraryRepository {
 
         return {
           date,
-          cardsReviewed: row?.cards_reviewed ?? 0,
+          // A finished review has its ratings too, so never add the two.
+          cardsReviewed: Math.max(
+            row?.cards_reviewed ?? 0,
+            ratingsByDate.get(date) ?? 0,
+            // The card can be deleted, but it was a study day.
+            studyDays.has(date) ? 1 : 0,
+          ),
           minutesStudied: row?.minutes_studied ?? 0,
           isToday: date === todayKey,
         };

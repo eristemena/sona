@@ -74,14 +74,12 @@ export interface StudyPreferencesSnapshot {
   voiceName: string;
   dailyGoal: number;
   koreanLevel: string;
-  maxLlmCallsPerSession: number;
   annotationCacheDays: number;
 }
 
 export interface SaveStudyPreferencesInput {
   dailyGoal: number;
   koreanLevel: string;
-  maxLlmCallsPerSession: number;
   annotationCacheDays: number;
 }
 
@@ -90,7 +88,6 @@ export interface SaveStudyPreferencesResult {
   textKeyStatus: ProviderKeyStatus;
   dailyGoal: number;
   koreanLevel: string;
-  maxLlmCallsPerSession: number;
   annotationCacheDays: number;
 }
 

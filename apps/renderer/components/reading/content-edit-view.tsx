@@ -7,6 +7,7 @@ import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-lib
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
 import type { ContentBlockSummary } from '../../lib/content-library-filters'
+import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { Button } from '../ui/button'
 import {
   Dialog,
@@ -16,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
+import { LoginEndedMessage } from '../ui/error-message'
 
 const DIFFICULTY_OPTIONS = [
   { value: 1, label: '초급' },
@@ -85,6 +87,7 @@ export function ContentEditView({
     return false
   }, [title, initialTitle, difficulty, initialDifficulty, deletedBlockIds, blocks])
 
+  const isLoginEnded = useUnsavedText(hasChanges)
   const canSave = blocks.length > 0 && hasChanges
 
   function handleBlockTextChange(tempId: string, value: string) {
@@ -183,7 +186,8 @@ export function ContentEditView({
         return
       }
 
-      setErrorMessage(result.message)
+      // A login that ended has its own message.
+      setErrorMessage(hasLoginEnded() ? null : result.message)
     } catch {
       setErrorMessage('An unexpected error occurred while saving.')
     } finally {
@@ -234,6 +238,8 @@ export function ContentEditView({
           {isSaving ? 'Saving…' : 'Save'}
         </Button>
       </header>
+
+      {isLoginEnded ? <LoginEndedMessage className="sticky top-0 z-10 mt-4 rounded-lg" /> : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-180 px-6 pb-30 pt-8">

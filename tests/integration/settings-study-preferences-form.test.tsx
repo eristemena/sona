@@ -42,7 +42,6 @@ beforeEach(() => {
     voiceName: 'Hyunsu',
     dailyGoal: 20,
     koreanLevel: 'topik-i-core',
-    maxLlmCallsPerSession: 12,
     annotationCacheDays: 14,
   })
   saveStudyPreferences.mockResolvedValue({
@@ -58,7 +57,6 @@ beforeEach(() => {
     },
     dailyGoal: 35,
     koreanLevel: 'topik-ii-core',
-    maxLlmCallsPerSession: 16,
     annotationCacheDays: 10,
   })
   validateVoiceKey.mockResolvedValue({
@@ -123,6 +121,8 @@ describe('study preferences form', () => {
 
     await user.click(screen.getByRole('button', { name: 'TOPIK II' }))
 
+    expect(screen.queryByText(/LLM calls/i)).toBeNull()
+
     // No field for a key, only whether it is set.
     expect(screen.queryByPlaceholderText(/sk-/)).toBeNull()
     expect(screen.getAllByText('The key is not set.')).toHaveLength(2)
@@ -131,7 +131,6 @@ describe('study preferences form', () => {
       expect(saveStudyPreferences).toHaveBeenCalledWith({
         dailyGoal: 35,
         koreanLevel: 'topik-ii-core',
-        maxLlmCallsPerSession: 12,
         annotationCacheDays: 14,
       })
     })

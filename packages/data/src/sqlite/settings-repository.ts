@@ -9,12 +9,10 @@ import {
 import {
   DEFAULT_ANNOTATION_CACHE_DAYS,
   DEFAULT_DAILY_STUDY_GOAL,
-  DEFAULT_MAX_LLM_CALLS_PER_SESSION,
   DEFAULT_STUDY_KOREAN_LEVEL,
   normalizeStudyKoreanLevelRecord,
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
-  STUDY_MAX_LLM_CALLS_SETTING_KEY,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
@@ -63,20 +61,6 @@ export class SqliteSettingsRepository {
     }
 
     return parsed.target;
-  }
-
-  getMaxLlmCallsPerSession(): number {
-    const existing = this.getSetting(STUDY_MAX_LLM_CALLS_SETTING_KEY);
-    const parsed = existing
-      ? normalizePositiveIntegerSettingRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      this.setMaxLlmCallsPerSession(DEFAULT_MAX_LLM_CALLS_PER_SESSION);
-      return DEFAULT_MAX_LLM_CALLS_PER_SESSION;
-    }
-
-    return parsed.value;
   }
 
   getStudyKoreanLevel(): StudyKoreanLevel {
@@ -141,13 +125,6 @@ export class SqliteSettingsRepository {
   setAnnotationCacheDays(days: number) {
     this.setJsonSetting(STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY, {
       value: normalizeAnnotationCacheDays(days),
-      updatedAt: Date.now(),
-    });
-  }
-
-  setMaxLlmCallsPerSession(value: number) {
-    this.setJsonSetting(STUDY_MAX_LLM_CALLS_SETTING_KEY, {
-      value: normalizeMaxLlmCallsPerSession(value),
       updatedAt: Date.now(),
     });
   }
@@ -248,14 +225,6 @@ function normalizeAnnotationCacheDays(value: number): number {
   }
 
   return Math.max(1, Math.min(90, Math.trunc(value)));
-}
-
-function normalizeMaxLlmCallsPerSession(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_MAX_LLM_CALLS_PER_SESSION;
-  }
-
-  return Math.max(1, Math.min(50, Math.trunc(value)));
 }
 
 function normalizeDailyStudyGoalRecord(

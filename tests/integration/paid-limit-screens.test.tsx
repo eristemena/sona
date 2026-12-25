@@ -24,7 +24,6 @@ const saved: Record<string, unknown> = {
     voiceName: "Hyunsu",
     dailyGoal: 20,
     koreanLevel: "topik-i-core",
-    maxLlmCallsPerSession: 12,
     annotationCacheDays: 14,
   },
   "reading/getReadingSession": {

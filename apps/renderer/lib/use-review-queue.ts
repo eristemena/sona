@@ -1,8 +1,8 @@
 'use client'
 
-import { startTransition, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { ReviewQueueSnapshot } from '@sona/domain/content'
+import type { ReviewQueueCard, ReviewQueueSnapshot } from '@sona/domain/content'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 function getReviewApi(): WindowSona['review'] | null {
@@ -17,59 +17,18 @@ export function useReviewQueue(limit = 50) {
   const [snapshot, setSnapshot] = useState<ReviewQueueSnapshot | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const latestRequest = useRef(0)
 
-  useEffect(() => {
-    let active = true
+  /** The cards that are open stay, also when this fails. */
+  const refresh = useCallback(async () => {
+    const request = ++latestRequest.current
+    const isLatest = () => request === latestRequest.current
 
-    async function loadQueue() {
-      const reviewApi = getReviewApi()
-      if (!reviewApi) {
-        if (active) {
-          setSnapshot(null)
-          setErrorMessage('Sona is not ready yet. Reload the page.')
-          setIsLoading(false)
-        }
-        return
-      }
-
-      setIsLoading(true)
-      setErrorMessage(null)
-
-      try {
-        const nextSnapshot = await reviewApi.getQueue(limit)
-        if (!active) {
-          return
-        }
-
-        startTransition(() => {
-          setSnapshot(nextSnapshot)
-        })
-      } catch {
-        if (active) {
-          setSnapshot(null)
-          setErrorMessage('The daily review queue could not be loaded.')
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    void loadQueue()
-
-    return () => {
-      active = false
-    }
-  }, [limit])
-
-  async function refresh() {
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setSnapshot(null)
       setErrorMessage('Sona is not ready yet. Reload the page.')
       setIsLoading(false)
-      return null
+      return
     }
 
     setIsLoading(true)
@@ -77,17 +36,41 @@ export function useReviewQueue(limit = 50) {
 
     try {
       const nextSnapshot = await reviewApi.getQueue(limit)
-      startTransition(() => {
+      if (isLatest()) {
         setSnapshot(nextSnapshot)
-      })
-      return nextSnapshot
+      }
     } catch {
-      // Keep the cards that are open: they are still due.
-      setErrorMessage('The daily review queue could not be loaded.')
-      return null
+      if (isLatest()) {
+        setErrorMessage('The daily review queue could not be loaded.')
+      }
     } finally {
-      setIsLoading(false)
+      if (isLatest()) {
+        setIsLoading(false)
+      }
     }
+  }, [limit])
+
+  useEffect(() => {
+    void refresh()
+
+    return () => {
+      latestRequest.current += 1
+    }
+  }, [refresh])
+
+  /** Shows what was just saved without waiting for the server. Load the cards again after it. */
+  function changeCards(change: (cards: ReviewQueueCard[]) => ReviewQueueCard[]) {
+    // An answer that is on its way does not have the change.
+    latestRequest.current += 1
+    setSnapshot((current) => {
+      if (!current) {
+        return current
+      }
+
+      const cards = change(current.cards)
+      const dueCount = Math.max(0, current.dueCount - (current.cards.length - cards.length))
+      return { ...current, cards, dueCount }
+    })
   }
 
   return {
@@ -95,5 +78,6 @@ export function useReviewQueue(limit = 50) {
     isLoading,
     errorMessage,
     refresh,
+    changeCards,
   }
 }

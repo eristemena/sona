@@ -53,7 +53,6 @@ export function registerSettingsRoutes(
     object({
       dailyGoal: integer,
       koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
-      maxLlmCallsPerSession: integer,
       annotationCacheDays: integer,
     }),
     (input) =>

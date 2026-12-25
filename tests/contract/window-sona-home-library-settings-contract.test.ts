@@ -21,7 +21,6 @@ describe('window.sona home, library, and settings contract', () => {
         saveStudyPreferences: (input: {
           dailyGoal: number;
           koreanLevel: string;
-          maxLlmCallsPerSession: number;
           annotationCacheDays: number;
         }) => Promise<unknown>;
         validateVoiceKey: () => Promise<unknown>;
@@ -38,7 +37,6 @@ describe('window.sona home, library, and settings contract', () => {
     await typedApi.settings.saveStudyPreferences({
       dailyGoal: 20,
       koreanLevel: "topik-i-core",
-      maxLlmCallsPerSession: 12,
       annotationCacheDays: 14,
     });
     await typedApi.settings.validateVoiceKey();
@@ -60,7 +58,6 @@ describe('window.sona home, library, and settings contract', () => {
       {
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 12,
         annotationCacheDays: 14,
       },
     );
@@ -90,7 +87,6 @@ describe('window.sona home, library, and settings contract', () => {
       api.settings.saveStudyPreferences({
         dailyGoal: 0,
         koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 12,
         annotationCacheDays: 14,
       }),
     ).rejects.toThrow("Invalid study preferences payload.");
@@ -99,7 +95,6 @@ describe('window.sona home, library, and settings contract', () => {
       api.settings.saveStudyPreferences({
         dailyGoal: 20,
         koreanLevel: "",
-        maxLlmCallsPerSession: 12,
         annotationCacheDays: 14,
       }),
     ).rejects.toThrow("Invalid study preferences payload.");
@@ -108,16 +103,6 @@ describe('window.sona home, library, and settings contract', () => {
       api.settings.saveStudyPreferences({
         dailyGoal: 20,
         koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 0,
-        annotationCacheDays: 14,
-      }),
-    ).rejects.toThrow("Invalid study preferences payload.");
-
-    await expect(
-      api.settings.saveStudyPreferences({
-        dailyGoal: 20,
-        koreanLevel: "topik-i-core",
-        maxLlmCallsPerSession: 12,
         annotationCacheDays: 0,
       }),
     ).rejects.toThrow("Invalid study preferences payload.");

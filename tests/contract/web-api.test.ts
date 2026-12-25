@@ -264,7 +264,6 @@ describe("web API: settings", () => {
     await api.settings.saveStudyPreferences({
       dailyGoal: 15,
       koreanLevel: "topik-i-core",
-      maxLlmCallsPerSession: 12,
       annotationCacheDays: 14,
     });
 

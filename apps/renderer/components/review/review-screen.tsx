@@ -1,9 +1,13 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
+
+import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSession } from '../../lib/use-review-session'
 import { useReviewSentenceAudio } from "../../lib/use-review-sentence-audio";
 import { useKnownWordOnboarding } from '../../lib/use-known-word-onboarding'
 import { Button } from '../ui/button'
+import { ErrorMessage } from '../ui/error-message'
 import { KnownWordOnboarding } from './known-word-onboarding'
 import { ReviewCard } from './review-card'
 import { ReviewRatingGrid } from './review-rating-grid'
@@ -26,12 +30,16 @@ export function ReviewScreen() {
     isLoading,
     errorMessage,
     isFlipped,
+    isEditing,
     isSubmitting,
     isSavingDetails,
     isUpdatingKnownWord,
     submissionMessage,
+    failure,
     undoKnownWord,
     revealAnswer,
+    startEditing,
+    stopEditing,
     markCurrentCardKnown,
     saveCardDetails,
     submitRating,
@@ -49,6 +57,37 @@ export function ReviewScreen() {
       ? Math.min(100, (cardsCompleted / sessionCardTotal) * 100)
       : 0;
   const dueCount = snapshot?.dueCount ?? 0;
+  const isBusy = isSubmitting || isSavingDetails || isUpdatingKnownWord;
+  const canRate = isFlipped && !isEditing && !isBusy;
+  const isWaitingForCards = !currentCard && !hasCompletedSession;
+
+  useReviewKeys({
+    onOpen: currentCard && !isFlipped ? revealAnswer : null,
+    onRate: canRate ? (rating) => void submitRating(rating) : null,
+  });
+
+  // The keys work at once, and space never presses a button of the card before.
+  const answerRef = useRef<HTMLDivElement | null>(null);
+  const revealRef = useRef<HTMLButtonElement | null>(null);
+  const currentCardId = currentCard?.front.id;
+  useEffect(() => {
+    if (currentCardId && !isEditing) {
+      (isFlipped ? answerRef : revealRef).current?.focus({
+        preventScroll: true,
+      });
+    }
+  }, [currentCardId, isEditing, isFlipped]);
+
+  const undoButton = undoKnownWord ? (
+    <Button
+      disabled={isBusy || isEditing}
+      onClick={() => void undoMarkKnownWord()}
+      type="button"
+      variant="ghost"
+    >
+      Undo known word
+    </Button>
+  ) : null;
 
   return (
     <section className="flex flex-col gap-6">
@@ -75,17 +114,8 @@ export function ReviewScreen() {
         </div>
       </header>
 
-      {errorMessage ? (
-        <div
-          className="rounded-[1.25rem] border px-4 py-3 text-sm text-(--text-primary)"
-          style={{
-            backgroundColor:
-              "color-mix(in srgb, var(--danger) 12%, transparent)",
-            borderColor: "color-mix(in srgb, var(--danger) 50%, var(--border))",
-          }}
-        >
-          {errorMessage}
-        </div>
+      {errorMessage && isWaitingForCards ? (
+        <ErrorMessage>{errorMessage}</ErrorMessage>
       ) : null}
 
       {!isLoadingOnboarding ? (
@@ -96,19 +126,15 @@ export function ReviewScreen() {
         />
       ) : null}
 
-      {submissionMessage ? (
+      {failure?.place === "undo" ? (
+        <ErrorMessage className="flex items-center justify-between gap-3">
+          <span>{failure.text}</span>
+          {undoButton}
+        </ErrorMessage>
+      ) : submissionMessage ? (
         <div className="flex items-center justify-between gap-3 rounded-[1.25rem] border border-[color-mix(in_srgb,var(--success)_45%,var(--border))] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
           <span>{submissionMessage}</span>
-          {undoKnownWord ? (
-            <Button
-              disabled={isUpdatingKnownWord}
-              onClick={() => void undoMarkKnownWord()}
-              type="button"
-              variant="ghost"
-            >
-              Undo known word
-            </Button>
-          ) : null}
+          {undoButton}
         </div>
       ) : null}
 
@@ -131,7 +157,11 @@ export function ReviewScreen() {
         </div>
       ) : null}
 
-      {isLoading ? (
+      {failure?.place === "card" && !currentCard ? (
+        <ErrorMessage>{failure.text}</ErrorMessage>
+      ) : null}
+
+      {isLoading && isWaitingForCards ? (
         <div className="grid min-h-105 place-items-center rounded-[1.75rem] border border-(--border) bg-(--bg-surface)/70 p-8">
           <p className="text-sm text-(--text-secondary)">
             Loading the oldest due cards…
@@ -139,7 +169,8 @@ export function ReviewScreen() {
         </div>
       ) : null}
 
-      {!isLoading && !errorMessage && !currentCard ? (
+      {hasCompletedSession ||
+      (!isLoading && !errorMessage && !currentCard) ? (
         <div className="grid min-h-105 place-items-center rounded-[1.75rem] border border-dashed border-(--border) bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_7%,transparent),transparent_58%)] p-8 text-center">
           <div className="max-w-md space-y-3">
             {hasCompletedSession ? (
@@ -170,11 +201,16 @@ export function ReviewScreen() {
         </div>
       ) : null}
 
-      {!isLoading && currentCard ? (
+      {currentCard ? (
         <div className="mx-auto flex w-full max-w-140 flex-col gap-4">
           <ReviewCard
+            answerRef={answerRef}
             card={currentCard}
+            failureMessage={failure?.place === "form" ? failure.text : null}
+            isBusy={isBusy}
+            isEditing={isEditing}
             isFlipped={isFlipped}
+            revealRef={revealRef}
             isMarkingKnown={isUpdatingKnownWord}
             isSavingDetails={isSavingDetails}
             canReplaySentenceAudio={canReplay}
@@ -182,6 +218,8 @@ export function ReviewScreen() {
               Boolean(currentCard.back.romanization) &&
               Boolean(currentCard.back.sentenceContext)
             }
+            onCancelEdit={stopEditing}
+            onEdit={startEditing}
             onFlip={revealAnswer}
             onMarkKnown={markCurrentCardKnown}
             onReplaySentenceAudio={replay}
@@ -192,11 +230,15 @@ export function ReviewScreen() {
               {sentenceAudioMessage}
             </p>
           ) : null}
+          {failure?.place === "card" ? (
+            <ErrorMessage>{failure.text}</ErrorMessage>
+          ) : null}
           <ReviewRatingGrid
-            disabled={!isFlipped || isSubmitting}
+            disabled={!canRate}
             onRate={(rating) => void submitRating(rating)}
           />
-          <audio ref={audioRef} preload="none" />
+          {/* Its own player for each card, so the sound stops with the card. */}
+          <audio key={currentCardId} ref={audioRef} preload="none" />
         </div>
       ) : null}
     </section>

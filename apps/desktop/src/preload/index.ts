@@ -94,9 +94,6 @@ function isStudyPreferencesInput(value: unknown): value is SaveStudyPreferencesI
     candidate.dailyGoal > 0 &&
     typeof candidate.koreanLevel === "string" &&
     candidate.koreanLevel.trim().length > 0 &&
-    typeof candidate.maxLlmCallsPerSession === "number" &&
-    Number.isInteger(candidate.maxLlmCallsPerSession) &&
-    candidate.maxLlmCallsPerSession > 0 &&
     typeof candidate.annotationCacheDays === "number" &&
     Number.isInteger(candidate.annotationCacheDays) &&
     candidate.annotationCacheDays > 0

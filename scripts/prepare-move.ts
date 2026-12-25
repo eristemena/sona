@@ -287,7 +287,7 @@ export function compareData(source: Db, result: Db, added: Record<string, Row[]>
     if (table === "schema_migrations") {
       // Three web steps are added (file names, logins, keys), and one for the clips of the new voice.
       const versions = after.map(({ version }) => version);
-      const expected = [...before.map(({ version }) => version), 8, 9, 10, 11];
+      const expected = [...before.map(({ version }) => version), 8, 9, 10, 11, 12];
       if ([...new Set(expected)].sort((a, b) => Number(a) - Number(b)).join() !== versions.join()) {
         problems.push(`other steps than expected: ${versions.join(", ")}`);
       }

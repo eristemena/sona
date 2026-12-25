@@ -43,6 +43,7 @@ describe('shell schema contract', () => {
       expect.arrayContaining([
         "schema_migrations",
         "settings",
+        "study_days",
         "study_sessions",
       ]),
     );

@@ -203,6 +203,8 @@ specs/
   007-web-server/
   008-login-and-safety/
   009-go-live/
+  010-voice-and-ai/
+  011-redesign/
 ```
 
 ## Specifications

@@ -111,7 +111,7 @@ describe('review rating buttons layout', () => {
     window.sona.review.getQueue = vi.fn(async () => Promise.reject(new Error('stopped')))
     await user.click(screen.getByRole('button', { name: /^Good/ }))
 
-    expect(await screen.findByText('The rating could not be saved right now.')).toBeInTheDocument()
+    expect(await screen.findByText('Your rating was not saved. Choose your rating again.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '천천히' })).toBeInTheDocument()
     expect(screen.queryByText('Nothing is due right now.')).not.toBeInTheDocument()
   })

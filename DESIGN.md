@@ -902,7 +902,6 @@ Claude API Key (Text)
 
 #### Section: Advanced
 
-- **LLM call cap:** number input, label "Max LLM calls per session", sublabel "Prevents runaway API usage. Default: 100."
 - **Annotation cache TTL:** number input (days), label "Annotation cache duration", sublabel "Cached annotations older than this are refreshed in the background. Default: 30 days."
 - **Clear annotation cache:** Danger Ghost button, label "Clear annotation cache", sublabel "Forces all word annotations to be re-fetched from the LLM. Cannot be undone." Triggers a confirmation dialog.
 

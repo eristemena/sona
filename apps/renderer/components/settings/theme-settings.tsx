@@ -49,7 +49,6 @@ const THEME_OPTIONS: Array<{
 interface SettingsDraft {
   dailyGoal: number;
   koreanLevel: StudyKoreanLevel;
-  maxLlmCallsPerSession: number;
   annotationCacheDays: number;
 }
 
@@ -90,7 +89,6 @@ export function ThemeSettings() {
         const nextDraft: SettingsDraft = {
           dailyGoal: snapshot.dailyGoal,
           koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
-          maxLlmCallsPerSession: snapshot.maxLlmCallsPerSession,
           annotationCacheDays: snapshot.annotationCacheDays,
         };
 
@@ -147,7 +145,6 @@ export function ThemeSettings() {
           ...activeDraft,
           dailyGoal: result.dailyGoal,
           koreanLevel: result.koreanLevel as StudyKoreanLevel,
-          maxLlmCallsPerSession: result.maxLlmCallsPerSession,
           annotationCacheDays: result.annotationCacheDays,
         };
 
@@ -345,20 +342,6 @@ export function ThemeSettings() {
         </SettingsSection>
 
         <SettingsSection label="Advanced">
-          <StepperField
-            label="Max LLM calls per session"
-            max={50}
-            min={1}
-            onChange={(value) =>
-              setDraft((current) =>
-                current
-                  ? { ...current, maxLlmCallsPerSession: value }
-                  : current,
-              )
-            }
-            value={draft.maxLlmCallsPerSession}
-          />
-
           <StepperField
             label="Annotation cache duration"
             max={90}

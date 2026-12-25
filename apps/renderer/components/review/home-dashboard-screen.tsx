@@ -135,8 +135,8 @@ export function HomeDashboardScreen({
                   No study activity yet
                 </p>
                 <p className="text-sm leading-7 text-(--text-secondary)">
-                  Finish one review session and your weekly activity will start
-                  filling in here.
+                  Rate one card and your weekly activity will start filling in
+                  here.
                 </p>
               </div>
             </div>

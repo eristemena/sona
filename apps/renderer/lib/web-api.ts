@@ -2,14 +2,29 @@ import type { WindowSona } from '@sona/domain/contracts/window-sona'
 import { createShellBootstrapState, type ShellBootstrapState } from '@sona/domain/contracts/shell-bootstrap'
 import { resolveThemePreference, type SystemTheme, type ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
+import { openLogin, reportLogin } from './unsaved-text'
+
 export const SERVER_UNREACHABLE_MESSAGE = 'Sona cannot reach the server. Check that it is running.'
 
 /** An error whose message tells the learner the reason. */
-class ExplainedError extends Error {}
+class ExplainedError extends Error {
+  /** `status` is null when the server did not answer. */
+  constructor(
+    message: string,
+    readonly status: number | null,
+  ) {
+    super(message)
+  }
+}
 
 /** The reason when the server gave one, otherwise what the screen says itself. */
 export function explainError(error: unknown, fallback: string): string {
   return error instanceof ExplainedError ? error.message : fallback
+}
+
+/** The HTTP status, when the server gave a reason. */
+export function errorStatus(error: unknown): number | null {
+  return error instanceof ExplainedError ? error.status : null
 }
 
 /** Sent when the server stops or starts answering. `detail` is true when it cannot be reached. */
@@ -24,11 +39,6 @@ interface CallOptions {
   keepalive?: boolean
 }
 
-/** The login page is outside the app, so everything on the screen is gone too. */
-function openLogin() {
-  globalThis.window?.location?.replace('/login')
-}
-
 async function call<Result>(method: string, input?: unknown, options: CallOptions = {}): Promise<Result> {
   let response: Response
   try {
@@ -40,7 +50,7 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
     })
   } catch {
     reportServer(true)
-    throw new ExplainedError(SERVER_UNREACHABLE_MESSAGE)
+    throw new ExplainedError(SERVER_UNREACHABLE_MESSAGE, null)
   }
 
   reportServer(false)
@@ -49,13 +59,13 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
     | { result?: unknown; error?: { message?: string } }
     | null
 
-  if (response.status === 401) {
-    openLogin()
+  if (response.ok || response.status === 401) {
+    reportLogin(response.ok)
   }
 
   if (!response.ok || !body) {
     const message = body?.error?.message ?? 'Something went wrong in Sona.'
-    throw [401, 404, 409, 424, 429].includes(response.status) ? new ExplainedError(message) : new Error(message)
+    throw [401, 404, 409, 424, 429].includes(response.status) ? new ExplainedError(message, response.status) : new Error(message)
   }
 
   return body.result as Result

@@ -5,25 +5,51 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReviewQueueCard, ReviewRating } from '@sona/domain/content'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { hasLoginEnded } from './unsaved-text'
 import { useReviewQueue } from './use-review-queue'
-import { explainError } from './web-api'
+import { errorStatus, explainError, SERVER_UNREACHABLE_MESSAGE } from './web-api'
 
-function getReviewApi(): WindowSona['review'] | null {
+function getReviewApi(): WindowSona['review'] {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
-    return null
+    throw new NotReadyError()
   }
 
   return window.sona.review
 }
 
+class NotReadyError extends Error {}
+
+/** The reason, and then what to do. */
+function describeFailure(error: unknown, fallback: string, nextStep = ''): string {
+  if (error instanceof NotReadyError) {
+    return 'Sona is not ready yet. Reload the page.'
+  }
+
+  const reason = explainError(error, fallback)
+  if (!nextStep || errorStatus(error) !== null) {
+    return reason
+  }
+
+  return reason === SERVER_UNREACHABLE_MESSAGE
+    ? `${reason} Then ${nextStep}`
+    : `${reason} ${nextStep.charAt(0).toUpperCase()}${nextStep.slice(1)}`
+}
+
+/** Where the learner looks when it fails. */
+interface ReviewFailure {
+  place: 'card' | 'form' | 'undo'
+  text: string
+}
+
 export function useReviewSession(limit = 50) {
-  const { snapshot, isLoading, errorMessage, refresh } = useReviewQueue(limit)
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [isFlipped, setIsFlipped] = useState(false)
+  const { snapshot, isLoading, errorMessage, refresh, changeCards } = useReviewQueue(limit)
+  const [openCardId, setOpenCardId] = useState<string | null>(null)
+  const [editingCardId, setEditingCardId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSavingDetails, setIsSavingDetails] = useState(false)
   const [isUpdatingKnownWord, setIsUpdatingKnownWord] = useState(false)
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null)
+  const [failure, setFailure] = useState<ReviewFailure | null>(null)
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null)
   const [sessionStartDueCount, setSessionStartDueCount] = useState<
     number | null
@@ -33,13 +59,7 @@ export function useReviewSession(limit = 50) {
     reviewCardId: string
     surface: string
   } | null>(null)
-  const preserveFlipAfterRefreshRef = useRef(false)
-
-  useEffect(() => {
-    setCurrentIndex(0)
-    setIsFlipped(preserveFlipAfterRefreshRef.current)
-    preserveFlipAfterRefreshRef.current = false
-  }, [snapshot?.generatedAt])
+  const isBusy = useRef(false)
 
   useEffect(() => {
     if (snapshot && sessionStartDueCount === null) {
@@ -67,56 +87,92 @@ export function useReviewSession(limit = 50) {
         );
   const hasCompletedSession =
     sessionCardTotal > 0 && cardsCompleted >= sessionCardTotal;
+  // A card with an open answer stays, also when the new list starts with another card.
   const currentCard: ReviewQueueCard | null = hasCompletedSession
     ? null
-    : (cards[currentIndex] ?? null);
+    : (cards.find((card) => card.front.id === openCardId) ?? cards[0] ?? null);
+  const isFlipped = currentCard !== null && currentCard.front.id === openCardId
+  const isEditing = isFlipped && currentCard.front.id === editingCardId
 
-  async function submitRating(rating: ReviewRating) {
-    if (!currentCard) {
+  function closeCard(reviewCardId: string) {
+    changeCards((current) => current.filter((card) => card.front.id !== reviewCardId))
+    setOpenCardId(null)
+    setEditingCardId(null)
+  }
+
+  /** One action at a time. A failure changes nothing on the screen but its own message. */
+  async function run(
+    setIsRunning: (running: boolean) => void,
+    action: (reviewApi: WindowSona['review']) => Promise<void>,
+    explain: (error: unknown) => ReviewFailure,
+  ) {
+    if (isBusy.current) {
       return
     }
 
-    const reviewApi = getReviewApi()
-    if (!reviewApi) {
-      setSubmissionMessage('Sona is not ready yet. Reload the page.')
-      return
-    }
-
-    setIsSubmitting(true)
+    isBusy.current = true
+    setIsRunning(true)
     setSubmissionMessage(null)
+    setFailure(null)
 
     try {
-      const nextCardsCompleted = cardsCompleted + 1
-      const reachedSessionEnd =
-        sessionStartedAt !== null &&
-        sessionCardTotal > 0 &&
-        nextCardsCompleted >= sessionCardTotal
-
-      const result = await reviewApi.submitRating({
-        reviewCardId: currentCard.front.id,
-        rating,
-        expectedDueAt: currentCard.front.dueAt,
-        ...(reachedSessionEnd
-          ? {
-              sessionCompletion: {
-                startedAt: sessionStartedAt,
-                cardsReviewed: sessionCardTotal,
-              },
-            }
-          : {}),
-      })
-      await refresh()
-      if (reachedSessionEnd) {
-        setSessionStartedAt(null)
-      }
-      setSubmissionMessage(`Saved ${rating}. Next review in ${result.scheduledDays} day${result.scheduledDays === 1 ? '' : 's'}.`)
+      await action(getReviewApi())
     } catch (error) {
-      setSubmissionMessage(explainError(error, 'The rating could not be saved right now.'))
-      await refresh()
+      // The form has its own message for a login that ended.
+      setFailure(hasLoginEnded() ? null : explain(error))
     } finally {
-      setIsSubmitting(false)
-      setIsFlipped(false)
+      isBusy.current = false
+      setIsRunning(false)
     }
+  }
+
+  async function submitRating(rating: ReviewRating) {
+    if (!currentCard || !isFlipped || isEditing) {
+      return
+    }
+
+    const { id: reviewCardId, dueAt: expectedDueAt } = currentCard.front
+    const reachedSessionEnd =
+      sessionStartedAt !== null &&
+      sessionCardTotal > 0 &&
+      cardsCompleted + 1 >= sessionCardTotal
+
+    await run(
+      setIsSubmitting,
+      async (reviewApi) => {
+        const result = await reviewApi.submitRating({
+          reviewCardId,
+          rating,
+          expectedDueAt,
+          ...(reachedSessionEnd
+            ? {
+                sessionCompletion: {
+                  startedAt: sessionStartedAt,
+                  cardsReviewed: sessionCardTotal,
+                },
+              }
+            : {}),
+        })
+        closeCard(reviewCardId)
+        if (reachedSessionEnd) {
+          setSessionStartedAt(null)
+        }
+        setSubmissionMessage(`Saved ${rating}. Next review in ${result.scheduledDays} day${result.scheduledDays === 1 ? '' : 's'}.`)
+        void refresh()
+      },
+      (error) => {
+        // Rated or removed in another tab: this card is not due any more.
+        if ([404, 409].includes(errorStatus(error) ?? 0)) {
+          closeCard(reviewCardId)
+          void refresh()
+        }
+
+        return {
+          place: 'card',
+          text: describeFailure(error, 'Your rating was not saved.', 'choose your rating again.'),
+        }
+      },
+    )
   }
 
   async function saveCardDetails(input: {
@@ -128,30 +184,26 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const reviewApi = getReviewApi()
-    if (!reviewApi) {
-      setSubmissionMessage('Sona is not ready yet. Reload the page.')
-      return
-    }
+    const reviewCardId = currentCard.front.id
 
-    setIsSavingDetails(true)
-    setSubmissionMessage(null)
-
-    try {
-      preserveFlipAfterRefreshRef.current = true
-      await reviewApi.updateCardDetails({
-        reviewCardId: currentCard.front.id,
-        meaning: input.meaning,
-        grammarPattern: input.grammarPattern,
-        grammarDetails: input.grammarDetails,
-      })
-      await refresh()
-      setSubmissionMessage('Saved review details for this card.')
-    } catch {
-      setSubmissionMessage('The card details could not be saved right now.')
-    } finally {
-      setIsSavingDetails(false)
-    }
+    await run(
+      setIsSavingDetails,
+      async (reviewApi) => {
+        await reviewApi.updateCardDetails({ reviewCardId, ...input })
+        changeCards((current) =>
+          current.map((card) =>
+            card.front.id === reviewCardId ? { ...card, back: { ...card.back, ...input } } : card,
+          ),
+        )
+        setEditingCardId(null)
+        setSubmissionMessage('Saved review details for this card.')
+        void refresh()
+      },
+      (error) => ({
+        place: 'form',
+        text: describeFailure(error, 'The card was not saved. Try again.'),
+      }),
+    )
   }
 
   async function markCurrentCardKnown() {
@@ -159,36 +211,27 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const reviewApi = getReviewApi()
-    if (!reviewApi) {
-      setSubmissionMessage('Sona is not ready yet. Reload the page.')
-      return
-    }
+    const { id: reviewCardId, canonicalForm, surface } = currentCard.front
 
-    setIsUpdatingKnownWord(true)
-    setSubmissionMessage(null)
-
-    try {
-      await reviewApi.markKnownWord({
-        canonicalForm: currentCard.front.canonicalForm,
-        surface: currentCard.front.surface,
-        source: 'manual',
-        sourceDetail: 'Marked from review.',
-        reviewCardId: currentCard.front.id,
-      })
-      setUndoKnownWord({
-        canonicalForm: currentCard.front.canonicalForm,
-        reviewCardId: currentCard.front.id,
-        surface: currentCard.front.surface,
-      })
-      await refresh()
-      setSubmissionMessage(`Marked ${currentCard.front.surface} as known.`)
-    } catch {
-      setSubmissionMessage('The known-word update could not be saved right now.')
-    } finally {
-      setIsUpdatingKnownWord(false)
-      setIsFlipped(false)
-    }
+    await run(
+      setIsUpdatingKnownWord,
+      async (reviewApi) => {
+        await reviewApi.markKnownWord({
+          canonicalForm,
+          surface,
+          source: 'manual',
+          sourceDetail: 'Marked from review.',
+          reviewCardId,
+        })
+        closeCard(reviewCardId)
+        setUndoKnownWord({ canonicalForm, reviewCardId, surface })
+        void refresh()
+      },
+      (error) => ({
+        place: 'card',
+        text: describeFailure(error, 'This word was not saved.', 'try again.'),
+      }),
+    )
   }
 
   async function undoMarkKnownWord() {
@@ -196,52 +239,50 @@ export function useReviewSession(limit = 50) {
       return
     }
 
-    const reviewApi = getReviewApi()
-    if (!reviewApi) {
-      setSubmissionMessage('Sona is not ready yet. Reload the page.')
-      return
-    }
+    const { canonicalForm, reviewCardId, surface } = undoKnownWord
 
-    setIsUpdatingKnownWord(true)
-    setSubmissionMessage(null)
-
-    try {
-      await reviewApi.clearKnownWord({
-        canonicalForm: undoKnownWord.canonicalForm,
-        reviewCardId: undoKnownWord.reviewCardId,
-      })
-      await refresh()
-      setSubmissionMessage(`Restored ${undoKnownWord.surface} to review.`)
-      setUndoKnownWord(null)
-    } catch {
-      setSubmissionMessage('The known-word status could not be cleared right now.')
-    } finally {
-      setIsUpdatingKnownWord(false)
-    }
+    await run(
+      setIsUpdatingKnownWord,
+      async (reviewApi) => {
+        await reviewApi.clearKnownWord({ canonicalForm, reviewCardId })
+        setUndoKnownWord(null)
+        setSubmissionMessage(`Restored ${surface} to review.`)
+        void refresh()
+      },
+      (error) => ({
+        place: 'undo',
+        text: describeFailure(error, 'Undo did not work.'),
+      }),
+    )
   }
 
   return {
     snapshot,
-    cards,
     currentCard,
-    currentIndex,
-    cardsRemaining: cards.length,
     cardsCompleted,
     sessionCardTotal,
     hasCompletedSession,
     isLoading,
     errorMessage,
     isFlipped,
+    isEditing,
     isSubmitting,
     isSavingDetails,
     isUpdatingKnownWord,
-    submissionMessage,
+    // Undo stays until another word is known.
+    submissionMessage:
+      submissionMessage ?? (undoKnownWord ? `Marked ${undoKnownWord.surface} as known.` : null),
+    failure,
     undoKnownWord,
-    revealAnswer: () => setIsFlipped(true),
+    revealAnswer: () => setOpenCardId(currentCard?.front.id ?? null),
+    startEditing: () => setEditingCardId(currentCard?.front.id ?? null),
+    stopEditing: () => {
+      setEditingCardId(null)
+      setFailure(null)
+    },
     markCurrentCardKnown,
     saveCardDetails,
     submitRating,
     undoMarkKnownWord,
-    refresh,
   };
 }

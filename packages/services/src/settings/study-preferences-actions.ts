@@ -23,9 +23,6 @@ export function saveStudyPreferences(
   settingsRepository.setStudyKoreanLevel(
     normalizedInput.koreanLevel,
   );
-  settingsRepository.setMaxLlmCallsPerSession(
-    normalizedInput.maxLlmCallsPerSession,
-  );
   settingsRepository.setAnnotationCacheDays(
     normalizedInput.annotationCacheDays,
   );
@@ -35,8 +32,6 @@ export function saveStudyPreferences(
     textKeyStatus: textSettingsService.getProviderKeyStatus(),
     dailyGoal: settingsRepository.getDailyStudyGoal(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
-    maxLlmCallsPerSession:
-      settingsRepository.getMaxLlmCallsPerSession(),
     annotationCacheDays:
       settingsRepository.getAnnotationCacheDays(),
   };
@@ -53,7 +48,6 @@ export function createStudyPreferencesSnapshot(
     voiceName: voiceSettingsService.voiceName,
     dailyGoal: settingsRepository.getDailyStudyGoal(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
-    maxLlmCallsPerSession: settingsRepository.getMaxLlmCallsPerSession(),
     annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
   };
 }
@@ -77,10 +71,6 @@ function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {
   return {
     dailyGoal: Math.max(1, Math.min(500, Math.trunc(input.dailyGoal))),
     koreanLevel: input.koreanLevel as StudyKoreanLevel,
-    maxLlmCallsPerSession: Math.max(
-      1,
-      Math.min(50, Math.trunc(input.maxLlmCallsPerSession)),
-    ),
     annotationCacheDays: Math.max(
       1,
       Math.min(90, Math.trunc(input.annotationCacheDays)),

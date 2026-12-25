@@ -204,7 +204,6 @@ describe("keys in answers and logs", () => {
     const input = {
       dailyGoal: 15,
       koreanLevel: "topik-i-core",
-      maxLlmCallsPerSession: 12,
       annotationCacheDays: 14,
     };
     try {
@@ -212,6 +211,9 @@ describe("keys in answers and logs", () => {
       for (const field of ["openAiApiKey", "openRouterApiKey", "voiceKey", "textKey"]) {
         expect((await server.post("settings/saveStudyPreferences", { ...input, [field]: OPENAI })).statusCode).toBe(400);
       }
+      // Gone in Phase 11. It did nothing.
+      expect((await server.post("settings/saveStudyPreferences", { ...input, maxLlmCallsPerSession: 12 })).statusCode).toBe(400);
+      expect((await server.post("settings/getStudyPreferences")).body).not.toContain("maxLlmCalls");
       expect((await server.post("settings/setOpenAiApiKey", OPENAI)).statusCode).toBe(404);
       expect(JSON.stringify(server.database.prepare("SELECT * FROM settings").all())).not.toContain("sk-");
     } finally {

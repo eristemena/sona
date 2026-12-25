@@ -10,6 +10,7 @@ import type {
   SaveContentResult,
 } from '@sona/domain/contracts/content-library'
 
+import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { Button } from '../ui/button'
 import {
   Dialog,
@@ -19,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
+import { LoginEndedMessage } from '../ui/error-message'
 
 type AddContentMode = 'subtitle' | 'article-paste' | 'article-scrape' | 'generated'
 
@@ -90,6 +92,10 @@ export function AddContentDialog({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // A subtitle file is still on the computer.
+  const isLoginEnded = useUnsavedText(
+    isOpen && [articleText, articleUrl, topic, title].some((text) => text.trim() !== ''),
+  )
 
   useEffect(() => {
     if (!isOpen) {
@@ -186,7 +192,8 @@ export function AddContentDialog({
 
     setPendingDuplicateConfirmation(false)
     setDuplicateMessage(null)
-    setErrorMessage(result.message)
+    // A login that ended has its own message.
+    setErrorMessage(hasLoginEnded() ? null : result.message)
   }
 
   async function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
@@ -476,7 +483,9 @@ export function AddContentDialog({
           </div>
         ) : null}
 
-        {errorMessage ? (
+        {isLoginEnded ? (
+          <LoginEndedMessage className="mt-5 rounded-2xl" />
+        ) : errorMessage ? (
           <div className="mt-5 rounded-2xl border border-[color-mix(in_srgb,var(--danger)_50%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-4 py-3 text-sm text-(--text-primary)">
             {errorMessage}
           </div>
