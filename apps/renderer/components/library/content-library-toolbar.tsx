@@ -15,7 +15,8 @@ interface ContentLibraryToolbarProps {
   activeFilter: LibraryFilter;
   activeSort: LibrarySortOption;
   onOpenAddContent: () => void;
-  resultCount: number;
+  /** `null` when the library could not be loaded. */
+  resultCount: number | null;
   search: string;
   onFilterChange: (filter: LibraryFilter) => void;
   onSearchChange: (value: string) => void;
@@ -43,8 +44,9 @@ export function ContentLibraryToolbar({
             Saved content
           </h2>
           <p className="text-[13px] text-(--text-secondary)">
-            {resultCount} item{resultCount === 1 ? "" : "s"} in your local
-            library
+            {resultCount === null
+              ? null
+              : `${resultCount} item${resultCount === 1 ? "" : "s"} in your local library`}
           </p>
         </div>
 

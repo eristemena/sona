@@ -12,13 +12,18 @@ export const PORT = 5003;
 export const HOST = `127.0.0.1:${PORT}`;
 
 /** A real server on a temporary database. */
-export async function createTestServer(existingDirectory?: string) {
+export async function createTestServer(
+  existingDirectory?: string,
+  builtRenderer?: string,
+) {
   const directory =
     existingDirectory ?? mkdtempSync(path.join(tmpdir(), "sona-web-"));
   const audioDirectory = path.join(directory, "audio");
-  const rendererDirectory = path.join(directory, "renderer");
-  mkdirSync(rendererDirectory, { recursive: true });
-  writeFileSync(path.join(rendererDirectory, "index.html"), "<h1>Sona</h1>");
+  const rendererDirectory = builtRenderer ?? path.join(directory, "renderer");
+  if (!builtRenderer) {
+    mkdirSync(rendererDirectory, { recursive: true });
+    writeFileSync(path.join(rendererDirectory, "index.html"), "<h1>Sona</h1>");
+  }
 
   const database = createSqliteConnection({
     databasePath: path.join(directory, "sona.db"),

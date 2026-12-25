@@ -15,6 +15,8 @@ import type {
 } from "@sona/domain/contracts/content-library";
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { explainError } from './web-api'
+
 import {
   applyContentLibraryQuery,
   type ContentBlockSummary,
@@ -190,8 +192,9 @@ export function useContentLibrary() {
     try {
       await contentApi.deleteContent(contentItemId)
       await refreshItems()
-    } catch {
-      setErrorMessage('The selected library item could not be deleted.')
+    } catch (error) {
+      await refreshItems().catch(() => undefined)
+      setErrorMessage(explainError(error, 'The selected library item could not be deleted.'))
     } finally {
       setIsDeleting(false)
     }
@@ -203,7 +206,7 @@ export function useContentLibrary() {
       return {
         ok: false,
         reason: 'invalid-input',
-        message: 'The desktop content bridge is unavailable.',
+        message: 'Sona is not ready yet. Reload the page.',
       }
     }
 
@@ -242,7 +245,7 @@ export function useContentLibrary() {
       return {
         ok: false,
         reason: 'invalid-input',
-        message: 'The desktop content bridge is unavailable.',
+        message: 'Sona is not ready yet. Reload the page.',
       }
     }
 
@@ -281,7 +284,7 @@ export function useContentLibrary() {
       return {
         ok: false,
         reason: 'invalid-input',
-        message: 'The desktop content bridge is unavailable.',
+        message: 'Sona is not ready yet. Reload the page.',
       }
     }
 
@@ -320,7 +323,7 @@ export function useContentLibrary() {
       return {
         ok: false,
         reason: 'provider-unavailable',
-        message: 'The desktop content bridge is unavailable.',
+        message: 'Sona is not ready yet. Reload the page.',
       }
     }
 
@@ -359,7 +362,7 @@ export function useContentLibrary() {
       return {
         ok: false,
         reason: 'invalid-input',
-        message: 'The desktop content bridge is unavailable.',
+        message: 'Sona is not ready yet. Reload the page.',
       }
     }
 

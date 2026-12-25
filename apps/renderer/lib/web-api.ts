@@ -4,6 +4,14 @@ import { resolveThemePreference, type SystemTheme, type ThemePreferenceMode } fr
 
 export const SERVER_UNREACHABLE_MESSAGE = 'Sona cannot reach the server. Check that it is running.'
 
+/** An error whose message tells the learner the reason. */
+class ExplainedError extends Error {}
+
+/** The reason when the server gave one, otherwise what the screen says itself. */
+export function explainError(error: unknown, fallback: string): string {
+  return error instanceof ExplainedError ? error.message : fallback
+}
+
 /** Sent when the server stops or starts answering. `detail` is true when it cannot be reached. */
 export const SERVER_STATUS_EVENT = 'sona:server-status'
 
@@ -27,7 +35,7 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
     })
   } catch {
     reportServer(true)
-    throw new Error(SERVER_UNREACHABLE_MESSAGE)
+    throw new ExplainedError(SERVER_UNREACHABLE_MESSAGE)
   }
 
   reportServer(false)
@@ -37,7 +45,8 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
     | null
 
   if (!response.ok || !body) {
-    throw new Error(body?.error?.message ?? 'Something went wrong in Sona.')
+    const message = body?.error?.message ?? 'Something went wrong in Sona.'
+    throw [404, 409].includes(response.status) ? new ExplainedError(message) : new Error(message)
   }
 
   return body.result as Result

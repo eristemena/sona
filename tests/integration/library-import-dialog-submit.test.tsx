@@ -174,7 +174,7 @@ describe('library import dialog submit integration', () => {
 
     const results = await screen.findByRole('region', { name: 'Content Library results' })
 
-    await user.click(within(results).getByRole('button', { name: 'Add content' }))
+    await user.click(await within(results).findByRole('button', { name: 'Add content' }))
     await user.upload(
       document.querySelector<HTMLInputElement>('input[type="file"]')!,
       Object.assign(new File(['1'], 'drama-episode-5.srt'), { text: async () => '1' }),
@@ -225,7 +225,7 @@ describe('library import dialog submit integration', () => {
 
     const results = await screen.findByRole('region', { name: 'Content Library results' })
 
-    await user.click(within(results).getByRole('button', { name: 'Add content' }))
+    await user.click(await within(results).findByRole('button', { name: 'Add content' }))
     const dialog = screen.getByRole('dialog', { name: 'Save new Korean study material' })
     await user.click(within(dialog).getByRole('button', { name: /Generate practice/i }))
     await user.type(screen.getByPlaceholderText('Ordering coffee, subway directions, weekend plans'), 'ordering coffee')

@@ -27,7 +27,7 @@ export function useHomeDashboard() {
 
     if (!shellApi) {
       setSnapshot(null)
-      setErrorMessage('The desktop dashboard bridge is unavailable.')
+      setErrorMessage('Sona is not ready yet. Reload the page.')
       setIsLoading(false)
       return
     }

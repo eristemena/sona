@@ -160,7 +160,7 @@ export function useWordLookup() {
     if (!readingApi) {
       setAddToDeckResult(
         createReviewCaptureUnavailableResult(
-          "The desktop reading bridge is unavailable. No review card was created.",
+          "Sona is not ready yet. Reload the page. No review card was created.",
         ),
       );
       setIsAddingToDeck(false);

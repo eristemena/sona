@@ -62,6 +62,6 @@ gives a "not found" message.
 maintenance and ends on 2027-04-30.
 **Effect**: better-sqlite3 11.10 has no build for Node 26. It goes to 12.11.
 **Rejected**: better-sqlite3 13. Tested 2026-12-25: it works in Node 22 and 26, but crashes (exit
-139) in Electron 33, because it needs Node-API 10 and Electron 33 has 9. Move to 13 after Phase 10,
+139) in Electron 33, because it needs Node-API 10 and Electron 33 has 9. Move to 13 after Phase 9,
 when Electron is gone.
-**Rumah (Phase 10)**: install Node 26 next to 22 in `/opt/node`. Tally stays on 22.
+**Rumah (Phase 9)**: install Node 26 next to 22 in `/opt/node`. Tally stays on 22.

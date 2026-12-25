@@ -101,4 +101,19 @@ describe('review rating buttons layout', () => {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeEnabled()
     }
   })
+
+  it('keeps the card open when the server stops, and does not say that nothing is due', async () => {
+    const user = userEvent.setup()
+    installReviewWindowSona()
+    render(<ReviewScreen />)
+
+    await user.click(await screen.findByRole('button', { name: 'Reveal answer' }))
+    window.sona.review.submitRating = vi.fn(async () => Promise.reject(new Error('stopped')))
+    window.sona.review.getQueue = vi.fn(async () => Promise.reject(new Error('stopped')))
+    await user.click(screen.getByRole('button', { name: /^Good/ }))
+
+    expect(await screen.findByText('The rating could not be saved right now.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '천천히' })).toBeInTheDocument()
+    expect(screen.queryByText('Nothing is due right now.')).not.toBeInTheDocument()
+  })
 })

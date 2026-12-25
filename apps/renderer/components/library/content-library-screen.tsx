@@ -280,7 +280,9 @@ export function ContentLibraryScreen({
               onOpenAddContent={() => setIsAddDialogOpen(true)}
               onSearchChange={setSearch}
               onSortChange={setSort}
-              resultCount={queryState.resultCount}
+              resultCount={
+                errorMessage && items.length === 0 ? null : queryState.resultCount
+              }
               search={queryState.search}
             />
 
@@ -316,7 +318,7 @@ export function ContentLibraryScreen({
                   </p>
                 ) : null}
 
-                {!isLoadingItems && items.length === 0 ? (
+                {!isLoadingItems && !errorMessage && items.length === 0 ? (
                   <div className="flex min-h-96 flex-col items-center justify-center rounded-lg border border-dashed border-(--border) bg-(--bg-surface) px-6 py-10 text-center">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full border border-(--border) bg-(--bg-elevated) text-(--text-muted)">
                       {queryState.search.trim().length > 0 ||

@@ -238,7 +238,7 @@ Shown only on first launch (`onboarding_complete: false` in settings). Replaces 
     Set up your API keys
 
     Sona uses AI for word lookup and
-    audio. Both keys stay on your device.
+    audio. Both keys stay on your server.
 
     OpenRouter API Key  (LLM · word lookup)
     ┌──────────────────────────────┐ [Test]

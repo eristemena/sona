@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 
+import { ContentDeleteRefusedError } from "@sona/services/content/content-actions";
 import { ReviewAlreadyRecordedError } from "@sona/services/content/daily-review-service";
 
 /** Answers with plain words. Paths, keys and program details stay in the log. */
@@ -8,7 +9,10 @@ export function registerErrorHandler(app: FastifyInstance) {
     const send = (status: number, message: string) =>
       reply.code(status).send({ error: { message } });
 
-    if (error instanceof ReviewAlreadyRecordedError) {
+    if (
+      error instanceof ReviewAlreadyRecordedError ||
+      error instanceof ContentDeleteRefusedError
+    ) {
       return send(409, error.message);
     }
 

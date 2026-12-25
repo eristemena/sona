@@ -7,7 +7,7 @@
 A small Fastify server replaces Electron as the way to run Sona. It serves the existing Next.js
 static export, a JSON API and the audio files on `127.0.0.1`. The UI keeps using `window.sona`; in a
 browser it is a new `fetch` version. Business logic moves to a shared package, so Electron keeps
-working from the same code until Phase 10.
+working from the same code until Phase 9.
 
 ## Technical Context
 
@@ -17,7 +17,7 @@ static export, better-sqlite3 12.11 (upgrade from 11, needed for Node 26)
 **Storage**: SQLite file plus an `audio/` folder in one data folder. Default
 `~/Library/Application Support/sona-web/`, set with `SONA_DATA_DIR`
 **Testing**: Vitest, with `fastify.inject` for the API
-**Target Platform**: the Mac now, Ubuntu on Rumah in Phase 10
+**Target Platform**: the Mac now, Ubuntu on Rumah in Phase 9
 **Constraints**: listens on `127.0.0.1` only; no login yet; UI look unchanged
 **Scale/Scope**: one learner
 
@@ -52,7 +52,7 @@ tests/                      new server, web client, migration and copy tests
 ```
 
 **Structure Decision**: a new `packages/services` package. Both shells need the same logic. A server
-that imports from `apps/desktop` would break when the desktop app is removed in Phase 10.
+that imports from `apps/desktop` would break when the desktop app is removed in Phase 9.
 
 ## Design
 
@@ -76,7 +76,7 @@ See [research.md](./research.md), [data-model.md](./data-model.md),
 
 | Risk | Answer |
 |---|---|
-| Opening a sentence with another voice or speed setting deletes its saved clip record (today's behaviour). After 2027-01-06 it cannot be made again. | Keep the logic. The files stay on disk, and the desktop data is untouched. Phase 8 makes all clips again. |
+| Opening a sentence with another voice or speed setting deletes its saved clip record (today's behaviour). After 2027-01-06 it cannot be made again. | Keep the logic. The files stay on disk, and the desktop data is untouched. Phase 10 makes all clips again. |
 | better-sqlite3 13 crashes in Electron 33 (tested 2026-12-25) | Use 12.11, which ships builds for Node 26 and Electron 33. Check both in step 0. |
 | `better-sqlite3` 12 is built for Node or for Electron, not both | The desktop start script already rebuilds. Run `npm rebuild better-sqlite3` after it. |
 | `assetPrefix: './'` breaks nested pages | Sona has one page. Keep it, because Electron needs it. A test loads every asset. |

@@ -38,7 +38,7 @@ No commit and no branch. `[P]` = can run in parallel. Run `npm test` at every ch
 - [x] T019 [US1] `routes/audio.ts`: `GET /audio/:name` with range requests
 - [x] T020 [US1] `routes/shell.ts` and `routes/reading.ts` with input schemas, plus `content.listLibraryItems` and `getContentBlocks`
 - [x] T021 [US1] Web client for shell, reading and library lists; `keepalive` for progress and lookup log
-- [x] T022 [US1] `tests/contract/web-api-reading.test.ts`: routes, bad input, audio ranges, `../` names
+- [x] T022 [US1] `tests/contract/web-api.test.ts`: routes, bad input, audio ranges, `../` names
 
 **Checkpoint**: in a browser, an old clip plays with the highlight.
 
@@ -46,19 +46,19 @@ No commit and no branch. `[P]` = can run in parallel. Run `npm test` at every ch
 
 - [x] T023 [US2] `expectedDueAt` in `SubmitReviewRatingInput`, `daily-review-service.ts` and `use-review-session.ts`
 - [x] T024 [US2] `routes/review.ts` with input schemas, and the web client
-- [x] T025 [P] [US2] `tests/contract/web-api-review.test.ts`: rating kept after restart, second tab refused
+- [x] T025 [P] [US2] `tests/contract/web-api.test.ts`: rating kept after restart, second tab refused
 
 ## Phase 5: User Story 3, add content (P3)
 
 - [x] T026 [US3] Remove `browseSubtitleFile` and `filePath` from contract, preload, handlers and `add-content-dialog.tsx`; keep only the file picker; refuse empty or too large files
 - [x] T027 [US3] `routes/content.ts` (import, generate, update, delete) with input schemas, and the web client
-- [x] T028 [P] [US3] `tests/contract/web-api-content.test.ts`, and update the file picker tests
+- [x] T028 [P] [US3] `tests/contract/web-api.test.ts`, and update the file picker tests
 
 ## Phase 6: User Story 4, settings and theme (P4)
 
 - [x] T029 [US4] `routes/settings.ts` with input schemas, and the web client
 - [x] T030 [US4] Theme in the browser with `prefers-color-scheme` in `web-api.ts`
-- [x] T031 [P] [US4] `tests/contract/web-api-settings.test.ts`: keys never in a response; theme follows the system
+- [x] T031 [P] [US4] `tests/contract/web-api.test.ts`: keys never in a response; theme follows the system
 
 ## Phase 7: Finish
 
@@ -81,6 +81,29 @@ Code compared with the spec by hand (the repo has no converge command). All foun
 - [x] T038 Show one "cannot reach the server" banner on every screen (FR-008)
 - [x] T039 Test the routes that had no HTTP test: card edit, known words, grammar, exposure log (FR-002)
 
-Not checked in a browser: article from URL, generated sentences, edit and delete of a lesson,
-add to deck, mark known, re-seed known words. Automated tests cover their server calls,
-except article from URL.
+## Phase: Final checks (2026-12-25)
+
+T013 and T034 were marked done too early. These tasks close them.
+
+- [x] T040 Test that every file of the built page loads (T013)
+- [x] T041 Browser, with the server blocked from the internet: old clips, jump, speed, continue after a reload, the same card in two tabs, a sentence without a clip (T034)
+- [x] T042 Browser, on a copy of the data: article from URL, paste, edit, delete, add to deck, mark known and undo, re-seed (T034)
+- [x] T043 Say why a lesson with review cards cannot be deleted (FR-008)
+- [x] T044 Replace the "desktop bridge" messages (FR-008)
+- [x] T045 Test that the theme follows the computer while the page is open (FR-011)
+- [x] T046 Make the import dialog test wait for the library, because it failed at random (FR-014)
+- [x] T047 Run analyze and correct the documents
+- [x] T048 Save the place and the lookups when the page is closed or reloaded, and show Play after it (FR-004, edge case)
+- [x] T049 Refuse a save or delete when another tab changed or deleted the lesson, with a clear message (FR-008, edge case)
+- [x] T050 When the server is stopped, keep the open card, and do not say that nothing is due or that the library is empty (FR-008, edge case)
+- [x] T051 Browser: missing clip, empty, too large and wrong subtitle files, server stopped, voice preview, key test, settings after a reload (US3, US4, edge cases)
+- [x] T052 Generate sentences with `anthropic/claude-haiku-5.5`, because OpenRouter removed `anthropic/claude-3-5-haiku` (FR-002, US3)
+
+Not checked in a browser: switching the Mac between light and dark while Sona is open. T045 tests it.
+
+Known and left for later:
+
+- "Test" says an OpenRouter key is valid even when it is not, as in the desktop app. It asks a public address.
+
+- The page loads its font from `cdn.jsdelivr.net`, as the desktop app does.
+- Article import also saves menu text from some pages, as the desktop app does.

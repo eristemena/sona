@@ -2,6 +2,7 @@ import type { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-l
 import type {
   CreateArticleFromPasteInput,
   CreateArticleFromUrlInput,
+  DeleteContentResult,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
   SaveContentResult,
@@ -23,6 +24,9 @@ interface ContentActionsOptions {
   generatedContentService: GeneratedContentService;
   srtImportService: SrtImportService;
 }
+
+/** A delete that is refused, with the reason for the learner. */
+export class ContentDeleteRefusedError extends Error {}
 
 /** Turns an error into a message for the learner. Database details stay out. */
 function plainMessage(error: unknown, fallback: string): string {
@@ -104,6 +108,24 @@ export function createContentActions({
         }
 
         return invalid(error, "Generated content could not be created.");
+      }
+    },
+    deleteContent(contentItemId: string): DeleteContentResult {
+      if (contentRepository.getContentBlocks(contentItemId).length === 0) {
+        throw new ContentDeleteRefusedError("This lesson was already deleted.");
+      }
+
+      try {
+        return contentRepository.deleteContent(contentItemId);
+      } catch (error) {
+        const code = (error as { code?: unknown }).code;
+        if (typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT")) {
+          throw new ContentDeleteRefusedError(
+            "This lesson has review cards, so it cannot be deleted.",
+          );
+        }
+
+        throw error;
       }
     },
     updateContent(input: UpdateContentInput): UpdateContentResult {

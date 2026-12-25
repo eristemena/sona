@@ -46,7 +46,8 @@ The learner reviews due cards on the Dashboard and Review screens. Each rating i
 **Acceptance Scenarios**:
 
 1. **Given** due cards, **When** the learner rates one and reloads the page, **Then** that card is not
-   due again and the Dashboard counts the review.
+   due again and the due count on the Dashboard goes down. "Study activity" is updated when the
+   whole session is finished, as in the desktop app.
 2. **Given** a card with sentence audio, **When** the learner flips it, **Then** the audio works as it
    does in the desktop app.
 3. **Given** the same card is open in two tabs, **When** it is rated in one and then in the other,
@@ -127,7 +128,8 @@ The learner changes study settings, the theme and voice choices, previews a voic
 
 ### Reading, Listening, and TTS
 
-- No change to how text, audio and review are linked. No new voice or model in this feature.
+- No change to how text, audio and review are linked. No new voice in this feature. Only the model that
+  writes sentences is new, because the old one is gone.
 - When audio cannot be made or found, reading and review continue as text.
 
 ## Requirements *(mandatory)*
@@ -179,15 +181,17 @@ The learner changes study settings, the theme and voice choices, previews a voic
 
 ## Out of Scope
 
-- New voice or AI model, and remaking old clips (Phase 8).
-- Login, a layout for small screens, and blocking internal addresses in article import (Phase 9).
+- New voice or AI model, and remaking old clips (Phase 10). One exception: the sentence model, because
+  OpenRouter removed the old one.
+- Login and blocking internal addresses in article import (Phase 8). A layout for small screens
+  (Phase 11).
 - Putting Sona on the Internet, the final data move, the 11 extra cards, backup, and removing the
-  desktop code (Phase 10).
+  desktop code (Phase 9).
 
 ## Assumptions
 
 - One learner, on the same Mac that runs the server.
-- Until Phase 10 the desktop data stays the main data. Study done in the browser copy is for testing
-  and may be replaced by a new copy at Phase 10.
+- Until Phase 9 the desktop data stays the main data. Study done in the browser copy is for testing
+  and may be replaced by a new copy at Phase 9.
 - The learner starts the server by hand with one command.
 - A recent desktop browser is used (Edge, Chrome or Safari).

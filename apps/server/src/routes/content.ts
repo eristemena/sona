@@ -81,7 +81,7 @@ export function registerContentRoutes(
     (input) => contentActions.generatePracticeSentences(input),
   );
   rpc<string>(app, "content/deleteContent", id, (contentItemId) =>
-    contentRepository.deleteContent(contentItemId),
+    contentActions.deleteContent(contentItemId),
   );
   rpc<UpdateContentInput>(
     app,
@@ -106,8 +106,13 @@ export function registerContentRoutes(
           },
           5_000,
         ),
+        expected: object({
+          title: text(),
+          difficulty,
+          sentences: list(text(500_000), 50_000),
+        }),
       },
-      ["title", "difficulty", "acknowledgeReviewCardDeletion"],
+      ["title", "difficulty", "acknowledgeReviewCardDeletion", "expected"],
     ),
     (input) => contentActions.updateContent(input),
   );

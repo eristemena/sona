@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createTestServer, HOST } from "../setup/web-server.js";
@@ -65,3 +68,33 @@ describe("web server protection", () => {
     );
   });
 });
+
+const builtRenderer = path.resolve("apps/renderer/out");
+
+// Needs `npm run build` first.
+describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
+  "the built page",
+  () => {
+    it("loads every file it asks for", async () => {
+      const server = await createTestServer(undefined, builtRenderer);
+      const get = (url: string) =>
+        server.app.inject({ url, headers: { host: HOST } });
+
+      try {
+        const page = (await get("/")).body;
+        const files = new Set(
+          [...page.matchAll(/(?:src|href)="([^"#]+)"/g)].map(
+            (match) => new URL(match[1]!, `http://${HOST}/`).pathname,
+          ),
+        );
+
+        expect(files.size).toBeGreaterThan(3);
+        for (const file of files) {
+          expect((await get(file)).statusCode, file).toBe(200);
+        }
+      } finally {
+        await server.close();
+      }
+    });
+  },
+);

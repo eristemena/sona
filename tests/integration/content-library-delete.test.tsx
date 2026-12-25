@@ -140,4 +140,16 @@ describe('content library delete integration', () => {
     expect(await screen.findByRole('heading', { name: 'Daily review' })).toBeInTheDocument()
     expect(screen.getByText('Nothing is due right now.')).toBeInTheDocument()
   })
+
+  it('does not say that the library is empty when it could not be loaded', async () => {
+    const user = userEvent.setup()
+    window.sona.content.listLibraryItems = vi.fn(async () => Promise.reject(new Error('stopped')))
+    render(<AppShell />)
+
+    await user.click(await screen.findByRole('button', { name: 'Library' }))
+
+    expect(await screen.findByText('The Content Library could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('Your library is empty')).not.toBeInTheDocument()
+    expect(screen.queryByText(/0 items/)).not.toBeInTheDocument()
+  })
 })

@@ -38,6 +38,7 @@ import type {
   SaveContentSuccess,
   UpdateContentBlockOp,
   UpdateContentFailure,
+  UpdateContentInput,
   UpdateContentResult,
 } from "@sona/domain/contracts/content-library";
 
@@ -258,6 +259,7 @@ export class SqliteContentLibraryRepository {
     difficulty?: RequiredDifficultyLevel
     blockOps: UpdateContentBlockOp[]
     acknowledgeReviewCardDeletion?: boolean
+    expected?: UpdateContentInput["expected"]
   }): UpdateContentResult {
     const itemRow = this.database
       .prepare(
@@ -278,8 +280,28 @@ export class SqliteContentLibraryRepository {
       return {
         ok: false,
         reason: "not-found",
-        message: "Content item not found.",
+        message: "This lesson was deleted. Reload the page.",
       } satisfies UpdateContentFailure;
+    }
+
+    const { expected } = input;
+    if (expected) {
+      const sentences = this.getContentBlocks(input.contentItemId).map(
+        (block) => block.korean,
+      );
+
+      if (
+        expected.title !== itemRow.title ||
+        expected.difficulty !== itemRow.difficulty ||
+        JSON.stringify(expected.sentences) !== JSON.stringify(sentences)
+      ) {
+        return {
+          ok: false,
+          reason: "invalid-input",
+          message:
+            "This lesson was changed in another tab. Copy your new text, then reload the page.",
+        } satisfies UpdateContentFailure;
+      }
     }
 
     const deleteOps = input.blockOps.filter(

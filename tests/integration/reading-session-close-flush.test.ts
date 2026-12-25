@@ -144,4 +144,41 @@ describe('reading session close flush integration', () => {
       ]),
     })
   })
+
+  it('saves the place and the exposures when the page is closed during playback', async () => {
+    const user = userEvent.setup()
+    const { flushExposureLog } = installReadingWindowSona()
+    const { container } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
+
+    await user.click(await screen.findByRole('button', { name: 'Play audio' }))
+    const audio = container.querySelector('audio')!
+    audio.currentTime = 0.9
+    fireEvent(audio, new Event('timeupdate'))
+    await waitFor(() => {
+      expect(screen.getByText('여러분')).toHaveAttribute('data-highlighted', 'true')
+    })
+
+    window.dispatchEvent(new Event('pagehide'))
+
+    expect(window.sona.reading.saveReadingProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ contentItemId: 'item-1', activeBlockId: 'block-1', currentTimeMs: 900 }),
+    )
+    expect(flushExposureLog).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers to play again after the page was closed during playback', async () => {
+    installReadingWindowSona()
+    const { getReadingSession } = window.sona.reading
+    const snapshot = await getReadingSession('item-1')
+    window.sona.reading.getReadingSession = vi.fn(async () => ({
+      ...snapshot,
+      progress: { ...snapshot.progress, playbackState: 'playing' as const, currentTimeMs: 900 },
+    }))
+    render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
+
+    expect(await screen.findByRole('button', { name: 'Play audio' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('여러분')).toHaveAttribute('data-highlighted', 'true')
+    })
+  })
 })

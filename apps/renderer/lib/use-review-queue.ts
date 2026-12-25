@@ -26,7 +26,7 @@ export function useReviewQueue(limit = 50) {
       if (!reviewApi) {
         if (active) {
           setSnapshot(null)
-          setErrorMessage('The desktop review bridge is unavailable.')
+          setErrorMessage('Sona is not ready yet. Reload the page.')
           setIsLoading(false)
         }
         return
@@ -67,7 +67,7 @@ export function useReviewQueue(limit = 50) {
     const reviewApi = getReviewApi()
     if (!reviewApi) {
       setSnapshot(null)
-      setErrorMessage('The desktop review bridge is unavailable.')
+      setErrorMessage('Sona is not ready yet. Reload the page.')
       setIsLoading(false)
       return null
     }
@@ -82,7 +82,7 @@ export function useReviewQueue(limit = 50) {
       })
       return nextSnapshot
     } catch {
-      setSnapshot(null)
+      // Keep the cards that are open: they are still due.
       setErrorMessage('The daily review queue could not be loaded.')
       return null
     } finally {

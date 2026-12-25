@@ -2,7 +2,7 @@
 Sync Impact Report
 Version change: 1.0.0 -> 2.0.0 (MAJOR: Principle I redefined, offline rule removed)
 Rationale: Sona moves from a desktop app to a private web app on the learner's
-own server (decided 2026-12-25, Phases 7 to 10).
+own server (decided 2026-12-25, Phases 7 to 11).
 Modified principles:
 - I. Local-First Learning -> I. Learner-Owned Server
 Unchanged principles: II, III, IV, V
@@ -16,9 +16,8 @@ Templates and guidance:
 - ✅ .specify/templates/spec-template.md
 - ✅ .specify/templates/tasks-template.md
 - ✅ .github/copilot-instructions.md
-- ⚠ README.md (update when the web server exists, Phase 7)
-- ⚠ DESIGN.md (still says "desktop app" and "keys stay on your device";
-  the look does not change in Phase 7)
+- ✅ README.md
+- ✅ DESIGN.md
 Follow-up TODOs: None
 -->
 # Sona Constitution

@@ -61,6 +61,11 @@ export function ContentEditView({
       sentenceOrdinal: b.sentenceOrdinal,
     })),
   )
+  const [expected] = useState(() => ({
+    title: initialTitle,
+    difficulty: initialDifficulty,
+    sentences: initialBlocks.map((b) => b.korean),
+  }))
   const [deletedBlockIds, setDeletedBlockIds] = useState<string[]>([])
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -153,6 +158,7 @@ export function ContentEditView({
       ...(title !== initialTitle ? { title } : {}),
       ...(difficulty !== initialDifficulty ? { difficulty } : {}),
       blockOps,
+      expected,
       ...(acknowledgeReviewCardDeletion ? { acknowledgeReviewCardDeletion: true } : {}),
     }
   }

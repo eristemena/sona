@@ -8,7 +8,7 @@ import { WebApiBridge } from './web-api-bridge'
 
 export const metadata: Metadata = {
   title: 'Sona - App Shell',
-  description: 'Local-first Korean study desktop shell.',
+  description: 'Private Korean study app.',
 }
 
 export default function RootLayout({ children }: PropsWithChildren) {

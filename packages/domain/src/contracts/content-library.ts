@@ -104,6 +104,12 @@ export interface UpdateContentInput {
   difficulty?: RequiredDifficultyLevel
   blockOps: UpdateContentBlockOp[]
   acknowledgeReviewCardDeletion?: boolean
+  /** What the learner saw when the edit began. The save is refused when the lesson is different now. */
+  expected?: {
+    title: string
+    difficulty: RequiredDifficultyLevel
+    sentences: string[]
+  }
 }
 
 export interface UpdateContentSuccess {

@@ -6,6 +6,8 @@ import { createDefaultReadingProgress, type ExposureLogEntry, type ReadingSessio
 import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { explainError } from './web-api'
+
 const DEFAULT_READING_TTS_MODEL_ID = 'gpt-4o-mini-tts'
 
 function getReadingApi(): WindowSona['reading'] | null {
@@ -57,7 +59,7 @@ export function useReadingSession(contentItemId: string | null) {
       setSession(null)
       setAudioAsset(null)
       setProgress(createDefaultReadingProgress())
-      setErrorMessage(contentItemId ? 'The desktop reading bridge is unavailable.' : null)
+      setErrorMessage(contentItemId ? 'Sona is not ready yet. Reload the page.' : null)
       setIsLoadingSession(false)
       return
     }
@@ -78,14 +80,17 @@ export function useReadingSession(contentItemId: string | null) {
           setSession(snapshot)
           setProgress({
             activeBlockId,
-            playbackState: snapshot.progress.playbackState,
+            // The page was closed while it played. Nothing plays yet after a load.
+            playbackState: ['playing', 'buffering'].includes(snapshot.progress.playbackState)
+              ? 'paused'
+              : snapshot.progress.playbackState,
             playbackRate: snapshot.progress.playbackRate,
             currentTimeMs: snapshot.progress.currentTimeMs,
             highlightedTokenIndex: snapshot.progress.highlightedTokenIndex,
           })
         })
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active) {
           return
         }
@@ -93,7 +98,7 @@ export function useReadingSession(contentItemId: string | null) {
         setSession(null)
         setAudioAsset(null)
         setProgress(createDefaultReadingProgress())
-        setErrorMessage('The selected reading session could not be loaded.')
+        setErrorMessage(explainError(error, 'The selected reading session could not be loaded.'))
       })
       .finally(() => {
         if (active) {
@@ -117,7 +122,7 @@ export function useReadingSession(contentItemId: string | null) {
     }
 
     if (!readingApi) {
-      setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId, 'The desktop reading bridge is unavailable.'))
+      setAudioAsset(createUnavailableAudioAsset(progress.activeBlockId, 'Sona is not ready yet. Reload the page.'))
       setIsLoadingAudio(false)
       return
     }
@@ -164,7 +169,7 @@ export function useReadingSession(contentItemId: string | null) {
   }, [])
 
   useEffect(() => {
-    return () => {
+    const save = () => {
       if (!contentItemId) {
         return
       }
@@ -178,6 +183,13 @@ export function useReadingSession(contentItemId: string | null) {
       }
 
       flushPendingExposures()
+    }
+
+    // React does not clean up when the page itself is closed or reloaded.
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.removeEventListener('pagehide', save)
+      save()
     }
   }, [contentItemId, flushPendingExposures])
 

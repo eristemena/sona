@@ -139,7 +139,7 @@ export function ReviewScreen() {
         </div>
       ) : null}
 
-      {!isLoading && !currentCard ? (
+      {!isLoading && !errorMessage && !currentCard ? (
         <div className="grid min-h-105 place-items-center rounded-[1.75rem] border border-dashed border-(--border) bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_7%,transparent),transparent_58%)] p-8 text-center">
           <div className="max-w-md space-y-3">
             {hasCompletedSession ? (

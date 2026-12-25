@@ -14,6 +14,7 @@ const SENTENCE = "오늘은 날씨가 좋아요.";
 
 let server: Awaited<ReturnType<typeof createTestServer>>;
 let systemIsLight = false;
+let onSystemChange: (() => void) | null = null;
 
 beforeEach(async () => {
   server = await createTestServer();
@@ -22,8 +23,12 @@ beforeEach(async () => {
   vi.stubGlobal("window", {
     matchMedia: () => ({
       matches: systemIsLight,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      addEventListener: (_type: string, listener: () => void) => {
+        onSystemChange = listener;
+      },
+      removeEventListener: () => {
+        onSystemChange = null;
+      },
     }),
   });
 });
@@ -189,6 +194,50 @@ describe("web API: content", () => {
     await expect(api.content.listLibraryItems()).resolves.toEqual([]);
   });
 
+  it("keeps a lesson that has review cards, and says why", async () => {
+    await addCard();
+    const api = createWebSonaApi();
+    const [lesson] = await api.content.listLibraryItems();
+
+    await expect(api.content.deleteContent(lesson!.id)).rejects.toThrow(
+      "This lesson has review cards, so it cannot be deleted.",
+    );
+    await expect(api.content.listLibraryItems()).resolves.toHaveLength(1);
+  });
+
+  it("tells the second tab when a lesson was changed or deleted", async () => {
+    const api = createWebSonaApi();
+    const { id, blockId } = await saveLesson(api);
+    const [lesson] = await api.content.listLibraryItems();
+    const edit = (korean: string) =>
+      api.content.updateContent({
+        contentItemId: id,
+        blockOps: [{ op: "edit", blockId, korean }],
+        expected: {
+          title: lesson!.title,
+          difficulty: lesson!.difficulty,
+          sentences: [SENTENCE],
+        },
+      });
+
+    await expect(edit("첫 번째 탭.")).resolves.toMatchObject({ ok: true });
+    await expect(edit("두 번째 탭.")).resolves.toMatchObject({
+      ok: false,
+      message: expect.stringContaining("changed in another tab"),
+    });
+    const blocks = await api.content.getContentBlocks(id);
+    expect(blocks.map((block) => block.korean)).toEqual(["첫 번째 탭."]);
+
+    await api.content.deleteContent(id);
+    await expect(edit("두 번째 탭.")).resolves.toMatchObject({ ok: false });
+    await expect(api.content.deleteContent(id)).rejects.toThrow(
+      "This lesson was already deleted.",
+    );
+    await expect(api.reading.getReadingSession(id)).rejects.toThrow(
+      "That item was not found. Reload the page.",
+    );
+  });
+
   it("says when generated sentences are not set up", async () => {
     const result = await createWebSonaApi().content.generatePracticeSentences({
       topic: "coffee",
@@ -233,6 +282,21 @@ describe("web API: settings", () => {
       "dark",
     );
     expect((await api.shell.getBootstrapState()).resolvedTheme).toBe("dark");
+  });
+
+  it("changes with the computer while the page is open", async () => {
+    const api = createWebSonaApi();
+    const seen: string[] = [];
+    const stop = api.settings.subscribeThemeChanges(({ resolvedTheme }) =>
+      seen.push(resolvedTheme),
+    );
+
+    systemIsLight = true;
+    onSystemChange?.();
+    await vi.waitFor(() => expect(seen).toEqual(["light"]));
+
+    stop();
+    expect(onSystemChange).toBeNull();
   });
 });
 

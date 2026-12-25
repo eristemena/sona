@@ -6,6 +6,7 @@ import type { ReviewQueueCard, ReviewRating } from '@sona/domain/content'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { useReviewQueue } from './use-review-queue'
+import { explainError } from './web-api'
 
 function getReviewApi(): WindowSona['review'] | null {
   if (typeof window === 'undefined' || typeof window.sona === 'undefined') {
@@ -77,7 +78,7 @@ export function useReviewSession(limit = 50) {
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setSubmissionMessage('The desktop review bridge is unavailable.')
+      setSubmissionMessage('Sona is not ready yet. Reload the page.')
       return
     }
 
@@ -110,9 +111,7 @@ export function useReviewSession(limit = 50) {
       }
       setSubmissionMessage(`Saved ${rating}. Next review in ${result.scheduledDays} day${result.scheduledDays === 1 ? '' : 's'}.`)
     } catch (error) {
-      setSubmissionMessage(
-        error instanceof Error ? error.message : 'The rating could not be saved right now.',
-      )
+      setSubmissionMessage(explainError(error, 'The rating could not be saved right now.'))
       await refresh()
     } finally {
       setIsSubmitting(false)
@@ -131,7 +130,7 @@ export function useReviewSession(limit = 50) {
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setSubmissionMessage('The desktop review bridge is unavailable.')
+      setSubmissionMessage('Sona is not ready yet. Reload the page.')
       return
     }
 
@@ -162,7 +161,7 @@ export function useReviewSession(limit = 50) {
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setSubmissionMessage('The desktop review bridge is unavailable.')
+      setSubmissionMessage('Sona is not ready yet. Reload the page.')
       return
     }
 
@@ -199,7 +198,7 @@ export function useReviewSession(limit = 50) {
 
     const reviewApi = getReviewApi()
     if (!reviewApi) {
-      setSubmissionMessage('The desktop review bridge is unavailable.')
+      setSubmissionMessage('Sona is not ready yet. Reload the page.')
       return
     }
 
