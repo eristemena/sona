@@ -1,5 +1,5 @@
 // Copies the fonts to `public/fonts`, unchanged, with their licences and one stylesheet.
-// The stylesheet stands next to its fonts, so its addresses work on the web and in the desktop app.
+// The stylesheet stands next to its fonts, so its addresses are short.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";

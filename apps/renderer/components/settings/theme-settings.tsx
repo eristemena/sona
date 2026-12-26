@@ -179,7 +179,6 @@ export function ThemeSettings() {
   const change = (part: Partial<SettingsDraft>) =>
     setDraft((current) => (current ? { ...current, ...part } : current))
   const levelLabel = STUDY_KOREAN_LEVEL_OPTIONS.find((option) => option.id === draft.koreanLevel)?.label
-  const account = window.sona.account
 
   function renderSaveFailure(group: 'study' | 'ai') {
     return saveFailure?.group === group ? (
@@ -202,7 +201,7 @@ export function ThemeSettings() {
 
     return (
       <Row
-        help={account && (!isSet || isRefused) ? howToChangeKey(window.location.hostname, service, isSet) : null}
+        help={!isSet || isRefused ? howToChangeKey(window.location.hostname, service, isSet) : null}
         text={text}
         title={title}
       >
@@ -297,15 +296,12 @@ export function ThemeSettings() {
         </Group>
 
         <Group className="desktop:col-start-2 desktop:row-start-2" title="AI use">
-          {/* Only a server has a limit. */}
-          {account ? (
-            <Row text={ok('Saved answers and saved audio do not count')} title="Limit for new AI and audio">
-              <p className="shrink-0 text-right">
-                <span className="block">{PAID_CALLS_PER_HOUR} in one hour</span>
-                <span className="block">{PAID_CALLS_PER_DAY} in one day</span>
-              </p>
-            </Row>
-          ) : null}
+          <Row text={ok('Saved answers and saved audio do not count')} title="Limit for new AI and audio">
+            <p className="shrink-0 text-right">
+              <span className="block">{PAID_CALLS_PER_HOUR} in one hour</span>
+              <span className="block">{PAID_CALLS_PER_DAY} in one day</span>
+            </p>
+          </Row>
           <Row
             text={ok(isPhone ? 'Days until Sona asks again' : 'Then Sona asks the AI again')}
             title="Remember word answers"
@@ -327,22 +323,17 @@ export function ThemeSettings() {
           {renderSaveFailure('ai')}
         </Group>
 
-        <Group
-          className="desktop:col-start-1 desktop:row-start-2"
-          title={account ? 'Connections and login' : 'Connections'}
-        >
+        <Group className="desktop:col-start-1 desktop:row-start-2" title="Connections and login">
           {renderKeyRow('claude', 'AI for words and grammar')}
           {renderKeyRow('voice', 'Voice service')}
-          {account ? (
-            <Row
-              text={logOutFailure ? problem(logOutFailure) : ok('Stays logged in for 30 days after the last use')}
-              title="This device"
-            >
-              <Button onClick={() => void logOut(account.logOut)} working={running === 'logout' && 'Logging out...'}>
-                Log out
-              </Button>
-            </Row>
-          ) : null}
+          <Row
+            text={logOutFailure ? problem(logOutFailure) : ok('Stays logged in for 30 days after the last use')}
+            title="This device"
+          >
+            <Button onClick={() => void logOut()} working={running === 'logout' && 'Logging out...'}>
+              Log out
+            </Button>
+          </Row>
         </Group>
       </div>
 
@@ -479,12 +470,12 @@ export function ThemeSettings() {
     }
   }
 
-  async function logOut(send: () => Promise<void>) {
+  async function logOut() {
     setRunning('logout')
     setLogOutFailure(null)
 
     try {
-      await send()
+      await window.sona.account.logOut()
     } catch (error) {
       setLogOutFailure(explainError(error, 'You are still logged in. Try again.'))
     } finally {

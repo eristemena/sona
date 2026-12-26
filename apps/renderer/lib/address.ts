@@ -76,11 +76,6 @@ export function readPage(address: string): Page {
       : unknown
 }
 
-/** The desktop app opens Sona as a file, and a file cannot change its address. */
-const isFile = () => window.location.protocol === 'file:'
-/** The steps in the desktop app. */
-const fileSteps = [TODAY]
-
 let address = TODAY
 /** Counts the steps in the history of this tab, also after a refresh. */
 let step = 0
@@ -89,7 +84,7 @@ let askedSteps: number | null = null
 let mayLoseText = false
 const listeners = new Set<() => void>()
 
-const readAddress = () => (isFile() ? fileSteps.at(-1)! : window.location.pathname + window.location.search)
+const readAddress = () => window.location.pathname + window.location.search
 const changed = () => listeners.forEach((listener) => listener())
 
 /** What Next.js keeps in the history stays there. Next.js leaves an entry with its own mark alone. */
@@ -123,12 +118,10 @@ function arrive(event: PopStateEvent) {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   address = readAddress()
-  if (!isFile()) {
-    step = (window.history.state as { sonaStep?: number } | null)?.sonaStep ?? 0
-    window.history.replaceState(entry(), '')
-    // Before the listener of Next.js.
-    window.addEventListener('popstate', arrive, true)
-  }
+  step = (window.history.state as { sonaStep?: number } | null)?.sonaStep ?? 0
+  window.history.replaceState(entry(), '')
+  // Before the listener of Next.js.
+  window.addEventListener('popstate', arrive, true)
 }
 
 /** Opens a page. With `replace`, Back in the browser does not come here again. */
@@ -138,9 +131,7 @@ export function go(next: string, { replace = false } = {}) {
   }
 
   address = next
-  if (isFile()) {
-    fileSteps.splice(replace ? -1 : fileSteps.length, 1, next)
-  } else if (replace) {
+  if (replace) {
     window.history.replaceState(entry(), '', next)
   } else {
     step += 1
@@ -151,11 +142,7 @@ export function go(next: string, { replace = false } = {}) {
 
 /** One step back in the history. A page that was opened by its address has none, and then `instead` opens. */
 export function goBack(instead: string, { losesText = false } = {}) {
-  if (isFile() && fileSteps.length > 1) {
-    fileSteps.pop()
-    address = readAddress()
-    changed()
-  } else if (!isFile() && step > 0) {
+  if (step > 0) {
     mayLoseText = losesText
     window.history.back()
   } else {

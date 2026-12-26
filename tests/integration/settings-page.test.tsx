@@ -18,7 +18,7 @@ afterEach(() => {
 const KEY = { configured: true, lastValidatedAt: null, lastValidationState: "idle" };
 const STUDY = { roundSize: 5, koreanLevel: "topik-i-core", annotationCacheDays: 14 };
 
-async function openSettings({ isPhone = false, hasLogin = true } = {}) {
+async function openSettings({ isPhone = false } = {}) {
   const server = pretendServer({
     "settings/getThemePreference": () => "light",
     "settings/getStudyPreferences": () => ({
@@ -29,9 +29,6 @@ async function openSettings({ isPhone = false, hasLogin = true } = {}) {
     "settings/setThemePreference": (mode: string) => ({ mode, resolvedTheme: "dark" }),
   });
   pretendWindow({ isPhone });
-  if (!hasLogin) {
-    delete (window.sona as { account?: unknown }).account;
-  }
   const user = userEvent.setup();
   render(
     <ThemeProvider>
@@ -63,12 +60,6 @@ describe("the groups", () => {
     expect(within(group("AI use")).getByText(`${PAID_CALLS_PER_HOUR} in one hour`)).toBeVisible();
     expect(within(group("AI use")).getByText(`${PAID_CALLS_PER_DAY} in one day`)).toBeVisible();
     expect(within(group("AI use")).getByText("Saved answers and saved audio do not count")).toBeVisible();
-  });
-
-  it("have no login and no limit in the desktop app", async () => {
-    await openSettings({ hasLogin: false });
-    expect(rowNames("Connections")).toEqual(["AI for words and grammar", "Voice service"]);
-    expect(rowNames("AI use")).toEqual(["Remember word answers", "Saved word answers"]);
   });
 });
 

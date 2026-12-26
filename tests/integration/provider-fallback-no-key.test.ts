@@ -1,25 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
-import { registerContentHandlers } from "../../apps/desktop/src/main/ipc/content-handlers.js";
 import { Claude } from "../../packages/services/src/providers/claude.js";
 import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
-import { CONTENT_CHANNELS } from "../../packages/domain/src/contracts/content-library.js";
 import { createLocalOnlyBehavior } from "../../packages/domain/src/fallback/local-only-behavior.js";
 import { generateFallbackSpec } from "../../spikes/llm-fallback/src/generate-fallback-spec.js";
-import {
-  electronMockState,
-  resetElectronMock,
-} from "../setup/electron-mock.js";
+import { testContentActions } from "../setup/content-actions.js";
 
 describe("provider fallback no-key behavior", () => {
-  beforeEach(() => {
-    resetElectronMock();
-  });
-
   it("keeps the session in local-only mode when no credentials are configured", async () => {
     const localOnly = createLocalOnlyBehavior("annotation-help");
     const artifact = await generateFallbackSpec({ writeToDisk: false });
@@ -36,32 +27,15 @@ describe("provider fallback no-key behavior", () => {
     runShellMigrations(database);
     const repository = new SqliteContentLibraryRepository(database);
 
-    registerContentHandlers(
-      {
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(
-          new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
-          { now: () => 1_713_670_000_000 },
-        ),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    );
+    const actions = testContentActions({
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(
+        new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
+        { now: () => 1_713_670_000_000 },
+      ),
+    });
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(
-      CONTENT_CHANNELS.generatePracticeSentences,
-    );
-
-    if (!generateHandler) {
-      throw new Error(
-        "Expected the generate-practice-sentences IPC handler to be registered.",
-      );
-    }
-
-    const result = await generateHandler(undefined, {
+    const result = await actions.generatePracticeSentences({
       topic: "coffee shop",
       sentenceCount: 10,
       difficulty: 2,

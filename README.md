@@ -1,13 +1,13 @@
 # Sona
 
-Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer (and the older Electron app, kept as a way back), local SQLite persistence, Azure Speech for the Korean voice, and the Claude API for new lessons, words and grammar.
+Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer, local SQLite persistence, Azure Speech for the Korean voice, and the Claude API for new lessons, words and grammar.
 
 The product direction is intentionally narrow:
 
 - The learner owns the server and the data
 - Learner-owned source material and provenance
 - No telemetry or third-party cloud storage; API keys stay on the server
-- Desktop-first study flows with calm, durable UI
+- Study screens for a computer and a phone, with calm, durable UI
 
 ## Features
 
@@ -25,7 +25,7 @@ The product direction is intentionally narrow:
 
 - Node.js 26 (`nvm use`)
 - npm
-- macOS for the current desktop packaging flow
+- macOS for `npm run deploy` and the backup job
 
 ## Getting Started
 
@@ -67,29 +67,7 @@ To change the password or a key, run `npm run web:setup` again and restart Sona.
 
 To open Sona from the Internet, put a web proxy with https in front of it and add its address to the file, for example `SONA_PUBLIC_URL="https://sona.example.com"`. The proxy must run on the same computer, keep `Host` as it is, and always set `X-Real-IP` to the visitor's address.
 
-To copy your desktop data into the web app (quit the desktop app first; the desktop data is only read):
-
-```bash
-npm run web:copy-data
-```
-
-Add `-- --replace` to copy again. The old web data is kept as a backup folder. The copy has the old API keys of the desktop app in it. Sona takes them out of the web data at its next start, but a backup folder can still have them: delete it when you do not need it.
-
 To have Sona on an iPhone with its own icon and without the address bar: log in in Safari, tap Share, then "Add to Home Screen". The screen stays on while a lesson plays, from iOS 18.4. The page needs https for this. On Android: log in in Chrome, open the menu, then "Add to Home screen" and "Install".
-
-The desktop app is built for Electron's SQLite. After `npm run rebuild:native` in `apps/desktop`, run `npm rebuild better-sqlite3` before you use the web app or the tests again.
-
-Launch the desktop app:
-
-```bash
-npm run dev:desktop
-```
-
-Package the desktop app:
-
-```bash
-npm run package:desktop
-```
 
 Renderer-only development:
 
@@ -110,10 +88,10 @@ SONA_PUBLIC_NAME="sona.example.com"
 
 First time, in this order:
 
-1. `npm run move:prepare` copies the data of the desktop app, takes the API keys out, and compares every row and clip. It prints the two folders that it made. The exact copy still has the keys: never upload it.
+1. Choose the study data: a backup that you opened with `npm run backup:restore` (see below), or `~/Library/Application Support/sona-web` of the web app on this Mac. Stop that web app first.
 2. `npm run deploy -- --setup` makes the services and installs the first version. Sona does not run yet.
 3. `npm run server:password` asks for the password and the keys, hidden. The keys can also come from the Keychain, see below.
-4. `npm run deploy -- --data "<work folder>/data"` sends the data and starts Sona.
+4. `npm run deploy -- --data "<data folder>"` sends the data and starts Sona.
 5. On the server: `sudo sona-admin publish`. It needs a simple nginx site for the name first, and keeps it for the way back.
 
 After that:
@@ -149,21 +127,16 @@ To put it on the server: `npm run deploy -- --data ~/Desktop/sona-restored --rep
 
 - `npm test` runs the Vitest suite
 - `npm run test:watch` runs Vitest in watch mode
-- `npm run build` builds all packages, the renderer, the desktop app, and the server
+- `npm run build` builds all packages, the renderer, and the server
 - `npm run typecheck` typechecks all workspaces
 - `npm run web` builds everything and starts the web server
 - `npm run web:setup` sets the password and the API keys of the web app
-- `npm run web:copy-data` copies the desktop data for the web app
-- `npm run move:prepare` prepares the desktop data for a server
 - `npm run deploy` puts a new version on the server, `-- --back` goes back
 - `npm run server:password` sets the password on the server
 - `npm run server:voice-key` sends the voice key to the server
 - `npm run server:claude-key` sends the Claude key to the server
 - `npm run backup:restore` opens and checks a backup
 - `npm run dev:renderer` starts the renderer dev server
-- `npm run dev:desktop` builds all packages then starts the Electron app
-- `npm run package:desktop` builds and packages the macOS desktop app
-- `npm run wipe:library` resets the content library while preserving settings
 - `npm run spike:tokenizer` runs the tokenizer spike
 - `npm run spike:llm-fallback` runs the fallback-spec generator
 - `npm run spike:sqlite-concurrency` runs the SQLite concurrency spike
@@ -172,7 +145,6 @@ To put it on the server: `npm run deploy -- --data ~/Desktop/sona-restored --rep
 
 ```text
 apps/
-  desktop/     Electron main process, preload bridge, packaging config
   renderer/    Next.js renderer and UI
   server/      Fastify web server
 
@@ -180,7 +152,7 @@ packages/
   data/        SQLite access, migrations, repository, workloads
   domain/      Shared contracts, content models, review logic, settings
   integrations/ LLM and TTS provider adapters
-  services/    Study logic shared by the server and the desktop app
+  services/    Study logic of the server
 
 spikes/
   tokenizer/
@@ -191,7 +163,7 @@ deploy/        What runs on the server: sona-admin, services, nginx site
 
 tests/
   container/   The server part on a pretend server
-  contract/    Bridge, schema, and API contract coverage
+  contract/    Schema and API contract coverage
   integration/ Feature integration coverage
   benchmark/   Spike benchmark coverage
 
@@ -221,8 +193,8 @@ Useful documents:
 
 ## Architecture Notes
 
-- Only the server (or the Electron main process) reads SQLite
-- The renderer uses one typed contract, `window.sona`: HTTP in the browser, preload bridge in Electron
+- Only the server reads SQLite
+- The renderer uses one typed contract, `window.sona`, over HTTP
 - TTS audio is content-addressed on disk so reading and review share cached files
 - Review scheduling uses the FSRS algorithm with per-card difficulty and stability tracking
 - Background workloads handle annotation refresh, reading-exposure logging, and SRS harvesting

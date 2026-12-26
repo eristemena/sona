@@ -9,6 +9,7 @@ import {
   SERVER_UNREACHABLE_MESSAGE,
 } from "../../apps/renderer/lib/web-api.js";
 import { audioUrl } from "../../apps/server/src/routes/audio.js";
+import { MAX_ROUND_SIZE } from "../../packages/domain/src/settings/study-preferences.js";
 import { createTestServer, HOST } from "../setup/web-server.js";
 
 const SENTENCE = "오늘은 날씨가 좋아요.";
@@ -302,6 +303,14 @@ describe("web API: content", () => {
     );
   });
 
+  it("saves nothing for a web page that is not on the public Internet", async () => {
+    const api = createWebSonaApi();
+    await expect(
+      api.content.createArticleFromUrl({ url: "http://127.0.0.1/lesson", difficulty: 1 }),
+    ).resolves.toMatchObject({ ok: false, reason: "scrape-failed" });
+    expect(await api.content.listLibraryItems()).toEqual([]);
+  });
+
   it("says when generated sentences are not set up", async () => {
     const result = await createWebSonaApi().content.generatePracticeSentences({
       topic: "coffee",
@@ -352,6 +361,21 @@ describe("web API: settings", () => {
     expect((await server.post("settings/saveReadingPreferences", { keepPlaying: "always" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { squares: "no" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { other: true })).statusCode).toBe(400);
+  });
+
+  it("keeps the study settings inside their limits", async () => {
+    const api = createWebSonaApi();
+    const save = (roundSize: number, annotationCacheDays: number, koreanLevel = "topik-i-core") =>
+      api.settings.saveStudyPreferences({ roundSize, annotationCacheDays, koreanLevel });
+
+    expect(await save(0, 0)).toMatchObject({ roundSize: 1, annotationCacheDays: 1 });
+    expect(await save(1_000, 1_000)).toMatchObject({ roundSize: MAX_ROUND_SIZE, annotationCacheDays: 90 });
+    await expect(save(5, 14, "")).rejects.toThrow();
+    expect(await api.settings.getStudyPreferences()).toMatchObject({ roundSize: MAX_ROUND_SIZE, koreanLevel: "topik-i-core" });
+  });
+
+  it("clears the saved word answers", async () => {
+    expect(await createWebSonaApi().settings.clearAnnotationCache()).toEqual({ removedEntries: 0 });
   });
 
   it("follows the browser theme while the choice is system", async () => {

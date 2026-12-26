@@ -33,7 +33,7 @@ const config = startOrStop(() => loadConfig(envFilePath()));
 
 if (!existsSync(databasePath)) {
   console.warn(
-    "No Sona data yet, starting empty. To bring your desktop data: npm run web:copy-data",
+    "No Sona data yet, starting empty.",
   );
 }
 

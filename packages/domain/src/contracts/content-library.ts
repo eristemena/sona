@@ -24,21 +24,6 @@ export type {
   Token,
 }
 
-export const CONTENT_CHANNELS = {
-  listLibraryItems: 'sona:content:list-library-items',
-  getContentBlocks: 'sona:content:get-content-blocks',
-  importSrt: 'sona:content:import-srt',
-  createArticleFromPaste: 'sona:content:create-article-from-paste',
-  createArticleFromUrl: 'sona:content:create-article-from-url',
-  generatePracticeSentences: 'sona:content:generate-practice-sentences',
-  getCardWords: 'sona:content:get-card-words',
-  startCardLesson: 'sona:content:start-card-lesson',
-  getCardLesson: 'sona:content:get-card-lesson',
-  closeCardLesson: 'sona:content:close-card-lesson',
-  deleteContent: 'sona:content:delete-content',
-  updateContent: 'sona:content:update-content',
-} as const
-
 export interface ImportSrtInput {
   fileName: string
   fileContent: string

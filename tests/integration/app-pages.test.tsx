@@ -199,11 +199,4 @@ describe("Log out", () => {
     await user.click(await screen.findByRole("button", { name: "Log out" }));
     await waitFor(() => expect(asked).toContain("logout"));
   });
-
-  it("is not there in the desktop app, which has no login", async () => {
-    delete (window.sona as { account?: unknown }).account;
-    await openPage("Settings");
-    await screen.findByText("First cards on Today");
-    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
-  });
 });

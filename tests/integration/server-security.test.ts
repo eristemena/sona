@@ -159,7 +159,7 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
         for (const [, script] of scripts) {
           expect(policy).toContain(createHash("sha256").update(script!).digest("base64"));
         }
-        // From the root, because /library/add is the same page. The desktop build has "./".
+        // From the root, because /library/add is the same page.
         expect(page.body).toContain('"/fonts/fonts.css"');
         expect(page.body).not.toMatch(/(?:src|href)="\.\//);
 

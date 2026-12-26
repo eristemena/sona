@@ -59,7 +59,7 @@ function loadShellMigrations(prefixes: readonly string[]): ShellMigration[] {
 }
 
 export interface MigrationOptions {
-  /** Web data only. The desktop app must not run these on the desktop data. */
+  /** Also the changes that only the server makes: short clip names and logins. */
   web?: boolean
 }
 

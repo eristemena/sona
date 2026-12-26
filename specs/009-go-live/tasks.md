@@ -87,7 +87,7 @@ written with the code of each phase. **Mark a task done only when all of it was 
 - [x] T045a [YES] [US4] Delete the prepared data and the rehearsal data on the Mac, and the test copy on the server. The final copy stays
 - [x] T046 Check every requirement and success criterion one by one, with its proof, in `proof.md`. Say what was not tested
 - [x] T047 List every changed screen, message and setting for the designer session
-- [ ] T048 [YES] [US7] After a few days of use: remove `apps/desktop`, its tests and mock, the desktop scripts, packages and words in README and `.github/copilot-instructions.md`. Full tests and build. Put this version live (FR-030)
+- [ ] T048 [YES] [US7] *(27 December: everything is done, but not live yet.)* After the owner's yes: remove `apps/desktop`, its tests and mock, the desktop scripts, packages and words in README and `.github/copilot-instructions.md`. Full tests and build. Put this version live (FR-030)
 
 ## Order
 

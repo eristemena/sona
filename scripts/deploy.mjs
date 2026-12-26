@@ -4,7 +4,7 @@
 //   npm run deploy                        test, build, send, try, use
 //   npm run deploy -- --back              the previous version comes back
 //   npm run deploy -- --setup             first time only: make everything ready
-//   npm run deploy -- --data <folder>     send prepared study data. See move:prepare
+//   npm run deploy -- --data <folder>     send study data from a backup. See backup:restore
 //                     [--replace]         put the data on the server aside
 //   npm run deploy -- --pack <folder>     only make the file for the server
 //   npm run server:password               asks for the password, hidden
@@ -106,7 +106,7 @@ async function sqliteFile(arch, to) {
   run("tar", ["-xzf", file, "-C", to, "build/Release/better_sqlite3.node"]);
 }
 
-/** Only what the server needs: no source, tests, data, desktop app or tools. */
+/** Only what the server needs: no source, tests, data or tools. */
 async function pack(folder, arch, label) {
   const work = mkdtempSync(path.join(tmpdir(), "sona-pack-"));
   try {

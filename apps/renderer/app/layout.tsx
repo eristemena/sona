@@ -37,19 +37,14 @@ export default function RootLayout({ children }: PropsWithChildren) {
         <meta name="google" content="notranslate" />
         {/* Not in `metadata`: Next.js adds that one late, and then the name of the page is gone. */}
         <title>Sona</title>
-        {/* The desktop app has no server and no home screen. */}
-        {process.env.SONA_DESKTOP ? null : (
-          <>
-            <meta name="sona-version" content={version} />
-            {/* The first one could stay in a phone for a day, so this has another address. */}
-            <link href="/manifest.webmanifest?v=2" rel="manifest" />
-          </>
-        )}
+        <meta name="sona-version" content={version} />
+        {/* The first one could stay in a phone for a day, so this has another address. */}
+        <link href="/manifest.webmanifest?v=2" rel="manifest" />
         {/* Before the page is drawn, or it starts in the other colours. */}
         <script dangerouslySetInnerHTML={{ __html: SAVED_THEME_SCRIPT }} />
         {/* Made by scripts/copy-fonts.mjs. */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
-        <link href={`${process.env.SONA_DESKTOP ? './' : '/'}fonts/fonts.css`} rel="stylesheet" />
+        <link href="/fonts/fonts.css" rel="stylesheet" />
       </head>
       <body>
         <WebApiBridge />

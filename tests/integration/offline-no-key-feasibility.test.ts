@@ -2,18 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { ArticleContentService } from "../../packages/services/src/content/article-content-service.js";
 import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
-import { registerContentHandlers } from "../../apps/desktop/src/main/ipc/content-handlers.js";
 import { Claude } from "../../packages/services/src/providers/claude.js";
 import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
 import { createSqliteConnection } from "../../packages/data/src/sqlite/connection.js";
 import { SqliteContentLibraryRepository } from "../../packages/data/src/sqlite/content-library-repository.js";
 import { runShellMigrations } from "../../packages/data/src/sqlite/migrations/run-migrations.js";
-import { CONTENT_CHANNELS } from "../../packages/domain/src/contracts/content-library.js";
 import { generateFallbackSpec } from "../../spikes/llm-fallback/src/generate-fallback-spec.js";
-import {
-  electronMockState,
-  resetElectronMock,
-} from "../setup/electron-mock.js";
+import { testContentActions } from "../setup/content-actions.js";
 
 describe("offline and no-key feasibility", () => {
   it("keeps every fallback policy usable without credentials", async () => {
@@ -29,39 +24,20 @@ describe("offline and no-key feasibility", () => {
   });
 
   it("keeps local article paste usable when generated practice has no API key", async () => {
-    resetElectronMock();
     const database = createSqliteConnection({ databasePath: ":memory:" });
     runShellMigrations(database);
     const repository = new SqliteContentLibraryRepository(database);
 
-    registerContentHandlers(
-      {
-        articleContentService: new ArticleContentService(),
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(
-          new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
-          { now: () => 1_713_660_000_000 },
-        ),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    );
+    const actions = testContentActions({
+      articleContentService: new ArticleContentService(),
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(
+        new ClaudeText(new Claude({ getKey: () => null }), "claude-sonnet-5-6"),
+        { now: () => 1_713_660_000_000 },
+      ),
+    });
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(
-      CONTENT_CHANNELS.generatePracticeSentences,
-    );
-    const pasteHandler = electronMockState.ipcMainHandlers.get(
-      CONTENT_CHANNELS.createArticleFromPaste,
-    );
-
-    if (!generateHandler || !pasteHandler) {
-      throw new Error("Expected the content IPC handlers to be registered.");
-    }
-
-    const generationFailure = await generateHandler(undefined, {
+    const generationFailure = await actions.generatePracticeSentences({
       topic: "coffee shop",
       sentenceCount: 10,
       difficulty: 2,
@@ -75,7 +51,7 @@ describe("offline and no-key feasibility", () => {
       }),
     );
 
-    const pasteSuccess = await pasteHandler(undefined, {
+    const pasteSuccess = await actions.createArticleFromPaste({
       text: "서울의 늦은 오후에는 작은 카페마다 조용한 대화가 이어진다.",
       difficulty: 2,
     });

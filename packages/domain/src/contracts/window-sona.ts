@@ -193,8 +193,7 @@ export interface WindowSona {
     markKnownWord(input: MarkKnownWordInput): Promise<MarkKnownWordResult>;
     clearKnownWord(input: ClearKnownWordInput): Promise<ClearKnownWordResult>;
   };
-  /** Only in the browser. The desktop app has no login. */
-  account?: {
+  account: {
     logOut(): Promise<void>;
   };
 }

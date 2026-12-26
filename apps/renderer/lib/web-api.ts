@@ -182,7 +182,7 @@ export function createWebSonaApi(): WindowSona {
   }
 }
 
-/** Electron's preload defines `window.sona` first and keeps it. */
+/** A test can define `window.sona` first and keeps it. */
 export function installWebSonaApi() {
   if (typeof window !== 'undefined' && typeof window.sona === 'undefined') {
     window.sona = createWebSonaApi()

@@ -1,19 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
 import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/content-library-repository.js'
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
-import { CONTENT_CHANNELS } from '../../packages/domain/src/contracts/content-library.js'
 import { GeneratedContentService } from '../../packages/services/src/content/generated-content-service.js'
-import { registerContentHandlers } from '../../apps/desktop/src/main/ipc/content-handlers.js'
 import type { PracticeSentenceGenerator } from '../../packages/services/src/content/generated-content-service.js'
-import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
+import { testContentActions } from '../setup/content-actions.js'
 
 describe('generated content difficulty validation', () => {
-  beforeEach(() => {
-    resetElectronMock()
-  })
-
   it('saves accepted generated content and warns before saving a duplicate', async () => {
     const database = createSqliteConnection({ databasePath: ':memory:' })
     runShellMigrations(database)
@@ -36,24 +30,12 @@ describe('generated content difficulty validation', () => {
       },
     }
 
-    registerContentHandlers(
-      {
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_630_000_000 }),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    )
+    const actions = testContentActions({
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_630_000_000 }),
+    })
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(CONTENT_CHANNELS.generatePracticeSentences)
-    if (!generateHandler) {
-      throw new Error('Expected the generate-practice-sentences IPC handler to be registered.')
-    }
-
-    const firstResult = await generateHandler(undefined, { topic: 'coffee shop', sentenceCount: 10, difficulty: 2 })
+    const firstResult = await actions.generatePracticeSentences({ topic: 'coffee shop', sentenceCount: 10, difficulty: 2 })
     expect(firstResult).toMatchObject({
       ok: true,
       item: {
@@ -65,7 +47,7 @@ describe('generated content difficulty validation', () => {
     });
     expect(repository.listLibraryItems()).toHaveLength(1)
 
-    const duplicateWarning = await generateHandler(undefined, { topic: 'coffee shop', sentenceCount: 10, difficulty: 2 })
+    const duplicateWarning = await actions.generatePracticeSentences({ topic: 'coffee shop', sentenceCount: 10, difficulty: 2 })
     expect(duplicateWarning).toEqual(
       expect.objectContaining({
         ok: false,
@@ -73,7 +55,7 @@ describe('generated content difficulty validation', () => {
       }),
     )
 
-    const confirmedDuplicate = await generateHandler(undefined, {
+    const confirmedDuplicate = await actions.generatePracticeSentences({
       topic: 'coffee shop',
       sentenceCount: 10,
       difficulty: 2,
@@ -106,24 +88,12 @@ describe('generated content difficulty validation', () => {
       },
     }
 
-    registerContentHandlers(
-      {
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_640_000_000 }),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    )
+    const actions = testContentActions({
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_640_000_000 }),
+    })
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(CONTENT_CHANNELS.generatePracticeSentences)
-    if (!generateHandler) {
-      throw new Error('Expected the generate-practice-sentences IPC handler to be registered.')
-    }
-
-    const result = await generateHandler(undefined, { topic: 'subway directions', sentenceCount: 10, difficulty: 2 })
+    const result = await actions.generatePracticeSentences({ topic: 'subway directions', sentenceCount: 10, difficulty: 2 })
     expect(result).toMatchObject({
       ok: true,
       item: {
@@ -178,24 +148,12 @@ describe('generated content difficulty validation', () => {
       },
     }
 
-    registerContentHandlers(
-      {
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_650_000_000 }),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    )
+    const actions = testContentActions({
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(generator, { now: () => 1_713_650_000_000 }),
+    })
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(CONTENT_CHANNELS.generatePracticeSentences)
-    if (!generateHandler) {
-      throw new Error('Expected the generate-practice-sentences IPC handler to be registered.')
-    }
-
-    const result = await generateHandler(undefined, { topic: 'debate club', sentenceCount: 10, difficulty: 1 })
+    const result = await actions.generatePracticeSentences({ topic: 'debate club', sentenceCount: 10, difficulty: 1 })
     expect(result).toEqual(
       expect.objectContaining({
         ok: false,
@@ -224,30 +182,14 @@ describe('generated content difficulty validation', () => {
       },
     };
 
-    registerContentHandlers(
-      {
-        contentRepository: repository,
-        generatedContentService: new GeneratedContentService(generator, {
-          now: () => 1_713_660_000_000,
-        }),
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        dialog: electronMockState.dialog,
-        browserWindow: { getFocusedWindow: () => null },
-      },
-    );
+    const actions = testContentActions({
+      contentRepository: repository,
+      generatedContentService: new GeneratedContentService(generator, {
+        now: () => 1_713_660_000_000,
+      }),
+    });
 
-    const generateHandler = electronMockState.ipcMainHandlers.get(
-      CONTENT_CHANNELS.generatePracticeSentences,
-    );
-    if (!generateHandler) {
-      throw new Error(
-        "Expected the generate-practice-sentences IPC handler to be registered.",
-      );
-    }
-
-    const result = await generateHandler(undefined, {
+    const result = await actions.generatePracticeSentences({
       topic: "ordering coffee",
       sentenceCount: 10,
       difficulty: 2,

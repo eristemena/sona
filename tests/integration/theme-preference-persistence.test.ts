@@ -1,70 +1,16 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
+import { describe, expect, it } from 'vitest'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTestServer } from '../setup/web-server.js'
 
-import { createSqliteConnection } from '../../packages/data/src/sqlite/connection.js'
-import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
-import { SqliteSettingsRepository } from '../../packages/data/src/sqlite/settings-repository.js'
-import { electronMockState, resetElectronMock } from '../setup/electron-mock.js'
+describe('the chosen theme', () => {
+  it('is still there after a restart of the server', async () => {
+    const first = await createTestServer()
+    expect((await first.post('settings/setThemePreference', 'light')).json().result).toEqual({ themePreference: 'light' })
+    await first.close(true)
 
-const tempDirectories: string[] = []
-
-afterEach(() => {
-  while (tempDirectories.length > 0) {
-    rmSync(tempDirectories.pop()!, { force: true, recursive: true })
-  }
+    const second = await createTestServer(first.directory)
+    expect((await second.post('settings/getThemePreference')).json().result).toBe('light')
+    expect((await second.post('shell/getBootstrapState')).json().result.resolvedTheme).toBe('light')
+    await second.close()
+  })
 })
-
-describe('theme preference persistence integration', () => {
-  beforeEach(() => {
-    resetElectronMock()
-    electronMockState.nativeTheme.shouldUseDarkColors = true
-    electronMockState.nativeTheme.themeSource = 'system'
-  })
-
-  it('persists a manual theme override and broadcasts the resolved update', async () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sona-theme-persistence-'))
-    tempDirectories.push(directory)
-    const databasePath = path.join(directory, 'sona.db')
-    const database = createSqliteConnection({ databasePath })
-
-    runShellMigrations(database)
-
-    const repository = new SqliteSettingsRepository(database)
-    const send = vi.fn()
-    const { registerSettingsHandlersWithRuntime } = await import('../../apps/desktop/src/main/ipc/settings-handlers.js')
-
-    registerSettingsHandlersWithRuntime(
-      {
-        settingsRepository: repository,
-        windows: () => [{ webContents: { send } }] as never[],
-      },
-      {
-        ipcMain: electronMockState.ipcMain,
-        nativeTheme: electronMockState.nativeTheme,
-      },
-    )
-
-    const setThemePreference = electronMockState.ipcMainHandlers.get('sona:settings:set-theme-preference')
-    const update = await setThemePreference?.({}, 'light')
-
-    expect(update).toEqual({ themePreference: 'light', resolvedTheme: 'light' })
-    expect(electronMockState.nativeTheme.themeSource).toBe('light')
-    expect(send).toHaveBeenCalledWith('sona:settings:theme-changed', {
-      themePreference: 'light',
-      resolvedTheme: 'light',
-    })
-
-    database.close()
-
-    const reopenedDatabase = createSqliteConnection({ databasePath })
-    runShellMigrations(reopenedDatabase)
-    const reopenedRepository = new SqliteSettingsRepository(reopenedDatabase)
-
-    expect(reopenedRepository.getThemePreferenceMode()).toBe('light')
-
-    reopenedDatabase.close()
-  })
-});
