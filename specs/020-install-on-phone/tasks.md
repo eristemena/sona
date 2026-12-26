@@ -123,12 +123,13 @@ No branch, no worktree, no push. No commit without the owner's word. **Mark a ta
 - [x] T042 **[YES]** Show the exact change, then `npm run deploy`
 - [ ] T043 The live site without a login: the manifest and both icons answer 200, `/` still asks for the login. With a login: each page in a browser. *Without
   a login: done on 2026-12-26, 19:15. With a login: only the owner can do this*
-- [ ] T046 The owner's Android phone by USB, with invented data: what the spec lists under "Who tests what". *The owner chose the live site
+- [x] T046 *Replaced by T044.* The owner's Android phone by USB, with invented data: what the spec lists under "Who tests what". *The owner chose the live site
   for this test. Before that: the Android emulator, see the spec*
 - [x] T047 Android: an icon of its own, the height of the page, no old manifest. Tests first (FR-002, FR-004, FR-009a). *957 tests*
-- [ ] T048 **[YES]** The commit and the deploy of T047
-- [ ] T044 The owner's test on the real phone, 6 steps in the spec (SC-001, SC-003, SC-005). Write the results in `spec.md`
-- [ ] T045 The changed screens to the designer session, and a hand-over note in the shared notes folder
+- [x] T048 **[YES]** The commit and the deploy of T047. *2026-12-26, 20:18*
+- [x] T044 The owner's test on the real phone, 6 steps in the spec (SC-001, SC-003, SC-005). Write the results in `spec.md`. *"All looks good". The next morning
+  (SC-003) is still to see*
+- [x] T045 The changed screens to the designer session, and a hand-over note in the shared notes folder
 
 ## Order
 

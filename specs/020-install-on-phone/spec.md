@@ -1,6 +1,6 @@
 # Feature Specification: Install on Phone
 
-**Created**: 2026-12-26 | **Status**: The owner said yes to this spec on 2026-12-26. The code is written. It is not live yet.
+**Created**: 2026-12-26 | **Status**: The owner said yes to this spec on 2026-12-26. Live since 2026-12-26.
 
 **Input**: Phase 14. The owner opens Sona from its own icon on an iPhone, without the address bar.
 
@@ -274,6 +274,8 @@ strips at the top and the bottom on every page in light and dark, the screen whi
 5. Look at the bottom of Today and of a lesson. All buttons are easy to tap.
 6. Log out, and log in again with 1Password.
 
+**The owner's answer on 2026-12-26, after the second deploy: "All looks good".** Not said one by one, and the next morning (SC-003) comes later.
+
 Step 6 can show that 1Password does not fill in the password there. Then the owner copies the password. On an iPhone, step 1 is in Safari, and steps 3 and 4
 can show an open fault of iOS.
 
@@ -300,4 +302,4 @@ can show an open fault of iOS.
   [when a device refuses](https://developer.mozilla.org/en-US/docs/Web/API/WakeLock/request), and the faults
   [301108](https://bugs.webkit.org/show_bug.cgi?id=301108), [254545](https://bugs.webkit.org/show_bug.cgi?id=254545) and
   [295518](https://bugs.webkit.org/show_bug.cgi?id=295518).
-- **Not checked**: a real iPhone, and Android.
+- **Not checked before this spec**: a real iPhone, and Android. Android was checked later, see above. A real iPhone was never used.
