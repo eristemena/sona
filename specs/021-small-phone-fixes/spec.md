@@ -1,6 +1,6 @@
 # Feature Specification: Small Phone Fixes
 
-**Created**: 2026-12-26 | **Status**: The owner said yes to the spec on 2026-12-26, with the advice for A, B and C. The code is written and committed. The deploy waits for its own yes.
+**Created**: 2026-12-26 | **Status**: The owner said yes to the spec on 2026-12-26, with the advice for A, B and C. Live since 2026-12-26.
 
 **Input**: three problems that [Phase 14](../020-install-on-phone/spec.md) found when Sona runs on a phone. A small fix without a phase
 number, so there is only this file.
@@ -178,7 +178,7 @@ All with invented lessons, and a pretend Claude and voice.
 
 - The code on the last commit `eab33c8`, and the app that was built from `2245a43`.
 - The emulator with Chrome 133. The owner's Chrome is newer. Its code for the offer was read, not run.
-- **Not checked**: the owner's phone, another keyboard than Gboard, an iPhone, and a phone on its side with the keyboard.
+- **Not checked before this spec**: the owner's phone (checked later, see below), another keyboard than Gboard, an iPhone, and a phone on its side with the keyboard.
 
 ## Checked after the code (2026-12-26)
 
@@ -189,3 +189,4 @@ All with invented lessons, and a pretend Claude and voice.
   For a line that is gone, "Reload" opened the lesson again without a question.
 - **Edge** at 390, 768 and 1440 px, light and dark: the login page, and the messages with their button. Pretend answers of the server were used for them.
 - Added while checking: on a phone the bar in Edit lesson is higher with "Reload", so the page keeps more room above it for the field with the focus.
+- **Checked by the owner on the real phone, after the deploy (2026-12-27): "All three work".**

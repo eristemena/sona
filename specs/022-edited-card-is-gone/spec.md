@@ -1,6 +1,6 @@
 # Feature Specification: An Edited Card That Is Gone
 
-**Created**: 2026-12-26 | **Status**: The owner said yes to the spec on 2026-12-26, with the advice for A and B. The code is written and committed. The deploy waits for its own yes.
+**Created**: 2026-12-26 | **Status**: The owner said yes to the spec on 2026-12-26, with the advice for A and B. Live since 2026-12-26.
 
 **Input**: a problem that the [small phone fixes](../021-small-phone-fixes/spec.md) found and left out. A small fix without a phase number, so there is only
 this file.
@@ -74,4 +74,4 @@ No change of the database, no new call, no paid request. The way back is the ver
   "Save card" then showed the message with the text still in the form, and no "Reload". "Cancel", and the back arrow at 390 px, opened the next card. With the
   last card, "No words to review now." came.
 - At 768 px the form is longer than the screen. The message comes in the place of the "Save card" button that was just used, so it is in view.
-- Not checked: the owner's own phone.
+- Not checked: the owner's own phone, and this message on the live site.
