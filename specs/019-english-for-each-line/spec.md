@@ -1,6 +1,6 @@
 # Feature Specification: English for Each Line
 
-**Created**: 2026-12-26 | **Status**: Built on 2026-12-26, checks 1 to 6 are done. The owner read the English of the paid test and said it is good. Not live yet.
+**Created**: 2026-12-26 | **Status**: Built on 2026-12-26, checks 1 to 6 are done. The owner read the English of the paid test and said it is good. Live since 2026-12-26, 16:10.
 
 ## Why
 
