@@ -55,7 +55,7 @@ the header is missing or wrong, all such visitors share one count, which is stri
 still works then.
 
 ## Public address
-**Decision**: `SONA_PUBLIC_URL` in the protected file, for example `https://sona.bdt.dev`. Host and
+**Decision**: `SONA_PUBLIC_URL` in the protected file, for example `https://sona.example.com`. Host and
 Origin checks accept it next to `127.0.0.1` and `localhost`.
 
 ## Keys out of the database

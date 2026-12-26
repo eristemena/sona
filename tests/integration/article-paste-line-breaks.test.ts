@@ -5,15 +5,15 @@ import { splitKoreanArticleSentences } from '../../packages/domain/src/content/s
 describe('article paste line breaks', () => {
   it('preserves short lyric-style line breaks as separate content blocks instead of collapsing them into one paragraph', () => {
     expect(splitKoreanArticleSentences([
-      'Like an arrow in the blue sky',
-      '또 하루 더 날아가지 (날아가지)',
-      'On my pillow, on my table',
-      'Yeah, life goes on like this again',
+      'A small boat on the river',
+      '오늘도 천천히 걸어가요 (걸어가요)',
+      'In my bag, in my pocket',
+      'So we walk home in the rain',
     ].join('\n'))).toEqual([
-      'Like an arrow in the blue sky',
-      '또 하루 더 날아가지 (날아가지)',
-      'On my pillow, on my table',
-      'Yeah, life goes on like this again',
+      'A small boat on the river',
+      '오늘도 천천히 걸어가요 (걸어가요)',
+      'In my bag, in my pocket',
+      'So we walk home in the rain',
     ])
   })
 })
