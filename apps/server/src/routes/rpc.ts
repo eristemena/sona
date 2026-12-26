@@ -10,7 +10,7 @@ export const id: Schema = { type: "string", minLength: 1, maxLength: 1_000 };
 export const integer: Schema = { type: "integer" };
 export const number: Schema = { type: "number" };
 export const boolean: Schema = { type: "boolean" };
-export const oneOf = (...values: Array<string | number>): Schema => ({
+export const oneOf = (...values: Array<string | number | boolean>): Schema => ({
   enum: values,
 });
 export const nullable = (schema: Schema): Schema => ({

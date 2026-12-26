@@ -143,6 +143,7 @@ export function createWebSonaApi(): WindowSona {
     reading: {
       getReadingSession: (contentItemId) => call<Awaited<ReturnType<Reading['getReadingSession']>>>('reading/getReadingSession', contentItemId),
       ensureBlockAudio: (blockId, speed) => call('reading/ensureBlockAudio', { blockId, speed }),
+      ensureWordAudio: (input) => call('reading/ensureWordAudio', input),
       lookupWord: (input) => call('reading/lookupWord', input),
       explainGrammar: (input) => call('reading/explainGrammar', input),
       addToDeck: (input) => call('reading/addToDeck', input),

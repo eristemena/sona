@@ -51,7 +51,7 @@ describe("the groups", () => {
     expect(screen.getAllByRole("heading").map(({ textContent }) => textContent)).toEqual([
       "Settings", "Reading", "Study", "AI use", "Connections and login",
     ]);
-    expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "Keep playing", "Speech speed", "Voice"]);
+    expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "After each line", "Speech speed", "Voice"]);
     expect(rowNames("Study")).toEqual(["First cards on Today", "My Korean level", "Known words"]);
     expect(rowNames("AI use")).toEqual(["Limit for new AI and audio", "Remember word answers", "Saved word answers"]);
     expect(rowNames("Connections and login")).toEqual(["AI for words and grammar", "Voice service", "This device"]);
@@ -77,11 +77,11 @@ describe("a change", () => {
     const { requests, user } = await openSettings();
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
     await user.click(screen.getByRole("radio", { name: "TOPIK 2" }));
-    await user.click(screen.getByRole("switch", { name: "Keep playing" }));
+    await user.click(screen.getByRole("radio", { name: "Repeat" }));
     await waitFor(() =>
       expect(requests).toContainEqual({ method: "settings/saveStudyPreferences", input: { ...STUDY, koreanLevel: "topik-ii-core" } }),
     );
-    expect(requests).toContainEqual({ method: "settings/saveReadingPreferences", input: { keepPlaying: false } });
+    expect(requests).toContainEqual({ method: "settings/saveReadingPreferences", input: { keepPlaying: "repeat" } });
   });
 
   it.each([

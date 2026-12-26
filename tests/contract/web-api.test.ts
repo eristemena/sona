@@ -319,6 +319,9 @@ describe("web API: settings", () => {
     await api.settings.saveStudyPreferences({ roundSize: 15, koreanLevel: "topik-i-core", annotationCacheDays: 14 });
     await api.settings.saveReadingPreferences({ squares: true });
     expect(await api.settings.getStudyPreferences()).toMatchObject({ squares: true, keepPlaying: false, roundSize: 15 });
+    expect(await api.settings.saveReadingPreferences({ keepPlaying: "repeat" })).toMatchObject({ keepPlaying: "repeat" });
+    expect(await api.reading.getReadingSession(id)).toMatchObject({ keepPlaying: "repeat" });
+    expect((await server.post("settings/saveReadingPreferences", { keepPlaying: "always" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { squares: "no" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { other: true })).statusCode).toBe(400);
   });

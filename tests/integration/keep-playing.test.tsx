@@ -39,7 +39,7 @@ describe("audio is asked only when somebody wants to hear it", () => {
     expect(lesson.asked()).toEqual(["s2", "s3"]);
   });
 
-  it("does not ask ahead when Keep playing is off, and stops after the sentence", async () => {
+  it("does not ask ahead when it stops after each line", async () => {
     const lesson = await openLesson({ keepPlaying: false });
     await lesson.press("Play");
     await endClip(lesson.audio);

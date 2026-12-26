@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 
 import { cn } from '../../lib/utils'
 
-interface ChoiceButtonsProps<Value extends string | number> {
+interface ChoiceButtonsProps<Value extends string | number | boolean> {
   /** What a screen reader says for the whole row. */
   label: string
   className?: string
@@ -12,7 +12,7 @@ interface ChoiceButtonsProps<Value extends string | number> {
 }
 
 /** One choice from a few, joined in one row. The arrow keys work as in any list of radio buttons. */
-export function ChoiceButtons<Value extends string | number>({
+export function ChoiceButtons<Value extends string | number | boolean>({
   label,
   className,
   options,
@@ -32,7 +32,7 @@ export function ChoiceButtons<Value extends string | number>({
               ? 'z-10 border-(--btn) bg-(--btn) font-semibold text-(--btnt)'
               : 'border-(--edge) hover:bg-(--gridlo)',
           )}
-          key={option.value}
+          key={String(option.value)}
           lang={option.lang}
         >
           <input

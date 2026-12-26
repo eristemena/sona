@@ -1,4 +1,5 @@
 import type { ReadingAudioAsset, ReadingBlock } from '@sona/domain/content'
+import type { WordAudioInput } from '@sona/domain/content/reading-audio'
 import { timeWords } from '@sona/domain/content/speech-words'
 
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
@@ -29,8 +30,34 @@ export class AudioCacheService {
       return saved
     }
 
+    return this.orReason(blockId, async () => this.toAsset(block, await this.options.clips.ensure(block.korean, speed)))
+  }
+
+  /** One word of a sentence, spoken alone. It is always slow: the learner wants to hear each sound. */
+  async ensureWordAudio({ blockId, tokenIndex }: WordAudioInput): Promise<ReadingAudioAsset> {
+    const word = this.options.repository.getReadingBlock(blockId)?.tokens.find(({ index }) => index === tokenIndex)
+    if (!word) {
+      return createUnavailableAsset(blockId, 'This word is not in the lesson any more.')
+    }
+
+    return this.orReason(blockId, async () => {
+      const clip = await this.options.clips.ensure(word.surface, 'slow')
+      return {
+        blockId,
+        state: 'ready',
+        audioFilePath: clip.audioFile,
+        durationMs: clip.durationMs,
+        modelId: clip.modelId,
+        voice: clip.voice,
+        timings: [],
+        fromCache: clip.fromCache,
+      }
+    })
+  }
+
+  private async orReason(blockId: string, make: () => Promise<ReadingAudioAsset>): Promise<ReadingAudioAsset> {
     try {
-      return this.toAsset(block, await this.options.clips.ensure(block.korean, speed))
+      return await make()
     } catch (error) {
       if (error instanceof SpeechError) {
         return createUnavailableAsset(blockId, error.message)

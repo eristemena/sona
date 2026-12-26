@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ReadingSessionProgress, ReadingSessionSnapshot } from '@sona/domain/content'
 import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
-import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
+import type { KeepPlaying, SpeechSpeed } from '@sona/domain/settings/study-preferences'
 
 import { readSounds, waitForSound } from './sound-starts'
 import { resolveKaraokeTimings, useKaraokeSync } from './use-karaoke-sync'
@@ -14,12 +14,18 @@ import { errorStatus, explainError } from './web-api'
 const NO_AUDIO = 'Audio is unavailable right now. You can still read the text.'
 /** The browser itself tells the time only 4 times a second. A short word needs more. */
 const TIME_STEP_MS = 50
+/** The silence before a sentence starts again. In that time a second click on the button also counts. */
+const REST_MS = 1000
+/** After this, "Previous" starts the same sentence again. */
+const ONCE_MORE_AFTER_MS = 1000
 
 export type PlayerStatus =
   | 'idle'
   /** The learner wants to hear it, and there is no voice yet. */
   | 'waiting'
   | 'playing'
+  /** The short silence before the same sentence starts again. */
+  | 'resting'
   | 'paused'
   /** The last sentence was played to its end. */
   | 'finished'
@@ -41,7 +47,7 @@ export interface AudioFailure {
 }
 
 /** Plays a lesson, one sentence after the other. */
-export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, speed: savedSpeed }: ReadingSessionSnapshot) {
+export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepPlaying, progress, speed: savedSpeed }: ReadingSessionSnapshot) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { logWord, savePlace, saveWords } = useReadingLog(contentItemId)
 
@@ -63,6 +69,10 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
 
   const [speed, setSpeed] = useState(savedSpeed)
   const speedNow = useRef(speed)
+  const [keepPlaying, setKeepPlaying] = useState(savedKeepPlaying)
+  const keepPlayingNow = useRef(keepPlaying)
+  const restTimer = useRef<number | undefined>(undefined)
+
   /** A sentence has one clip for each speed. */
   const clipOf = useCallback((blockId: string) => `${speedNow.current} ${blockId}`, [])
 
@@ -164,7 +174,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
 
   function askAhead() {
     const next = nextId()
-    if (keepPlaying && next && !asked.current.ahead && asked.current.wish !== clipOf(next) && !clips.current.has(clipOf(next))) {
+    if (keepPlayingNow.current === true && next && !asked.current.ahead && asked.current.wish !== clipOf(next) && !clips.current.has(clipOf(next))) {
       ask(next, 'ahead')
     }
   }
@@ -217,7 +227,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
 
   /** The learner chooses a sentence. When it was playing, it goes on there. */
   function choose(blockId: string, shouldPlay = false) {
-    const isPlaying = now.current.status === 'playing' || now.current.status === 'waiting'
+    const isPlaying = isOn(now.current.status)
     if (blockId !== now.current.blockId || shouldPlay || now.current.status === 'finished') {
       unlock()
       goTo(blockId, shouldPlay || isPlaying)
@@ -250,13 +260,13 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
   }
 
   function pause() {
-    const wasWaiting = now.current.status === 'waiting'
+    const before = now.current.status
     wish.current = null
     silence({
       status: 'paused',
-      ...(wasWaiting || !audioRef.current ? {} : { timeMs: Math.round(audioRef.current.currentTime * 1000) }),
+      ...(before === 'playing' && audioRef.current ? { timeMs: Math.round(audioRef.current.currentTime * 1000) } : {}),
     })
-    if (!wasWaiting) {
+    if (before !== 'waiting') {
       save()
     }
   }
@@ -272,10 +282,47 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
     window.sona.settings.saveReadingPreferences({ speed: next }).catch(() => undefined)
 
     const { blockId, failure, status, timeMs } = now.current
-    const isPlaying = status === 'playing' || status === 'waiting'
+    const isPlaying = isOn(status)
     if (blockId && (isPlaying || timeMs > 0 || failure)) {
       goTo(blockId, isPlaying)
     }
+  }
+
+  function changeKeepPlaying(next: KeepPlaying) {
+    keepPlayingNow.current = next
+    setKeepPlaying(next)
+    window.sona.settings.saveReadingPreferences({ keepPlaying: next }).catch(() => undefined)
+    // The button goes through all choices, so only the one that stays may ask for a clip or end a rest.
+    decideSoon()
+  }
+
+  function decideSoon() {
+    window.clearTimeout(restTimer.current)
+    restTimer.current = window.setTimeout(() => {
+      if (now.current.status === 'playing') {
+        askAhead()
+      } else if (now.current.status === 'resting') {
+        if (repeats()) {
+          play()
+        } else {
+          goOnOrStop()
+        }
+      }
+    }, REST_MS)
+  }
+
+  /** Not in a page that nobody sees, or it would never end. */
+  const repeats = () => keepPlayingNow.current === 'repeat' && document.visibilityState !== 'hidden'
+
+  function goOnOrStop() {
+    const next = nextId()
+    if (next && keepPlayingNow.current === true) {
+      goTo(next, true)
+      return
+    }
+    wish.current = null
+    update({ status: next ? 'idle' : 'finished', timeMs: 0, isHeard: false })
+    save()
   }
 
   const onPlaying = () => {
@@ -300,14 +347,12 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
       return
     }
 
-    const next = nextId()
-    if (next && keepPlaying) {
-      goTo(next, true)
-      return
+    if (repeats()) {
+      update({ status: 'resting', timeMs: 0, isHeard: false })
+      decideSoon()
+    } else {
+      goOnOrStop()
     }
-    wish.current = null
-    update({ status: next ? 'idle' : 'finished', timeMs: 0, isHeard: false })
-    save()
   }
 
   const onError = () => {
@@ -356,6 +401,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
     document.addEventListener('visibilitychange', saveWhenHidden)
     return () => {
       isOpen.current = false
+      window.clearTimeout(restTimer.current)
       window.removeEventListener('pagehide', saveAll)
       document.removeEventListener('visibilitychange', saveWhenHidden)
       if (now.current.status === 'playing') {
@@ -385,29 +431,47 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, 
     }
   }
 
+  /** As in a music player: first the start of this sentence, then the sentence before. */
+  function previous() {
+    const { blockId, status, timeMs } = now.current
+    const isFirst = indexOf(blockId) === 0
+    if (blockId && status !== 'idle' && (isFirst || timeMs > ONCE_MORE_AFTER_MS)) {
+      unlock()
+      goTo(blockId, isOn(status))
+    } else {
+      step(-1)
+    }
+  }
+
   return {
     ...state,
     audioProps: { onEnded, onError, onPause, onPlaying, ref: audioRef },
     index: indexOf(state.blockId),
+    /** The learner wants to hear it: it plays, or it will soon. */
+    isOn: isOn(state.status),
+    keepPlaying,
     speed,
     /** How much of the sentence was heard, from 0 to 1. */
     part: clip?.durationMs ? Math.min(1, state.timeMs / clip.durationMs) : 0,
     spokenTokenIndex: highlightedTokenIndex,
+    changeKeepPlaying,
     changeSpeed,
     choose,
     closeFailure: () => update({ failure: null }),
     next: () => step(1),
     pause,
     play,
-    previous: () => step(-1),
-    /** The same sentence again, from its start. */
-    repeat: () => now.current.blockId && choose(now.current.blockId, true),
+    previous,
   }
+}
+
+function isOn(status: PlayerStatus): boolean {
+  return status === 'playing' || status === 'waiting' || status === 'resting'
 }
 
 /** The words of the database are older than this page. */
 function toSavedState(status: PlayerStatus): ReadingSessionProgress['playbackState'] {
-  return status === 'finished' ? 'ended' : status === 'waiting' ? 'idle' : status
+  return status === 'finished' ? 'ended' : status === 'waiting' || status === 'resting' ? 'idle' : status
 }
 
 export type LessonPlayer = ReturnType<typeof useLessonPlayer>

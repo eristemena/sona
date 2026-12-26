@@ -2,9 +2,11 @@ import { Check, Plus, X } from 'lucide-react'
 import { useEffect, type Ref } from 'react'
 
 import type { useWordLookup } from '../../lib/use-word-lookup'
+import type { WordSound } from '../../lib/use-word-sound'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage } from '../ui/error-message'
+import { SoundButton } from '../ui/sound-button'
 
 type WordLookup = ReturnType<typeof useWordLookup>
 
@@ -14,7 +16,17 @@ const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
  * What a word means. On a computer it stands beside the text, behind the double red line of a Korean notebook. On a
  * smaller screen it is a sheet above the audio bar. It stays open while the audio plays.
  */
-export function WordNote({ lookup, ref }: { lookup: WordLookup; ref: Ref<HTMLElement> }) {
+export function WordNote({
+  lookup,
+  onListen,
+  ref,
+  sound,
+}: {
+  lookup: WordLookup
+  onListen: () => void
+  ref: Ref<HTMLElement>
+  sound: WordSound
+}) {
   const { dismissLookup, isLoadingLookup, result, target } = lookup
 
   function close() {
@@ -51,9 +63,12 @@ export function WordNote({ lookup, ref }: { lookup: WordLookup; ref: Ref<HTMLEle
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 desktop:block">
-              <h2 className="break-all font-ko text-[32px] font-bold leading-tight desktop:text-[44px]" lang="ko">
-                {target.token}
-              </h2>
+              <div className="flex items-center gap-1.5 desktop:gap-3">
+                <h2 className="break-all font-ko text-[32px] font-bold leading-tight desktop:text-[44px]" lang="ko">
+                  {target.token}
+                </h2>
+                <SoundButton label={`Listen to ${target.token}`} onClick={onListen} />
+              </div>
               {result?.romanization ? <p className="text-(--soft)">{result.romanization}</p> : null}
             </div>
             <button
@@ -65,6 +80,14 @@ export function WordNote({ lookup, ref }: { lookup: WordLookup; ref: Ref<HTMLEle
               <X aria-hidden="true" className="size-[22px]" />
             </button>
           </div>
+
+          {sound.failureMessage ? (
+            <ErrorMessage className="mt-2">{sound.failureMessage}</ErrorMessage>
+          ) : sound.isSlow ? (
+            <p className="mt-2 text-(--soft)" role="status">
+              Loading...
+            </p>
+          ) : null}
 
           <div aria-live="polite">
             {isLoadingLookup ? <p className="mt-3 text-(--soft)">Looking it up</p> : null}

@@ -138,7 +138,8 @@ describe('synced reading audio integration', () => {
       highlightedTokenIndex: 2,
     })
 
-    await user.click(screen.getByRole('button', { name: 'Repeat this sentence' }))
+    await user.click(screen.getByRole('button', { name: 'Previous sentence' }))
+    await user.click(screen.getByRole('button', { name: 'Play' }))
     expect(audio.currentTime).toBe(0)
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
   })

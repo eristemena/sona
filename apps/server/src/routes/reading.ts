@@ -5,6 +5,7 @@ import type {
   ExposureLogInput,
   GrammarExplanationInput,
   SaveReadingProgressInput,
+  WordAudioInput,
   WordLookupInput,
 } from "@sona/domain/contracts/content-reading";
 import type { SpeechSpeed } from "@sona/domain/settings/study-preferences";
@@ -51,6 +52,13 @@ export function registerReadingRoutes(
         audioUrl,
       );
     },
+  );
+  rpc<WordAudioInput>(
+    app,
+    "reading/ensureWordAudio",
+    object({ blockId: id, tokenIndex: integer }),
+    async (input) =>
+      toPlayableAudio(await readingSessionService.ensureWordAudio(input), audioUrl),
   );
   rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup), (input) =>
     readingSessionService.lookupWord(input),

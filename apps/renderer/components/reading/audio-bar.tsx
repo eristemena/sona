@@ -1,8 +1,9 @@
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, X } from 'lucide-react'
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { ArrowRight, ArrowRightToLine, Pause, Play, Repeat1, SkipBack, SkipForward, X } from 'lucide-react'
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 
+import { AFTER_LINE_OPTIONS } from '../../lib/after-line'
 import type { LessonPlayer } from '../../lib/use-lesson-player'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
@@ -11,12 +12,15 @@ const SPEEDS: Array<{ value: SpeechSpeed; label: string }> = [
   { value: 'slow', label: 'Slow' },
   { value: 'normal', label: 'Normal' },
 ]
+const AFTER_LINE_ICONS = [ArrowRight, ArrowRightToLine, Repeat1]
 const FOCUS = 'focus-visible:outline-(--bar-text)'
 /** More squares than this are too narrow to see. */
 const MAX_SQUARES = 80
 
 interface AudioBarProps {
   blockIds: string[]
+  /** How high the word note stands on the bar. 0 when it stands beside the text. */
+  noteHeight: number
   /** "7 of 30", "Loading..." or "finished". */
   placeText: string
   /** Null while the lesson itself is loading. */
@@ -24,10 +28,9 @@ interface AudioBarProps {
   isLongWait: boolean
 }
 
-export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarProps) {
+export function AudioBar({ blockIds, isLongWait, noteHeight, placeText, player }: AudioBarProps) {
   const isOn = player !== null && blockIds.length > 0
-  const status = player?.status ?? 'idle'
-  const wantsToPlay = status === 'playing' || status === 'waiting'
+  const wantsToPlay = player?.isOn ?? false
   const cannotPlay = !isOn || player.failure !== null
   const index = player?.index ?? -1
   const speed = SPEEDS.find(({ value }) => value === player?.speed)
@@ -65,7 +68,7 @@ export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarPr
       ) : null}
 
       <div className="flex h-[78px] items-center bg-(--bar) text-(--bar-text) max-tablet:justify-center max-tablet:gap-[clamp(4px,3vw,16px)] tablet:h-[88px] tablet:gap-1.5 tablet:px-6 desktop:px-7">
-        <BarButton disabled={!isOn || index <= 0} label="Previous sentence" onClick={player?.previous}>
+        <BarButton disabled={!isOn || (index <= 0 && player.status === 'idle')} label="Previous sentence" onClick={player?.previous}>
           <SkipBack aria-hidden="true" className="size-[22px]" />
         </BarButton>
         <button
@@ -91,14 +94,7 @@ export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarPr
         >
           <SkipForward aria-hidden="true" className="size-[22px]" />
         </BarButton>
-        <BarButton
-          className="max-tablet:order-first"
-          disabled={cannotPlay}
-          label="Repeat this sentence"
-          onClick={player?.repeat}
-        >
-          <RotateCcw aria-hidden="true" className="size-5" />
-        </BarButton>
+        <AfterLineButton disabled={!isOn} noteHeight={noteHeight} player={player} />
 
         <SentenceSlider blockIds={blockIds} player={player} />
         {/* Its width is fixed, so the squares do not move when the text changes. */}
@@ -139,6 +135,61 @@ export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarPr
         </button>
       </div>
     </section>
+  )
+}
+
+/** What the voice does at the end of a line. Each click goes to the next choice. */
+function AfterLineButton({
+  disabled,
+  noteHeight,
+  player,
+}: Pick<AudioBarProps, 'noteHeight' | 'player'> & { disabled: boolean }) {
+  const [clicks, setClicks] = useState(0)
+  const [isTextOpen, setIsTextOpen] = useState(false)
+  const index = Math.max(0, AFTER_LINE_OPTIONS.findIndex(({ value }) => value === player?.keepPlaying))
+  const { label, text } = AFTER_LINE_OPTIONS[index]!
+  const Icon = AFTER_LINE_ICONS[index]!
+
+  useEffect(() => {
+    if (clicks === 0) {
+      return
+    }
+    setIsTextOpen(true)
+    const close = window.setTimeout(() => setIsTextOpen(false), 2000)
+    return () => window.clearTimeout(close)
+  }, [clicks])
+
+  return (
+    <div className="shrink-0 max-tablet:order-first">
+      <button
+        aria-label={`After each line: ${label}. Change it`}
+        // As wide for each word, so nothing moves on a click.
+        className={cn(
+          'flex h-11 min-w-11 items-center justify-center gap-2 border-(--bar-line) disabled:opacity-45 desktop:ml-1.5 desktop:w-[112px] desktop:rounded-[3px] desktop:border',
+          FOCUS,
+        )}
+        disabled={disabled}
+        onClick={() => {
+          player?.changeKeepPlaying(AFTER_LINE_OPTIONS[(index + 1) % AFTER_LINE_OPTIONS.length]!.value)
+          setClicks(clicks + 1)
+        }}
+        type="button"
+      >
+        <Icon aria-hidden="true" className="size-[22px] shrink-0" />
+        <span className="hidden text-[16px] font-semibold desktop:inline">{label}</span>
+      </button>
+      {/* A smaller screen has no place for the word on the button. The text never covers a button of the word note. */}
+      <p className="pointer-events-none absolute bottom-full left-3 desktop:sr-only" role="status">
+        {isTextOpen ? (
+          <span
+            className="block rounded-[3px] bg-(--bar) px-4 py-2.5 text-(--bar-text)"
+            style={{ marginBottom: noteHeight + 8 }}
+          >
+            {text}
+          </span>
+        ) : null}
+      </p>
+    </div>
   )
 }
 

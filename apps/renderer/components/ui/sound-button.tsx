@@ -4,14 +4,15 @@ import { cn } from '../../lib/utils'
 
 interface SoundButtonProps {
   className?: string
-  disabled: boolean
+  disabled?: boolean
+  label?: string
   onClick: () => void
 }
 
-export function SoundButton({ className, disabled, onClick }: SoundButtonProps) {
+export function SoundButton({ className, disabled = false, label = 'Listen to the sentence', onClick }: SoundButtonProps) {
   return (
     <button
-      aria-label="Listen to the sentence"
+      aria-label={label}
       className={cn(
         'grid size-11 shrink-0 place-items-center rounded-[3px] text-(--red) enabled:hover:bg-(--gridlo) disabled:opacity-45',
         className,

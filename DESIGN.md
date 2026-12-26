@@ -355,13 +355,14 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 **Word note**, on the right, behind a double red margin line. It never covers the text. From top to bottom:
 
-1. The word, and how to say it in Latin letters
+1. The word with a Listen button, and how to say it in Latin letters
 2. The meaning in red pen
 3. The pattern, in one line
 4. The grammar explanation, after "Explain grammar"
 5. The whole sentence in English
 6. Add to deck, and Explain grammar or Hide grammar
 
+- **Listen** plays only this word, always slow. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
 - The note stays open when audio plays. Only the X, the Esc key or another word changes it.
 - All states:
 
@@ -379,18 +380,20 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
 - With no word chosen: "Click a word to see what it means." in `--soft`. On a phone and at 768 px there is no note then.
 
-**Audio bar**, 88 px, always at the bottom: previous, Play, next, repeat, one square for each sentence, "7 of 30", and the speed: Slow, Normal.
+**Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", and the speed: Slow, Normal.
 
-- When a sentence ends, the next one starts. "Keep playing" in Settings can turn this off. **(NEW)**
+- **After each line**, one button with three choices: Go on, Stop, Repeat. Each click goes to the next choice. It is the same setting as in Settings. A new choice counts at the end of the line. From 1200 px, the button has an icon and the word. Below that it is a 44 px icon, and "Repeat this line" stands above the bar for 2 seconds after a click. It never covers a button: when a word note is open, it stands above the note.
+- Repeat waits 1 second before the line starts again. The button stays Pause then, and nothing is yellow. In a page that nobody sees, the line plays to its end and stops.
+- Previous starts the same sentence again when it played for more than 1 second. A second click goes to the sentence before.
 - A click on a square goes to that sentence.
 - The speed is one setting for all lessons and review. When it changes while a sentence plays, that sentence starts again.
-- **Changed from today:** the squares replace the slider. You can go to a sentence, but not to a second inside a sentence. The repeat button starts the sentence again.
+- **Changed from today:** the squares replace the slider. You can go to a sentence, but not to a second inside a sentence.
 - While the lesson itself is loading, Play is at 45% and the squares are empty.
 - The place of "7 of 30" has a fixed width, so the squares do not move when its text changes.
 - 641 to 1199 px and phone: the speed is one button, "Slow" or "Normal", that changes on each tap. It is as wide for both words. The phone bar is 78 px, without the squares.
 - Phone: the three dots at the top hold the squares switch and "Edit lesson".
 
-**Audio that is not ready.** With "Keep playing", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
+**Audio that is not ready.** With "Go on", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
 
 - The next sentence is already the current one. Nothing in the text is yellow.
 - Its square on the bar has a yellow border and is empty.
@@ -402,7 +405,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 **Finished.** A lesson is finished when its last sentence was played or chosen.
 
-- After the last sentence, the audio stops. All squares on the bar are yellow, "finished" stands in the place of "30 of 30", and the button is Play. Play starts again at sentence 1. The page does not jump before that.
+- After the last sentence, the audio stops, but not with Repeat. All squares on the bar are yellow, "finished" stands in the place of "30 of 30", and the button is Play. Play starts again at sentence 1. The page does not jump before that.
 - If the last sentence was only chosen, the bar still says "30 of 30", and Play plays that sentence. The Library already says "finished".
 - Opened again, the lesson starts at sentence 1, with the normal bar. The Library keeps "finished" until sentence 2 is played or any other sentence is chosen. So a look inside does not remove it.
 
@@ -488,7 +491,7 @@ Changes are saved at once. There is no Save button, and no main action.
 
 | Group | Settings |
 |---|---|
-| Reading | Paper, Squares in lessons **(NEW)**, Keep playing **(NEW)**, Speech speed **(NEW)**, Voice |
+| Reading | Paper, Squares in lessons **(NEW)**, After each line **(NEW)**, Speech speed **(NEW)**, Voice |
 | Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words |
 | AI use | Limit for new AI and audio (text only), Remember word answers, Saved word answers |
 | Connections and login | AI for words and grammar, Voice service, This device |
@@ -597,12 +600,13 @@ The text comes from the server: "You reached the limit for new AI and audio requ
 |---|---|---|
 | Word note | In the place of the meaning, with "Try again" and "Add to deck" below | Words you looked up before still open. |
 | Audio in Reading | A 60 px strip above the audio bar, with an X to close it | Saved audio still plays. |
+| Listen in the word note | Under the word | |
 | Audio in Review | Under the sentence | You can still review. |
 | Add a lesson | Above the main button | Your topic stays here. You can still paste text or use a subtitle file. |
 | Listen in Settings | In the Voice row, in the place of the small text | |
 
 - "Explain grammar" shows the message in the place of the explanation. The meaning stays.
-- With "Keep playing", audio stops at the first sentence that has no saved audio and cannot get it. The strip opens there.
+- With "Go on", audio stops at the first sentence that has no saved audio and cannot get it. The strip opens there.
 - Without a playing word, nothing is yellow in the text. That is also so when a lesson opens and when you click a word while nothing plays.
 
 ### A refused web address
@@ -620,7 +624,7 @@ The message stands under the address, in `--red`. Every text ends with "You can 
 
 - Reading: the 60 px strip above the audio bar shows the reason from the server, then "Saved audio still plays." in `--soft`, and a "Try again" button. If the reason already says that, leave the second text out. Nothing is yellow in the text.
 - Review: the message stands under the sentence.
-- The audio bar is always there, also without a voice key. For a sentence without audio, Play and repeat are then at 45%. Previous, next, the squares and saved audio still work.
+- The audio bar is always there, also without a voice key. For a sentence without audio, Play is then at 45%. Previous, next, the squares and saved audio still work.
 - The app shows a small title "Audio unavailable" above the reason. Leave the title out. The reason says it already.
 
 ### Other cases
@@ -706,11 +710,12 @@ Sona could not do these before the redesign.
 |---|---|---|
 | Start with 5 cards, and a setting for the number | Home, Review, Settings | Yes |
 | First card on Home, with its sentence | Home | Yes |
-| Audio goes on to the next sentence, and "Keep playing" | Reading, Settings | Yes. It may make missing audio by itself, one sentence ahead |
+| After each line: Go on, Stop, Repeat | Reading, Settings | Yes. Go on at first. It may make missing audio by itself, one sentence ahead |
 | Your place in each lesson | Library | Yes. "Finished" after the last sentence, then again from sentence 1 |
 | Number keys and space | Home, Review | Yes |
 | Switch for the squares | Reading, Settings | Yes |
 | One speed, Slow or Normal | Reading, Settings, Review | Yes. Slow at first |
+| Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
 

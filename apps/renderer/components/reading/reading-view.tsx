@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
 
@@ -9,6 +9,7 @@ import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
 import { useReadingSession } from '../../lib/use-reading-session'
 import { useWait } from '../../lib/use-wait'
 import { useWordLookup } from '../../lib/use-word-lookup'
+import { useWordSound } from '../../lib/use-word-sound'
 import { LoadError } from '../ui/error-message'
 import { AudioBar } from './audio-bar'
 import { LessonText } from './lesson-text'
@@ -87,9 +88,26 @@ function LessonPage({
   player: LessonPlayer | null
 }) {
   const wordLookup = useWordLookup()
+  const wordSound = useWordSound(wordLookup.target)
   const noteRef = useRef<HTMLElement | null>(null)
   const coveredHeight = useCoveredHeight(noteRef, wordLookup.isOpen)
   const wait = useWait(player?.status === 'waiting')
+
+  // One voice at a time: Listen pauses the lesson, and Play stops the word.
+  const isLessonOn = player?.isOn ?? false
+  const stopWord = wordSound.stop
+  useEffect(() => {
+    if (isLessonOn) {
+      stopWord()
+    }
+  }, [isLessonOn, stopWord])
+
+  function listenToWord() {
+    if (isLessonOn) {
+      player?.pause()
+    }
+    void wordSound.play()
+  }
 
   const isFinished = player?.status === 'finished'
   const place = (separator: string) =>
@@ -118,12 +136,13 @@ function LessonPage({
             <p className="text-(--soft)">This lesson has no sentences.</p>
           ) : null}
         </LessonText>
-        <WordNote lookup={wordLookup} ref={noteRef} />
+        <WordNote lookup={wordLookup} onListen={listenToWord} ref={noteRef} sound={wordSound} />
       </div>
 
       <AudioBar
         blockIds={blocks.map(({ id }) => id)}
         isLongWait={wait === 'long'}
+        noteHeight={coveredHeight}
         placeText={place(' of ')}
         player={player}
       />

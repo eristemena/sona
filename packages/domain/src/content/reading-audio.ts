@@ -7,6 +7,12 @@ export interface WordTiming {
   endMs: number
 }
 
+/** A word by its place in a lesson, so only words of a lesson get audio. */
+export interface WordAudioInput {
+  blockId: string
+  tokenIndex: number
+}
+
 export interface ReadingAudioAsset {
   blockId: string
   state: AudioGenerationState

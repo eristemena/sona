@@ -16,6 +16,7 @@ export type {
 export type {
   AudioGenerationState,
   PlayableReadingAudioAsset as ReadingAudioAsset,
+  WordAudioInput,
   WordTiming,
 } from '../content/reading-audio.js'
 export type {
@@ -30,6 +31,7 @@ export type {
 export const READING_CHANNELS = {
   getReadingSession: 'sona:reading:get-session',
   ensureBlockAudio: 'sona:reading:ensure-block-audio',
+  ensureWordAudio: 'sona:reading:ensure-word-audio',
   lookupWord: 'sona:reading:lookup-word',
   explainGrammar: 'sona:reading:explain-grammar',
   addToDeck: 'sona:reading:add-to-deck',

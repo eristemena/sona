@@ -16,6 +16,7 @@ import {
 import { PAID_CALLS_PER_DAY, PAID_CALLS_PER_HOUR } from '@sona/domain/settings/paid-limit'
 import type { ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
+import { AFTER_LINE_OPTIONS } from '../../lib/after-line'
 import { useIsPhone } from '../../lib/use-is-phone'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useThemePreference } from '../../lib/use-theme-preference'
@@ -189,14 +190,9 @@ export function ThemeSettings() {
     ) : null
   }
 
-  function renderReadingRow(name: 'squares' | 'keepPlaying', title: string, text: string) {
+  const readingText = (name: keyof ReadingPreferences, text: string) => {
     const failure = readingFailure[name]
-
-    return (
-      <Row text={failure ? problem(failure) : ok(text)} title={title}>
-        <Switch checked={reading[name]} label={title} onChange={(isOn) => void changeReading({ [name]: isOn })} />
-      </Row>
-    )
+    return failure ? problem(failure) : ok(text)
   }
 
   function renderKeyRow(service: Service, title: string) {
@@ -240,12 +236,23 @@ export function ThemeSettings() {
               value={themePreference}
             />
           </Row>
-          {renderReadingRow('squares', 'Squares in lessons', 'Off shows normal lines of text')}
-          {renderReadingRow('keepPlaying', 'Keep playing', 'Go on to the next sentence by itself')}
-          <Row
-            text={readingFailure.speed ? problem(readingFailure.speed) : ok('In lessons and in review')}
-            title="Speech speed"
-          >
+          <Row text={readingText('squares', 'Off shows normal lines of text')} title="Squares in lessons">
+            <Switch
+              checked={reading.squares}
+              label="Squares in lessons"
+              onChange={(squares) => void changeReading({ squares })}
+            />
+          </Row>
+          <Row isWide text={readingText('keepPlaying', 'What the voice does in a lesson')} title="After each line">
+            <ChoiceButtons
+              className={WIDE_CHOICE}
+              label="After each line"
+              onChange={(keepPlaying) => void changeReading({ keepPlaying })}
+              options={AFTER_LINE_OPTIONS}
+              value={reading.keepPlaying}
+            />
+          </Row>
+          <Row text={readingText('speed', 'In lessons and in review')} title="Speech speed">
             <ChoiceButtons
               label="Speech speed"
               onChange={(speed) => {

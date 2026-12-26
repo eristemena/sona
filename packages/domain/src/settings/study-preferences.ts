@@ -20,12 +20,13 @@ export function isSpeechSpeed(value: unknown): value is SpeechSpeed {
   return value === 'slow' || value === 'normal'
 }
 
-/** The two switches are on until the learner turns them off. */
+/** After a sentence: true goes on to the next one, false stops, and "repeat" plays the same one again. */
+export type KeepPlaying = boolean | 'repeat'
+
 export interface ReadingPreferences {
-  /** The sentences of a lesson stand in squares. Without them: normal lines. */
+  /** The sentences of a lesson stand in squares. Without them: normal lines. On at first. */
   squares: boolean
-  /** After a sentence, the next one starts by itself. */
-  keepPlaying: boolean
+  keepPlaying: KeepPlaying
   /** Of all lessons, and of review. */
   speed: SpeechSpeed
 }

@@ -146,21 +146,22 @@ describe('study preferences form', () => {
     render(<ThemeSettings />)
 
     const squares = await screen.findByRole('switch', { name: 'Squares in lessons' })
-    const keepPlaying = screen.getByRole('switch', { name: 'Keep playing' })
+    const stops = screen.getByRole('radio', { name: 'Stop' })
+    expect(screen.getByRole('radio', { name: 'Go on' })).toBeChecked()
     expect(squares).toBeChecked()
     await user.click(squares)
     expect(saveReadingPreferences).toHaveBeenLastCalledWith({ squares: false })
     expect(squares).not.toBeChecked()
-    await user.click(keepPlaying)
+    await user.click(stops)
     expect(saveReadingPreferences).toHaveBeenLastCalledWith({ keepPlaying: false })
     expect(squares).not.toBeChecked()
     expect(saveStudyPreferences).not.toHaveBeenCalled()
 
-    // Not saved, so the switch goes back.
+    // Not saved, so the choice goes back.
     saveReadingPreferences.mockRejectedValueOnce(new Error('No connection.'))
-    await user.click(keepPlaying)
+    await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     expect(await screen.findByText('This change was not saved.')).toBeInTheDocument()
-    expect(keepPlaying).not.toBeChecked()
+    expect(stops).toBeChecked()
   })
 
   it('runs inline key tests and voice preview actions', async () => {

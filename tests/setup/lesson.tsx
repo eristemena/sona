@@ -4,7 +4,7 @@ import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
 import type { ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
-import type { SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
+import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
 
@@ -14,7 +14,7 @@ interface LessonOptions {
   sentences?: string[];
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
-  keepPlaying?: boolean;
+  keepPlaying?: KeepPlaying;
   speed?: SpeechSpeed;
   /** The clips are made one by one, with `finishClip` or `failClip`. */
   isSlow?: boolean;
@@ -59,6 +59,9 @@ export async function openLesson(options: LessonOptions = {}) {
         ? new Promise((resolve, reject) => waiting.set(blockId, { resolve, reject }))
         : Promise.resolve(clipOf(blockId));
     }),
+    ensureWordAudio: vi.fn(async ({ blockId, tokenIndex }: { blockId: string; tokenIndex: number }): Promise<unknown> => ({
+      ...clipOf(blockId), audioUrl: `/audio/${blockId}-word-${tokenIndex}.mp3`,
+    })),
     lookupWord: vi.fn(async ({ token }: { token: string }) => ({
       canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
       sentenceTranslation: "The sentence.", grammarExplanation: null as string | null, cacheState: "fresh", modelId: "m",

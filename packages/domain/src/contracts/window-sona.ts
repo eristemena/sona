@@ -23,6 +23,7 @@ import type {
   ReadingAudioAsset,
   ReadingSessionSnapshot,
   SaveReadingProgressInput,
+  WordAudioInput,
   WordLookupInput,
   WordLookupResult,
 } from "./content-reading.js";
@@ -150,6 +151,8 @@ export interface WindowSona {
   reading: {
     getReadingSession(contentItemId: string): Promise<ReadingSessionSnapshot>;
     ensureBlockAudio(blockId: string, speed: SpeechSpeed): Promise<ReadingAudioAsset>;
+    /** Only this word, always slow. */
+    ensureWordAudio(input: WordAudioInput): Promise<ReadingAudioAsset>;
     lookupWord(input: WordLookupInput): Promise<WordLookupResult>;
     explainGrammar(input: GrammarExplanationInput): Promise<WordLookupResult>;
     addToDeck(input: AddToDeckInput): Promise<AddToDeckResult>;

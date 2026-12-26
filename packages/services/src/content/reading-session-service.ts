@@ -11,6 +11,7 @@ import {
   type WordLookupResult,
 } from '@sona/domain/content'
 
+import type { WordAudioInput } from '@sona/domain/content/reading-audio'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
@@ -81,6 +82,10 @@ export class ReadingSessionService {
 
   ensureBlockAudio(blockId: string, speed: SpeechSpeed) {
     return this.options.audioCacheService.ensureBlockAudio(blockId, speed);
+  }
+
+  ensureWordAudio(input: WordAudioInput) {
+    return this.options.audioCacheService.ensureWordAudio(input);
   }
 
   private resolveCanonicalCandidate(

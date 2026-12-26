@@ -20,6 +20,7 @@ import {
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
   SPEED_SETTING_KEY,
+  type KeepPlaying,
   type ReadingPreferences,
   type SpeechSpeed,
   type StudyKoreanLevel,
@@ -68,17 +69,14 @@ export class SqliteSettingsRepository {
 
   getReadingPreferences(): ReadingPreferences {
     return {
-      squares: this.isOn(SQUARES_SETTING_KEY),
-      keepPlaying: this.isOn(KEEP_PLAYING_SETTING_KEY),
+      squares: this.getValue(SQUARES_SETTING_KEY) !== false,
+      keepPlaying: this.getKeepPlaying(),
       speed: this.getSpeechSpeed(),
     };
   }
 
   getSpeechSpeed(): SpeechSpeed {
-    const existing = this.getSetting(SPEED_SETTING_KEY);
-    const value = existing
-      ? (JSON.parse(existing.value_json) as { value?: unknown }).value
-      : null;
+    const value = this.getValue(SPEED_SETTING_KEY);
     return isSpeechSpeed(value) ? value : DEFAULT_SPEECH_SPEED;
   }
 
@@ -185,9 +183,14 @@ export class SqliteSettingsRepository {
     this.deleteSetting(KNOWN_WORD_ONBOARDING_SETTING_KEY);
   }
 
-  private isOn(key: string): boolean {
+  private getKeepPlaying(): KeepPlaying {
+    const value = this.getValue(KEEP_PLAYING_SETTING_KEY);
+    return value === false || value === "repeat" ? value : true;
+  }
+
+  private getValue(key: string): unknown {
     const existing = this.getSetting(key);
-    return existing ? JSON.parse(existing.value_json)?.value !== false : true;
+    return existing ? JSON.parse(existing.value_json)?.value : undefined;
   }
 
   private getSetting(key: string): SettingRow | undefined {

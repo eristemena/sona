@@ -27,6 +27,7 @@ import type {
   ExposureLogInput,
   GrammarExplanationInput,
   SaveReadingProgressInput,
+  WordAudioInput,
   WordLookupInput,
 } from "@sona/domain/contracts/content-reading";
 import { READING_CHANNELS } from "@sona/domain/contracts/content-reading";
@@ -276,6 +277,12 @@ export function createWindowSonaApi(
           blockId,
           speed,
         ) as ReturnType<WindowSona["reading"]["ensureBlockAudio"]>;
+      },
+      ensureWordAudio(input: WordAudioInput) {
+        return preloadIpc.invoke(
+          CHANNELS.ensureWordAudio,
+          input,
+        ) as ReturnType<WindowSona["reading"]["ensureWordAudio"]>;
       },
       lookupWord(input: WordLookupInput) {
         return preloadIpc.invoke(CHANNELS.lookupWord, input) as ReturnType<

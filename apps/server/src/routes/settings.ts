@@ -69,7 +69,7 @@ export function registerSettingsRoutes(
     app,
     "settings/saveReadingPreferences",
     object(
-      { squares: boolean, keepPlaying: boolean, speed: oneOf("slow", "normal") },
+      { squares: boolean, keepPlaying: oneOf(true, false, "repeat"), speed: oneOf("slow", "normal") },
       ["squares", "keepPlaying", "speed"],
     ),
     (input) => saveReadingPreferences(settingsRepository, input),

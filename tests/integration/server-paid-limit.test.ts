@@ -103,6 +103,7 @@ describe("the limit on paid requests", () => {
 
     for (const [method, input] of [
       ["reading/ensureBlockAudio", { blockId, speed: "slow" }],
+      ["reading/ensureWordAudio", { blockId, tokenIndex: 1 }],
       ["reading/lookupWord", word],
       ["reading/explainGrammar", word],
       ["review/ensureSentenceAudio", { reviewCardId: card.reviewCardId }],

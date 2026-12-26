@@ -8,6 +8,7 @@ import { ReadingView } from "../../apps/renderer/components/reading/reading-view
 import { howToChangeKey, ThemeSettings } from "../../apps/renderer/components/settings/theme-settings";
 import { useReviewSentenceAudio } from "../../apps/renderer/lib/use-review-sentence-audio";
 import { useWordLookup } from "../../apps/renderer/lib/use-word-lookup";
+import { useWordSound } from "../../apps/renderer/lib/use-word-sound";
 import { createWebSonaApi } from "../../apps/renderer/lib/web-api";
 import { findPlay, pretendMedia } from "../setup/media";
 
@@ -67,6 +68,13 @@ describe("the limit is explained", () => {
     expect(result.current.lookupFailure).toBe(LIMIT);
     await act(() => result.current.requestGrammarExplanation());
     expect(result.current.grammarFailure).toBe(LIMIT);
+  });
+
+  it("for the word alone", async () => {
+    pretendMedia();
+    const { result } = renderHook(() => useWordSound({ blockId: "block", tokenIndex: 0 }));
+    await act(() => result.current.play());
+    expect(result.current.failureMessage).toBe(LIMIT);
   });
 
   it("for a clip in reading", async () => {

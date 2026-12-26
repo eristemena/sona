@@ -36,6 +36,7 @@ describe('window.sona reading preload contract', () => {
       highlightedTokenIndex: 0,
     })
     await api.reading.flushExposureLog({ entries: [{ blockId: 'block-1', token: '안녕하세요', seenAt: 1_716_000_000_000 }] })
+    await api.reading.ensureWordAudio({ blockId: 'block-1', tokenIndex: 0 })
 
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(1, 'sona:reading:get-session', 'item-1')
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(2, 'sona:reading:ensure-block-audio', 'block-1', 'slow')
@@ -77,5 +78,6 @@ describe('window.sona reading preload contract', () => {
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(7, 'sona:reading:flush-exposure-log', {
       entries: [{ blockId: 'block-1', token: '안녕하세요', seenAt: 1_716_000_000_000 }],
     })
+    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(8, 'sona:reading:ensure-word-audio', { blockId: 'block-1', tokenIndex: 0 })
   })
 })
