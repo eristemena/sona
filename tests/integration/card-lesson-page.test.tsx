@@ -163,6 +163,7 @@ describe("From your cards", () => {
     const { click } = await open(PAGE, { change: { "content/startCardLesson": () => new Refusal(409, "Your cards have changed. Reload the page.") } });
     await click("Make 10 sentences");
     expect(screen.getByRole("alert")).toHaveTextContent("Your cards have changed. Reload the page.");
+    expect(button("Reload")).toBeEnabled();
     expect(button("Make 10 sentences")).toBeEnabled();
   });
 

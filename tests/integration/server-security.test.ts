@@ -95,6 +95,13 @@ describe("web server protection", () => {
       "That item was not found. Reload the page.",
     );
   });
+
+  it("says that a rated card is gone, without a reload that would end the round", async () => {
+    const response = await server.post("review/submitRating", { reviewCardId: "nothing", rating: "good" });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error.message).toBe("This card is not there any more.");
+  });
 });
 
 const builtRenderer = path.resolve("apps/renderer/out");
@@ -120,6 +127,21 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
         for (const file of files) {
           expect((await get(file)).statusCode, file).toBe(200);
         }
+      } finally {
+        await server.close();
+      }
+    });
+
+    it("tells the browser not to translate it", async () => {
+      const server = await createTestServer(undefined, builtRenderer);
+      try {
+        const page = (await server.inject({ url: "/", headers: { host: HOST } })).body;
+        expect(page).toMatch(/<html[^>]* translate="no"/);
+        expect(page).toMatch(/<html[^>]* lang="en"/);
+        // Chrome looks only at a tag that stands directly in the head.
+        const head = /<head>([\s\S]*?)<\/head>/.exec(page)![1]!;
+        expect(head).toContain('<meta name="google" content="notranslate"/>');
+        expect(head).not.toMatch(/<(div|noscript|template)/);
       } finally {
         await server.close();
       }

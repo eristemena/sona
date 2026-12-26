@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '../../lib/utils'
-import { NOT_READY_MESSAGE } from '../../lib/web-api'
 import { Button } from './button'
+
+/** Only a new page helps. The app on a phone has no reload button of its own, so the message brings one. */
+export const asksForReload = (message: ReactNode) => typeof message === 'string' && /reload the page/i.test(message)
 
 /** Something went wrong. A screen reader says it at once. `help` says what still works, or what to do. */
 export function ErrorMessage({
@@ -15,9 +17,17 @@ export function ErrorMessage({
   help?: ReactNode
 }) {
   return (
-    <div className={className} role="alert">
-      <p className="font-medium text-(--red)">{children}</p>
-      {help ? <p className="mt-1 text-(--soft)">{help}</p> : null}
+    <div className={className}>
+      <div role="alert">
+        <p className="font-medium text-(--red)">{children}</p>
+        {help ? <p className="mt-1 text-(--soft)">{help}</p> : null}
+      </div>
+      {/* The browser asks first when there is new text. */}
+      {asksForReload(children) ? (
+        <Button className="mt-4 min-h-12 text-[16px]" onClick={() => window.location.reload()}>
+          Reload
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -42,16 +52,12 @@ export function LoadError({
   message: string
   onRetry: () => void
 }) {
-  const isNotReady = message === NOT_READY_MESSAGE
-
   return (
     <div className={cn('space-y-5', className)}>
       <ErrorMessage className="text-[19px]" help={help}>
         {message}
       </ErrorMessage>
-      <Button onClick={isNotReady ? () => window.location.reload() : onRetry}>
-        {isNotReady ? 'Reload' : 'Try again'}
-      </Button>
+      {asksForReload(message) ? null : <Button onClick={onRetry}>Try again</Button>}
     </div>
   )
 }

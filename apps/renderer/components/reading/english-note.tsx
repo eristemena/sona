@@ -4,7 +4,7 @@ import { useLayoutEffect } from 'react'
 import type { LineEnglishNote } from '../../lib/use-line-english'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import { ErrorMessage } from '../ui/error-message'
+import { asksForReload, ErrorMessage } from '../ui/error-message'
 import { GreyLines, getPenSize } from './note-parts'
 
 /** The English of the current line, in the place of the word note. */
@@ -43,9 +43,11 @@ export function EnglishNote({
       return (
         <div className="mt-1 desktop:mt-3">
           <ErrorMessage help="The lesson and the voice still work.">{note.message}</ErrorMessage>
-          <Button className="mt-4 min-h-12" onClick={note.canRetry ? onRetry : () => window.location.reload()}>
-            {note.canRetry ? 'Try again' : 'Reload'}
-          </Button>
+          {asksForReload(note.message) ? null : (
+            <Button className="mt-4 min-h-12" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
         </div>
       )
     case 'no-korean':

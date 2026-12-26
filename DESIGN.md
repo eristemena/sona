@@ -529,9 +529,9 @@ Edit opens [Edit lesson](#edit-lesson).
 | I know this word | This word was not saved. | The same strip, on the front and on the back. Then in `--soft`: "Try again." |
 | Undo | Undo did not work. | The same strip, and "Undo" stays |
 | Edit card | The card was not saved. Try again. | Above "Save card". The form stays open with the text |
-| Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card" |
+| Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card", with "Reload" |
 
-- If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." is different: the next card opens and shows it.
+- If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." and "This card is not there any more." are different: the next card opens and shows it, without a button.
 - The number after Review in the menu goes down after each rating and after "I know this word". After Undo it goes up again.
 - After a good "Save card", the form closes and the card shows the new text. No message.
 - If the login ends and there is no new text on the page, the login page opens at once.
@@ -600,7 +600,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 
 **Main action:** "Log in".
 
-- One sheet, 460 px wide, in the middle of the desk. On a phone it has the full width and starts 96 px from the top, so the keyboard does not cover it.
+- One sheet, 460 px wide, in the middle of the desk. On a phone it has the full width and starts 20 px from the top, so the keyboard does not cover "Log in". On a small phone (360 × 780) in a browser tab it still covers the button. The message can be read there, and the arrow key of the keyboard logs in too.
 - From top to bottom: the logo mark (122 px high, phone 106 px), the password input, a place for one message, and the button.
 - The message place is always 76 px high, so the button does not move.
 - No user name, no sign-up and no "forgot password". The input works with a password manager.
@@ -617,7 +617,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 - The server sends the text and the real time. Do not count down on the page. A new try shows the new time.
 - After a wrong password, select the text in the input, so the user can type again at once.
 - While it checks, the button says "Logging in..." and keeps its colour. After 2 seconds, the message place says "This can take a few seconds." in `--soft`. During an attack with many wrong passwords, a login can take about 10 seconds.
-- The login page also opens when a login ends while Sona is open. If there is new text in Edit lesson, Add a lesson or Edit card, the page stays and shows "Your login ended. Copy your new text, then reload the page." above the main button. 
+- The login page also opens when a login ends while Sona is open. If there is new text in Edit lesson, Add a lesson or Edit card, the page stays and shows "Your login ended. Copy your new text, then reload the page." above the main button, with "Reload".
 
 **Technical limits**
 
@@ -647,19 +647,22 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 - A page or a lesson that does not exist: a title, one line why, and one main button to go on. "This page does not exist" has the menu
   and "Open Today". "This lesson is not in your Library" has the header of a lesson and "Open the Library".
 - Back or Forward in the browser with text that is not saved: "Leave without saving?", with "Keep editing" and "Leave".
-- "Sona is not ready yet. Reload the page." uses the same places, with "Reload" in the place of "Try again".
+- **A text that says "reload the page" always has the button "Reload" below it**, and no "Try again". The app on a phone has no reload button of its own. The rule stands in the shared error message, so a new text gets the button too.
+- "Reload" never loses new text without a question. The browser asks: "Reload site? Changes you made may not be saved." An iPhone does not ask.
+- "Sona is not ready yet. Reload the page." and "That item was not found. Reload the page." use the same places.
 
 ### A refused save or delete
 
 | Case | Text from the app | Place |
 |---|---|---|
-| Lesson changed in another tab | This lesson was changed in another tab. Copy your new text, then reload the page. | Edit, above the buttons |
-| Lesson deleted in another tab | This lesson was deleted. Reload the page. | Edit, above the buttons |
+| Lesson changed in another tab | This lesson was changed in another tab. Copy your new text, then reload the page. | Edit, above the buttons, with "Reload" |
+| Lesson deleted in another tab | This lesson was deleted. Copy your new text, then reload the page. | Edit, above the buttons, with "Reload" |
 | Lesson has review cards | This lesson has review cards, so it cannot be deleted. | The delete sheet stays open and changes, with only "Close" |
 | Lesson already deleted | This lesson was already deleted. | The same. After "Close", the row is gone. |
 | Card rated in another tab | This card was already reviewed. | Review, the strip on the next card |
+| Card deleted in another tab | This card is not there any more. | The same |
 
-Keep the user's text on the screen after a refused save. Do not reload by itself.
+Keep the user's text on the screen after a refused save. The page never reloads by itself.
 
 ### The limit on paid requests
 
@@ -735,7 +738,8 @@ Keep it small and short.
 ## Accessibility
 
 - **A screen reader must read a word as one word.** Each word is one button with the full word as its name. The squares inside are hidden from the screen reader.
-- Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". The page itself has `lang="en"`.
+- Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". The page itself has `lang="en"`. An `aria-label` can have only one language, so a name in two languages is hidden text with two parts.
+- **The browser must not translate the page.** Chrome puts an English word in every square. `translate="no"` on `<html>` stops "Translate" in its menu, and `<meta name="google" content="notranslate">` directly in `<head>` stops its question. The login page has both too.
 - Copying a sentence from the squares must give normal text with normal spaces.
 - Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
 - Keyboard focus: a 2 px `--ink` line, 3 px outside the element. In the audio bar the line is white.

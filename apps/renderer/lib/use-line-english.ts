@@ -14,8 +14,7 @@ export type LineEnglishNote =
   | { kind: 'writing' }
   /** The answer can come in a moment, so the note is still empty. */
   | { kind: 'soon' }
-  /** `canRetry` is false when only a new page can help. */
-  | { kind: 'failed'; message: string; canRetry: boolean }
+  | { kind: 'failed'; message: string }
   | { kind: 'no-korean' }
 
 const CHANGED_MESSAGE = 'This line was changed. Reload the page.'
@@ -80,7 +79,7 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
       : !hasKorean(block.korean)
         ? { kind: 'no-korean' }
         : message
-          ? { kind: 'failed', message, canRetry: message !== CHANGED_MESSAGE && message !== NOT_READY_MESSAGE }
+          ? { kind: 'failed', message }
           : { kind: wait === 'none' ? 'soon' : 'writing' }
   }
 

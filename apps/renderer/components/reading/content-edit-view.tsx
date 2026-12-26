@@ -3,6 +3,7 @@
 import { Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
+import { hasKorean } from '@sona/domain/content/korean-text'
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
@@ -11,7 +12,7 @@ import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
-import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
+import { asksForReload, ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
 import { GrowingTextarea } from '../ui/growing-textarea'
 import { Question } from '../ui/question'
@@ -227,11 +228,20 @@ export function ContentEditView({
       </header>
 
       {/* On a computer the sentences scroll, and the rest stays. On a small screen only the buttons stay. */}
-      <div className="mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto max-desktop:scroll-pb-[calc(160px+max(16px,var(--edge-bottom)))] desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]">
+      <div
+        className={cn(
+          'mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]',
+          // The buttons never cover the field with the focus, also with "Reload" above them.
+          isLoginEnded || asksForReload(errorMessage)
+            ? 'max-desktop:scroll-pb-[calc(224px+max(16px,var(--edge-bottom)))]'
+            : 'max-desktop:scroll-pb-[calc(160px+max(16px,var(--edge-bottom)))]',
+        )}
+      >
         <div className="space-y-5 px-5 pt-5 tablet:px-8 desktop:col-start-2 desktop:row-start-1 desktop:border-l desktop:border-(--line) desktop:pt-[38px] min-[1440px]:pl-12 min-[1440px]:pr-10">
           <Field label="Title">
             <input
               className={cn(fieldClassName, 'font-ko text-[20px] font-bold desktop:text-[24px]')}
+              lang={hasKorean(title) ? 'ko' : undefined}
               onChange={(e) => setTitle(e.target.value)}
               type="text"
               value={title}

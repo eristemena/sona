@@ -114,7 +114,6 @@ button:focus-visible {
   /* High on the screen, so the keyboard does not cover it. */
   body {
     place-items: start stretch;
-    padding-top: 96px;
   }
 
   main {
@@ -128,12 +127,5 @@ button:focus-visible {
 
   h1 img {
     height: 106px;
-  }
-}
-
-/* A phone on its side. */
-@media (max-height: 560px) {
-  body {
-    padding-top: 20px;
   }
 }

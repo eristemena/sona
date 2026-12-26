@@ -2,7 +2,7 @@ import type { FastifyError, FastifyInstance } from "fastify";
 
 import { CardWordsChangedError } from "@sona/services/content/card-lesson-service";
 import { ContentDeleteRefusedError } from "@sona/services/content/content-actions";
-import { ReviewAlreadyRecordedError } from "@sona/services/content/daily-review-service";
+import { ReviewAlreadyRecordedError, ReviewCardGoneError } from "@sona/services/content/daily-review-service";
 import { PaidLimitError } from "@sona/services/limits/paid-limit";
 import { ClaudeError } from "@sona/services/providers/claude-error";
 
@@ -18,6 +18,10 @@ export function registerErrorHandler(app: FastifyInstance) {
       error instanceof ContentDeleteRefusedError
     ) {
       return send(409, error.message);
+    }
+
+    if (error instanceof ReviewCardGoneError) {
+      return send(404, error.message);
     }
 
     if (error instanceof PaidLimitError) {

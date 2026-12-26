@@ -186,6 +186,28 @@ describe("without a login", () => {
     expect(page).toContain(`<meta name="theme-color" content="${dark}" media="(prefers-color-scheme: dark)" />`);
   });
 
+  it("is never translated by the browser: Chrome would give every square its own English word", async () => {
+    const { app } = await start();
+    const login = (await app.inject({ url: "/login", headers: { host: HOST } })).body;
+    const layout = readFileSync(path.resolve("apps/renderer/app/layout.tsx"), "utf8");
+
+    // The first mark stops "Translate" in the menu, and the second one stops the question of Chrome.
+    for (const page of [login, layout]) {
+      expect(page).toMatch(/<html lang="en"[^>]* translate="no"/);
+      expect(page).toMatch(/<meta name="google" content="notranslate" \/>/);
+    }
+  });
+
+  it("starts high on a phone, so the keyboard does not cover Log in", async () => {
+    const { app } = await start();
+    const style = (await app.inject({ url: "/login/style.css", headers: { host: HOST } })).body;
+    const [large, phone] = style.split("@media (max-width: 640px)");
+    expect(phone).toMatch(/^ \{[^@]*body \{\s*place-items: start stretch;\s*\}/);
+    // 20 px, the same as the sides.
+    expect(phone).not.toMatch(/padding-top/);
+    expect(large).toMatch(/body \{[^}]*place-items: center;\s*padding: 20px;/);
+  });
+
   it("shows a login page with nothing of the app in it", async () => {
     const server = await start();
     const page = await server.app.inject({ url: "/login", headers: { host: HOST } });

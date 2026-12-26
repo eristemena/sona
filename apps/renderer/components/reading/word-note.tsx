@@ -5,7 +5,7 @@ import type { useWordLookup } from '../../lib/use-word-lookup'
 import type { WordSound } from '../../lib/use-word-sound'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import { ErrorMessage } from '../ui/error-message'
+import { asksForReload, ErrorMessage } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { PenLine } from '../ui/pen-line'
 import { SoundButton } from '../ui/sound-button'
@@ -157,9 +157,11 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
       <div className="mt-3 desktop:mt-5">
         <ErrorMessage help="Words you looked up before still open.">{lookupFailure}</ErrorMessage>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button className={BUTTON} onClick={() => void lookup.retryLookup()}>
-            Try again
-          </Button>
+          {asksForReload(lookupFailure) ? null : (
+            <Button className={BUTTON} onClick={() => void lookup.retryLookup()}>
+              Try again
+            </Button>
+          )}
           <DeckState lookup={lookup} />
         </div>
         <ActionFailure lookup={lookup} />
@@ -203,15 +205,17 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
       <ActionFailure lookup={lookup} />
       <div className="mt-4 flex flex-wrap items-center gap-3 desktop:mt-7">
         <DeckState lookup={lookup} />
-        <Button
-          className={BUTTON}
-          onClick={() =>
-            result.grammarExplanation ? lookup.toggleGrammar() : void lookup.requestGrammarExplanation()
-          }
-          working={isLoadingGrammar && 'Explaining...'}
-        >
-          {explanation ? 'Hide grammar' : grammarFailure ? 'Try again' : 'Explain grammar'}
-        </Button>
+        {asksForReload(grammarFailure) ? null : (
+          <Button
+            className={BUTTON}
+            onClick={() =>
+              result.grammarExplanation ? lookup.toggleGrammar() : void lookup.requestGrammarExplanation()
+            }
+            working={isLoadingGrammar && 'Explaining...'}
+          >
+            {explanation ? 'Hide grammar' : grammarFailure ? 'Try again' : 'Explain grammar'}
+          </Button>
+        )}
       </div>
     </>
   )
@@ -259,7 +263,7 @@ function DeckState({ lookup }: { lookup: WordLookup }) {
 
 function ActionFailure({ lookup }: { lookup: WordLookup }) {
   return lookup.actionFailure ? (
-    <ErrorMessage className="mt-3" help="Try again.">
+    <ErrorMessage className="mt-3" help={asksForReload(lookup.actionFailure) ? null : 'Try again.'}>
       {lookup.actionFailure}
     </ErrorMessage>
   ) : null

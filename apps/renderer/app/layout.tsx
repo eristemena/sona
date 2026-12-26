@@ -30,8 +30,11 @@ const version = randomUUID()
 
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    // Chrome would put an English word in every square. The first mark stops "Translate" in its menu.
+    <html lang="en" suppressHydrationWarning translate="no">
       <head>
+        {/* The second one stops its question. It must stand directly in the head. */}
+        <meta name="google" content="notranslate" />
         {/* Not in `metadata`: Next.js adds that one late, and then the name of the page is gone. */}
         <title>Sona</title>
         {/* The desktop app has no server and no home screen. */}

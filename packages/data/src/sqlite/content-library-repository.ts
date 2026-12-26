@@ -299,7 +299,7 @@ export class SqliteContentLibraryRepository {
       return {
         ok: false,
         reason: "not-found",
-        message: "This lesson was deleted. Reload the page.",
+        message: "This lesson was deleted. Copy your new text, then reload the page.",
       } satisfies UpdateContentFailure;
     }
 

@@ -29,6 +29,12 @@ interface DailyReviewServiceOptions {
 
 const DEFAULT_QUEUE_LIMIT = 50
 
+export class ReviewCardGoneError extends Error {
+  constructor() {
+    super('This card is not there any more.')
+  }
+}
+
 export class ReviewAlreadyRecordedError extends Error {
   constructor() {
     super('This card was already reviewed.')
@@ -81,7 +87,7 @@ export class DailyReviewService {
   submitRating(input: SubmitReviewRatingInput): SubmitReviewRatingResult {
     const currentCard = this.options.repository.getReviewCard(input.reviewCardId)
     if (!currentCard) {
-      throw new Error(`Review card ${input.reviewCardId} was not found.`)
+      throw new ReviewCardGoneError()
     }
 
     if (

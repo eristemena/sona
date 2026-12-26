@@ -265,7 +265,10 @@ describe("web API: content", () => {
     expect(blocks.map((block) => block.korean)).toEqual(["첫 번째 탭."]);
 
     await api.content.deleteContent(id);
-    await expect(edit("두 번째 탭.")).resolves.toMatchObject({ ok: false });
+    await expect(edit("두 번째 탭.")).resolves.toMatchObject({
+      ok: false,
+      message: "This lesson was deleted. Copy your new text, then reload the page.",
+    });
     await expect(api.content.deleteContent(id)).rejects.toThrow(
       "This lesson was already deleted.",
     );
