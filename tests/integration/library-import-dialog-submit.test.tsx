@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 describe('library import dialog submit integration', () => {
   beforeEach(() => {
@@ -170,6 +171,7 @@ describe('library import dialog submit integration', () => {
     const user = userEvent.setup()
     const contentApi = window.sona.content
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     await screen.findByText('No lessons yet')
@@ -222,6 +224,7 @@ describe('library import dialog submit integration', () => {
     const user = userEvent.setup()
     const contentApi = window.sona.content
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     await screen.findByText('No lessons yet')

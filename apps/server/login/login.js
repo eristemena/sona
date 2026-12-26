@@ -30,7 +30,8 @@ form.addEventListener('submit', async (event) => {
     })
     if (response.ok) {
       clearTimeout(slow)
-      location.replace('/')
+      // The server knows where to go now. It sends this address on to the right page.
+      location.replace(location.pathname + location.search)
       return
     }
 

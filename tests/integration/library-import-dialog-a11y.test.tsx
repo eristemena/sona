@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 describe('library import dialog accessibility', () => {
   beforeEach(() => {
@@ -45,6 +46,7 @@ describe('library import dialog accessibility', () => {
   it('shows the empty state, and Add a lesson has a way back', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     expect(await screen.findByText('No lessons yet')).toBeInTheDocument()

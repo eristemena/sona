@@ -9,6 +9,7 @@ import { ContentEditView } from "../../apps/renderer/components/reading/content-
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { ThemeSettings } from "../../apps/renderer/components/settings/theme-settings.js";
 import { ThemeProvider } from "../../apps/renderer/lib/theme-provider.js";
+import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
@@ -84,7 +85,8 @@ describe("after a question, the focus is on the button that opened it", () => {
     libraryServer([libraryLesson("a", "The first")]);
     pretendWindow({ isPhone: false });
     const user = userEvent.setup();
-    render(<ContentLibraryScreen startsWithAdd />);
+    openAddress("/library/add");
+    render(<ContentLibraryScreen />);
     await user.type(await screen.findByRole("textbox", { name: "What should it be about?" }), "coffee");
     await closesTo(user, "Leave without saving?", "Keep writing", () => button("Library"));
   });

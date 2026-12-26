@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { KoreanText } from "../../apps/renderer/components/ui/korean-text.js";
+import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
@@ -36,6 +37,7 @@ describe("Korean inside English text", () => {
   it("is marked in the name of a lesson and its buttons", async () => {
     libraryServer([libraryLesson("a", "Buying 빵")]);
     pretendWindow({ isPhone: false });
+    openAddress("/library");
     render(<ContentLibraryScreen />);
     expect(korean(await screen.findByRole("button", { name: "Open Buying 빵" }))).toEqual(["빵"]);
     expect(korean(screen.getByRole("button", { name: "More options for Buying 빵" }))).toEqual(["빵"]);

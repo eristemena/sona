@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import type { LibraryLesson } from "../../packages/domain/src/contracts/content-library.js";
+import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, place } from "../setup/library.js";
 import { endPretendServer, Refusal } from "../setup/pretend-server.js";
 
@@ -18,6 +19,7 @@ afterEach(() => {
 async function openLibrary(lessons: LibraryLesson[], change: Record<string, (input: any) => unknown> = {}) {
   const server = libraryServer(lessons, change);
   const user = userEvent.setup();
+  openAddress("/library");
   render(<ContentLibraryScreen />);
   await waitFor(() => expect(server.asked("content/listLibraryItems")).toHaveLength(1));
   await screen.findByRole("region", { name: "Lessons" });
@@ -174,7 +176,7 @@ describe("the three dots", () => {
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await screen.findByDisplayValue("둘째 문장.");
     await user.click(screen.getByRole("button", { name: "Stop editing" }));
-    expect(await screen.findByRole("region", { name: "Reading view" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("region", { name: "Reading view" })).toBeVisible());
   });
 
   it("Edit says why the sentences cannot be loaded, and has a way back", async () => {

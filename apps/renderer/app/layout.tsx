@@ -8,7 +8,6 @@ import './globals.css'
 import { WebApiBridge } from './web-api-bridge'
 
 export const metadata: Metadata = {
-  title: 'Sona',
   description: 'Private Korean study app.',
   // The server has these files, next to its login page.
   icons: {
@@ -25,11 +24,13 @@ export default function RootLayout({ children }: PropsWithChildren) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Not in `metadata`: Next.js adds that one late, and then the name of the page is gone. */}
+        <title>Sona</title>
         {/* Before the page is drawn, or it starts in the other colours. */}
         <script dangerouslySetInnerHTML={{ __html: SAVED_THEME_SCRIPT }} />
-        {/* Made by scripts/copy-fonts.mjs. This address works on the web and in the desktop app. */}
+        {/* Made by scripts/copy-fonts.mjs. */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
-        <link href="./fonts/fonts.css" rel="stylesheet" />
+        <link href={`${process.env.SONA_DESKTOP ? './' : '/'}fonts/fonts.css`} rel="stylesheet" />
       </head>
       <body>
         <WebApiBridge />

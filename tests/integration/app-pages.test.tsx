@@ -185,7 +185,8 @@ describe("the names in the browser tab", () => {
     expect(screen.queryByRole("navigation", { name: "Main menu" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Stop editing/ }));
-    await user.click(await screen.findByRole("button", { name: /library/i }));
+    await screen.findByRole("button", { name: "주세요" });
+    await user.click(screen.getByRole("button", { name: /library/i }));
     expect(await screen.findByRole("navigation", { name: "Main menu" })).toBeInTheDocument();
     expect(document.title).toBe("Library - Sona");
   });

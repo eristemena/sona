@@ -578,6 +578,9 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 
 - There is no bar at the top of the page for this.
 - Never show an empty library, "No words to review now", or 0 cards when the data did not load. Hide the number after Review in the menu.
+- A page or a lesson that does not exist: a title, one line why, and one main button to go on. "This page does not exist" has the menu
+  and "Open Today". "This lesson is not in your Library" has the header of a lesson and "Open the Library".
+- Back or Forward in the browser with text that is not saved: "Leave without saving?", with "Keep editing" and "Leave".
 - "Sona is not ready yet. Reload the page." uses the same places, with "Reload" in the place of "Try again".
 
 ### A refused save or delete

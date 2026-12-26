@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 const SAMPLE_ITEMS = [
   {
@@ -94,6 +95,7 @@ describe('content library provenance labels', () => {
   it('shows the kind of lesson in its row, and where it comes from in Edit lesson', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     const results = await screen.findByRole('region', { name: 'Lessons' })

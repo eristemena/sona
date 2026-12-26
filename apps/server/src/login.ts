@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { AttemptCounter, describeWait } from "@sona/services/limits/attempt-counter";
 
+import { isPage, isPageWithName } from "./pages.js";
 import { checkPassword } from "./password.js";
 import { object, text } from "./routes/rpc.js";
 import { LOGIN_DAYS, type SessionStore } from "./sessions.js";
@@ -79,7 +80,11 @@ export function registerLogin(
 
     reply.header("cache-control", "no-store");
     if (request.method === "GET" && request.headers.accept?.includes("text/html")) {
-      return reply.redirect("/login", 303);
+      // The login page sends the visitor on to the page that they wanted.
+      return reply.redirect(
+        isPageWithName(request.url) ? `/login?to=${encodeURIComponent(request.url)}` : "/login",
+        303,
+      );
     }
     return reply.code(401).send({ error: { message: "Log in to Sona first." } });
   });
@@ -89,7 +94,9 @@ export function registerLogin(
 
     app.get(url, OPEN, (request, reply) => {
       if (url === "/login" && sessions.check(token(request)).valid) {
-        return reply.redirect("/", 303);
+        // Anybody can write a link with `to`. Only a page of Sona counts.
+        const { to } = request.query as { to?: unknown };
+        return reply.redirect(typeof to === "string" && isPage(to) ? to : "/", 303);
       }
       if (url === "/login/font.woff2") {
         reply.header("cache-control", "public, max-age=604800");

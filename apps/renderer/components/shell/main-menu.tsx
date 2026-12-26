@@ -17,7 +17,8 @@ const ICONS: Record<NavigationDestinationId, LucideIcon> = {
 }
 
 interface MainMenuProps {
-  activeDestination: NavigationDestinationId
+  /** `null` on a page that does not exist. */
+  activeDestination: NavigationDestinationId | null
   navigation: NavigationDestination[]
   /** `null` when it could not be loaded. */
   reviewDueCount: number | null

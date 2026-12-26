@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
+import { openAddress } from "../setup/address.js";
 import { endPretendServer, loginEnded, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
 
@@ -55,6 +56,9 @@ function endLogin(answers: Record<string, unknown>) {
   }
 }
 
+/** After the login, the learner is on the same page again. */
+const login = (page: string) => `/login?to=${encodeURIComponent(page)}`;
+
 /** A request that has nothing to do with the open form. */
 const anotherRequest = () => window.sona.settings.getThemePreference().catch(() => undefined);
 
@@ -66,6 +70,7 @@ function openLibrary() {
     "reading/flushExposureLog": () => ({}),
   });
   const user = userEvent.setup();
+  openAddress("/library");
   render(<ContentLibraryScreen />);
   return { ...server, user };
 }
@@ -87,6 +92,7 @@ async function addLesson() {
 }
 
 async function editCard() {
+  openAddress("/review");
   const { answers } = reviewAnswers([reviewCard("c1", "빵", "안녕")]);
   const server = pretendServer(answers);
   const user = userEvent.setup();
@@ -97,10 +103,10 @@ async function editCard() {
   return { ...server, user, field, leave: () => user.click(screen.getByRole("button", { name: "Cancel" })) };
 }
 
-for (const [name, open, save] of [
-  ["Edit lesson", editLesson, "Save changes"],
-  ["Add a lesson", addLesson, "Save the text"],
-  ["Edit card", editCard, "Save card"],
+for (const [name, open, save, here, after] of [
+  ["Edit lesson", editLesson, "Save changes", "/lessons/l/edit", "/lessons/l"],
+  ["Add a lesson", addLesson, "Save the text", "/library/add/text", "/library"],
+  ["Edit card", editCard, "Save card", "/review", "/review"],
 ] as const) {
   describe(`the login ends in ${name}`, () => {
     it("Save keeps the page and the new text", async () => {
@@ -138,7 +144,7 @@ for (const [name, open, save] of [
         expect(openedPages).toEqual([]);
         await user.click(screen.getByRole("button", { name: "Leave" }));
       }
-      await waitFor(() => expect(openedPages).toEqual(["/login"]));
+      await waitFor(() => expect(openedPages).toEqual([login(after)]));
     });
 
     it("without new text the login page opens", async () => {
@@ -147,7 +153,7 @@ for (const [name, open, save] of [
       endLogin(answers);
       await anotherRequest();
 
-      expect(openedPages).toEqual(["/login"]);
+      expect(openedPages).toEqual([login(here)]);
       expect(screen.queryByText(MESSAGE)).toBeNull();
     });
 

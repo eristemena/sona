@@ -9,7 +9,7 @@ export function getNavigationDestinations(): NavigationDestination[] {
 }
 
 export function getNextNavigationDestination(
-  current: NavigationDestinationId,
+  current: NavigationDestinationId | null,
   direction: 'next' | 'previous',
 ): NavigationDestinationId {
   const destinations = getNavigationDestinations()

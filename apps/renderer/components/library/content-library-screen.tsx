@@ -1,10 +1,27 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
-import { getAddedTexts, getNothingFoundText } from '../../lib/content-library-filters'
+import {
+  addAddress,
+  currentAddress,
+  editLesson,
+  go,
+  goBack,
+  knownLessonId,
+  lessonKey,
+  libraryAddress,
+  openLesson,
+  usePage,
+  type Page,
+} from '../../lib/address'
+import {
+  CONTENT_LIBRARY_FILTER_OPTIONS,
+  getAddedTexts,
+  getNothingFoundText,
+} from '../../lib/content-library-filters'
 import { useContentLibrary } from '../../lib/use-content-library'
 import { usePageTitle } from '../../lib/use-page-title'
 import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
@@ -12,99 +29,107 @@ import { ReadingView } from '../reading/reading-view'
 import { Button } from '../ui/button'
 import { LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
-import { AddLessonPage } from './add-lesson-page'
+import { MissingPage } from '../ui/missing-page'
+import { AddLessonPage, WAYS } from './add-lesson-page'
 import { ContentDeleteDialog } from './content-delete-dialog'
 import { ContentLibraryToolbar } from './content-library-toolbar'
 import { LessonEditor } from './lesson-editor'
+import { LessonFrame } from './lesson-frame'
 import { EmptyList, LessonList } from './lesson-list'
 
-type Page =
-  | { name: 'list' }
-  | { name: 'add' }
-  | { name: 'read'; id: string }
-  /** The way out goes back to where it was opened. */
-  | { name: 'edit'; id: string; from: 'list' | 'read' }
+const LIST: Page = { name: 'library', filter: 'all' }
 
-const LIST: Page = { name: 'list' }
-
-export type LibraryPageKind = 'list' | 'add' | 'lesson'
-
-interface ContentLibraryScreenProps {
-  /** Opens this lesson first. */
-  autoOpenContentItemId?: string | null
-  /** Add a lesson, Reading and Edit lesson have no menu. */
-  onPageChange?: (page: LibraryPageKind) => void
-  /** Add a lesson is open at once. */
-  startsWithAdd?: boolean
+/** For the browser tab, and so for its history and bookmarks. */
+function getTitle(page: Page, lessonName: string): string {
+  switch (page.name) {
+    case 'add':
+      return WAYS.find(({ id }) => id === page.way)?.name ?? 'Add a lesson'
+    case 'lesson':
+      return lessonName
+    case 'edit':
+      return `Edit ${lessonName}`
+    default: {
+      const filter = page.name === 'library' && page.filter !== 'all' ? page.filter : null
+      const name = CONTENT_LIBRARY_FILTER_OPTIONS.find(({ id }) => id === filter)?.label
+      return name ? `${name} - Library` : 'Library'
+    }
+  }
 }
 
-export function ContentLibraryScreen({
-  autoOpenContentItemId = null,
-  onPageChange,
-  startsWithAdd = false,
-}: ContentLibraryScreenProps = {}) {
-  const library = useContentLibrary()
-  const { errorMessage, filter, isLoading, lessons, reload, save, search, setSearch, shownLessons, sort } = library
-  const [page, setPage] = useState<Page>(() =>
-    autoOpenContentItemId ? { name: 'read', id: autoOpenContentItemId } : startsWithAdd ? { name: 'add' } : LIST,
-  )
-  const pageNow = useRef(page)
+/** The Library, Add a lesson, a lesson and Edit lesson. The address says which one. */
+export function ContentLibraryScreen() {
+  const page = usePage() ?? LIST
+  const filter = page.name === 'library' ? page.filter : 'all'
+  const library = useContentLibrary(filter)
+  const { errorMessage, isLoading, lessons, reload, save, search, setSearch, shownLessons, sort } = library
   const [lastOpenId, setLastOpenId] = useState<string | null>(null)
   const forgetLastOpen = useCallback(() => setLastOpenId(null), [])
   const [pendingDelete, setPendingDelete] = useState<LibraryLesson | null>(null)
   const addedTexts = useMemo(() => getAddedTexts(lessons ?? []), [lessons])
+  /** The list as it was, with its filter. */
+  const [listAddress, setListAddress] = useState(() => libraryAddress(filter))
+  const [lastPage, setLastPage] = useState<Page>(page)
 
-  const openLesson = 'id' in page ? lessons?.find(({ id }) => id === page.id) : undefined
-  const lessonName = openLesson?.title ?? 'Lesson'
-  usePageTitle({ list: 'Library', add: 'Add a lesson', read: lessonName, edit: `Edit ${lessonName}` }[page.name])
+  const key = 'key' in page ? page.key : null
+  const openLessonItem = key === null ? undefined : lessons?.find(({ id }) => lessonKey(id) === key)
+  /** Before the list is there, only a lesson that was opened here is known. */
+  const openId = key === null || lessons ? openLessonItem?.id : knownLessonId(key)
+  const isMissing = key !== null && lessons !== null && !openLessonItem
 
-  const pageKind = page.name === 'list' || page.name === 'add' ? page.name : 'lesson'
-  useEffect(() => {
-    onPageChange?.(pageKind)
-
-    return () => onPageChange?.('list')
-  }, [onPageChange, pageKind])
-
-  function goTo(next: Page) {
-    if (next.name === 'list' && 'id' in page) {
-      setLastOpenId(page.id)
-      // The place of the lesson is another one now.
-      reload()
+  // The page can also change with Back and Forward in the browser.
+  if (page !== lastPage) {
+    setLastPage(page)
+    setPendingDelete(null)
+    if (page.name === 'library') {
+      setListAddress(libraryAddress(page.filter))
+      if ('key' in lastPage) {
+        setLastOpenId(lessons?.find(({ id }) => lessonKey(id) === lastPage.key)?.id ?? null)
+        // The place of the lesson is another one now.
+        reload()
+      }
     }
-    pageNow.current = next
-    setPage(next)
   }
+
+  usePageTitle(isMissing ? 'Lesson not found' : getTitle(page, openLessonItem?.title ?? 'Lesson'))
+  const backToList = () => go(listAddress)
 
   if (page.name === 'add') {
     return (
       <AddLessonPage
         lessons={lessons ?? []}
-        onAdded={(id) => {
-          if (pageNow.current === page) {
-            goTo({ name: 'read', id })
-          } else {
-            // The learner did not wait for it.
-            library.refresh()
-          }
-        }}
-        onBack={() => goTo(LIST)}
+        onAdded={(id, isOpen) => (isOpen ? openLesson(id, { replace: true }) : library.refresh())}
+        onBack={backToList}
         onSave={save}
+        way={page.way}
       />
     )
   }
 
-  if (page.name === 'edit' && openLesson) {
-    const { from, id } = page
-    const close = () => goTo(from === 'read' ? { name: 'read', id } : LIST)
+  if (key !== null && (!openId || (page.name === 'edit' && !openLessonItem))) {
+    return (
+      <LessonFrame errorMessage={isLoading ? null : errorMessage} onBackToLibrary={backToList} onRetry={reload}>
+        {isMissing ? (
+          <MissingPage button="Open the Library" onGo={backToList} title="This lesson is not in your Library">
+            It was deleted, or the address is wrong.
+          </MissingPage>
+        ) : null}
+      </LessonFrame>
+    )
+  }
+
+  if (page.name === 'edit' && openLessonItem) {
+    const editAddress = currentAddress()
+    const close = () => goBack(`/lessons/${key}`, { losesText: true })
 
     return (
       <LessonEditor
-        lesson={openLesson}
-        onBackToLibrary={() => goTo(LIST)}
+        lesson={openLessonItem}
+        onBackToLibrary={backToList}
         onClose={close}
         onSave={async (input) => {
           const result = await save((contentApi) => contentApi.updateContent(input), 'Your changes were not saved.')
-          if (result.ok) {
+          // The learner can be on another page now.
+          if (result.ok && currentAddress() === editAddress) {
             close()
           }
           return result
@@ -113,21 +138,19 @@ export function ContentLibraryScreen({
     )
   }
 
-  if ('id' in page) {
-    const { id } = page
-
+  if (openId) {
     return (
       <ReadingView
-        contentItemId={id}
-        level={openLesson?.difficultyBadge}
-        onBack={() => goTo(LIST)}
-        onEdit={openLesson ? () => goTo({ name: 'edit', id, from: 'read' }) : undefined}
-        title={openLesson?.title}
+        contentItemId={openId}
+        level={openLessonItem?.difficultyBadge}
+        onBack={backToList}
+        onEdit={openLessonItem ? () => editLesson(openId) : undefined}
+        title={openLessonItem?.title}
       />
     )
   }
 
-  const add = () => goTo({ name: 'add' })
+  const add = () => go(addAddress())
   const sheet =
     'sheet px-5 pb-10 pt-[26px] max-tablet:flex-1 max-tablet:shadow-none tablet:px-8 tablet:py-7 desktop:px-12 desktop:py-8'
 
@@ -150,7 +173,7 @@ export function ContentLibraryScreen({
       <ContentLibraryToolbar
         activeFilter={filter}
         activeSort={sort}
-        onFilterChange={library.setFilter}
+        onFilterChange={(next) => go(libraryAddress(next), { replace: true })}
         onOpenAddContent={add}
         onSearchChange={setSearch}
         onSortChange={library.setSort}
@@ -181,9 +204,9 @@ export function ContentLibraryScreen({
               lastOpenId={lastOpenId}
               lessons={shownLessons}
               onDelete={setPendingDelete}
-              onEdit={(id) => goTo({ name: 'edit', id, from: 'list' })}
+              onEdit={editLesson}
               onFocused={forgetLastOpen}
-              onOpen={(id) => goTo({ name: 'read', id })}
+              onOpen={openLesson}
             />
           ) : lessons?.length ? (
             <div className="border-t border-(--grid) py-7">

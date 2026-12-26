@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 const SAMPLE_ITEMS = [
   {
@@ -198,6 +199,7 @@ describe('content library browse integration', () => {
   it('shows saved items and narrows results with filters and search', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
     const results = await screen.findByRole('region', { name: 'Lessons' })
 
@@ -225,6 +227,7 @@ describe('content library browse integration', () => {
   it('one click opens the lesson, and the way back goes to the library', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     await user.click(await screen.findByRole('button', { name: 'Open Drama Episode 1' }))

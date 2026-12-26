@@ -19,8 +19,7 @@ type ContentApi = WindowSona['content']
 const getContentApi = (): ContentApi | null =>
   (typeof window === 'undefined' ? null : window.sona?.content) ?? null
 
-export function useContentLibrary() {
-  const [filter, setFilter] = useState<LibraryFilter>('all')
+export function useContentLibrary(filter: LibraryFilter) {
   const [sort, setSort] = useState<LibrarySortOption>('last-read')
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search)
@@ -129,14 +128,12 @@ export function useContentLibrary() {
   return {
     deleteLesson,
     errorMessage,
-    filter,
     isLoading,
     lessons,
     refresh,
     reload,
     save,
     search,
-    setFilter,
     setSearch,
     setSort,
     shownLessons,

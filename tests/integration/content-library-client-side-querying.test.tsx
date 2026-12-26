@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 const SAMPLE_ITEMS = [
   {
@@ -91,6 +92,7 @@ describe('content library client-side querying', () => {
   it('loads the catalog once and applies filter, search, and sort locally', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     const results = await screen.findByRole('region', { name: 'Lessons' })

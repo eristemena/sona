@@ -37,7 +37,17 @@ export function pretendServer(answers: Record<string, Answer>) {
 
   // jsdom does not let anyone replace `location`, so the window gets a small coat.
   const real = window;
-  const location = { replace: (page: string) => openedPages.push(page), hostname: "localhost" };
+  const location = {
+    replace: (page: string) => openedPages.push(page),
+    hostname: "localhost",
+    protocol: "http:",
+    get pathname() {
+      return real.location.pathname;
+    },
+    get search() {
+      return real.location.search;
+    },
+  };
   vi.stubGlobal(
     "window",
     new Proxy(real, {

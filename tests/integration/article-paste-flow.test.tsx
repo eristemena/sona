@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 import { says } from "../setup/text.js";
 
 function installWindowSona() {
@@ -117,6 +118,7 @@ describe('article paste flow', () => {
   it('saves pasted article content, shows it under the Articles filter, and warns before saving a duplicate', async () => {
     const user = userEvent.setup()
 
+    openAddress('/library')
     render(<ContentLibraryScreen />)
 
     await screen.findByText('No lessons yet')

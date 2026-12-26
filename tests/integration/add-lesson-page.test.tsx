@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import { splitKoreanArticleSentences } from "../../packages/domain/src/content/sentence-splitter.js";
+import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, Refusal } from "../setup/pretend-server.js";
 
@@ -26,11 +27,11 @@ async function openPage(change: Record<string, (input: any) => unknown> = {}, is
     ...change,
   });
   pretendWindow({ isPhone });
-  const onPageChange = vi.fn();
   const user = userEvent.setup();
-  render(<ContentLibraryScreen onPageChange={onPageChange} startsWithAdd />);
+  openAddress("/library/add");
+  render(<ContentLibraryScreen />);
   await screen.findByRole("heading", { name: "Add a lesson" });
-  return { ...server, onPageChange, user, choose: (way: RegExp) => user.click(screen.getByRole("button", { name: way })) };
+  return { ...server, user, choose: (way: RegExp) => user.click(screen.getByRole("button", { name: way })) };
 }
 
 const file = (name: string, content: string) => Object.assign(new File([content], name), { text: async () => content });
@@ -39,8 +40,7 @@ const topic = () => screen.getByRole("textbox", { name: "What should it be about
 
 describe("the page", () => {
   it("is a full page with four ways, and only the fields of the chosen one", async () => {
-    const { choose, onPageChange } = await openPage();
-    expect(onPageChange).toHaveBeenLastCalledWith("add");
+    const { choose } = await openPage();
     expect(document.title).toBe("Add a lesson - Sona");
     expect(screen.queryByRole("dialog")).toBeNull();
 

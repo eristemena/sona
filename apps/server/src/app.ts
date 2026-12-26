@@ -8,6 +8,7 @@ import type { SonaServices } from "@sona/services/create-services";
 import type { ServerConfig } from "./config.js";
 import { registerErrorHandler } from "./errors.js";
 import { registerLogin } from "./login.js";
+import { registerPages } from "./pages.js";
 import { passwordId } from "./password.js";
 import { registerAudioRoute } from "./routes/audio.js";
 import { registerContentRoutes } from "./routes/content.js";
@@ -63,6 +64,7 @@ export async function buildApp(options: BuildAppOptions) {
     },
   });
 
+  registerPages(app, rendererDirectory);
   registerShellRoutes(app, options.services);
   registerSettingsRoutes(app, options.services);
   registerContentRoutes(app, options.services);

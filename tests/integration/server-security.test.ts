@@ -137,7 +137,9 @@ describe.skipIf(!existsSync(path.join(builtRenderer, "index.html")))(
         for (const [, script] of scripts) {
           expect(policy).toContain(createHash("sha256").update(script!).digest("base64"));
         }
-        expect(page.body).toContain("./fonts/fonts.css");
+        // From the root, because /library/add is the same page. The desktop build has "./".
+        expect(page.body).toContain('"/fonts/fonts.css"');
+        expect(page.body).not.toMatch(/(?:src|href)="\.\//);
 
         const files = [...page.body.matchAll(/(?:src|href)="([^"#]+)"/g)].map((match) => match[1]!);
         for (const file of files.filter((name) => name.endsWith(".css"))) {

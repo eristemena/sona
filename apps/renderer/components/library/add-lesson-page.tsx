@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
 import { splitKoreanArticleSentences } from '@sona/domain/content/sentence-splitter'
 import type {
@@ -11,6 +11,7 @@ import type {
 } from '@sona/domain/contracts/content-library'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
+import { addAddress, go, goBack, type Way } from '../../lib/address'
 import { getSentenceCountLabel } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import type { SaveLesson } from '../../lib/use-content-library'
@@ -25,9 +26,7 @@ import { Question } from '../ui/question'
 import { SentenceCount } from './sentence-count'
 import { SubtitleFile, type ReadFile } from './subtitle-file'
 
-type Way = 'sentences' | 'text' | 'web' | 'file'
-
-const WAYS: Array<{ id: Way; name: string; text: string }> = [
+export const WAYS: Array<{ id: Way; name: string; text: string }> = [
   { id: 'sentences', name: 'Make practice sentences', text: 'You choose a topic' },
   { id: 'text', name: 'Paste Korean text', text: 'An article, a post, song words' },
   { id: 'web', name: 'From a web page', text: 'Give the address of an article' },
@@ -59,15 +58,17 @@ const mainFieldClassName =
 interface AddLessonPageProps {
   /** To name the lesson that has the same text. */
   lessons: LibraryLesson[]
-  onAdded: (id: string) => void
+  /** `isOpen` is false when the learner did not wait for it. */
+  onAdded: (id: string, isOpen: boolean) => void
   onBack: () => void
   onSave: SaveLesson
+  /** From the address. */
+  way: Way | null
 }
 
 /** Four ways to add a lesson, one at a time. On a phone, the ways come first and then the fields. */
-export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPageProps) {
+export function AddLessonPage({ lessons, onAdded, onBack, onSave, way: chosenWay }: AddLessonPageProps) {
   const isPhone = useIsPhone()
-  const [chosenWay, setChosenWay] = useState<Way | null>(null)
   const [topic, setTopic] = useState('')
   const [count, setCount] = useState(10)
   const [text, setText] = useState('')
@@ -82,12 +83,19 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
   const [isLeaving, setIsLeaving] = useState(false)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const topicRef = useRef<HTMLInputElement | null>(null)
+  const isOpen = useRef(true)
+  useEffect(() => {
+    isOpen.current = true
+    return () => {
+      isOpen.current = false
+    }
+  }, [])
 
   const deferredText = useDeferredValue(text)
   const textCount = useMemo(() => splitKoreanArticleSentences(deferredText).length, [deferredText])
   // A subtitle file is still on the computer.
   const hasNewText = [text, address, topic, title].some((value) => value.trim() !== '')
-  const isLoginEnded = useUnsavedText(hasNewText)
+  const isLoginEnded = useUnsavedText(hasNewText, isSaving)
 
   const isFirstStep = isPhone && chosenWay === null
   const way = chosenWay ?? 'sentences'
@@ -101,15 +109,12 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
     }
   }, [isPhone, isFirstStep])
 
-  function forgetMessages() {
+  const forgetMessages = useCallback(() => {
     setErrorMessage(null)
     setDuplicateMessage(null)
-  }
-
-  function chooseWay(next: Way | null) {
-    setChosenWay(next)
-    forgetMessages()
-  }
+  }, [])
+  // Also after Back in the browser.
+  useEffect(forgetMessages, [chosenWay, forgetMessages])
 
   /** For the fields that decide what is in the lesson. */
   function change<Value>(set: (value: Value) => void) {
@@ -177,7 +182,7 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
     setIsSaving(false)
 
     if (result.ok) {
-      onAdded(result.item.id)
+      onAdded(result.item.id, isOpen.current)
     } else if (result.reason === 'duplicate-warning') {
       const same = lessons.find(({ id }) => result.matchingItemIds.includes(id))
       setDuplicateMessage(`You have this text already${same ? `, in the lesson “${same.title}”` : ''}.`)
@@ -188,9 +193,9 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
     }
   }
 
-  function goBack() {
+  function stepBack() {
     if (isPhone && chosenWay !== null) {
-      chooseWay(null)
+      goBack(addAddress())
     } else if (hasNewText && !isSaving) {
       setIsLeaving(true)
     } else {
@@ -224,7 +229,8 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
             aria-pressed={isChosen}
             className="group flex items-center justify-between gap-4 border-t border-(--gridlo) py-5 text-left tablet:py-3 desktop:py-5 desktop:pr-6"
             key={id}
-            onClick={() => chooseWay(id)}
+            // On a phone it is a page of its own.
+            onClick={() => go(addAddress(id), { replace: !isPhone })}
             type="button"
           >
             <span className="min-w-0">
@@ -251,7 +257,7 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
   return (
     <>
       <header className="flex h-[60px] shrink-0 items-center px-3 tablet:h-[68px] tablet:px-0">
-        <Button className="font-medium tablet:-ml-2" onClick={goBack} variant="plain">
+        <Button className="font-medium tablet:-ml-2" onClick={stepBack} variant="plain">
           <ArrowLeft aria-hidden="true" className="size-5" />
           {isPhone && chosenWay !== null ? 'Add a lesson' : 'Library'}
         </Button>
