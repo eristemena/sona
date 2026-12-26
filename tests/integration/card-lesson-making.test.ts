@@ -93,24 +93,24 @@ describe("the lesson that is saved", () => {
     const answer = lessonAnswer(ALL);
     // A part of a word, a word of another sentence, a card that does not exist, and a second card for one word.
     answer.sentences[0]!.words = [
-      { cardWord: "우산", inSentence: "오늘" },
+      { cardWord: "우산", inSentence: "옷" },
       { cardWord: "우산", inSentence: "우산을" },
       { cardWord: "다른", inSentence: "비가" },
-      { cardWord: "늦었어요", inSentence: "와요" },
-      { cardWord: "빌려주세요", inSentence: "와요" },
+      { cardWord: "늦었어요", inSentence: "옷이" },
+      { cardWord: "빌려주세요", inSentence: "옷이" },
     ];
     const { lesson } = await make(() => claudeAnswer(answer), check());
-    expect(lesson!.blocks[0]!.cardWords).toEqual(["와요"]);
+    expect(lesson!.blocks[0]!.cardWords).toEqual(["옷이"]);
   });
 
   it("does not mark a word that the check refuses, or does not name", async () => {
-    // The first link is 우산이. The links 3 and 13 are the ones of 빌려주세요.
-    const refusedLinks = await make(write(), check({}, [1]));
-    expect(refusedLinks.lesson!.blocks[1]!.cardWords).toBeUndefined();
+    // Link 10 is 늦었어요 in sentence 8. The links 4 and 14 are the ones of 빌려주세요.
+    const refusedLinks = await make(write(), check({}, [10]));
+    expect(refusedLinks.lesson!.blocks[7]!.cardWords).toEqual(["젖은"]);
     expect(refusedLinks.asked).toBe(2);
     study.database.close();
 
-    const { asked, lesson } = await make(write(), check({ words: [{ number: 1, isSameWord: true }] }), write(), check({}, [3, 13]));
+    const { asked, lesson } = await make(write(), check({ words: [{ number: 1, isSameWord: true }] }), write(), check({}, [4, 14]));
     expect(asked).toBe(4);
     expect(lesson!.cards).toEqual({ wordCount: 6, missing: ["빌려주세요"] });
   });
@@ -153,6 +153,24 @@ describe("the second try", () => {
   it("keeps the first answer when the second try gets none", async () => {
     const { lessons } = await make(write(["창문"]), check(), () => claudeFailure(500));
     expect(lessons).toBe(1);
+  });
+
+  it("comes when a sentence has no card word, and the answer with fewer of them wins", async () => {
+    // All words are still in the lesson.
+    const emptyAt = (...places: number[]) => () => {
+      const answer = lessonAnswer(ALL);
+      places.forEach((place) => (answer.sentences[place - 1]!.words = []));
+      return claudeAnswer(answer);
+    };
+    const { asked, lesson } = await make(emptyAt(1, 9), check(), emptyAt(9), check());
+    expect(asked).toBe(4);
+    expect((study.claude.requests[2]!.body as Request).messages[0]!.content).toContain("These sentences have no card word: 1, 9.");
+    expect(lesson!.cards).toEqual({ wordCount: 6, missing: [] });
+    expect(lesson!.blocks.filter(({ cardWords }) => !cardWords)).toHaveLength(1);
+    study.database.close();
+
+    const other = await make(emptyAt(9), check(), emptyAt(1, 9), check());
+    expect(other.lesson!.blocks.filter(({ cardWords }) => !cardWords)).toHaveLength(1);
   });
 
   it("tells Claude what was wrong with the first sentences", async () => {

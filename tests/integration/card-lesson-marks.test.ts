@@ -54,7 +54,7 @@ const deleteCard = (id: string) => study.database.prepare("DELETE FROM review_ca
 
 describe("the words of a card in a lesson", () => {
   it("keeps them with their sentence, and other lessons have none", () => {
-    expect(marks(1)).toEqual([]);
+    expect(marks(1)).toEqual(["젖었어요"]);
     expect(marks(3)).toEqual(["우산을", "빌려줘요"]);
     expect(open().cards).toEqual({ wordCount: 6, missing: [] });
     expect(study.readingSessionService.getReadingSession("l1").cards).toBeUndefined();
@@ -103,7 +103,8 @@ describe("the words of a card in a lesson", () => {
   });
 
   it("says nothing about cards when no word is left", () => {
-    change(...open().blocks.slice(1).map(({ id }) => ({ op: "delete" as const, blockId: id })));
+    const [first, ...others] = open().blocks;
+    change({ op: "edit", blockId: first!.id, korean: "비가 와요." }, ...others.map(({ id }) => ({ op: "delete" as const, blockId: id })));
     expect(open().cards).toBeUndefined();
   });
 

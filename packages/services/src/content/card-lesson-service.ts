@@ -180,10 +180,15 @@ export class CardLessonService {
       } else if (level === null) {
         reason = new CardSentencesError("The sentences did not fit your level.");
       } else {
-        if (!best || answer.wordCount > best.wordCount) {
+        const empty = findEmpty(answer).length;
+        if (
+          !best ||
+          answer.wordCount > best.wordCount ||
+          (answer.wordCount === best.wordCount && empty < findEmpty(best).length)
+        ) {
           best = { ...answer, level };
         }
-        if (answer.wordCount === wordCount && isGoodCount(sentences)) {
+        if (answer.wordCount === wordCount && empty === 0 && isGoodCount(sentences)) {
           break;
         }
       }
@@ -225,8 +230,14 @@ export class CardLessonService {
 
 const countWords = (links: CardSentences["links"]) => new Set(links.map(({ wordIndex }) => wordIndex)).size;
 
+/** The numbers of the sentences without a card word, from 1. */
+const findEmpty = ({ links, sentences }: CardSentences) =>
+  sentences.flatMap((_, index) => (links.some(({ sentenceIndex }) => sentenceIndex === index) ? [] : [index + 1]));
+
 /** What Claude must do better in the second try. */
-function findProblems({ levelProblem, links, sentences }: Answer, { words }: CardLessonRequest): string[] {
+function findProblems(answer: Answer, { words }: CardLessonRequest): string[] {
+  const { levelProblem, links, sentences } = answer;
+  const empty = findEmpty(answer);
   const missing = words.filter((_, index) => !links.some(({ wordIndex }) => wordIndex === index));
   return [
     ...(levelProblem ? [levelProblem] : []),
@@ -235,6 +246,7 @@ function findProblems({ levelProblem, links, sentences }: Answer, { words }: Car
           `No sentence has these card words in its list, or they have another meaning there: ${missing.map(({ word }) => word).join(", ")}.`,
         ]
       : []),
+    ...(empty.length > 0 ? [`These sentences have no card word: ${empty.join(", ")}.`] : []),
     ...(isGoodCount(sentences) ? [] : [`There were ${sentences.length} sentences, not ${CARD_LESSON_SENTENCES}.`]),
   ];
 }

@@ -34,8 +34,9 @@ Everything else here is a proposal. All Korean words in this file are invented e
   gets the exact one of the two.
 - **FR-007**: Claude gets the card words, their meanings, and at most 100 known words and 100 words seen most often. It gets no
   sentences and no titles of the learner.
-- **FR-008**: Claude is asked for 10 sentences, each card word in at least 2 of them, and at most one new word in a sentence. When a
-  second sentence would sound strange, once is enough. This is a request, not a promise. Sona checks only FR-009 and FR-010.
+- **FR-008**: Claude is asked for 10 sentences, each card word in at least 2 of them, a card word in every sentence, and at most one
+  new word in a sentence. When a second sentence would sound strange, once is enough. This is a request, not a promise. FR-009, FR-010
+  and FR-011 say what Sona checks.
 - **FR-009**: Claude names the exact word in the text for each card word. The code MUST check that this is one whole word of that
   sentence, as Sona divides it. The second request checks the level, and that it is the same word with another ending and the same
   meaning. A word that fails is not marked and counts as missing.
@@ -47,13 +48,13 @@ Everything else here is a proposal. All Korean words in this file are invented e
 | 4 | 3 |
 | 3 | 2 |
 
-- **FR-011**: When a word is missing, the number of sentences is not 9 to 11, or the level is refused, Sona tries once more. Claude
-  then gets its first sentences and what was wrong with them. So a
-  lesson needs 2 requests, and never more than 4, in at most 120 seconds together.
+- **FR-011**: When a word is missing, a sentence has no card word, the number of sentences is not 9 to 11, or the level
+  is refused, Sona tries once more. Claude then gets its first sentences and what was wrong with them. So a lesson needs 2 requests, and never more than 4, in at most 120 seconds together.
 - **FR-012**: Which answer is saved:
   - An answer can be saved only when it has enough card words (FR-010) and its level is not refused. **A refused level is never saved**,
     also when that answer has more words. It is the same rule as for practice sentences.
-  - When both can be saved, the one with more card words wins. With the same number, the first one wins.
+  - When both can be saved, the one with more card words wins. With the same number, the one with fewer sentences without a card
+    word wins, and then the first one. A sentence without a card word alone does not stop the lesson.
   - When only one can be saved, that one is saved. This also counts when the second try gets no answer.
   - When Claude says that the sentences fit another level, that is not a refusal. The lesson is saved with that level, as now. A wrong
     number of sentences alone does not stop it either.
@@ -167,24 +168,28 @@ The page has the address `/library/add/cards`. The server gets it in its list to
 
 ## Cost
 
-**A lesson costs about $0.02, or $0.04 with a second try.** Measured on 2026-12-26 with three paid runs of the same 3 invented
-lessons, about $0.274 together.
+**A lesson costs about $0.02, or $0.04 with a second try.** Measured on 2026-12-26 with four paid runs of the same 3 invented
+lessons, about $0.337 together.
 
 | Run | Saved | All words marked | Second try | Paid |
 |---|---|---|---|---|
 | 1 | 2 of 3 | 1 of 3 | 3 of 3 | $0.117 |
 | 2, the same code, to see why | 3 of 3 | 3 of 3 | 1 of 3 | $0.080 |
 | 3, after the fix | 3 of 3 | 3 of 3 | 1 of 3 | $0.077 |
+| 4, with a card word in every sentence | 3 of 3 | 3 of 3 | 0 of 3 | $0.063 |
 
 Run 2 showed two causes. Claude gave a word the number of another card, so the check refused the mark. And one strange sentence refused a
 whole lesson, but the second try did not hear why. Now Claude copies the card word (no numbers), and the second try gets the problems.
+
+Run 4 came after the owner's first real lesson, which had a sentence without a card word. In run 3, 5 of the 30 sentences had none. In
+run 4, all 30 had one.
 
 | | |
 |---|---|
 | Price of Claude Sonnet 5.6 | $2 for 1 million tokens in, $10 out (checked 2026-12-25) |
 | Measured in [Phase 10](../010-voice-and-ai/research.md) | about $0.004 for one answer, but most of those were short |
 | Estimate before the test | $0.01 to $0.02 for 2 requests |
-| Measured for 2 requests | $0.0142 to $0.0215, in 7 to 11 seconds |
+| Measured for 2 requests | $0.0142 to $0.0238, in 7 to 12 seconds |
 | Measured for 4 requests | $0.0312 to $0.0447, in 16 to 24 seconds |
 | The most it can be | about $0.18: 4 requests that all reach their longest answer (6,000 + 2,000 + 6,000 + 2,000 tokens) |
 | Voice | free: a few hundred of the 500,000 characters a month |

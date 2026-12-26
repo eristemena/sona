@@ -49,6 +49,7 @@ export function buildCardSentencesSystemPrompt(): string {
   return [
     'You write short Korean reading lessons for a beginner who just reviewed a few words on flashcards.',
     `Write exactly ${CARD_LESSON_SENTENCES} natural Korean sentences at ${difficulty} difficulty level. Together they tell one small everyday story.`,
+    'Every sentence has at least one card word, also a sentence that only moves the story on.',
     'Use each card word in at least two sentences, with the meaning that is given. A card word can have another ending than on the card.',
     'Use at most two card words in one sentence, and only where they sound natural.',
     'Every sentence must be one that a Korean would really say. When a second sentence with a card word would sound strange, use that word only once.',
