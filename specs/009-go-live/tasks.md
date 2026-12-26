@@ -68,7 +68,7 @@ written with the code of each phase. **Mark a task done only when all of it was 
 - [x] T034 [US2] At the public address without a login: pages, API, clips, page files, made-up addresses, four icon files; the same clip again after the owner played it; Cloudflare's header says nothing was kept; the page is not changed on the way (FR-009, FR-010, SC-002)
 - [x] T035 [US2] Wrong passwords from two networks; the server asked directly by its number (FR-011, FR-012)
 - [x] T036 [US1] In Edge: import, study, explain, add a card, review, old clip, new sentences with the time they take (FR-008)
-- [ ] T037 [US1] The owner, on a real phone (say again that it is a test copy): log in, close the browser, still logged in
+- [x] T037 [US1] The owner, on a real phone (say again that it is a test copy): log in, close the browser, still logged in
 - [x] T038 [YES] [US5] Put a second version live and go back on the server, with the time (FR-027, SC-006)
 - [x] T039 [YES] [US4] Step E: the backup key and the Mac's background job. First file in Google Drive with the same checksum
 

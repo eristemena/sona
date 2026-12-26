@@ -52,10 +52,11 @@ pretend server with systemd and nginx. Other names are files in `tests/`. **Open
 **Seen in the restore test**: the version of 25 December hid the audio player without a voice key, also for clips
 that are saved. The version of today does not: Phase 10 proved that a saved clip opens without a key.
 
+**On a real phone**: on 26 December the owner logged in, closed the browser, opened Sona again, and was still logged in.
+
 **Still open**
 
 - FR-030: the desktop code, after a few days of use and with the owner's yes.
-- The login on a real phone, also after the browser was closed.
 
 **Not tested**
 
