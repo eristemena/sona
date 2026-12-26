@@ -93,7 +93,7 @@ export function AppShell() {
   }, [activeDestination, freshCount, needsDueCount])
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden" data-top={(page && TOPS[page.name]) ?? 'desk'}>
+    <div className="flex h-(--window-height) flex-col overflow-hidden" data-top={(page && TOPS[page.name]) ?? 'desk'}>
       <a
         className="skip-link"
         href="#main-content"
@@ -125,7 +125,7 @@ export function AppShell() {
         <div
           className={cn(
             isLesson
-              ? 'flex min-h-full flex-col'
+              ? 'flex h-full flex-col'
               : isAdd
                 ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col tablet:px-8 tablet:pb-[calc(32px+var(--edge-bottom))] desktop:px-12'
               : isInRound

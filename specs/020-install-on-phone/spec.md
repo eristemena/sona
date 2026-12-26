@@ -14,7 +14,9 @@ The next morning, Today shows the numbers of today.
 
 ## Decided by the owner (2026-12-26)
 
-- Build for the iPhone. The manifest also works for Android, but nobody tests it.
+- First: build for the iPhone. The manifest also works for Android, but nobody tests it.
+- **Changed later on the same day**: the owner uses Sona on an **Android phone** every day. So the test on the real phone is on Android. The iPhone part stays
+  as it is, and was seen only in the simulator.
 - The screen stays on while the voice plays.
 - No listening with a locked phone.
 - **Not in this phase**: offline mode, a service worker, push messages, an install guide in the app.
@@ -29,7 +31,7 @@ The owner took the recommendation for all three on 2026-12-26.
 | B | "Repeat" never ends by itself. Does the screen then stay on for ever? | **No: 10 minutes without a touch.** After that the phone may lock as normal. A touch starts the 10 minutes again | Always on, until the battery is empty |
 | C | Does the screen also stay on when a lesson plays on a computer? | **Yes, the same rule everywhere.** The computer does not go dark in the middle of a lesson | Only on the phone |
 
-**Still to say**: which iPhone, and which iOS version. The screen can stay on only from iOS 18.4. The model decides which simulator is used.
+**Still to say**: which Android phone, and which version of Android.
 
 ## Words
 
@@ -140,9 +142,11 @@ The owner puts the phone on the table and listens.
 
 - **FR-001**: The app page and the login page MUST link to one manifest: name "Sona", start page Today, own window, the icons of 192 and 512
   px, and the two light colours of the desk.
-- **FR-002**: The manifest and the icon of 512 px MUST open without a login. They MUST NOT hold any data of the learner.
+- **FR-002**: The manifest and the icons of 512 px MUST open without a login. They MUST NOT hold any data of the learner. A phone MUST NOT
+  keep an old manifest, or it does not see a new icon.
 - **FR-003**: No other address may open without a login. A test compares the full list.
-- **FR-004**: The icons MUST NOT be marked as "maskable".
+- **FR-004**: Android MUST get one more icon with a smaller letter, marked as "maskable". The other icons MUST NOT have this mark: Android cuts
+  it round, and would cut the letter.
 
 ### The edges
 
@@ -152,6 +156,7 @@ The owner puts the phone on the table and listens.
   the desk.
 - **FR-008**: The strips and the clock MUST follow the choice in Settings, also when the phone has the other one. A change shows at once.
 - **FR-009**: The word note and the English note MUST stand on the audio bar as now, at most 45% of the screen high.
+- **FR-009a**: On Android, the menu and the audio bar MUST end at the end of the screen, also after a change of light and dark.
 - **FR-010**: In a browser tab, on a phone and on a computer, every page MUST look the same as before.
 
 ### Coming back
@@ -205,6 +210,18 @@ A small test page outside the repo was added to the home screen of the simulator
 So the plan's first idea, "without `cover`", does not work at the bottom. The report that the screen lock fails on iOS 26.1 was taken back
 by its writer. The fault with sound after opening again is still open at WebKit.
 
+## What the Android emulator showed (Android 16, Chrome 133, 2026-12-26, after the first deploy)
+
+| Tried | Result | What it means |
+|---|---|---|
+| Add to Home screen | "Install". Sona opens in its own window and asks for no login | Works |
+| A lesson of 25 seconds, with a screen that turns off after 15 | The screen stays on. After Pause it turns off | Works |
+| The icon | A small red square in a white circle | It needs its own icon. Android shows only about two thirds of it, less than the guide of "maskable" says |
+| A change of light and dark on a busy phone | The menu stands 56 px too low, 9 of 9 times. `100dvh` keeps the height of a moment with an address bar | The page takes its height from the window. After that: 0 of 9 |
+| A new manifest | Chrome keeps the old one for a day, because the server said so | The server says "ask each time", and the link has a new address |
+| The strip with the clock on a white page | It stays grey. Chrome does not take very light colours | A rule of Chrome. It stays |
+| The strip at the bottom | Black, and Chrome says 0 px for it | Newer versions of Chrome can do this in another way. Only the real phone shows it |
+
 ## What the designer must draw
 
 Sent to the designer only after the owner's yes to this spec. An iPhone 17: 402 × 874 px, 62 px at the top, 34 px at the bottom.
@@ -245,17 +262,20 @@ Sent to the designer only after the owner's yes to this spec. An iPhone 17: 402 
 light and dark, the phone on its side, coming back after 5 minutes and on a new day, another version. An older simulator (iPhone SE, iOS 18.2)
 shows a phone without a line at the bottom, and one that cannot keep the screen on.
 
+**On the owner's Android phone, before the deploy, by the session with a USB cable and invented data**: adding Sona from Chrome, the name and the icon, the
+strips at the top and the bottom on every page in light and dark, the screen while the voice plays, coming back, another version.
+
 **Only the owner, on the real phone, about ten minutes, after the deploy**:
 
-1. Log in in Safari, add Sona, and open it. No login is asked.
+1. Log in in Chrome, add Sona, and open it. No login is asked.
 2. Play a lesson with Go on for some minutes, and do not touch the phone. The screen stays on.
 3. Lock the phone while the voice plays. Unlock it, tap Play. It goes on at the same line, with sound.
 4. Close Sona fully, open it, tap Play, pause, and tap Play again. There is sound each time.
 5. Look at the bottom of Today and of a lesson. All buttons are easy to tap.
 6. Log out, and log in again with 1Password.
 
-Step 3 and 4 can show the open fault of iOS. Step 6 can show that 1Password does not fill in the password there. Then the owner logs in in
-Safari first and adds Sona again, or copies the password.
+Step 6 can show that 1Password does not fill in the password there. Then the owner copies the password. On an iPhone, step 1 is in Safari, and steps 3 and 4
+can show an open fault of iOS.
 
 ## Steps with their own yes
 
@@ -266,7 +286,7 @@ Safari first and adds Sona again, or copies the password.
 
 ## Assumptions
 
-- The owner is the only user, with one iPhone. Its iOS is 18.4 or newer.
+- The owner is the only user, with one Android phone and Chrome.
 - The way to add Sona is told to the owner in the chat and stands in the README. It is not in the app.
 - Fresh numbers and the new version work the same in a browser tab. This is not a change of how it looks.
 - Links to other sites open on top of Sona, with a button to close. Links to Sona from a mail open in the browser. Both come from iOS.
@@ -280,4 +300,4 @@ Safari first and adds Sona again, or copies the password.
   [when a device refuses](https://developer.mozilla.org/en-US/docs/Web/API/WakeLock/request), and the faults
   [301108](https://bugs.webkit.org/show_bug.cgi?id=301108), [254545](https://bugs.webkit.org/show_bug.cgi?id=254545) and
   [295518](https://bugs.webkit.org/show_bug.cgi?id=295518).
-- **Not checked**: a real iPhone, and Sona itself in its own window.
+- **Not checked**: a real iPhone, and Android.

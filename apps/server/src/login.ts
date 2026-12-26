@@ -33,6 +33,7 @@ const LOGIN_FILES = [
   { url: "/apple-touch-icon.png", file: "../login/apple-touch-icon.png", type: "image/png" },
   { url: "/icon-192.png", file: "../login/icon-192.png", type: "image/png" },
   { url: "/icon-512.png", file: "../login/icon-512.png", type: "image/png" },
+  { url: "/icon-maskable-512.png", file: "../login/icon-maskable-512.png", type: "image/png" },
   { url: "/manifest.webmanifest", file: "../login/manifest.webmanifest", type: "application/manifest+json" },
 ];
 
@@ -102,6 +103,8 @@ export function registerLogin(
       }
       if (url === "/login/font.woff2") {
         reply.header("cache-control", "public, max-age=604800");
+      } else if (url === "/manifest.webmanifest") {
+        reply.header("cache-control", "no-cache");
       } else if (!url.startsWith("/login")) {
         reply.header("cache-control", "public, max-age=86400");
       }

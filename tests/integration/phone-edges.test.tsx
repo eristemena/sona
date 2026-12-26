@@ -73,6 +73,19 @@ describe("the page and the edges of a phone", () => {
     expect(read("components/review/review-end.tsx")).toContain("var(--bar-row)");
   });
 
+  // Chrome on Android can forget to change `dvh`. Then the menu stood 56 px under the end of the screen.
+  it("takes the height of its own window from the window, and only the shell knows the height", () => {
+    expect(block(CSS, ":root {")).toContain("--window-height: 100dvh;");
+    const notApple = block(block(CSS, OWN_WINDOW), "@supports not (-webkit-touch-callout: none)");
+    expect(notApple).toContain("--window-height: 100%;");
+    expect(notApple).toMatch(/html,\s*body \{\s*height: 100%;/);
+
+    expect(read("components/shell/app-shell.tsx")).toContain("h-(--window-height)");
+    for (const file of ["reading/reading-view", "reading/content-edit-view", "library/lesson-frame"]) {
+      expect(read(`components/${file}.tsx`), file).not.toContain("h-dvh");
+    }
+  });
+
   it.each([
     ["the buttons of a card", "components/shell/app-shell.tsx", "pb-[max(12px,var(--edge-bottom))]"],
     ["Save changes", "components/reading/content-edit-view.tsx", "pb-[max(16px,var(--edge-bottom))]"],

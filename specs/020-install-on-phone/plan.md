@@ -53,7 +53,8 @@ Check again when the code is written.
   "theme_color": "#e9edf0",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
 ```
@@ -61,8 +62,17 @@ Check again when the code is written.
 - The app page gets the link in `<head>`, only in the web build. The login page gets the same link.
 - The security rules of the server already allow it, because it comes from the same address.
 - iOS uses `apple-touch-icon.png` when there is one. It is there already.
+- The server says `no-cache` for it. The link has `?v=2`, because the first one could stay in a phone for a day.
+- `icon-maskable-512.png` is `icon-512.png` at 264 px in the middle of a red square of 512 px. At 384 px, Android cut the letter.
 - **Not chosen**: the manifest of Next.js. Then the file is in the part that needs a login.
 - **Not chosen**: start pictures. They need a picture for each phone size.
+
+### D1a. The height of the page is `--window-height`
+
+- `100dvh` in a browser and on an iPhone. `100%` in an own window that is not Apple's, because Chrome on Android can keep an old `dvh`.
+- `@supports not (-webkit-touch-callout: none)` keeps the iPhone out. What was seen there stays true.
+- Only the shell uses it. Reading, Edit lesson and the frame of a lesson fill the shell with `h-full`.
+- The end page of Review and Today still use `dvh` for their smallest height. An old value there only makes the page a little longer.
 
 ### D2. The page uses the full screen, only on the app page
 
@@ -177,13 +187,14 @@ specs/020-install-on-phone/
 apps/server/
   login/manifest.webmanifest       NEW
   login/icon-512.png               NEW, from the finished logo files
+  login/icon-maskable-512.png      NEW, the same letter, smaller, for Android
   login/index.html                 the link to the manifest
-  src/login.ts                     two more open files
+  src/login.ts                     three more open files
   src/version.ts                   NEW  reads the mark, adds the header
   src/app.ts                       uses version.ts
 apps/renderer/
   app/layout.tsx                   manifest, viewport, the mark of the build
-  app/globals.css                  --edge-bottom, sides, colour of the strip
+  app/globals.css                  --edge-bottom, --window-height, sides, colour of the strip
   lib/use-return.ts                NEW  coming back
   lib/version.ts                   NEW  compare, load again once
   lib/use-screen-on.ts             NEW  the screen

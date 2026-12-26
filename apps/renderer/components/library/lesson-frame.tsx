@@ -18,7 +18,7 @@ export function LessonFrame({
   onRetry: () => void
 }) {
   return (
-    <div className="flex h-dvh flex-col bg-(--paper)">
+    <div className="flex h-full flex-col bg-(--paper)">
       <header className="flex h-[60px] shrink-0 items-center border-b border-(--line) px-2.5 tablet:h-16 tablet:px-6 desktop:px-8">
         <Button aria-label="Back to library" className="font-medium" onClick={onBackToLibrary} variant="plain">
           <ArrowLeft aria-hidden="true" className="size-5" />

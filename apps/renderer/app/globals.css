@@ -42,6 +42,8 @@
   --shade: light-dark(#33445514, #00000033);
   --veil: #0b121c99;
 
+  /* The height of the page. Only the shell uses it, and a page fills the shell. */
+  --window-height: 100dvh;
   /* The strip with the line of an iPhone. A browser tab does not stand there. */
   --edge-bottom: 0px;
   /* The buttons of a bar at the bottom. The strip comes under them, and a bar is never lower than 78 px. */
@@ -58,6 +60,21 @@
 @media (display-mode: standalone) {
   :root {
     --edge-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /*
+   * Chrome on Android can keep an old `dvh`, and then the menu stands under the end of the screen.
+   * An own window has no address bar that comes and goes, so it needs no `dvh`. Only Apple knows the property here.
+   */
+  @supports not (-webkit-touch-callout: none) {
+    :root {
+      --window-height: 100%;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
   }
 
   /* An iPhone paints the strip with the clock in this colour, and makes the clock light or dark by itself. */

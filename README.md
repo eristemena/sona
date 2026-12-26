@@ -75,7 +75,7 @@ npm run web:copy-data
 
 Add `-- --replace` to copy again. The old web data is kept as a backup folder. The copy has the old API keys of the desktop app in it. Sona takes them out of the web data at its next start, but a backup folder can still have them: delete it when you do not need it.
 
-To have Sona on an iPhone with its own icon and without the address bar: log in in Safari, tap Share, then "Add to Home Screen". The screen stays on while a lesson plays, from iOS 18.4. The page needs https for this.
+To have Sona on an iPhone with its own icon and without the address bar: log in in Safari, tap Share, then "Add to Home Screen". The screen stays on while a lesson plays, from iOS 18.4. The page needs https for this. On Android: log in in Chrome, open the menu, then "Add to Home screen" and "Install".
 
 The desktop app is built for Electron's SQLite. After `npm run rebuild:native` in `apps/desktop`, run `npm rebuild better-sqlite3` before you use the web app or the tests again.
 

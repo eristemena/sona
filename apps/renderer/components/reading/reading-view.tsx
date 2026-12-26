@@ -174,7 +174,7 @@ function LessonPage({
     wait !== 'none' ? 'Loading...' : isFinished ? 'finished' : player && blocks.length > 0 ? `${player.index + 1}${separator}${blocks.length}` : ''
 
   return (
-    <section aria-label="Reading view" className="flex h-dvh flex-col bg-(--paper)">
+    <section aria-label="Reading view" className="flex h-full flex-col bg-(--paper)">
       <ReadingHeader
         {...page}
         onSpeedChange={(speed) => player?.changeSpeed(speed)}

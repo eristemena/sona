@@ -214,7 +214,7 @@ export function ContentEditView({
   })
 
   return (
-    <section aria-label="Edit lesson" className="flex h-dvh flex-col bg-(--paper)">
+    <section aria-label="Edit lesson" className="flex h-full flex-col bg-(--paper)">
       <header className="grid h-[60px] shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-(--line) px-2.5 tablet:h-16 tablet:grid-cols-[1fr_auto_1fr] tablet:px-6 desktop:px-8">
         <Button className="justify-self-start font-medium" onClick={handleDiscard} variant="plain">
           <X aria-hidden="true" className="size-5" />

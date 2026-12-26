@@ -9,7 +9,8 @@ No branch, no worktree, no push. No commit without the owner's word. **Mark a ta
 
 ## Phase 1: Before the code
 
-- [ ] T001 **[YES]** The spec, with the choices A, B and C. Write the iPhone model and the iOS version in `specs/020-install-on-phone/spec.md`. *Yes on 2026-12-26 for the spec and A, B, C. The iPhone model and iOS version are still open*
+- [ ] T001 **[YES]** The spec, with the choices A, B and C. Write the iPhone model and the iOS version in `specs/020-install-on-phone/spec.md`. *Yes on 2026-12-26 for the spec and A, B, C. Later that day the owner chose Android as the phone for every day. The model and the
+  version of Android are still open*
 - [x] T002 Send the list "What the designer must draw" to the designer session. The code does not wait for the drawings
 - [x] T003 **[YES]** Start with the code. *Yes on 2026-12-26*
 - [x] T004 `git status`: no work of another session in the folder. All tests and the type check with Node 26. Write down the numbers
@@ -118,9 +119,14 @@ No branch, no worktree, no push. No commit without the owner's word. **Mark a ta
 - [x] T038 Read all changes again. Search them for keys, names of servers, private paths and real sentences
 - [x] T039 The owner sees what is ready: pictures, the list of files, what was not tested
 - [x] T040 **[YES]** The commit: only the files of this phase, the owner's own git name, one line
-- [ ] T041 `git status` is clean, and no work of another session is in the folder
-- [ ] T042 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T043 The live site without a login: the manifest and both icons answer 200, `/` still asks for the login. With a login: each page in a browser
+- [x] T041 `git status` is clean, and no work of another session is in the folder
+- [x] T042 **[YES]** Show the exact change, then `npm run deploy`
+- [ ] T043 The live site without a login: the manifest and both icons answer 200, `/` still asks for the login. With a login: each page in a browser. *Without
+  a login: done on 2026-12-26, 19:15. With a login: only the owner can do this*
+- [ ] T046 The owner's Android phone by USB, with invented data: what the spec lists under "Who tests what". *The owner chose the live site
+  for this test. Before that: the Android emulator, see the spec*
+- [x] T047 Android: an icon of its own, the height of the page, no old manifest. Tests first (FR-002, FR-004, FR-009a). *957 tests*
+- [ ] T048 **[YES]** The commit and the deploy of T047
 - [ ] T044 The owner's test on the real phone, 6 steps in the spec (SC-001, SC-003, SC-005). Write the results in `spec.md`
 - [ ] T045 The changed screens to the designer session, and a hand-over note in the shared notes folder
 

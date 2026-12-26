@@ -38,7 +38,8 @@ export default function RootLayout({ children }: PropsWithChildren) {
         {process.env.SONA_DESKTOP ? null : (
           <>
             <meta name="sona-version" content={version} />
-            <link href="/manifest.webmanifest" rel="manifest" />
+            {/* The first one could stay in a phone for a day, so this has another address. */}
+            <link href="/manifest.webmanifest?v=2" rel="manifest" />
           </>
         )}
         {/* Before the page is drawn, or it starts in the other colours. */}

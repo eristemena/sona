@@ -64,6 +64,7 @@ describe("without a login", () => {
       "GET /favicon.svg",
       "GET /icon-192.png",
       "GET /icon-512.png",
+      "GET /icon-maskable-512.png",
       "GET /login",
       "GET /login/font.woff2",
       "GET /login/login.js",
@@ -137,7 +138,8 @@ describe("without a login", () => {
 
     expect(manifest.statusCode).toBe(200);
     expect(manifest.headers["content-type"]).toBe("application/manifest+json");
-    expect(manifest.headers["cache-control"]).toBe("public, max-age=86400");
+    // A phone that keeps an old one does not see a new icon.
+    expect(manifest.headers["cache-control"]).toBe("no-cache");
     expect(manifest.json()).toEqual({
       id: "/",
       name: "Sona",
@@ -147,8 +149,11 @@ describe("without a login", () => {
       display: "standalone",
       background_color: "#e9edf0",
       theme_color: "#e9edf0",
-      // Without `purpose`: "maskable" could cut the letter.
-      icons: [192, 512].map((size) => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" })),
+      icons: [
+        ...[192, 512].map((size) => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" })),
+        // Android cuts this one round. Its letter is smaller, so nothing of it is lost.
+        { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
     });
 
     for (const { src, sizes, type } of manifest.json().icons) {
@@ -166,9 +171,9 @@ describe("without a login", () => {
     const login = (await server.app.inject({ url: "/login", headers: { host: HOST } })).body;
     const app = readFileSync(path.resolve("apps/renderer/app/layout.tsx"), "utf8");
 
-    expect(login).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+    expect(login).toContain('<link rel="manifest" href="/manifest.webmanifest?v=2" />');
     expect(login).toContain('href="/apple-touch-icon.png"');
-    expect(app).toContain('href="/manifest.webmanifest"');
+    expect(app).toContain('href="/manifest.webmanifest?v=2"');
     expect(app).toContain("/apple-touch-icon.png");
   });
 

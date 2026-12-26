@@ -231,6 +231,7 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 | `favicon.svg`, `favicon.ico` | Browser tab. The ICO file has 16, 32 and 48 px. |
 | `apple-touch-icon.png` (180 px) | iPhone and iPad home screen |
 | `icon-192.png`, `icon-512.png` | Android home screen, web app manifest (`manifest.webmanifest`) |
+| `icon-maskable-512.png` | Android cuts this one round. The same letter, about half as large, on a full red square |
 | `sona-icon.svg` | The source of the large icons |
 
 - **Colours:** `--red` on `--paper` or `--desk`. On photos or other colours, use one colour, black or white.
@@ -239,7 +240,7 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 - **Smallest size:** the mark is 24 px high or more. Below that, use the icon.
 - **Free space** around the mark: at least a quarter of its height.
 - Give the logo the text "Sona" for screen readers.
-- The icons fill the full square. The phone rounds the corners itself. Do not mark them as "maskable" in the manifest: Android could then cut the letter.
+- The icons fill the full square. The phone rounds the corners itself. Only `icon-maskable-512.png` is marked as "maskable" in the manifest: Android would cut the letter of the others.
 - Do not stretch the mark, change the letters, fill the squares or use only 나.
 
 ---
