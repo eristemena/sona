@@ -4,8 +4,8 @@ import type { LibraryFilter } from '@sona/domain/contracts/content-library'
 
 import { hasTextToLose } from './unsaved-text'
 
-/** The four ways to add a lesson. */
-export type Way = 'sentences' | 'text' | 'web' | 'file'
+/** The five ways to add a lesson. */
+export type Way = 'sentences' | 'cards' | 'text' | 'web' | 'file'
 
 export type Page =
   | { name: 'today' }
@@ -19,7 +19,13 @@ export type Page =
   | { name: 'unknown' }
 
 // The server knows these addresses too, in apps/server/src/pages.ts.
-const WAYS: Record<Way, string> = { sentences: 'practice', text: 'text', web: 'web-page', file: 'subtitles' }
+const WAYS: Record<Way, string> = {
+  sentences: 'practice',
+  cards: 'cards',
+  text: 'text',
+  web: 'web-page',
+  file: 'subtitles',
+}
 const FILTERS: Record<Exclude<LibraryFilter, 'all'>, string> = {
   article: 'articles',
   srt: 'subtitles',

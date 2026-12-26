@@ -145,6 +145,7 @@ For the word on Home and on a review card. Each square has a thin cross inside i
 | Home | 186 px | 70% |
 | Review, back | 168 px | 70% |
 | Phone | 77 px | 70% |
+| From your cards | 48 px, 46 px from 641 px, 31 px on a phone. No cross inside | 70% |
 
 These are the largest sizes. For a long word use `min(size, free width / number of letters)`, so the word always stays on one row.
 
@@ -199,6 +200,12 @@ These shapes are drawn by hand on purpose. Copy the paths. Do not replace them w
 
 ```
 M18 14C48 -2 92 4 98 42C103 82 62 102 32 97C4 92 -6 50 8 26C16 10 42 2 66 5
+```
+
+**Line under a word from your cards.** `viewBox="0 0 100 10"`, `preserveAspectRatio="none"`, line 2.6 px with `vector-effect: non-scaling-stroke`, round ends. It goes from the first to the last letter of the word, with its ending, 5 px under the squares. Signs stay outside. Without squares it stands under the letters, and lower under the yellow word. A word on two rows has a line on each row.
+
+```
+M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 ```
 
 **Marks for the four ratings.** `viewBox="0 0 48 48"`, shown at 46 px, line 3.2, round ends.
@@ -318,18 +325,21 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - Sort: Last read **(NEW)**, Newest first, Oldest first, Name A to Z, Name Z to A. It starts with "Last read".
 - No lessons: "No lessons yet", what a lesson can be, and "Add a lesson". Nothing found: "No lessons found for …" with "Clear search". The search box keeps its text. An empty tab says "No subtitles yet." (or articles, or generated lessons) and has no "Clear search".
 - Phone: name, "7 of 30" and the three dots on one line, progress squares below. "Add" is a plus button.
+- **A lesson from your cards** is a normal row. While Sona makes it, "Sona is making a lesson from your cards." is the first row of the list, in `--ink` and as high as a lesson, and the lesson then comes by itself. When it failed, the row is 92 px high: "The lesson from your cards was not saved." in `--red`, the reason in `--soft`, "Try again" and "Close" on the right, or under the text on a phone. It stays until one of them is clicked. After "Close", the focus goes to the first lesson.
+- These two rows show with every filter and search, and also above "No lessons yet". The number of lessons does not count them.
 
 ### Add a lesson
 
 **Main action:** the button at the bottom. Its text says what will happen, for example "Make 10 sentences".
 
 - This is a full page, not a dialog. The back link goes to the Library.
-- Left: the four ways, in this order: Make practice sentences, Paste Korean text, From a web page, Subtitle file.
+- Left: the five ways, in this order: Make practice sentences, From your cards, Paste Korean text, From a web page, Subtitle file.
 - Right: only the fields for the chosen way.
 
-| Way | Fields (all have Level and an optional Title) |
+| Way | Fields (all but From your cards have Level and an optional Title) |
 |---|---|
 | Make practice sentences | Topic, number of sentences (5 to 30, start at 10) |
+| From your cards | None. It shows the words |
 | Paste Korean text | Text area |
 | From a web page | Address |
 | Subtitle file | File button, also accepts a dropped `.srt` file |
@@ -339,8 +349,16 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - If Sona cannot make the lesson, the reason stands above the main button, once.
 - If the same lesson exists already, say so above the main button, and change the button to "Save it again".
 - File problems: "The file is empty.", "The file is larger than 1 MB. Choose a smaller one.", "Sona could not read this file." The button is disabled until there is a good file.
-- Phone: first the four ways, then the fields on a second step.
-- 641 to 1199 px: the four ways stand in two columns above the fields.
+- Phone: first the five ways, then the fields on a second step.
+- 641 to 1199 px: the five ways stand in two columns above the fields.
+
+**From your cards.** Sona writes 10 easy sentences with up to 6 words that were just reviewed. There is nothing to choose.
+
+- "The words you reviewed last", and from 641 px "Hard ones come first." Each word has its squares, its meaning in red pen, and the mark of its last rating, with a name for a screen reader. Without a meaning: "No meaning yet." in `--soft`. Two columns from 641 px, one on a phone.
+- "Sona writes 10 easy sentences with these words, for your level 초급." With 3 to 5 words: "with these 3 words". Button "Make 10 sentences", and beside it "Your review dates stay the same."
+- While it is made: "Making 10 sentences...", and "This can take up to 2 minutes. You can leave this page. The lesson then waits in your Library." No spinner and no bar. When it is ready and the page is still open, the lesson opens.
+- When it failed: the reason in `--red` above the button, and in `--soft` "The lesson was not saved. Your words stay here." or "The lesson was not saved. Try again."
+- Fewer than 3 reviewed words: "Save some words first." and "Open the Library", or "Review some words first." and "Review 5 words" when cards are due.
 
 ### Reading
 
@@ -415,6 +433,13 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 After a reload during audio, the lesson opens at the same place, paused, with Play shown. No word is yellow before the voice plays again.
 
+**A lesson from your cards.** Each word from a card has the red pen line, in every sentence, also in the ones that are not active.
+
+- Above sentence 1, in `--soft`: "Words with a red line are from your cards." When words are missing, it goes on: "5 of 6 words are in this lesson. Not here: 빌려주세요". It scrolls away with the text.
+- The tapped word has the circle and no line. When the note closes, the line comes back. The spoken word has the line under the yellow.
+- The word note says "From your cards" under the Latin letters. When the card has another ending: "From your cards: 우산". The bottom shows the state of that card, so "Add to deck" does not come for 우산을 when 우산 is a card.
+- A screen reader hears "우산을, from your cards".
+
 Edit opens [Edit lesson](#edit-lesson).
 
 ### Edit lesson
@@ -480,6 +505,14 @@ Edit opens [Edit lesson](#edit-lesson).
 - The word note in Reading uses the same texts for "Add to deck", "I know this word" and "Undo", above its buttons.
 
 **End of the round:** one filled red square for each card, "Five words done.", and the number of study days. Then three choices: read on, 5 more words, done for today. If no cards are left, hide "5 more words".
+
+**"Make a lesson from these words"** stands under the study days, because it is about these words. From 641 px it is as wide as its text, on a phone it has the full width. It opens [From your cards](#add-a-lesson). With fewer than 3 reviewed words it is hidden. One button is filled:
+
+| Lesson | Filled | Outline |
+|---|---|---|
+| One to go on with | Read from sentence 7 | Make a lesson from these words, 5 more words |
+| The last one is finished | Make a lesson from these words | Read again, 5 more words |
+| None | Make a lesson from these words | 5 more words. Above it: "Stop here, or review some more." |
 
 A list of the words with their marks can come here **(LATER)**.
 
@@ -721,6 +754,7 @@ Sona could not do these before the redesign.
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
+| Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
 
 ## Changes that are not in the list above
 

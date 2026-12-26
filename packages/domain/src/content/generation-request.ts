@@ -45,6 +45,8 @@ export function createGeneratedDuplicateCheckText(sentences: string[]): string {
 
 export function formatGenerationProvenanceDetail(input: {
   topic: string
+  /** Stands in the place of the topic. */
+  source?: string | undefined
   requestedDifficulty: RequiredDifficultyLevel
   validatedDifficulty: RequiredDifficultyLevel
   validationOutcome: Exclude<ValidationOutcome, 'rejected'>
@@ -52,7 +54,7 @@ export function formatGenerationProvenanceDetail(input: {
   validatedDifficultyBadge: string
 }): string {
   const parts = [
-    `Topic: ${assertGenerationTopic(input.topic)}`,
+    input.source ?? `Topic: ${assertGenerationTopic(input.topic)}`,
     `requested difficulty: ${input.requestedDifficultyBadge}`,
     `validated difficulty: ${input.validatedDifficultyBadge}`,
   ]

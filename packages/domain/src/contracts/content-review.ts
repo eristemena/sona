@@ -9,6 +9,7 @@ export type {
   MarkKnownWordInput,
   MarkKnownWordResult,
   WordStudyStatus,
+  WordStudyStatusInput,
 } from '../content/known-word.js'
 export type {
   EnsureReviewSentenceAudioInput,

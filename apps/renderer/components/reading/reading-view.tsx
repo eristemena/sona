@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
+import type { LessonCards, ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
 
 import { useCoveredHeight } from '../../lib/use-covered-height'
 import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
@@ -11,6 +11,8 @@ import { useWait } from '../../lib/use-wait'
 import { useWordLookup } from '../../lib/use-word-lookup'
 import { useWordSound } from '../../lib/use-word-sound'
 import { LoadError } from '../ui/error-message'
+import { KoreanText } from '../ui/korean-text'
+import { PenLine } from '../ui/pen-line'
 import { AudioBar } from './audio-bar'
 import { LessonText } from './lesson-text'
 import { ReadingHeader } from './reading-header'
@@ -69,7 +71,7 @@ function PlayingLesson({ page, session }: { page: PageProps; session: ReadingSes
 
   return (
     <>
-      <LessonPage {...page} blocks={session.blocks} player={player} />
+      <LessonPage {...page} blocks={session.blocks} cards={session.cards} player={player} />
       <audio {...player.audioProps} preload="auto" />
     </>
   )
@@ -77,12 +79,14 @@ function PlayingLesson({ page, session }: { page: PageProps; session: ReadingSes
 
 function LessonPage({
   blocks,
+  cards,
   isLoading = false,
   loadError = null,
   player,
   ...page
 }: PageProps & {
   blocks: ReadingBlock[]
+  cards?: LessonCards | undefined
   isLoading?: boolean
   loadError?: { message: string; onRetry: () => void } | null
   player: LessonPlayer | null
@@ -134,6 +138,8 @@ function LessonPage({
             <EmptyRows />
           ) : blocks.length === 0 ? (
             <p className="text-(--soft)">This lesson has no sentences.</p>
+          ) : cards ? (
+            <CardsLine cards={cards} />
           ) : null}
         </LessonText>
         <WordNote lookup={wordLookup} onListen={listenToWord} ref={noteRef} sound={wordSound} />
@@ -147,6 +153,28 @@ function LessonPage({
         player={player}
       />
     </section>
+  )
+}
+
+/** What the red lines are, and which words did not fit. */
+function CardsLine({ cards: { missing, wordCount } }: { cards: LessonCards }) {
+  return (
+    <p className="mb-3.5 text-(--soft) max-tablet:text-[16px] tablet:mb-[18px] tablet:ml-[62px]">
+      Words with a{' '}
+      <span className="relative inline-block text-(--ink)">
+        red line
+        <PenLine className="-bottom-1 left-0 h-[5px] w-full" />
+      </span>{' '}
+      are from your cards.
+      {missing.length > 0 ? (
+        <>
+          {` ${wordCount - missing.length} of ${wordCount} words are in this lesson. Not here: `}
+          <b className="font-ko text-(--ink)">
+            <KoreanText>{missing.join(', ')}</KoreanText>
+          </b>
+        </>
+      ) : null}
+    </p>
   )
 }
 

@@ -13,6 +13,9 @@ const MARKS: Record<ReviewRating, string[]> = {
   ],
 }
 
+/** For a screen reader, where the mark stands alone. */
+export const RATING_NAMES: Record<ReviewRating, string> = { again: 'Again', hard: 'Hard', good: 'Good', easy: 'Easy' }
+
 export function RatingMark({ className, rating }: { className?: string; rating: ReviewRating }) {
   return (
     <svg

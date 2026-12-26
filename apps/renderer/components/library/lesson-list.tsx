@@ -24,7 +24,8 @@ export function LessonList({
   onOpen,
 }: LessonListProps) {
   return (
-    <ul>
+    // Only the first line of the list is dark, and a notice above has it.
+    <ul className="[[data-notice]+&>li]:border-(--gridlo)">
       {lessons.map((lesson) => (
         <LessonRow
           addedText={addedTexts.get(lesson.id)}

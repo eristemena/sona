@@ -7,6 +7,7 @@ import { findWords, splitRowIntoWords, splitSentence, type LessonWord } from '..
 import { hasKorean, layOutSquares, type Square } from '../../lib/text-squares'
 import type { LookupTarget } from '../../lib/use-word-lookup'
 import { cn } from '../../lib/utils'
+import { PenLine } from '../ui/pen-line'
 import { RedCircle } from '../ui/red-circle'
 
 interface LessonSentenceProps {
@@ -23,6 +24,9 @@ interface LessonSentenceProps {
   /** The word of the note. */
   tappedTokenIndex: number | null
 }
+
+/** The word belongs to a card of this lesson, also with another ending. */
+const isCardWord = (block: ReadingBlock, word: LessonWord) => block.cardWords?.includes(word.text) ?? false
 
 /** One sentence of a lesson. Only a sentence that changed is drawn again: a long lesson has thousands of squares. */
 export const LessonSentence = memo(function LessonSentence(props: LessonSentenceProps) {
@@ -109,6 +113,8 @@ function SquareText(props: TextProps) {
                   className="-top-2 left-[-9px] w-[calc(100%+19px)]"
                   style={{ height: size + 16 }}
                 />
+              ) : isCardWord(block, word) ? (
+                <PenLine className="left-0.5 h-2 w-[calc(100%-3px)]" style={{ top: size + 1 }} />
               ) : null}
             </Word>
           )
@@ -186,7 +192,17 @@ function LineText(props: TextProps) {
             word={word}
           >
             {word.text}
-            {tappedTokenIndex === word.tokenIndex ? <RedCircle className="-inset-x-[5px] w-[calc(100%+10px)]" /> : null}
+            {tappedTokenIndex === word.tokenIndex ? (
+              <RedCircle className="-inset-x-[5px] w-[calc(100%+10px)]" />
+            ) : isCardWord(block, word) ? (
+              <PenLine
+                className={cn(
+                  'left-[3px] h-[7px] w-[calc(100%-6px)]',
+                  // Lower, so it does not touch the yellow.
+                  spokenTokenIndex === word.tokenIndex ? '-bottom-2 tablet:-bottom-[11px]' : '-bottom-0.5',
+                )}
+              />
+            ) : null}
           </Word>
         )
       })}
@@ -228,7 +244,12 @@ function Word({
       onClick={(event) => openWord(event, block, word, onOpenWord)}
       {...(isRest
         ? { 'aria-hidden': true }
-        : { 'aria-label': word.text, 'data-token-index': word.tokenIndex, role: 'button', tabIndex: -1 })}
+        : {
+            'aria-label': isCardWord(block, word) ? `${word.text}, from your cards` : word.text,
+            'data-token-index': word.tokenIndex,
+            role: 'button',
+            tabIndex: -1,
+          })}
     >
       {children}
     </span>

@@ -47,11 +47,21 @@ export class ReviewCardService {
     }
 
     const createdAt = this.now();
-    const duplicate = this.options.repository.findReviewCardByCanonical(
-      canonicalForm,
-      ["active", "deferred"],
-    );
+    // In a lesson from cards, 우산을 is the card 우산.
+    const place = this.options.repository.findLessonCard(block.id, surface);
+    if (place?.card?.activationState === "known") {
+      return createUnavailableResult("You know this word.");
+    }
+    const duplicate =
+      place?.card ??
+      this.options.repository.findReviewCardByCanonical(canonicalForm, [
+        "active",
+        "deferred",
+      ]);
     if (duplicate) {
+      if (place) {
+        this.options.repository.setLessonCard(place, duplicate.id);
+      }
       return duplicate.activationState === "active"
         ? createDuplicateBlockedResult(duplicate)
         : createDeferredResult(duplicate);
@@ -75,6 +85,9 @@ export class ReviewCardService {
 
     // Every new card waits first, so it never starts before an older one.
     this.options.repository.saveReviewCard(reviewCard);
+    if (place) {
+      this.options.repository.setLessonCard(place, reviewCard.id);
+    }
     this.options.repository.startWaitingReviewCards(
       this.activeNewCardLimit,
       createdAt,

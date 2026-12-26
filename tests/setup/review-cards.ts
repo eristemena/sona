@@ -22,6 +22,7 @@ export const reviewCard = (id: string, surface: string, meaning: string): Review
 export const reviewCalls = () => ({
   onAddLesson: vi.fn(),
   onDueCountChange: vi.fn(),
+  onMakeLesson: vi.fn(),
   onRead: vi.fn(),
   onRoundOpenChange: vi.fn(),
   onStop: vi.fn(),

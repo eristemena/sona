@@ -3,6 +3,8 @@ import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
 import type { ReadingPreferences, SpeechSpeed } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
 import type {
+  CardLessonState,
+  CardWordChoice,
   CreateArticleFromPasteInput,
   CreateArticleFromUrlInput,
   DeleteContentResult,
@@ -11,6 +13,7 @@ import type {
   LibraryLesson,
   SaveContentSuccess,
   SaveContentResult,
+  StartCardLessonInput,
   UpdateContentInput,
   UpdateContentResult,
 } from "./content-library.js";
@@ -43,6 +46,7 @@ import type {
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
   WordStudyStatus,
+  WordStudyStatusInput,
 } from "./content-review.js";
 
 export type { NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
@@ -145,6 +149,13 @@ export interface WindowSona {
     generatePracticeSentences(
       input: GeneratePracticeSentencesInput,
     ): Promise<SaveContentResult>;
+    /** The words that a lesson from cards would have now. */
+    getCardWords(): Promise<CardWordChoice>;
+    /** Answers at once. The lesson is made after that. */
+    startCardLesson(input: StartCardLessonInput): Promise<CardLessonState>;
+    getCardLesson(): Promise<CardLessonState>;
+    /** The learner read why it failed. */
+    closeCardLesson(): Promise<CardLessonState>;
     deleteContent(contentItemId: string): Promise<DeleteContentResult>;
     updateContent(input: UpdateContentInput): Promise<UpdateContentResult>;
   };
@@ -156,10 +167,7 @@ export interface WindowSona {
     lookupWord(input: WordLookupInput): Promise<WordLookupResult>;
     explainGrammar(input: GrammarExplanationInput): Promise<WordLookupResult>;
     addToDeck(input: AddToDeckInput): Promise<AddToDeckResult>;
-    getWordStudyStatus(input: {
-      canonicalForm: string;
-      surface: string;
-    }): Promise<WordStudyStatus>;
+    getWordStudyStatus(input: WordStudyStatusInput): Promise<WordStudyStatus>;
     saveReadingProgress(input: SaveReadingProgressInput): Promise<void>;
     flushExposureLog(input: ExposureLogInput): Promise<ExposureLogResult>;
   };

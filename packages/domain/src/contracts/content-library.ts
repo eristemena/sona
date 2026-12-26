@@ -1,5 +1,7 @@
 import type {
   Annotation,
+  CardLessonState,
+  CardWordChoice,
   ContentBlock,
   ContentLibraryItem,
   ContentSourceType,
@@ -11,6 +13,8 @@ import type {
 
 export type {
   Annotation,
+  CardLessonState,
+  CardWordChoice,
   ContentBlock,
   ContentLibraryItem,
   ContentSourceType,
@@ -27,6 +31,10 @@ export const CONTENT_CHANNELS = {
   createArticleFromPaste: 'sona:content:create-article-from-paste',
   createArticleFromUrl: 'sona:content:create-article-from-url',
   generatePracticeSentences: 'sona:content:generate-practice-sentences',
+  getCardWords: 'sona:content:get-card-words',
+  startCardLesson: 'sona:content:start-card-lesson',
+  getCardLesson: 'sona:content:get-card-lesson',
+  closeCardLesson: 'sona:content:close-card-lesson',
   deleteContent: 'sona:content:delete-content',
   updateContent: 'sona:content:update-content',
 } as const
@@ -51,6 +59,11 @@ export interface CreateArticleFromUrlInput {
   title?: string
   difficulty: RequiredDifficultyLevel
   confirmDuplicate?: boolean
+}
+
+export interface StartCardLessonInput {
+  /** 3 to 6, as the page shows them. */
+  reviewCardIds: string[]
 }
 
 export interface GeneratePracticeSentencesInput {

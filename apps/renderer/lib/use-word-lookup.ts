@@ -103,8 +103,9 @@ export function useWordLookup() {
     // Also without an explanation the word can go to the deck.
     const nextStudyStatus = await readingApi
       .getWordStudyStatus({
+        blockId: input.blockId,
         canonicalForm: lookupResult.canonicalForm || input.token,
-        surface: lookupResult.surface || input.token,
+        surface: input.token,
       })
       .catch(() => null);
 
@@ -194,6 +195,22 @@ export function useWordLookup() {
       }
       if (addResult.reviewCardId) {
         setAddToDeckResult(addResult);
+        return;
+      }
+
+      // Nothing was saved. The word can be known since the note opened, and then the note says so.
+      const nextStudyStatus = await readingApi
+        .getWordStudyStatus({
+          blockId: target.blockId,
+          canonicalForm: result?.canonicalForm || target.token,
+          surface: target.token,
+        })
+        .catch(() => null);
+      if (!isOpen()) {
+        return;
+      }
+      if (nextStudyStatus && nextStudyStatus.eligibility !== "eligible") {
+        setStudyStatus(nextStudyStatus);
       } else {
         setActionFailure(addResult.message);
       }
@@ -231,13 +248,16 @@ export function useWordLookup() {
 
     try {
       await reviewApi.clearKnownWord({
-        canonicalForm: result.canonicalForm || target.token,
+        // In a lesson from cards, this is the word of the card.
+        canonicalForm:
+          studyStatus.canonicalForm || result.canonicalForm || target.token,
         reviewCardId: studyStatus.reviewCardId,
       });
 
       const nextStudyStatus = await readingApi.getWordStudyStatus({
+        blockId: target.blockId,
         canonicalForm: result.canonicalForm || target.token,
-        surface: result.surface || target.token,
+        surface: target.token,
       });
       if (requestIdRef.current === requestId) {
         setStudyStatus(nextStudyStatus);

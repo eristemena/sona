@@ -137,6 +137,7 @@ describe('reading view add-to-deck integration', () => {
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
     expect(getWordStudyStatus).toHaveBeenCalledWith({
+      blockId: 'block-1',
       canonicalForm: "천천히",
       surface: "천천히",
     });

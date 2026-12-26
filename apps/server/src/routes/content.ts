@@ -5,8 +5,10 @@ import type {
   CreateArticleFromUrlInput,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
+  StartCardLessonInput,
   UpdateContentInput,
 } from "@sona/domain/contracts/content-library";
+import { FEWEST_CARD_WORDS, MOST_CARD_WORDS } from "@sona/domain/content/card-lesson";
 import type { SonaServices } from "@sona/services/create-services";
 
 import {
@@ -25,7 +27,7 @@ const title = text(500);
 
 export function registerContentRoutes(
   app: FastifyInstance,
-  { contentRepository, contentActions }: SonaServices,
+  { cardLessonService, contentRepository, contentActions }: SonaServices,
 ) {
   rpc(app, "content/listLibraryItems", null, () =>
     contentRepository.listLibraryItems(),
@@ -81,6 +83,15 @@ export function registerContentRoutes(
     ),
     (input) => contentActions.generatePracticeSentences(input),
   );
+  rpc(app, "content/getCardWords", null, () => cardLessonService.getCardWords());
+  rpc<StartCardLessonInput>(
+    app,
+    "content/startCardLesson",
+    object({ reviewCardIds: { ...list(id, MOST_CARD_WORDS), minItems: FEWEST_CARD_WORDS } }),
+    ({ reviewCardIds }) => cardLessonService.start(reviewCardIds),
+  );
+  rpc(app, "content/getCardLesson", null, () => cardLessonService.getState());
+  rpc(app, "content/closeCardLesson", null, () => cardLessonService.close());
   rpc<string>(app, "content/deleteContent", id, (contentItemId) =>
     contentActions.deleteContent(contentItemId),
   );

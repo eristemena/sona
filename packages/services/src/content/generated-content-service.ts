@@ -89,6 +89,29 @@ export class GeneratedContentService {
     });
   }
 
+  /** A lesson from sentences that are already checked. */
+  createFromCards(input: {
+    cardWords: string[]
+    sentences: string[]
+    requestedDifficulty: RequiredDifficultyLevel
+    validatedDifficulty: RequiredDifficultyLevel
+  }): SaveContentDraft {
+    const createdAt = this.getCreatedAtTimestamp()
+    const topic = input.cardWords.join(', ')
+
+    return this.createDraft({
+      topic,
+      source: `From your cards: ${topic}`,
+      title: `My words, ${new Date(createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
+      sentences: input.sentences,
+      requestedDifficulty: input.requestedDifficulty,
+      validatedDifficulty: input.validatedDifficulty,
+      validationOutcome: input.validatedDifficulty === input.requestedDifficulty ? 'accepted' : 'relabeled',
+      createdAt,
+      sessionId: `generation-request:${createdAt}`,
+    })
+  }
+
   private getCreatedAtTimestamp() {
     const nextTimestamp = this.runtime.now()
     const createdAt = nextTimestamp > this.lastIssuedTimestamp ? nextTimestamp : this.lastIssuedTimestamp + 1
@@ -98,6 +121,7 @@ export class GeneratedContentService {
 
   private createDraft(input: {
     topic: string
+    source?: string
     title: string
     sentences: string[]
     requestedDifficulty: RequiredDifficultyLevel
@@ -155,6 +179,7 @@ export class GeneratedContentService {
 
     const provenanceDetail = formatGenerationProvenanceDetail({
       topic: input.topic,
+      source: input.source,
       requestedDifficulty: input.requestedDifficulty,
       validatedDifficulty: input.validatedDifficulty,
       validationOutcome: input.validationOutcome,

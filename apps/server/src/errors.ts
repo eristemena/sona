@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 
+import { CardWordsChangedError } from "@sona/services/content/card-lesson-service";
 import { ContentDeleteRefusedError } from "@sona/services/content/content-actions";
 import { ReviewAlreadyRecordedError } from "@sona/services/content/daily-review-service";
 import { PaidLimitError } from "@sona/services/limits/paid-limit";
@@ -12,6 +13,7 @@ export function registerErrorHandler(app: FastifyInstance) {
       reply.code(status).send({ error: { message } });
 
     if (
+      error instanceof CardWordsChangedError ||
       error instanceof ReviewAlreadyRecordedError ||
       error instanceof ContentDeleteRefusedError
     ) {

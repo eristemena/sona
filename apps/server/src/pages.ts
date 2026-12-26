@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 // The pages of the app, as in apps/renderer/lib/address.ts. The whole address must match, so it can
 // never lead to another website.
 const NAMED_PAGE =
-  /^\/(library(\/add(\/(practice|text|web-page|subtitles))?)?|lessons\/[\w.~!*'()%-]{1,500}(\/edit)?|review|settings)\/?(\?show=(articles|subtitles|generated))?$/;
+  /^\/(library(\/add(\/(practice|cards|text|web-page|subtitles))?)?|lessons\/[\w.~!*'()%-]{1,500}(\/edit)?|review|settings)\/?(\?show=(articles|subtitles|generated))?$/;
 
 export const isPageWithName = (url: string) => NAMED_PAGE.test(url);
 export const isPage = (url: string) => url === "/" || isPageWithName(url);

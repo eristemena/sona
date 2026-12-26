@@ -1,12 +1,20 @@
 import {
   assertGenerationTopic,
+  buildCardCheckSystemPrompt,
+  buildCardCheckUserPrompt,
+  buildCardSentencesSystemPrompt,
+  buildCardSentencesUserPrompt,
   buildGenerationSystemPrompt,
   buildGenerationUserPrompt,
   buildValidationSystemPrompt,
   buildValidationUserPrompt,
+  CARD_LESSON_DIFFICULTY,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
+  type CardLessonRequest,
+  type CardSentences,
   type DifficultyValidationResult,
+  type RefusedSentences,
   type RequiredDifficultyLevel,
 } from "@sona/domain/content";
 import type {
@@ -23,6 +31,16 @@ const LESSON_TOKENS = 6_000;
 const SHORT_ANSWER_TOKENS = 2_000;
 
 const TEXT = { type: "string" };
+const NUMBER = { type: "integer" };
+
+/** What Claude says about the level of sentences. */
+const LEVEL_ANSWER = {
+  validationOutcome: { type: "string", enum: ["accepted", "relabeled", "rejected"] },
+  validatedDifficulty: {
+    anyOf: [{ type: "integer", enum: [1, 2, 3] }, { type: "null" }],
+  },
+  explanation: TEXT,
+};
 
 /** All text work of Sona, by one model. */
 export class ClaudeText implements ReadingAnnotationProviderAdapter {
@@ -73,27 +91,79 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
         requestedDifficulty: input.requestedDifficulty,
         sentences: normalizeGeneratedSentences(input.sentences),
       }),
-      schema: objectOf({
-        validationOutcome: { type: "string", enum: ["accepted", "relabeled", "rejected"] },
-        validatedDifficulty: {
-          anyOf: [{ type: "integer", enum: [1, 2, 3] }, { type: "null" }],
-        },
-        explanation: TEXT,
-      }),
+      schema: objectOf(LEVEL_ANSWER),
       maxTokens: SHORT_ANSWER_TOKENS,
       signal: input.signal,
     });
+    return readLevel(answer, input.requestedDifficulty);
+  }
 
-    // The service promises the words of the list, but not their capitals.
-    const validationOutcome = String(answer.validationOutcome).toLowerCase();
-    try {
-      return normalizeDifficultyValidationResult(
-        { ...answer, validationOutcome },
-        input.requestedDifficulty,
-      );
-    } catch {
+  /** New sentences with these card words. The links are what Claude says. Nothing is checked here. */
+  /** `refused` are the sentences of the try before this one. */
+  async writeCardSentences(
+    request: CardLessonRequest,
+    refused?: RefusedSentences | null,
+    signal?: AbortSignal,
+  ): Promise<CardSentences> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildCardSentencesSystemPrompt(),
+      user: buildCardSentencesUserPrompt(request, refused),
+      schema: objectOf({
+        sentences: listOf(objectOf({ korean: TEXT, words: listOf(objectOf({ cardWord: TEXT, inSentence: TEXT })) })),
+      }),
+      maxTokens: LESSON_TOKENS,
+      signal,
+    });
+
+    const written = objectsIn(answer.sentences).flatMap(({ korean, words }) => {
+      const [sentence] = normalizeGeneratedSentences([typeof korean === "string" ? korean : ""]);
+      return sentence ? [{ sentence, words: objectsIn(words) }] : [];
+    });
+    if (written.length === 0) {
       throw new ClaudeError("failed");
     }
+
+    return {
+      sentences: written.map(({ sentence }) => sentence),
+      links: written.flatMap(({ words }, sentenceIndex) =>
+        words.map(({ cardWord, inSentence }) => ({
+          sentenceIndex,
+          // A number went wrong now and then: the right word, with the number of another card.
+          wordIndex: request.words.findIndex(({ word }) => word === String(cardWord).trim()),
+          inSentence: String(inSentence).trim(),
+        })),
+      ),
+    };
+  }
+
+  /** The level of the sentences, and for each link whether it is really that card word. */
+  async checkCardSentences(
+    request: Pick<CardLessonRequest, "level" | "words">,
+    written: CardSentences,
+    signal?: AbortSignal,
+  ): Promise<{ level: DifficultyValidationResult; isSameWord: boolean[] }> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildCardCheckSystemPrompt(),
+      user: buildCardCheckUserPrompt(request, written),
+      schema: objectOf({
+        ...LEVEL_ANSWER,
+        words: listOf(objectOf({ number: NUMBER, isSameWord: { type: "boolean" } })),
+      }),
+      maxTokens: SHORT_ANSWER_TOKENS,
+      signal,
+    });
+
+    const judged = objectsIn(answer.words);
+    return {
+      level: readLevel(answer, CARD_LESSON_DIFFICULTY),
+      // A link without an answer is not good.
+      isSameWord: written.links.map((_, index) => {
+        const answers = judged.filter(({ number }) => number === index + 1);
+        return answers.length > 0 && answers.every(({ isSameWord }) => isSameWord === true);
+      }),
+    };
   }
 
   lookupWord(request: ReadingAnnotationLookupRequest): Promise<ReadingAnnotationResponse> {
@@ -192,4 +262,22 @@ function objectOf(properties: Record<string, unknown>) {
     required: Object.keys(properties),
     additionalProperties: false,
   };
+}
+
+const listOf = (items: Record<string, unknown>) => ({ type: "array", items });
+
+const objectsIn = (value: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(value) ? value.filter((one) => one && typeof one === "object") : [];
+
+function readLevel(
+  answer: Record<string, unknown>,
+  requestedDifficulty: RequiredDifficultyLevel,
+): DifficultyValidationResult {
+  // The service promises the words of the list, but not their capitals.
+  const validationOutcome = String(answer.validationOutcome).toLowerCase();
+  try {
+    return normalizeDifficultyValidationResult({ ...answer, validationOutcome }, requestedDifficulty);
+  } catch {
+    throw new ClaudeError("failed");
+  }
 }

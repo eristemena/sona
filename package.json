@@ -26,6 +26,7 @@
     "server:voice-key": "node scripts/deploy.mjs --voice-key",
     "server:claude-key": "node scripts/deploy.mjs --claude-key",
     "compare-models": "npm run build:server && tsx scripts/compare-models.ts",
+    "try-card-lesson": "npm run build:server && tsx scripts/try-card-lesson.ts",
     "backup:restore": "npm run build:server && node apps/server/dist/backup-command.js open"
   },
   "workspaces": [

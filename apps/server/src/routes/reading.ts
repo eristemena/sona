@@ -8,6 +8,7 @@ import type {
   WordAudioInput,
   WordLookupInput,
 } from "@sona/domain/contracts/content-reading";
+import type { WordStudyStatusInput } from "@sona/domain/contracts/content-review";
 import type { SpeechSpeed } from "@sona/domain/settings/study-preferences";
 import { toPlayableAudio } from "@sona/services/content/audio-file";
 import type { SonaServices } from "@sona/services/create-services";
@@ -95,10 +96,10 @@ export function registerReadingRoutes(
     ),
     (input) => readingSessionService.addToDeck(input),
   );
-  rpc<{ canonicalForm: string; surface: string }>(
+  rpc<WordStudyStatusInput>(
     app,
     "reading/getWordStudyStatus",
-    object({ canonicalForm: text(500), surface: text(500) }),
+    object({ canonicalForm: text(500), surface: text(500), blockId: id }, ["blockId"]),
     (input) => knownWordService.getWordStudyStatus(input),
   );
   rpc<SaveReadingProgressInput>(

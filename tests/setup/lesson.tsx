@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
-import type { ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { LessonCards, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
 import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
@@ -12,6 +12,9 @@ export const SENTENCES = ["첫 문장, 좋아요.", "둘째 문장이에요.", "
 
 interface LessonOptions {
   sentences?: string[];
+  /** The words of each sentence that belong to a card, for a lesson from cards. */
+  cardWords?: string[][];
+  cards?: LessonCards;
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
   keepPlaying?: KeepPlaying;
@@ -24,7 +27,7 @@ interface LessonOptions {
 
 /** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
 export async function openLesson(options: LessonOptions = {}) {
-  const { failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
+  const { cards, cardWords = [], failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
   const media = pretendMedia();
   const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
   const clipOf = (blockId: string) => ({
@@ -45,7 +48,9 @@ export async function openLesson(options: LessonOptions = {}) {
         audioOffset: null,
         sentenceOrdinal: index + 1,
         tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
+        ...(cardWords[index] && { cardWords: cardWords[index] }),
       })),
+      ...(cards && { cards }),
       progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
       squares,
       keepPlaying,
@@ -70,13 +75,14 @@ export async function openLesson(options: LessonOptions = {}) {
       canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
       sentenceTranslation: "The sentence.", grammarExplanation: "The grammar.", cacheState: "fresh", modelId: "m",
     })),
-    getWordStudyStatus: vi.fn(async () => ({ eligibility: "eligible", reviewCardId: null })),
+    getWordStudyStatus: vi.fn(async (_word: unknown): Promise<unknown> => ({ eligibility: "eligible", reviewCardId: null })),
     addToDeck: vi.fn(),
     saveReadingProgress: vi.fn(async () => undefined),
     flushExposureLog: vi.fn(async () => ({ written: 0 })),
   };
   const saveReadingPreferences = vi.fn(async () => ({ squares, keepPlaying, speed }));
-  window.sona = { reading, settings: { saveReadingPreferences } } as unknown as WindowSona;
+  const clearKnownWord = vi.fn(async () => ({}));
+  window.sona = { reading, review: { clearKnownWord }, settings: { saveReadingPreferences } } as unknown as WindowSona;
 
   const user = userEvent.setup();
   const onEdit = vi.fn();
@@ -86,6 +92,7 @@ export async function openLesson(options: LessonOptions = {}) {
   return {
     ...page,
     audio: page.container.querySelector("audio")!,
+    clearKnownWord,
     asked: () => reading.ensureBlockAudio.mock.calls.map(([blockId]) => blockId),
     /** The number of the sentence that is the current one. */
     current: () => page.container.querySelector("[aria-current]")?.getAttribute("data-block-id"),

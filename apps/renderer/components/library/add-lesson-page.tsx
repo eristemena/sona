@@ -23,11 +23,13 @@ import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
 import { KoreanText } from '../ui/korean-text'
 import { Question } from '../ui/question'
+import { CardLessonForm } from './card-lesson-form'
 import { SentenceCount } from './sentence-count'
 import { SubtitleFile, type ReadFile } from './subtitle-file'
 
 export const WAYS: Array<{ id: Way; name: string; text: string }> = [
   { id: 'sentences', name: 'Make practice sentences', text: 'You choose a topic' },
+  { id: 'cards', name: 'From your cards', text: 'The words you reviewed last' },
   { id: 'text', name: 'Paste Korean text', text: 'An article, a post, song words' },
   { id: 'web', name: 'From a web page', text: 'Give the address of an article' },
   { id: 'file', name: 'Subtitle file', text: 'A Korean .srt from a drama' },
@@ -55,19 +57,31 @@ const LEVELS = (
 const mainFieldClassName =
   'block w-full min-w-0 rounded-none border-b-2 border-(--ink) bg-transparent outline-none focus-visible:shadow-[0_1px_0_var(--ink)]'
 
+const panelClassName =
+  'flex flex-1 flex-col gap-8 tablet:gap-9 tablet:pt-8 desktop:gap-10 desktop:px-14 desktop:py-[52px] min-[1440px]:pl-[60px] min-[1440px]:pr-16'
+
 interface AddLessonPageProps {
   /** To name the lesson that has the same text. */
   lessons: LibraryLesson[]
   /** `isOpen` is false when the learner did not wait for it. */
   onAdded: (id: string, isOpen: boolean) => void
   onBack: () => void
+  /** A lesson from the cards. The server saved it already. */
+  onCardLessonReady: (id: string) => void
   onSave: SaveLesson
   /** From the address. */
   way: Way | null
 }
 
-/** Four ways to add a lesson, one at a time. On a phone, the ways come first and then the fields. */
-export function AddLessonPage({ lessons, onAdded, onBack, onSave, way: chosenWay }: AddLessonPageProps) {
+/** Five ways to add a lesson, one at a time. On a phone, the ways come first and then the fields. */
+export function AddLessonPage({
+  lessons,
+  onAdded,
+  onBack,
+  onCardLessonReady,
+  onSave,
+  way: chosenWay,
+}: AddLessonPageProps) {
   const isPhone = useIsPhone()
   const [topic, setTopic] = useState('')
   const [count, setCount] = useState(10)
@@ -173,7 +187,8 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave, way: chosenWay
       send: (contentApi: WindowSona['content']) =>
         contentApi.importSrt({ fileName: file?.name ?? '', fileContent: file?.content ?? '', ...shared }),
     },
-  }[way]
+    // It has no fields here, and its own button.
+  }[way === 'cards' ? 'sentences' : way]
 
   async function save() {
     setIsSaving(true)
@@ -278,8 +293,12 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave, way: chosenWay
           {!isPhone || isFirstStep ? ways : null}
         </div>
 
-        {isFirstStep ? null : (
-          <div className="flex flex-1 flex-col gap-8 tablet:gap-9 tablet:pt-8 desktop:gap-10 desktop:px-14 desktop:py-[52px] min-[1440px]:pl-[60px] min-[1440px]:pr-16">
+        {isFirstStep ? null : way === 'cards' ? (
+          <div className={panelClassName}>
+            <CardLessonForm onReady={onCardLessonReady} />
+          </div>
+        ) : (
+          <div className={panelClassName}>
             {way === 'sentences' ? (
               <>
                 <div>

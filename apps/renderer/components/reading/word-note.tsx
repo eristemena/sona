@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
+import { PenLine } from '../ui/pen-line'
 import { SoundButton } from '../ui/sound-button'
 
 type WordLookup = ReturnType<typeof useWordLookup>
@@ -71,6 +72,7 @@ export function WordNote({
                 <SoundButton label={<KoreanText>{`Listen to ${target.token}`}</KoreanText>} onClick={onListen} />
               </div>
               {result?.romanization ? <p className="text-(--soft)">{result.romanization}</p> : null}
+              <LessonCard cardWord={lookup.studyStatus?.lessonCardWord} token={target.token} />
             </div>
             <button
               aria-label="Close word note"
@@ -100,6 +102,24 @@ export function WordNote({
       )}
     </aside>
   )
+}
+
+/** The word of the card stands there only when the sentence has another ending. */
+function LessonCard({ cardWord, token }: { cardWord: string | undefined; token: string }) {
+  return cardWord ? (
+    <p className="basis-full text-(--soft) desktop:mt-2">
+      From your cards
+      {cardWord === token ? null : (
+        <>
+          :{' '}
+          <span className="relative inline-block font-ko text-[18px] font-bold text-(--ink)" lang="ko">
+            {cardWord}
+            <PenLine className="-bottom-1 left-0 h-[5px] w-full" />
+          </span>
+        </>
+      )}
+    </p>
+  ) : null
 }
 
 function WordAnswer({ lookup }: { lookup: WordLookup }) {

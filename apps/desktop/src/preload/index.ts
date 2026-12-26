@@ -19,6 +19,7 @@ import type {
   CreateArticleFromUrlInput,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
+  StartCardLessonInput,
   UpdateContentInput,
 } from "@sona/domain/contracts/content-library";
 import { CONTENT_CHANNELS } from "@sona/domain/contracts/content-library";
@@ -38,6 +39,7 @@ import type {
   MarkKnownWordInput,
   SubmitReviewRatingInput,
   UpdateReviewCardDetailsInput,
+  WordStudyStatusInput,
 } from "@sona/domain/contracts/content-review";
 import { REVIEW_CHANNELS } from "@sona/domain/contracts/content-review";
 
@@ -251,6 +253,26 @@ export function createWindowSonaApi(
           input,
         ) as ReturnType<WindowSona["content"]["generatePracticeSentences"]>;
       },
+      getCardWords() {
+        return preloadIpc.invoke(CHANNELS.getCardWords) as ReturnType<
+          WindowSona["content"]["getCardWords"]
+        >;
+      },
+      startCardLesson(input: StartCardLessonInput) {
+        return preloadIpc.invoke(CHANNELS.startCardLesson, input) as ReturnType<
+          WindowSona["content"]["startCardLesson"]
+        >;
+      },
+      getCardLesson() {
+        return preloadIpc.invoke(CHANNELS.getCardLesson) as ReturnType<
+          WindowSona["content"]["getCardLesson"]
+        >;
+      },
+      closeCardLesson() {
+        return preloadIpc.invoke(CHANNELS.closeCardLesson) as ReturnType<
+          WindowSona["content"]["closeCardLesson"]
+        >;
+      },
       deleteContent(contentItemId: string) {
         return preloadIpc.invoke(
           CHANNELS.deleteContent,
@@ -299,7 +321,7 @@ export function createWindowSonaApi(
           WindowSona["reading"]["addToDeck"]
         >;
       },
-      getWordStudyStatus(input: { canonicalForm: string; surface: string }) {
+      getWordStudyStatus(input: WordStudyStatusInput) {
         return preloadIpc.invoke(
           CHANNELS.getWordStudyStatus,
           input,

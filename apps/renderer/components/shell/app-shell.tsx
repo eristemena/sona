@@ -141,6 +141,7 @@ export function AppShell() {
               firstOpenCardId={openCardId}
               onAddLesson={addLesson}
               onDueCountChange={setReviewDueCount}
+              onMakeLesson={() => go(addAddress('cards'))}
               onRead={openLesson}
               onRoundOpenChange={setIsRoundOpen}
               onStop={() => go(TODAY)}

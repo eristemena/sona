@@ -25,6 +25,8 @@ interface ReviewScreenProps {
   /** The card of Today. Its answer is open. */
   firstOpenCardId?: string | null
   onAddLesson: () => void
+  /** "From your cards", with the words of the round. */
+  onMakeLesson: () => void
   onDueCountChange: (dueCount: number | null) => void
   onRead: (contentItemId: string) => void
   /** A round uses the full page. It has its own way back. */
@@ -37,6 +39,7 @@ export function ReviewScreen({
   firstOpenCardId = null,
   onAddLesson,
   onDueCountChange,
+  onMakeLesson,
   onRead,
   onRoundOpenChange,
   onStop,
@@ -117,6 +120,7 @@ export function ReviewScreen({
         message={message}
         moreCards={Math.min(session.roundSize, dueCount ?? 0)}
         onAddLesson={onAddLesson}
+        onMakeLesson={onMakeLesson}
         onMore={() => void session.startNextRound()}
         onRead={onRead}
         onStop={onStop}

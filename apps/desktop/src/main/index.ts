@@ -25,6 +25,7 @@ async function bootstrapDesktopShell() {
     settingsRepository,
     contentRepository,
     articleContentService,
+    cardLessonService,
     srtImportService,
     generatedContentService,
     textSettingsService,
@@ -53,6 +54,7 @@ async function bootstrapDesktopShell() {
   });
   registerContentHandlers({
     articleContentService,
+    cardLessonService,
     contentRepository,
     generatedContentService,
     srtImportService,

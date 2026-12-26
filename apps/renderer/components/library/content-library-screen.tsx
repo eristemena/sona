@@ -31,6 +31,7 @@ import { LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { MissingPage } from '../ui/missing-page'
 import { AddLessonPage, WAYS } from './add-lesson-page'
+import { CardLessonNotice } from './card-lesson-notice'
 import { ContentDeleteDialog } from './content-delete-dialog'
 import { ContentLibraryToolbar } from './content-library-toolbar'
 import { LessonEditor } from './lesson-editor'
@@ -72,9 +73,10 @@ export function ContentLibraryScreen() {
 
   const key = 'key' in page ? page.key : null
   const openLessonItem = key === null ? undefined : lessons?.find(({ id }) => lessonKey(id) === key)
-  /** Before the list is there, only a lesson that was opened here is known. */
-  const openId = key === null || lessons ? openLessonItem?.id : knownLessonId(key)
-  const isMissing = key !== null && lessons !== null && !openLessonItem
+  /** Before the list of now is there, a lesson that was opened here is known too. */
+  const isListReady = lessons !== null && !isLoading
+  const openId = openLessonItem?.id ?? (key === null || isListReady ? undefined : knownLessonId(key))
+  const isMissing = key !== null && isListReady && !openLessonItem
 
   // The page can also change with Back and Forward in the browser.
   if (page !== lastPage) {
@@ -99,6 +101,10 @@ export function ContentLibraryScreen() {
         lessons={lessons ?? []}
         onAdded={(id, isOpen) => (isOpen ? openLesson(id, { replace: true }) : library.refresh())}
         onBack={backToList}
+        onCardLessonReady={(id) => {
+          reload()
+          openLesson(id, { replace: true })
+        }}
         onSave={save}
         way={page.way}
       />
@@ -151,12 +157,21 @@ export function ContentLibraryScreen() {
   }
 
   const add = () => go(addAddress())
+  const showCardLesson = (id: string) => {
+    if (!lessons?.some((lesson) => lesson.id === id)) {
+      library.refresh()
+    }
+  }
   const sheet =
     'sheet px-5 pb-10 pt-[26px] max-tablet:flex-1 max-tablet:shadow-none tablet:px-8 tablet:py-7 desktop:px-12 desktop:py-8'
 
   if (!isLoading && !errorMessage && lessons?.length === 0) {
     return (
       <section aria-label="Lessons" className={sheet}>
+        <CardLessonNotice
+          className="mb-7 border-t-0 border-b border-b-(--gridlo) pt-0 tablet:pt-0"
+          onReady={showCardLesson}
+        />
         <h1 className="title">No lessons yet</h1>
         <p className="mt-4 text-[19px]">
           Add a text that you want to read. Sona cuts it into sentences and reads it to you.
@@ -182,6 +197,11 @@ export function ContentLibraryScreen() {
         totalCount={lessons?.length || null}
       />
 
+      <CardLessonNotice
+        // The button that had the focus is gone.
+        onClosed={() => setLastOpenId(shownLessons[0]?.id ?? null)}
+        onReady={showCardLesson}
+      />
       {isLoading ? (
         <EmptyList />
       ) : (

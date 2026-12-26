@@ -148,6 +148,16 @@ interface KnownWordRow {
 /** With the name of the lesson that the word comes from. */
 export type DueReviewCard = ReviewCardRecord & { lessonTitle: string | null };
 
+/** A word in a sentence that belongs to a card of its lesson. */
+export interface LessonCardPlace {
+  contentItemId: string;
+  position: number;
+  /** As it stood on the card when the lesson was made. */
+  cardWord: string;
+  /** Null when the card is deleted. */
+  card: ReviewCardRecord | null;
+}
+
 export interface SaveContentDraft {
   item: ContentLibraryItem;
   blocks: ContentBlock[];
@@ -638,7 +648,7 @@ export class SqliteContentLibraryRepository {
       itemTitle: item.title,
       provenanceLabel: item.provenance_label,
       provenanceDetail: item.provenance_detail,
-      blocks: blocks.map(mapReadingBlockRow),
+      ...this.markCardWords(contentItemId, blocks.map(mapReadingBlockRow)),
       progress: progress
         ? {
             activeBlockId: progress.active_block_id,
@@ -657,6 +667,80 @@ export class SqliteContentLibraryRepository {
           }
         : createDefaultReadingProgress(),
     };
+  }
+
+  /** Only a lesson that was made from cards has these. A word that was edited away does not count. */
+  private markCardWords(
+    contentItemId: string,
+    blocks: ReadingBlock[],
+  ): Pick<ReadingLesson, "blocks" | "cards"> {
+    const marks = this.database
+      .prepare("SELECT block_id, word, position FROM lesson_card_marks WHERE content_item_id = ?")
+      .all(contentItemId) as Array<{ block_id: string; word: string; position: number }>;
+    if (marks.length === 0) {
+      return { blocks };
+    }
+
+    const found = new Set<number>();
+    const marked = blocks.map((block) => {
+      const places = new Map(
+        marks.filter(({ block_id }) => block_id === block.id).map(({ position, word }) => [word, position]),
+      );
+      const words = new Set(block.tokens.map(({ surface }) => surface).filter((word) => places.has(word)));
+      words.forEach((word) => found.add(places.get(word)!));
+      return words.size > 0 ? { ...block, cardWords: [...words] } : block;
+    });
+    if (found.size === 0) {
+      return { blocks };
+    }
+
+    const words = this.database
+      .prepare("SELECT card_word, position FROM lesson_card_words WHERE content_item_id = ? ORDER BY position")
+      .all(contentItemId) as Array<{ card_word: string; position: number }>;
+    return {
+      blocks: marked,
+      cards: {
+        wordCount: words.length,
+        missing: words.filter(({ position }) => !found.has(position)).map(({ card_word }) => card_word),
+      },
+    };
+  }
+
+  /** The card of a word in a lesson that was made from cards. Null for all other words. */
+  findLessonCard(blockId: string, word: string): LessonCardPlace | null {
+    const place = this.database
+      .prepare(
+        `
+          SELECT words.content_item_id, words.position, words.card_word, words.review_card_id
+          FROM lesson_card_marks AS marks
+          INNER JOIN lesson_card_words AS words
+            ON words.content_item_id = marks.content_item_id AND words.position = marks.position
+          WHERE marks.block_id = ? AND marks.word = ?
+        `,
+      )
+      .get(blockId, word) as
+      | { content_item_id: string; position: number; card_word: string; review_card_id: string | null }
+      | undefined;
+    if (!place) {
+      return null;
+    }
+
+    return {
+      contentItemId: place.content_item_id,
+      position: place.position,
+      cardWord: place.card_word,
+      card:
+        (place.review_card_id && this.getReviewCard(place.review_card_id)) ||
+        // The word can be saved again in another lesson.
+        this.findReviewCardByCanonical(place.card_word),
+    };
+  }
+
+  /** From now on, all places of this card word in this lesson belong to this card. */
+  setLessonCard({ contentItemId, position }: LessonCardPlace, reviewCardId: string): void {
+    this.database
+      .prepare("UPDATE lesson_card_words SET review_card_id = ? WHERE content_item_id = ? AND position = ?")
+      .run(reviewCardId, contentItemId, position);
   }
 
   getReadingBlock(blockId: string): ReadingBlock | null {

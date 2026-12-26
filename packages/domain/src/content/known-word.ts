@@ -64,11 +64,20 @@ export interface ClearKnownWordResult {
   activationState: 'active' | 'deferred' | null
 }
 
+export interface WordStudyStatusInput {
+  canonicalForm: string
+  surface: string
+  /** The sentence of the word. In a lesson from cards, the word can belong to a card with another ending. */
+  blockId?: string
+}
+
 export interface WordStudyStatus {
   canonicalForm: string
   eligibility: CaptureEligibility
   reviewCardId: string | null
   knownWordSource: KnownWordSource | null
+  /** The word on the card, when this lesson was made from it. */
+  lessonCardWord?: string
 }
 
 export function normalizeKnownWord(value: string): string {

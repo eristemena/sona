@@ -85,7 +85,9 @@ describe("the code of the pages", () => {
   });
 
   it("uses only colours that exist", () => {
-    const known = new Set(Object.keys(readColours("paper")));
+    // A size that a page sets for itself is not a colour.
+    const sizes = PAGES.flatMap(({ code }) => [...code.matchAll(/\[--([\w-]+):\d/g)].map(([, name]) => name!));
+    const known = new Set([...Object.keys(readColours("paper")), ...sizes]);
     const used = PAGES.flatMap(({ code }) => [...code.matchAll(/\(--([\w-]+)\)/g)].map(([, name]) => name!));
 
     expect([...new Set(used)].filter((name) => !known.has(name))).toEqual([]);

@@ -1,4 +1,5 @@
 import type { ReadingPreferences } from '../settings/study-preferences.js'
+import type { LessonCards } from './card-lesson.js'
 import type { ContentBlock } from './content-block.js'
 
 export type ReadingPlaybackState = 'idle' | 'buffering' | 'playing' | 'paused' | 'ended'
@@ -14,6 +15,8 @@ export interface ReadingToken {
 export interface ReadingBlock
   extends Pick<ContentBlock, 'id' | 'contentItemId' | 'korean' | 'romanization' | 'audioOffset' | 'sentenceOrdinal'> {
   tokens: ReadingToken[]
+  /** The words of this sentence that belong to a card of the lesson, with their endings. */
+  cardWords?: string[]
 }
 
 export interface ReadingSessionProgress {
@@ -42,6 +45,8 @@ export interface ReadingLesson {
   blocks: ReadingBlock[]
   /** A finished lesson opens at its first sentence. */
   progress: ReadingSessionProgress
+  /** Only a lesson that was made from cards, while one of their words is still in it. */
+  cards?: LessonCards
 }
 
 export interface ReadingSessionSnapshot extends ReadingLesson, ReadingPreferences {}

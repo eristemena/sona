@@ -9,6 +9,7 @@ import type {
   MarkKnownWordInput,
   MarkKnownWordResult,
   WordStudyStatus,
+  WordStudyStatusInput,
 } from '@sona/domain/content/known-word'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 
@@ -102,11 +103,23 @@ export class KnownWordService {
     }
   }
 
-  getWordStudyStatus(input: {
-    canonicalForm: string
-    surface: string
-  }): WordStudyStatus {
-    const canonicalForm = normalizeKnownWord(input.canonicalForm || input.surface)
+  getWordStudyStatus(input: WordStudyStatusInput): WordStudyStatus {
+    const place = input.blockId
+      ? this.options.repository.findLessonCard(input.blockId, normalizeKnownWord(input.surface))
+      : null
+    // In a lesson from cards, 우산을 is the card 우산.
+    const cardForm = place && (place.card?.canonicalForm ?? place.cardWord)
+    if (place && cardForm) {
+      const status = this.getStatusOf(cardForm)
+      if (status.eligibility !== 'eligible') {
+        return { ...status, lessonCardWord: place.card?.surface ?? place.cardWord }
+      }
+    }
+
+    return this.getStatusOf(normalizeKnownWord(input.canonicalForm || input.surface))
+  }
+
+  private getStatusOf(canonicalForm: string): WordStudyStatus {
     const knownWord = this.options.repository.getKnownWord(canonicalForm)
     if (knownWord) {
       return {

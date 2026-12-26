@@ -9,6 +9,7 @@ import {
   type SaveReadingProgressInput,
   type WordLookupInput,
   type WordLookupResult,
+  type WordStudyStatusInput,
 } from '@sona/domain/content'
 
 import type { WordAudioInput } from '@sona/domain/content/reading-audio'
@@ -66,7 +67,7 @@ export class ReadingSessionService {
     return this.options.reviewCardService.addToDeck(input);
   }
 
-  getWordStudyStatus(input: { canonicalForm: string; surface: string }) {
+  getWordStudyStatus(input: WordStudyStatusInput) {
     return this.options.knownWordService.getWordStudyStatus(input);
   }
 

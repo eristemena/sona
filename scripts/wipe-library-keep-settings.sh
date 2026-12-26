@@ -30,6 +30,8 @@ else
 fi
 
 wipe_tables=(
+  lesson_card_marks
+  lesson_card_words
   review_events
   known_words
   review_cards
