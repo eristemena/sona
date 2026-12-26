@@ -364,7 +364,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 **Main action:** Play. It is the yellow round button.
 
-- Header, 64 px: back to the Library, lesson name, squares switch **(NEW)**, level, Edit.
+- Header, 64 px: back to the Library, lesson name, squares switch **(NEW)**, level, Edit. A long name gets shorter with "…". Edit is never cut.
 - **Lessons open with squares.** The switch remembers the last choice.
 - Sentences stand on the left with their number. The current sentence is in `--ink`, its squares in `--grid`, its number in red with a sound icon. The other sentences are in `--dim` with `--gridlo`.
 - The spoken word has yellow squares with a `--hlb` border. The tapped word has the red circle. One word can have both.
@@ -455,7 +455,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 | "Stop" or "Repeat", a paused voice, or the last line | The English alone |
 | The first time in a lesson | Two grey lines after 500 ms, "Claude writes the English of this lesson." and in `--soft` "This takes some seconds, only the first time." |
 | No answer | The reason in `--red`, "The lesson and the voice still work." in `--soft`, and "Try again" |
-| A line that was changed on another page | "This line was changed. Reload the page." The same look as "No answer" |
+| A line that was changed on another page | "This line was changed. Reload the page." The same look as "No answer", with "Reload" in the place of "Try again" |
 | A line without Korean | "This line has no Korean." Claude is not asked, and the voice does not wait |
 
 - If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the English at once.

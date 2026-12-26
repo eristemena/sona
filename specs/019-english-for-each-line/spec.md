@@ -221,7 +221,8 @@ lessons: 14 Korean letters and 36 English letters for a line.
 | Any other error | "The English could not be made." |
 | The Korean of this line was changed on another page. New with the code | "This line was changed. Reload the page." |
 
-"Try again" stands under each of them. When only a second or third part fails, the note says nothing. A tap on one of those lines asks
+"Try again" stands under each of them. Only a changed line has "Reload": this page keeps the old Korean, so a new
+request cannot help. The page does not ask again for that line. When only a second or third part fails, the note says nothing. A tap on one of those lines asks
 again.
 
 ## The voice
@@ -325,8 +326,8 @@ The code itself (steps 1 to 5) also needs its own **[YES]** before it starts. Th
 - The two neighbour lines with the same first word are not mixed up.
 - That is about $0.0005 for a line, so about $0.16 for the 311 lines of today.
 - **Not checked**: a real phone, a real Korean keyboard and a screen reader.
-- **Found, not from this change**: at 641 px, with a long lesson name and a scroll bar that is always visible, the row at the top of the
-  page is 10 px too wide. "Edit" is cut there.
+- **Fixed after the first commit**: "Reload" for a changed line. And the row at the top of the page with a long lesson name: from
+  641 px, "Edit" was cut. Now only the name gets shorter. Checked at 320, 390, 641, 768, 1000 and 1200 px.
 
 ## Checked before this spec
 

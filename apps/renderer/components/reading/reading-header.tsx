@@ -26,9 +26,10 @@ interface ReadingHeaderProps {
 export function ReadingHeader(props: ReadingHeaderProps) {
   const { level, onBack, onEdit, onSquaresChange, placeText, squares, title } = props
 
+  // Only a long name gets shorter. What stands beside it never gets narrower than its content.
   return (
     <header className="relative z-30 grid h-[60px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-3 border-b border-(--line) bg-(--paper) px-1.5 tablet:h-16 tablet:px-6 desktop:px-8">
-      <Button aria-label="Back to library" className="justify-self-start font-medium" onClick={onBack} variant="plain">
+      <Button aria-label="Back to library" className="min-w-max justify-self-start font-medium" onClick={onBack} variant="plain">
         <ArrowLeft aria-hidden="true" className="size-5" />
         <span className="hidden tablet:inline">Library</span>
       </Button>
@@ -37,7 +38,7 @@ export function ReadingHeader(props: ReadingHeaderProps) {
         <KoreanText>{title}</KoreanText>
       </h1>
 
-      <div className="hidden items-center gap-4 justify-self-end text-(--soft) tablet:flex">
+      <div className="hidden min-w-max items-center gap-4 justify-self-end text-(--soft) tablet:flex">
         <div className="flex items-center gap-1 whitespace-nowrap text-(--ink)">
           <span aria-hidden="true">Squares</span>
           <Switch checked={squares} label="Squares" onChange={onSquaresChange} size="small" />

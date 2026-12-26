@@ -201,6 +201,13 @@ describe("the first time in a lesson", () => {
     await press(NAME);
     expect(await within(note()!).findByRole("alert")).toHaveTextContent("This line was changed. Reload the page.");
     expect(note()).not.toHaveTextContent("Another one.");
+    // The page keeps the old Korean, so asking again cannot help.
+    expect(within(note()!).getByRole("button", { name: "Reload" })).toBeEnabled();
+    expect(within(note()!).queryByRole("button", { name: "Try again" })).toBeNull();
+    await press(NAME);
+    await press(NAME);
+    expect(note()).toHaveTextContent("This line was changed. Reload the page.");
+    expect(reading.ensureLineEnglish).toHaveBeenCalledTimes(1);
   });
 });
 

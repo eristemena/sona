@@ -43,8 +43,8 @@ export function EnglishNote({
       return (
         <div className="mt-1 desktop:mt-3">
           <ErrorMessage help="The lesson and the voice still work.">{note.message}</ErrorMessage>
-          <Button className="mt-4 min-h-12" onClick={onRetry}>
-            Try again
+          <Button className="mt-4 min-h-12" onClick={note.canRetry ? onRetry : () => window.location.reload()}>
+            {note.canRetry ? 'Try again' : 'Reload'}
           </Button>
         </div>
       )

@@ -14,14 +14,19 @@ export type LineEnglishNote =
   | { kind: 'writing' }
   /** The answer can come in a moment, so the note is still empty. */
   | { kind: 'soon' }
-  | { kind: 'failed'; message: string }
+  /** `canRetry` is false when only a new page can help. */
+  | { kind: 'failed'; message: string; canRetry: boolean }
   | { kind: 'no-korean' }
+
+const CHANGED_MESSAGE = 'This line was changed. Reload the page.'
 
 /** The English of the lines. It is hidden until the learner wants to see it, and hides again at the next line. */
 export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | null) {
   const [texts, setTexts] = useState(() => new Map(blocks.flatMap(({ english, id }) => (english ? [[id, english]] : []))))
   const [openBlockId, setOpenBlockId] = useState<string | null>(null)
   const [failure, setFailure] = useState<{ blockId: string; message: string } | null>(null)
+  /** This page has an old text for them, so the English of the server never fits. */
+  const [changedIds, setChangedIds] = useState<ReadonlySet<string>>(new Set())
   /** The lines that the server was asked for, and that have no answer yet. */
   const asked = useRef(new Set<string>())
 
@@ -29,7 +34,8 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
 
   const block = blocks.find(({ id }) => id === openBlockId && id === currentBlockId)
   const text = block && texts.get(block.id)
-  const isWriting = Boolean(block && !text && hasKorean(block.korean) && failure?.blockId !== block.id)
+  const message = block && changedIds.has(block.id) ? CHANGED_MESSAGE : failure?.blockId === block?.id ? failure?.message : undefined
+  const isWriting = Boolean(block && !text && hasKorean(block.korean) && !message)
   const wait = useWait(isWriting)
 
   async function ask(blockId: string) {
@@ -48,7 +54,7 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
       const good = lines.filter((line) => blocks.some(({ id, korean }) => id === line.blockId && korean === line.korean))
       setTexts((before) => new Map([...before, ...good.map((line) => [line.blockId, line.english] as const)]))
       if (!good.some((line) => line.blockId === blockId)) {
-        setFailure({ blockId, message: 'This line was changed. Reload the page.' })
+        setChangedIds((before) => new Set([...before, blockId]))
       }
     } catch (error) {
       setFailure({ blockId, message: explainError(error, 'The English could not be made.') })
@@ -61,7 +67,7 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
     const current = blocks.find(({ id }) => id === currentBlockId)
     if (current) {
       setOpenBlockId(current.id)
-      if (!texts.has(current.id) && hasKorean(current.korean)) {
+      if (!texts.has(current.id) && !changedIds.has(current.id) && hasKorean(current.korean)) {
         void ask(current.id)
       }
     }
@@ -73,8 +79,8 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
       ? { kind: 'english', text }
       : !hasKorean(block.korean)
         ? { kind: 'no-korean' }
-        : !isWriting
-          ? { kind: 'failed', message: failure!.message }
+        : message
+          ? { kind: 'failed', message, canRetry: message !== CHANGED_MESSAGE && message !== NOT_READY_MESSAGE }
           : { kind: wait === 'none' ? 'soon' : 'writing' }
   }
 
