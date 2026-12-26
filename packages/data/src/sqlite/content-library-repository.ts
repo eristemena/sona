@@ -1400,11 +1400,12 @@ export class SqliteContentLibraryRepository {
     return rows.map((row) => ({ ...mapReviewCardRow(row), lessonTitle: row.lesson_title }));
   }
 
+  /** Gives false when there is no such card. */
   updateReviewCardDetails(
     input: UpdateReviewCardDetailsInput,
     updatedAt: number,
-  ): void {
-    this.database
+  ): boolean {
+    const { changes } = this.database
       .prepare(
         `
         UPDATE review_cards
@@ -1422,6 +1423,8 @@ export class SqliteContentLibraryRepository {
         grammar_details: input.grammarDetails,
         updated_at: updatedAt,
       });
+
+    return changes > 0;
   }
 
   getKnownWord(canonicalForm: string): KnownWordRecord | null {

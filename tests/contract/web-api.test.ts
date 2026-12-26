@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createWebSonaApi,
+  errorStatus,
   SERVER_UNREACHABLE_MESSAGE,
 } from "../../apps/renderer/lib/web-api.js";
 import { audioUrl } from "../../apps/server/src/routes/audio.js";
@@ -158,6 +159,30 @@ describe("web API: review", () => {
       .prepare("SELECT count(*) AS n FROM review_events")
       .get() as { n: number };
     expect(events.n).toBe(1);
+  });
+
+  it("refuses to save a card that is gone, because its sentence was changed in another tab", async () => {
+    const { front: { id: reviewCardId }, back: { provenance } } = await addCard();
+    const api = createWebSonaApi();
+    const save = (meaning: string) =>
+      api.review.updateCardDetails({ reviewCardId, meaning, grammarPattern: null, grammarDetails: null });
+    await expect(save("weather")).resolves.toMatchObject({ reviewCardId });
+    // The same text again is a good save too.
+    await expect(save("weather")).resolves.toMatchObject({ reviewCardId });
+    expect((await api.review.getQueue()).cards[0]!.back.meaning).toBe("weather");
+
+    await expect(
+      api.content.updateContent({
+        contentItemId: provenance.sourceContentItemId,
+        acknowledgeReviewCardDeletion: true,
+        blockOps: [{ op: "edit", blockId: provenance.sourceBlockId, korean: "내일은 날씨가 좋아요." }],
+      }),
+    ).resolves.toMatchObject({ ok: true });
+
+    const error = await save("my new text").catch((reason: unknown) => reason);
+    expect(errorStatus(error)).toBe(404);
+    expect((error as Error).message).toBe("This card is not there any more.");
+    expect((await api.review.getQueue()).cards).toEqual([]);
   });
 });
 

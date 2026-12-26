@@ -529,9 +529,10 @@ Edit opens [Edit lesson](#edit-lesson).
 | I know this word | This word was not saved. | The same strip, on the front and on the back. Then in `--soft`: "Try again." |
 | Undo | Undo did not work. | The same strip, and "Undo" stays |
 | Edit card | The card was not saved. Try again. | Above "Save card". The form stays open with the text |
+| Edit card, the card is gone | This card is not there any more. | Above "Save card". Then in `--soft`: "It cannot be saved. Copy your new text." The form stays open with the text. No "Reload": it would end the round |
 | Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card", with "Reload" |
 
-- If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." and "This card is not there any more." are different: the next card opens and shows it, without a button.
+- If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." and "This card is not there any more." are different after a rating: the next card opens and shows it, without a button. In Edit card the form stays open first, and the next card opens after "Cancel" or the way back.
 - The number after Review in the menu goes down after each rating and after "I know this word". After Undo it goes up again.
 - After a good "Save card", the form closes and the card shows the new text. No message.
 - If the login ends and there is no new text on the page, the login page opens at once.

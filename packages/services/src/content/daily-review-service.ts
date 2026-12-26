@@ -170,7 +170,9 @@ export class DailyReviewService {
     input: UpdateReviewCardDetailsInput,
   ): UpdateReviewCardDetailsResult {
     const updatedAt = this.now()
-    this.options.repository.updateReviewCardDetails(input, updatedAt)
+    if (!this.options.repository.updateReviewCardDetails(input, updatedAt)) {
+      throw new ReviewCardGoneError()
+    }
 
     return {
       reviewCardId: input.reviewCardId,

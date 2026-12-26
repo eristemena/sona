@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -18,8 +18,8 @@ afterEach(() => {
   endPretendServer();
 });
 
-function openReview() {
-  const review = reviewAnswers([reviewCard("c1", "빵", "bread"), reviewCard("c2", "물", "water")]);
+function openReview(cards = [reviewCard("c1", "빵", "bread"), reviewCard("c2", "물", "water")]) {
+  const review = reviewAnswers(cards);
   const server = pretendServer(review.answers);
   const good = { ...review.answers };
   const user = userEvent.setup();
@@ -128,6 +128,79 @@ describe("the card form", () => {
       expect(screen.queryByRole("alert")).toBeNull();
     });
   }
+
+  describe("of a card that is gone", () => {
+    const GONE = "This card is not there any more.";
+    /** Another tab changed the sentence of the first card, so the card is lost. */
+    async function saveGoneCard(cards = [reviewCard("c1", "빵", "bread"), reviewCard("c2", "물", "water")]) {
+      const review = openReview(cards);
+      await openForm(review.user);
+      await review.user.type(screen.getByLabelText("Pattern"), "noun");
+      await review.user.type(screen.getByLabelText("Explanation"), "my note");
+      review.take("c1");
+      review.answers["review/updateCardDetails"] = () => new Refusal(404, GONE);
+      await review.user.click(button(/save card/i));
+      await screen.findByRole("alert");
+      return review;
+    }
+
+    it("says so, and the text stays so it can be copied", async () => {
+      await saveGoneCard();
+      await settle();
+      const alert = screen.getByRole("alert");
+      expect(within(alert).getByText(GONE)).toBeVisible();
+      expect(within(alert).getByText("It cannot be saved. Copy your new text.")).toBeVisible();
+      expect(screen.getByLabelText("Meaning")).toHaveValue("loaf");
+      expect(screen.getByLabelText("Pattern")).toHaveValue("noun");
+      expect(screen.getByLabelText("Explanation")).toHaveValue("my note");
+      // A reload would end the round and lose the text.
+      expect(screen.queryByRole("button", { name: /reload|try again/i })).toBeNull();
+    });
+
+    it.each([
+      ["Cancel", () => button(/cancel/i)],
+      // Only on a phone, so it is hidden here. The other "Edit card" is disabled now.
+      ["the way back", () => screen.getAllByRole("button", { name: "Edit card", hidden: true })[0]!],
+    ])("then %s opens the next card", async (_name, find) => {
+      const { user } = await saveGoneCard();
+      expect(find()).toBeEnabled();
+      await user.click(find());
+      expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
+      expect(screen.queryByText("water")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await settle();
+      expect(screen.queryByRole("heading", { name: "빵" })).toBeNull();
+    });
+
+    it("still opens the next card when another try could not reach the server", async () => {
+      const { answers, user } = await saveGoneCard();
+      answers["review/updateCardDetails"] = noServer;
+      await user.click(button(/save card/i));
+      expect(await screen.findByText(UNREACHABLE)).toBeVisible();
+      await user.click(button(/cancel/i));
+      expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
+    });
+
+    it("ends the round when it was the last card", async () => {
+      const { user } = await saveGoneCard([reviewCard("c1", "빵", "bread")]);
+      await user.click(button(/cancel/i));
+      expect(await screen.findByText("No words to review now.")).toBeVisible();
+      expect(screen.queryByRole("heading", { name: "빵" })).toBeNull();
+    });
+  });
+
+  it("Cancel after another problem keeps the card", async () => {
+    const { answers, user } = openReview();
+    await openForm(user);
+    answers["review/updateCardDetails"] = broken;
+    await user.click(button(/save card/i));
+    await screen.findByRole("alert");
+    await user.click(button(/cancel/i));
+    await settle();
+    expect(screen.getByRole("heading", { name: "빵" })).toBeVisible();
+    expect(screen.getByText("bread")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 
   it("cannot be lost by a rating", async () => {
     const { user } = openReview();

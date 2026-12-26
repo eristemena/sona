@@ -71,6 +71,8 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
   const [openCardId, setOpenCardId] = useState<string | null>(firstOpenCardId)
   const [nextCardId, setNextCardId] = useState<string | null>(null)
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
+  /** Its sentence was changed in another tab. The form stays open, so the new text can be copied. */
+  const [goneCardId, setGoneCardId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSavingDetails, setIsSavingDetails] = useState(false)
   const [isUpdatingKnownWord, setIsUpdatingKnownWord] = useState(false)
@@ -195,7 +197,15 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
         setEditingCardId(null)
         void refresh()
       },
-      (error) => describeFailure('form', error, 'The card was not saved.', 'Try again.'),
+      (error) => {
+        const failure = describeFailure('form', error, 'The card was not saved.', 'Try again.')
+        if (errorStatus(error) !== 404) {
+          return failure
+        }
+
+        setGoneCardId(reviewCardId)
+        return { ...failure, help: 'It cannot be saved. Copy your new text.' }
+      },
     )
   }
 
@@ -295,6 +305,10 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     stopEditing: () => {
       setEditingCardId(null)
       setFailure(null)
+      if (editingCardId !== null && editingCardId === goneCardId) {
+        closeCard(editingCardId)
+        void refresh()
+      }
     },
     markCurrentCardKnown,
     saveCardDetails,
