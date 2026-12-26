@@ -1,9 +1,9 @@
-// Makes 3 lessons from invented card words, with the real prompts and checks of Sona,
+// Makes 4 lessons from invented card words, with the real prompts and checks of Sona,
 // and prints them, so a person can read if the sentences are good.
 //
 //   npm run try-card-lesson                 says what it would do. Free
 //   npm run try-card-lesson -- --pretend    prints pretend lessons. Free
-//   npm run try-card-lesson -- --paid       asks Claude. Costs about $0.08, and stops before $0.19
+//   npm run try-card-lesson -- --paid       asks Claude. Costs about $0.11, and stops before $0.19
 //
 // All words are made up. Nothing comes from the study data, and nothing is saved.
 import { spawnSync } from "node:child_process";
@@ -55,6 +55,17 @@ const LESSONS: Array<{ name: string; level: "topik-i-core" | "topik-ii-core"; ca
       ["눈", "snow"],
       ["걸어요", "walks"],
       ["따뜻한", ""],
+    ],
+  },
+  {
+    name: "5 words with a particle or an ending, TOPIK 1",
+    level: "topik-i-core",
+    cards: [
+      ["저는", "I (as for me)"],
+      ["우유를", "milk"],
+      ["가방은", "bag"],
+      ["예뻐요", "is pretty"],
+      ["마셔요", "drinks"],
     ],
   },
 ];

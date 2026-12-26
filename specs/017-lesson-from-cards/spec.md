@@ -34,12 +34,12 @@ Everything else here is a proposal. All Korean words in this file are invented e
   gets the exact one of the two.
 - **FR-007**: Claude gets the card words, their meanings, and at most 100 known words and 100 words seen most often. It gets no
   sentences and no titles of the learner.
-- **FR-008**: Claude is asked for 10 sentences, each card word in at least 2 of them, a card word in every sentence, and at most one
-  new word in a sentence. When a second sentence would sound strange, once is enough. This is a request, not a promise. FR-009, FR-010
-  and FR-011 say what Sona checks.
+- **FR-008**: Claude is asked for 10 sentences, each card word in at least 2 of them and in different forms
+  (빵을, 빵이, 빵도), a card word in every sentence, and at most one new word in a sentence. When a second sentence
+  would sound strange, once is enough. This is a request, not a promise. FR-009, FR-010 and FR-011 say what Sona checks.
 - **FR-009**: Claude names the exact word in the text for each card word. The code MUST check that this is one whole word of that
-  sentence, as Sona divides it. The second request checks the level, and that it is the same word with another ending and the same
-  meaning. A word that fails is not marked and counts as missing.
+  sentence, as Sona divides it. The second request checks the level, and that it is the same word with another particle or
+  ending and the same meaning. A word that fails is not marked and counts as missing.
 - **FR-010**: What is saved:
 
 | Card words asked | At least in the text |
@@ -168,8 +168,8 @@ The page has the address `/library/add/cards`. The server gets it in its list to
 
 ## Cost
 
-**A lesson costs about $0.02, or $0.04 with a second try.** Measured on 2026-12-26 with four paid runs of the same 3 invented
-lessons, about $0.337 together.
+**A lesson costs about $0.02, or $0.04 with a second try.** Measured on 2026-12-26 with five paid runs of the same 3 invented
+lessons (4 in the last run), about $0.445 together.
 
 | Run | Saved | All words marked | Second try | Paid |
 |---|---|---|---|---|
@@ -177,19 +177,23 @@ lessons, about $0.337 together.
 | 2, the same code, to see why | 3 of 3 | 3 of 3 | 1 of 3 | $0.080 |
 | 3, after the fix | 3 of 3 | 3 of 3 | 1 of 3 | $0.077 |
 | 4, with a card word in every sentence | 3 of 3 | 3 of 3 | 0 of 3 | $0.063 |
+| 5, with different forms | 4 of 4 | 4 of 4 | 1 of 4 | $0.108 |
 
 Run 2 showed two causes. Claude gave a word the number of another card, so the check refused the mark. And one strange sentence refused a
 whole lesson, but the second try did not hear why. Now Claude copies the card word (no numbers), and the second try gets the problems.
 
-Run 4 came after the owner's first real lesson, which had a sentence without a card word. In run 3, 5 of the 30 sentences had none. In
+Run 4 came after the owner's first real lesson, which had a sentence without a marked word. In run 3, 5 of the 30 sentences had none. In
 run 4, all 30 had one.
+
+Run 5 came after the owner asked for other forms of the card word. In the same 3 lessons, 12 of the 15 card words came in more than one
+form. In run 4 it was 6 of 15. The fourth lesson has cards with a particle: 저는 came back as 저도, and 우유를 as 우유도.
 
 | | |
 |---|---|
 | Price of Claude Sonnet 5.6 | $2 for 1 million tokens in, $10 out (checked 2026-12-25) |
 | Measured in [Phase 10](../010-voice-and-ai/research.md) | about $0.004 for one answer, but most of those were short |
 | Estimate before the test | $0.01 to $0.02 for 2 requests |
-| Measured for 2 requests | $0.0142 to $0.0238, in 7 to 12 seconds |
+| Measured for 2 requests | $0.0142 to $0.0238, in 7 to 13 seconds |
 | Measured for 4 requests | $0.0312 to $0.0447, in 16 to 24 seconds |
 | The most it can be | about $0.18: 4 requests that all reach their longest answer (6,000 + 2,000 + 6,000 + 2,000 tokens) |
 | Voice | free: a few hundred of the 500,000 characters a month |

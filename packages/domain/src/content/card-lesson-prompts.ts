@@ -50,7 +50,8 @@ export function buildCardSentencesSystemPrompt(): string {
     'You write short Korean reading lessons for a beginner who just reviewed a few words on flashcards.',
     `Write exactly ${CARD_LESSON_SENTENCES} natural Korean sentences at ${difficulty} difficulty level. Together they tell one small everyday story.`,
     'Every sentence has at least one card word, also a sentence that only moves the story on.',
-    'Use each card word in at least two sentences, with the meaning that is given. A card word can have another ending than on the card.',
+    'Use each card word in at least two sentences, with the meaning that is given.',
+    'The card shows only one form of the word. Use the word in different forms in the lesson, where they sound natural: with another particle, without a particle, or with another simple ending. For example, 물을 on the card can be 물이, 물도 or 물 in a sentence, and 가요 can be 갔어요 or 가고. A fixed expression keeps its form.',
     'Use at most two card words in one sentence, and only where they sound natural.',
     'Every sentence must be one that a Korean would really say. When a second sentence with a card word would sound strange, use that word only once.',
     'Keep each sentence short, at most 8 words. All other words must be very common. At most one word in a sentence can be new for the learner.',
@@ -85,7 +86,7 @@ export function buildCardCheckSystemPrompt(): string {
     'You check Korean sentences that were written for a beginner.',
     'First judge the difficulty of all sentences together.',
     'Respond with accepted when they match the requested level, with relabeled when they are useful but fit a neighboring level better, and with rejected when they are unnatural, wrong, or too far from the requested level.',
-    'Then judge each numbered pair. isSameWord is true only when the word in the sentence is the card word, with the same or another ending, and has the meaning of the card in that sentence. A different word that looks or sounds alike is false.',
+    'Then judge each numbered pair. isSameWord is true only when the word in the sentence is the card word, with the same or another particle or ending, and has the meaning of the card in that sentence. 저는 and 제가 are the same word. A different word that looks or sounds alike is false.',
   ].join(' ')
 }
 
