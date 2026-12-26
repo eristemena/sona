@@ -128,7 +128,7 @@ describe("a page that is not there", () => {
   it.each(["/lessons/12", "/lessons/12/edit"])("%s: the lesson is gone, with a way to the Library", async (page) => {
     const { asked, user } = await openSona(page);
     expect(await screen.findByRole("heading", { name: "This lesson is not in your Library" })).toBeVisible();
-    expect(document.title).toBe("Lesson not found - Sona");
+    await waitFor(() => expect(document.title).toBe("Lesson not found - Sona"));
     expect(asked("reading/getReadingSession")).toEqual([]);
     await press(user, "Open the Library");
     await at("/library", "Library");

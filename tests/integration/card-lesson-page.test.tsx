@@ -55,6 +55,11 @@ async function open(address: string, { change = {}, isPhone = false, lessons = [
     ...server,
     user,
     pass: (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms)),
+    /** Clicks, and waits for the answer of the server. */
+    async click(name: string | RegExp) {
+      await user.click(button(name));
+      await act(() => vi.advanceTimersByTimeAsync(20));
+    },
     finish(next: CardLessonState) {
       now.state = next;
       if (next.status === "ready") {
@@ -95,8 +100,8 @@ describe("From your cards", () => {
   });
 
   it("sends the words of the page once, waits, and opens the new lesson", async () => {
-    const { asked, finish, pass, user } = await open(PAGE);
-    await user.click(button("Make 10 sentences"));
+    const { asked, click, finish, pass, user } = await open(PAGE);
+    await click("Make 10 sentences");
     expect(asked("content/startCardLesson").map(({ input }) => input)).toEqual([{ reviewCardIds: ["c1", "c2", "c3", "c4"] }]);
 
     const working = button("Making 10 sentences...");
@@ -141,13 +146,13 @@ describe("From your cards", () => {
   });
 
   it("says why it failed, and what to do", async () => {
-    const { finish, pass, user } = await open(PAGE);
-    await user.click(button("Make 10 sentences"));
+    const { click, finish, pass } = await open(PAGE);
+    await click("Make 10 sentences");
     finish({ status: "failed", message: "Claude does not answer. Try again later.", canTryAgainNow: false });
     await pass(2000);
     expect(screen.getByRole("alert")).toHaveTextContent(`Claude does not answer. Try again later.${STAYS}`);
 
-    await user.click(button("Make 10 sentences"));
+    await click("Make 10 sentences");
     expect(screen.queryByRole("alert")).toBeNull();
     finish({ status: "failed", message: "Only 3 of the 6 words fit in the sentences.", canTryAgainNow: true });
     await pass(2000);
@@ -155,8 +160,8 @@ describe("From your cards", () => {
   });
 
   it("says when the words are not the same any more", async () => {
-    const { user } = await open(PAGE, { change: { "content/startCardLesson": () => new Refusal(409, "Your cards have changed. Reload the page.") } });
-    await user.click(button("Make 10 sentences"));
+    const { click } = await open(PAGE, { change: { "content/startCardLesson": () => new Refusal(409, "Your cards have changed. Reload the page.") } });
+    await click("Make 10 sentences");
     expect(screen.getByRole("alert")).toHaveTextContent("Your cards have changed. Reload the page.");
     expect(button("Make 10 sentences")).toBeEnabled();
   });
@@ -187,8 +192,8 @@ describe("From your cards", () => {
   });
 
   it("is a page of its own on a phone", async () => {
-    const { user } = await open("/library/add", { isPhone: true });
-    await user.click(button(/^From your cards/));
+    const { click } = await open("/library/add", { isPhone: true });
+    await click(/^From your cards/);
     expect(screen.getByRole("heading", { level: 1, name: "From your cards" })).toBeVisible();
     expect(button("Make 10 sentences")).toBeVisible();
   });

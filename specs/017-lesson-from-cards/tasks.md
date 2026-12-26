@@ -42,4 +42,4 @@ money, or changes the repo or the server: wait for the owner's own yes in this s
 - [x] T018 **[YES]** The paid test: 3 invented lessons, at most $0.50. The owner reads the sentences. The cost goes into the spec
 - [x] T019 On a copy of a backup: the migration runs, all old rows stay the same, the version before opens the data. Delete the copy
 - [x] T020 **[YES]** Commit
-- [ ] T021 **[YES]** Deploy, then a look at the live site
+- [x] T021 **[YES]** Deploy, then a look at the live site
