@@ -16,6 +16,7 @@ const start = (directory?: string, key: string | null = "test") =>
 beforeEach(async () => {
   speak.mockReset().mockImplementation(pretendSpeak);
   server = await start();
+  await server.post("settings/saveReadingPreferences", { speed: "normal" });
 });
 afterEach(() => server.close());
 
@@ -23,7 +24,7 @@ async function lesson(text = SENTENCE) {
   const { result } = (await server.post("content/createArticleFromPaste", { text, difficulty: 1, confirmDuplicate: true })).json();
   return result.blocks[0].id as string;
 }
-const read = async (blockId: string) => (await server.post("reading/ensureBlockAudio", blockId)).json().result;
+const read = async (blockId: string) => (await server.post("reading/ensureBlockAudio", { blockId, speed: "normal" })).json().result;
 async function card(blockId: string) {
   const input = { blockId, token: "날씨가", canonicalForm: "날씨", sentenceContext: SENTENCE };
   return (await server.post("reading/addToDeck", input)).json().result.reviewCardId as string;
@@ -51,7 +52,7 @@ describe("clips of the new voice", () => {
   it("are made once, with the times of the service, and are there after a restart", async () => {
     const blockId = await lesson();
     const first = await read(blockId);
-    expect(first).toMatchObject({ state: "ready", voice: "ko-KR-Hyunsu:DragonHDLatestNeural", fromCache: false, durationMs: 1500 });
+    expect(first).toMatchObject({ state: "ready", voice: "ko-KR-HyunsuNeural", fromCache: false, durationMs: 1500 });
     expect(first.timings.map((time: { startMs: number }) => time.startMs)).toEqual([0, 500, 1000]);
     expect((await server.inject({ url: first.audioUrl })).body).toBe(`sound of ${SENTENCE}`);
 

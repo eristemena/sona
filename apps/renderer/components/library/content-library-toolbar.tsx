@@ -93,6 +93,8 @@ export function ContentLibraryToolbar({
               aria-pressed={isActive}
               className={cn(
                 'min-h-11 min-w-11 whitespace-nowrap px-1.5 max-tablet:px-2',
+                // The first word stands above the names of the lessons. Its button stays wide enough for a finger.
+                'max-desktop:first:text-left max-tablet:first:pl-1.5',
                 isActive ? 'font-semibold text-(--ink)' : 'font-medium text-(--soft) hover:text-(--ink)',
               )}
               key={option.id}

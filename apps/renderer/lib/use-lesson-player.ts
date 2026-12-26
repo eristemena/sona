@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ReadingSessionProgress, ReadingSessionSnapshot } from '@sona/domain/content'
 import type { ReadingAudioAsset } from '@sona/domain/contracts/content-reading'
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 
+import { readSounds, waitForSound } from './sound-starts'
 import { resolveKaraokeTimings, useKaraokeSync } from './use-karaoke-sync'
 import { useReadingLog } from './use-reading-session'
 import { errorStatus, explainError } from './web-api'
@@ -38,10 +40,8 @@ export interface AudioFailure {
   isLimit: boolean
 }
 
-type Clips = Map<string, ReadingAudioAsset>
-
 /** Plays a lesson, one sentence after the other. */
-export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }: ReadingSessionSnapshot) {
+export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress, speed: savedSpeed }: ReadingSessionSnapshot) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { logWord, savePlace, saveWords } = useReadingLog(contentItemId)
 
@@ -61,13 +61,15 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
     setState(now.current)
   }, [])
 
-  const [rate, setRate] = useState(progress.playbackRate)
-  const rateNow = useRef(rate)
+  const [speed, setSpeed] = useState(savedSpeed)
+  const speedNow = useRef(speed)
+  /** A sentence has one clip for each speed. */
+  const clipOf = useCallback((blockId: string) => `${speedNow.current} ${blockId}`, [])
 
-  const clips = useRef<Clips>(new Map())
+  const clips = useRef(new Map<string, ReadingAudioAsset>())
   /** The sentence that should play as soon as it can. */
   const wish = useRef<string | null>(null)
-  /** The two requests that can run: one for the wish, and one for the sentence after the one that plays. */
+  /** The clips of the two requests that can run: one for the wish, and one for the sentence after the one that plays. */
   const asked = useRef<{ wish: string | null; ahead: string | null }>({ wish: null, ahead: null })
   /** The clip that is in the audio element. */
   const loaded = useRef<string | null>(null)
@@ -76,6 +78,10 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
 
   const indexOf = (blockId: string | null) => blocks.findIndex(({ id }) => id === blockId)
   const nextId = () => blocks[indexOf(now.current.blockId) + 1]?.id
+  const nextClip = () => {
+    const next = nextId()
+    return next ? clipOf(next) : null
+  }
 
   const save = useCallback(() => {
     if (now.current.status === 'playing' && audioRef.current) {
@@ -88,22 +94,23 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
     savePlace({
       activeBlockId: blockId,
       playbackState: toSavedState(status),
-      playbackRate: rateNow.current,
+      playbackRate: progress.playbackRate,
       currentTimeMs: timeMs,
       highlightedTokenIndex:
         isHeard && blockId
-          ? (resolveKaraokeTimings(block ?? null, clips.current.get(blockId) ?? null).timings.find(
+          ? (resolveKaraokeTimings(block ?? null, clips.current.get(clipOf(blockId)) ?? null).timings.find(
               ({ startMs, endMs }) => timeMs >= startMs && timeMs < endMs,
             )?.tokenIndex ?? null)
           : null,
     })
-  }, [blocks, savePlace])
+  }, [blocks, clipOf, progress.playbackRate, savePlace])
 
   function ask(blockId: string, kind: 'wish' | 'ahead') {
-    asked.current[kind] = blockId
+    const name = clipOf(blockId)
+    asked.current[kind] = name
 
     window.sona.reading
-      .ensureBlockAudio(blockId)
+      .ensureBlockAudio(blockId, speedNow.current)
       .catch((error: unknown) => ({
         failureMessage: explainError(error, NO_AUDIO),
         isLimit: errorStatus(error) === 429,
@@ -114,17 +121,31 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
           return
         }
         if ('audioUrl' in clip && clip.state === 'ready' && clip.audioUrl) {
-          clips.current.set(blockId, clip)
-        } else if (wish.current === blockId) {
+          keep(name, clip)
+        } else if (wish.current && clipOf(wish.current) === name) {
           fail(clip.failureMessage ?? NO_AUDIO, 'isLimit' in clip && clip.isLimit)
           return
         }
         serveWish()
         // The learner went to another place while this was made. A sentence that failed is not asked again here.
-        if (now.current.status === 'playing' && blockId !== nextId()) {
+        if (now.current.status === 'playing' && name !== nextClip()) {
           askAhead()
         }
       })
+  }
+
+  function keep(name: string, clip: ReadingAudioAsset) {
+    clips.current.set(name, clip)
+    if (clip.timings.length === 0) {
+      return
+    }
+    // Playing does not wait for this. It is there long before the first pause.
+    void readSounds(clip.audioUrl!).then((sounds) => {
+      if (sounds && isOpen.current && clips.current.get(name) === clip) {
+        clips.current.set(name, { ...clip, timings: waitForSound(clip.timings, sounds) })
+        update({})
+      }
+    })
   }
 
   function serveWish() {
@@ -133,9 +154,9 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
     if (!blockId || !audioRef.current || now.current.status !== 'waiting') {
       return
     }
-    if (clips.current.has(blockId)) {
+    if (clips.current.has(clipOf(blockId))) {
       start(blockId)
-    } else if (asked.current.ahead !== blockId && !asked.current.wish) {
+    } else if (asked.current.ahead !== clipOf(blockId) && !asked.current.wish) {
       // While one request runs, only the newest wish waits. A fast click on Next does not make ten clips.
       ask(blockId, 'wish')
     }
@@ -143,7 +164,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
 
   function askAhead() {
     const next = nextId()
-    if (keepPlaying && next && !asked.current.ahead && asked.current.wish !== next && !clips.current.has(next)) {
+    if (keepPlaying && next && !asked.current.ahead && asked.current.wish !== clipOf(next) && !clips.current.has(clipOf(next))) {
       ask(next, 'ahead')
     }
   }
@@ -155,11 +176,17 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
 
   function start(blockId: string) {
     const audio = audioRef.current!
-    if (loaded.current !== blockId) {
-      loaded.current = blockId
-      audio.src = clips.current.get(blockId)!.audioUrl!
+    const name = clipOf(blockId)
+    const clip = clips.current.get(name)!
+    if (loaded.current !== name) {
+      loaded.current = name
+      audio.src = clip.audioUrl!
       audio.load()
-      audio.playbackRate = rateNow.current
+      audio.playbackRate = clip.playbackRate ?? 1
+    }
+    if (clip.durationMs && now.current.timeMs >= clip.durationMs) {
+      // The place was saved in a slower clip.
+      update({ timeMs: 0 })
     }
     if (Math.abs(audio.currentTime * 1000 - now.current.timeMs) > TIME_STEP_MS) {
       audio.currentTime = now.current.timeMs / 1000
@@ -234,18 +261,26 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
     }
   }
 
-  function changeRate(nextRate: number) {
-    rateNow.current = nextRate
-    setRate(nextRate)
-    if (audioRef.current) {
-      audioRef.current.playbackRate = nextRate
+  /** The other speed is another clip, so the sentence starts again. */
+  function changeSpeed(next: SpeechSpeed) {
+    if (next === speedNow.current) {
+      return
     }
-    save()
+    speedNow.current = next
+    setSpeed(next)
+    // The buttons work also when this is not saved.
+    window.sona.settings.saveReadingPreferences({ speed: next }).catch(() => undefined)
+
+    const { blockId, failure, status, timeMs } = now.current
+    const isPlaying = status === 'playing' || status === 'waiting'
+    if (blockId && (isPlaying || timeMs > 0 || failure)) {
+      goTo(blockId, isPlaying)
+    }
   }
 
   const onPlaying = () => {
     // It was paused, or another sentence was chosen, just before it started.
-    if (wish.current !== loaded.current || !wish.current) {
+    if (!wish.current || clipOf(wish.current) !== loaded.current) {
       return
     }
     hasUnsavedPlace.current = true
@@ -276,11 +311,11 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
   }
 
   const onError = () => {
-    const blockId = loaded.current
-    if (blockId) {
+    const name = loaded.current
+    if (name) {
       loaded.current = null
-      clips.current.delete(blockId)
-      if (blockId === now.current.blockId && now.current.status !== 'idle') {
+      clips.current.delete(name)
+      if (now.current.blockId && name === clipOf(now.current.blockId) && now.current.status !== 'idle') {
         fail(NO_AUDIO)
       }
     }
@@ -333,7 +368,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
   }, [save, saveWords])
 
   const block = useMemo(() => blocks.find(({ id }) => id === state.blockId) ?? null, [blocks, state.blockId])
-  const clip = (state.isHeard && state.blockId && clips.current.get(state.blockId)) || null
+  const clip = (state.isHeard && state.blockId && clips.current.get(clipOf(state.blockId))) || null
   const { highlightedTokenIndex } = useKaraokeSync(block, clip, state.timeMs)
 
   useEffect(() => {
@@ -354,11 +389,11 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying, progress }
     ...state,
     audioProps: { onEnded, onError, onPause, onPlaying, ref: audioRef },
     index: indexOf(state.blockId),
-    rate,
+    speed,
     /** How much of the sentence was heard, from 0 to 1. */
     part: clip?.durationMs ? Math.min(1, state.timeMs / clip.durationMs) : 0,
     spokenTokenIndex: highlightedTokenIndex,
-    changeRate,
+    changeSpeed,
     choose,
     closeFailure: () => update({ failure: null }),
     next: () => step(1),

@@ -4,10 +4,14 @@ import type {
   TtsSpokenEvent,
 } from "@sona/integrations/tts/provider-adapter";
 
+import { SLOW_RATE, type SpeechSpeed } from "@sona/domain/settings/study-preferences";
+
 import type { SpeechPace } from "../limits/speech-pace.js";
 import { SpeechError } from "./speech-error.js";
 
-export const SPEECH_VOICE = "ko-KR-Hyunsu:DragonHDLatestNeural";
+export const SPEECH_VOICE = "ko-KR-HyunsuNeural";
+/** The voice from before. It has one speed, and its clips play until there are new ones. */
+export const HD_VOICE = "ko-KR-Hyunsu:DragonHDLatestNeural";
 export const SPEECH_VOICE_NAME = "Hyunsu";
 export const DEFAULT_SPEECH_REGION = "southeastasia";
 
@@ -17,6 +21,8 @@ const REASON_LIMIT_MS = 4_000;
 const TICKS_PER_MS = 10_000;
 /** 96 kbit a second. The length that the SDK gives is up to a second too short. */
 const BYTES_PER_MS = 12;
+
+const SLOW = `${Math.round((SLOW_RATE - 1) * 100)}%`;
 
 /** What one try gave: a clip, or the little that the package says about a failure. */
 export type SpeechAnswer =
@@ -29,16 +35,19 @@ export interface AzureSpeechOptions {
   pace: Pick<SpeechPace, "take" | "tryTake">;
   /** Only for tests. */
   fetch?: typeof fetch;
-  speak?: (text: string, key: string, region: string, limitMs: number) => Promise<SpeechAnswer>;
+  speak?: (text: string, speed: SpeechSpeed, key: string, region: string, limitMs: number) => Promise<SpeechAnswer>;
 }
 
 export class AzureSpeechProvider implements TtsProviderAdapter {
   readonly id = "azure";
-  readonly voice = SPEECH_VOICE;
   private readonly region: string;
 
   constructor(private readonly options: AzureSpeechOptions) {
     this.region = options.region ?? DEFAULT_SPEECH_REGION;
+  }
+
+  voiceAt(speed: SpeechSpeed): string {
+    return speed === "slow" ? `${SPEECH_VOICE} rate${SLOW}` : SPEECH_VOICE;
   }
 
   isConfigured(): boolean {
@@ -46,11 +55,12 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
   }
 
   /** One request. Ends in at most 19 seconds: 5 for a free place, 10 for the clip, 4 for the reason. */
-  async synthesize(text: string): Promise<TtsProviderResponse> {
+  async synthesize(text: string, speed: SpeechSpeed): Promise<TtsProviderResponse> {
     const key = this.key();
     await this.options.pace.take();
     const answer = await (this.options.speak ?? speakWithAzure)(
       text,
+      speed,
       key,
       this.region,
       SPEECH_LIMIT_MS,
@@ -116,9 +126,21 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
   }
 }
 
+/** The request for one clip. The service speaks slowly itself: a slowed clip sounds fuzzy. */
+export function toSsml(text: string, speed: SpeechSpeed): string {
+  const characters: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
+  const safe = text
+    // XML knows no signs like these, also not as a code.
+    .replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu, " ")
+    .replace(/[&<>"']/g, (character) => characters[character]!);
+  const spoken = speed === "slow" ? `<prosody rate="${SLOW}">${safe}</prosody>` : safe;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="${SPEECH_VOICE}">${spoken}</voice></speak>`;
+}
+
 /** Never throws, and never gives a text of the service back: it could have a part of the key in it. */
 async function speakWithAzure(
   text: string,
+  speed: SpeechSpeed,
   key: string,
   region: string,
   limitMs: number,
@@ -126,7 +148,6 @@ async function speakWithAzure(
   // Loaded at the first new clip, so Sona starts fast and small.
   const sdk = await import("microsoft-cognitiveservices-speech-sdk");
   const config = sdk.SpeechConfig.fromSubscription(key, region);
-  config.speechSynthesisVoiceName = SPEECH_VOICE;
   config.speechSynthesisOutputFormat =
     sdk.SpeechSynthesisOutputFormat.Audio24Khz96KBitRateMonoMp3;
   config.setProperty(sdk.PropertyId.SpeechServiceResponse_RequestWordBoundary, "true");
@@ -159,8 +180,8 @@ async function speakWithAzure(
         const details = sdk.CancellationDetails.fromResult(event.result);
         resolve(explain(details.ErrorCode, String(details.errorDetails)));
       };
-      synthesizer.speakTextAsync(
-        text,
+      synthesizer.speakSsmlAsync(
+        toSsml(text, speed),
         (result) => {
           const done = result.reason === sdk.ResultReason.SynthesizingAudioCompleted;
           if (done && result.audioData.byteLength > 0) {

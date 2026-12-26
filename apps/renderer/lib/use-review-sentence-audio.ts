@@ -6,12 +6,17 @@ import type { ReviewQueueCard } from '@sona/domain/content/review-card'
 
 import { explainError, NOT_READY_MESSAGE } from './web-api'
 
+interface Clip {
+  audioUrl: string
+  playbackRate?: number | undefined
+}
+
 type State = 'none' | 'loading' | 'slow' | 'ready'
 
 /** The sound of the sentence of a card. It plays by itself when the answer opens, and with a click before that. */
 export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: boolean) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const audioUrl = useRef<string | null>(null)
+  const clip = useRef<Clip | null>(null)
   const latestRequest = useRef(0)
   const [state, setState] = useState<State>('none')
   const [failureMessage, setFailureMessage] = useState<string | null>(null)
@@ -19,8 +24,8 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
   const hasSentence = Boolean(card?.back.sentenceContext)
 
   const play = useCallback(async () => {
-    if (audioUrl.current) {
-      return playAudio(audioRef.current, audioUrl.current)
+    if (clip.current) {
+      return playAudio(audioRef.current, clip.current)
     }
 
     if (!cardId || !hasSentence) {
@@ -47,8 +52,8 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
       setState(isReady ? 'ready' : 'none')
       setFailureMessage(asset.failureMessage ?? (isReady ? null : 'Audio is unavailable right now.'))
       if (isReady) {
-        audioUrl.current = asset.audioUrl
-        await playAudio(audioRef.current, asset.audioUrl!)
+        clip.current = { audioUrl: asset.audioUrl!, playbackRate: asset.playbackRate }
+        await playAudio(audioRef.current, clip.current)
       }
     } catch (error) {
       if (isLatest()) {
@@ -63,7 +68,7 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
   useEffect(() => {
     return () => {
       latestRequest.current += 1
-      audioUrl.current = null
+      clip.current = null
       setState('none')
       setFailureMessage(null)
     }
@@ -84,15 +89,16 @@ export function useReviewSentenceAudio(card: ReviewQueueCard | null, isFlipped: 
   }
 }
 
-async function playAudio(audio: HTMLAudioElement | null, url: string) {
+async function playAudio(audio: HTMLAudioElement | null, { audioUrl, playbackRate = 1 }: Clip) {
   if (!audio) {
     return
   }
 
-  if (audio.getAttribute('src') !== url) {
-    audio.src = url
+  if (audio.getAttribute('src') !== audioUrl) {
+    audio.src = audioUrl
     audio.load()
   }
+  audio.playbackRate = playbackRate
   audio.currentTime = 0
 
   // The browser can refuse to play without a click. The button still works then.

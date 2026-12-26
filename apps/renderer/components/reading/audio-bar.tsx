@@ -1,11 +1,16 @@
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, X } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
+
 import type { LessonPlayer } from '../../lib/use-lesson-player'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 
-const RATES = [0.75, 1, 1.25] as const
+const SPEEDS: Array<{ value: SpeechSpeed; label: string }> = [
+  { value: 'slow', label: 'Slow' },
+  { value: 'normal', label: 'Normal' },
+]
 const FOCUS = 'focus-visible:outline-(--bar-text)'
 /** More squares than this are too narrow to see. */
 const MAX_SQUARES = 80
@@ -25,9 +30,8 @@ export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarPr
   const wantsToPlay = status === 'playing' || status === 'waiting'
   const cannotPlay = !isOn || player.failure !== null
   const index = player?.index ?? -1
-  const rate = RATES.reduce((closest, candidate) =>
-    Math.abs(candidate - (player?.rate ?? 1)) < Math.abs(closest - (player?.rate ?? 1)) ? candidate : closest,
-  )
+  const speed = SPEEDS.find(({ value }) => value === player?.speed)
+  const otherSpeed = SPEEDS.find(({ value }) => value !== player?.speed)!
 
   return (
     <section aria-label="Reading audio controls" className="relative z-30 shrink-0">
@@ -103,34 +107,35 @@ export function AudioBar({ blockIds, isLongWait, placeText, player }: AudioBarPr
         </p>
 
         <div aria-label="Speed" className="ml-1 hidden shrink-0 rounded-[3px] border border-(--bar-line) desktop:flex" role="group">
-          {RATES.map((option) => (
+          {SPEEDS.map((option) => (
             <button
-              aria-pressed={rate === option}
+              aria-pressed={speed === option}
               className={cn(
                 'h-11 min-w-11 px-3.5 text-[16px] disabled:opacity-45',
                 FOCUS,
-                rate === option && 'bg-(--bar-text) font-semibold text-(--on-hl)',
+                speed === option && 'bg-(--bar-text) font-semibold text-(--on-hl)',
               )}
               disabled={!isOn}
-              key={option}
-              onClick={() => player?.changeRate(option)}
+              key={option.value}
+              onClick={() => player?.changeSpeed(option.value)}
               type="button"
             >
-              {option}×
+              {option.label}
             </button>
           ))}
         </div>
         <button
-          aria-label={`Speed ${rate}×. Change it`}
+          aria-label={`Speed: ${speed?.label ?? 'loading'}. Change it`}
           className={cn(
-            'h-11 min-w-[58px] shrink-0 border-(--bar-line) font-semibold disabled:opacity-45 tablet:rounded-[3px] tablet:border desktop:hidden',
+            // As wide for "Slow" as for "Normal", so nothing moves on a tap.
+            'h-11 min-w-[72px] shrink-0 border-(--bar-line) font-semibold disabled:opacity-45 tablet:rounded-[3px] tablet:border desktop:hidden',
             FOCUS,
           )}
           disabled={!isOn}
-          onClick={() => player?.changeRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]!)}
+          onClick={() => player?.changeSpeed(otherSpeed.value)}
           type="button"
         >
-          {rate}×
+          {speed?.label}
         </button>
       </div>
     </section>

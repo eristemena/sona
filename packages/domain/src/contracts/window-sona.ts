@@ -1,6 +1,6 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
-import type { ReadingPreferences } from '../settings/study-preferences.js'
+import type { ReadingPreferences, SpeechSpeed } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
 import type {
   CreateArticleFromPasteInput,
@@ -44,7 +44,7 @@ import type {
   WordStudyStatus,
 } from "./content-review.js";
 
-export type { NavigationDestinationId, ReadingPreferences, ResolvedTheme, ThemePreferenceMode }
+export type { NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
 
 export interface ThemeUpdateResult {
   themePreference: ThemePreferenceMode
@@ -122,6 +122,7 @@ export interface WindowSona {
     /** Saves only what is given. */
     saveReadingPreferences(input: Partial<ReadingPreferences>): Promise<ReadingPreferences>;
     validateTextKey(): Promise<ValidateTextKeyResult>;
+    /** At the saved speed. */
     previewVoice(): Promise<PreviewVoiceResult>;
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;
     subscribeThemeChanges(
@@ -148,7 +149,7 @@ export interface WindowSona {
   };
   reading: {
     getReadingSession(contentItemId: string): Promise<ReadingSessionSnapshot>;
-    ensureBlockAudio(blockId: string): Promise<ReadingAudioAsset>;
+    ensureBlockAudio(blockId: string, speed: SpeechSpeed): Promise<ReadingAudioAsset>;
     lookupWord(input: WordLookupInput): Promise<WordLookupResult>;
     explainGrammar(input: GrammarExplanationInput): Promise<WordLookupResult>;
     addToDeck(input: AddToDeckInput): Promise<AddToDeckResult>;

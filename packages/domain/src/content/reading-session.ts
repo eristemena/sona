@@ -19,6 +19,7 @@ export interface ReadingBlock
 export interface ReadingSessionProgress {
   activeBlockId: string | null
   playbackState: ReadingPlaybackState
+  /** The speed of a lesson from before the one speed for all. Not used, and saved as it was. */
   playbackRate: number
   currentTimeMs: number
   highlightedTokenIndex: number | null

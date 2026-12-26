@@ -17,6 +17,7 @@ function installReadingWindowSona() {
       getThemePreference: vi.fn(),
       setThemePreference: vi.fn(),
       subscribeThemeChanges: vi.fn(() => () => undefined),
+      saveReadingPreferences: vi.fn(async () => undefined),
     },
     content: {
       listLibraryItems: vi.fn(),
@@ -35,6 +36,7 @@ function installReadingWindowSona() {
         provenanceDetail: 'Used for playback control validation.',
         squares: true,
         keepPlaying: true,
+        speed: 'slow',
         blocks: [
           {
             id: 'block-1',
@@ -116,10 +118,10 @@ describe('synced reading audio integration', () => {
       expect(screen.getByRole('button', { name: '안녕하세요' })).toHaveAttribute('data-highlighted', 'true')
     })
 
-    await user.click(screen.getByRole('button', { name: '1.25×' }))
-    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
-
-    expect(audio.playbackRate).toBe(1.25)
+    await user.click(screen.getByRole('button', { name: 'Normal' }))
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')
+    expect(audio.currentTime).toBe(0)
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument()
 
     audio.currentTime = 1.3
     await waitFor(() => {
@@ -131,7 +133,7 @@ describe('synced reading audio integration', () => {
       contentItemId: 'item-1',
       activeBlockId: 'block-1',
       playbackState: 'paused',
-      playbackRate: 1.25,
+      playbackRate: 1,
       currentTimeMs: 1300,
       highlightedTokenIndex: 2,
     })
@@ -146,7 +148,7 @@ describe('synced reading audio integration', () => {
     installReadingWindowSona()
     const { reading } = window.sona
     const first = await reading.getReadingSession('item-1')
-    const clip = await reading.ensureBlockAudio('block-1')
+    const clip = await reading.ensureBlockAudio('block-1', 'slow')
     const second = {
       ...first.blocks[0]!,
       id: 'block-2',

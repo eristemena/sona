@@ -11,6 +11,7 @@ import {
   type WordLookupResult,
 } from '@sona/domain/content'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 import { runReadingExposureFlush } from '@sona/data/sqlite/workloads/reading-exposure-flush'
@@ -78,8 +79,8 @@ export class ReadingSessionService {
     };
   }
 
-  ensureBlockAudio(blockId: string) {
-    return this.options.audioCacheService.ensureBlockAudio(blockId);
+  ensureBlockAudio(blockId: string, speed: SpeechSpeed) {
+    return this.options.audioCacheService.ensureBlockAudio(blockId, speed);
   }
 
   private resolveCanonicalCandidate(

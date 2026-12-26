@@ -38,13 +38,13 @@ export function SentenceCount({ onChange, value }: SentenceCountProps) {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2">
+    <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 tablet:grid-cols-[minmax(0,660px)_auto] tablet:justify-start">
       <p className="text-[17px] font-semibold tablet:col-span-2" id={`${id}-label`}>
         How many sentences?
       </p>
       <span
         aria-hidden="true"
-        className="font-ko text-[26px] font-bold leading-none tablet:order-1 tablet:w-10 tablet:text-[32px] desktop:mr-auto"
+        className="font-ko text-[26px] font-bold leading-none tablet:order-1 tablet:w-10 tablet:text-[32px]"
       >
         {value}
       </span>
@@ -55,7 +55,7 @@ export function SentenceCount({ onChange, value }: SentenceCountProps) {
         aria-valuemin={MIN}
         aria-valuenow={value}
         aria-valuetext={`${value} sentences`}
-        className="grid cursor-pointer grid-cols-[repeat(15,minmax(0,1fr))] pb-px pr-px max-tablet:col-span-2 tablet:max-w-[660px] tablet:grid-cols-[repeat(30,minmax(0,1fr))]"
+        className="grid cursor-pointer grid-cols-[repeat(15,minmax(0,1fr))] pb-px pr-px max-tablet:col-span-2 tablet:grid-cols-[repeat(30,minmax(0,1fr))]"
         onClick={onClick}
         onKeyDown={onKeyDown}
         role="slider"

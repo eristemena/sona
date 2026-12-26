@@ -15,6 +15,8 @@ export interface ReadingAudioAsset {
   modelId: string
   voice: string
   timings: WordTiming[]
+  /** Only for a clip that the player has to slow down itself. */
+  playbackRate?: number
   failureMessage?: string
   fromCache: boolean
 }

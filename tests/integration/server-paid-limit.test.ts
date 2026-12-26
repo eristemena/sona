@@ -81,8 +81,8 @@ describe("the limit on paid requests", () => {
     use(6);
     const { blockId, word } = await lesson();
 
-    await server.post("reading/ensureBlockAudio", blockId); // 1, with its word times
-    await server.post("reading/ensureBlockAudio", blockId);
+    await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" }); // 1, with its word times
+    await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" });
     await server.post("reading/lookupWord", word); // 2
     await server.post("reading/lookupWord", word);
     await server.post("settings/validateVoiceKey");
@@ -102,7 +102,7 @@ describe("the limit on paid requests", () => {
     const card = (await server.post("reading/addToDeck", { blockId, token: "날씨가", canonicalForm: "날씨", sentenceContext: SENTENCE })).json().result;
 
     for (const [method, input] of [
-      ["reading/ensureBlockAudio", blockId],
+      ["reading/ensureBlockAudio", { blockId, speed: "slow" }],
       ["reading/lookupWord", word],
       ["reading/explainGrammar", word],
       ["review/ensureSentenceAudio", { reviewCardId: card.reviewCardId }],
@@ -120,34 +120,34 @@ describe("the limit on paid requests", () => {
     expect(server.database.prepare("SELECT * FROM speech_clips").all()).toEqual([]);
 
     now = 60 * MINUTE;
-    expect((await server.post("reading/ensureBlockAudio", blockId)).json().result.state).toBe("ready");
+    expect((await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })).json().result.state).toBe("ready");
     expect((await server.post("reading/lookupWord", word)).json().result.meaning).toBe("weather");
   });
 
   it("does not stop saved clips, saved words and reviews", async () => {
     const { blockId, word } = await lesson();
-    await server.post("reading/ensureBlockAudio", blockId);
+    await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" });
     await server.post("reading/explainGrammar", word);
     await server.post("reading/addToDeck", { blockId, token: "날씨가", canonicalForm: "날씨", sentenceContext: SENTENCE });
     use(0, paid);
     expect(count).toThrow();
 
-    expect((await server.post("reading/ensureBlockAudio", blockId)).json().result.state).toBe("ready");
+    expect((await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })).json().result.state).toBe("ready");
     expect((await server.post("reading/lookupWord", word)).json().result.meaning).toBe("weather");
     expect((await server.post("reading/explainGrammar", word)).json().result.grammarExplanation).toBe("A note.");
     const [card] = (await server.post("review/getQueue")).json().result.cards;
     const clip = await server.post("review/ensureSentenceAudio", { reviewCardId: card.front.id });
     expect(clip.json().result.state).toBe("ready");
     const other = await lesson("새로운 문장이에요.");
-    expect((await server.post("reading/ensureBlockAudio", other.blockId)).statusCode).toBe(429);
+    expect((await server.post("reading/ensureBlockAudio", { blockId: other.blockId, speed: "slow" })).statusCode).toBe(429);
   });
 
   it("tries a clip that failed again, and asks once when two devices ask together", async () => {
     const { blockId } = await lesson();
     speak.mockResolvedValueOnce({ failure: "unreachable" });
-    expect((await server.post("reading/ensureBlockAudio", blockId)).json().result.state).not.toBe("ready");
+    expect((await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })).json().result.state).not.toBe("ready");
 
-    const both = await Promise.all([1, 2].map(() => server.post("reading/ensureBlockAudio", blockId)));
+    const both = await Promise.all([1, 2].map(() => server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })));
     expect(both.map((response) => response.json().result.state)).toEqual(["ready", "ready"]);
     expect(paid).toBe(1);
   });

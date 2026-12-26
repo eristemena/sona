@@ -7,6 +7,7 @@ import type {
   SaveReadingProgressInput,
   WordLookupInput,
 } from "@sona/domain/contracts/content-reading";
+import type { SpeechSpeed } from "@sona/domain/settings/study-preferences";
 import { toPlayableAudio } from "@sona/services/content/audio-file";
 import type { SonaServices } from "@sona/services/create-services";
 
@@ -37,11 +38,19 @@ export function registerReadingRoutes(
   rpc<string>(app, "reading/getReadingSession", id, (contentItemId) =>
     readingSessionService.getReadingSession(contentItemId),
   );
-  rpc<string>(app, "reading/ensureBlockAudio", id, async (blockId) =>
-    toPlayableAudio(
-      await readingSessionService.ensureBlockAudio(blockId),
-      audioUrl,
-    ),
+  rpc<string | { blockId: string; speed: SpeechSpeed }>(
+    app,
+    "reading/ensureBlockAudio",
+    // Only the name of the sentence: a page from before the slow voice, that is still open.
+    { anyOf: [id, object({ blockId: id, speed: oneOf("slow", "normal") })] },
+    async (input) => {
+      const { blockId, speed } =
+        typeof input === "string" ? { blockId: input, speed: "normal" as const } : input;
+      return toPlayableAudio(
+        await readingSessionService.ensureBlockAudio(blockId, speed),
+        audioUrl,
+      );
+    },
   );
   rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup), (input) =>
     readingSessionService.lookupWord(input),

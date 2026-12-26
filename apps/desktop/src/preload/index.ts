@@ -6,6 +6,7 @@ import type {
   ReadingPreferences,
   SaveStudyPreferencesInput,
   SaveStudyPreferencesResult,
+  SpeechSpeed,
   StudyPreferencesSnapshot,
   ThemePreferenceMode,
   ThemeUpdateResult,
@@ -269,10 +270,11 @@ export function createWindowSonaApi(
           contentItemId,
         ) as ReturnType<WindowSona["reading"]["getReadingSession"]>;
       },
-      ensureBlockAudio(blockId: string) {
+      ensureBlockAudio(blockId: string, speed: SpeechSpeed) {
         return preloadIpc.invoke(
           CHANNELS.ensureBlockAudio,
           blockId,
+          speed,
         ) as ReturnType<WindowSona["reading"]["ensureBlockAudio"]>;
       },
       lookupWord(input: WordLookupInput) {

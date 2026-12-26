@@ -1,6 +1,7 @@
 import type { ReadingAudioAsset, ReadingBlock } from '@sona/domain/content'
 import { timeWords } from '@sona/domain/content/speech-words'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import { SpeechError } from '../providers/speech-error.js'
 import type { SpeechClipService } from './speech-clip-service.js'
@@ -17,19 +18,19 @@ export class AudioCacheService {
     return this.options.clips.audioDirectory
   }
 
-  async ensureBlockAudio(blockId: string): Promise<ReadingAudioAsset> {
+  async ensureBlockAudio(blockId: string, speed: SpeechSpeed): Promise<ReadingAudioAsset> {
     const block = this.options.repository.getReadingBlock(blockId)
     if (!block) {
       return createUnavailableAsset(blockId, 'This sentence is not in the lesson any more.')
     }
 
-    const saved = this.findSaved(block)
+    const saved = this.findSaved(block, speed)
     if (saved) {
       return saved
     }
 
     try {
-      return this.toAsset(block, await this.options.clips.ensure(block.korean))
+      return this.toAsset(block, await this.options.clips.ensure(block.korean, speed))
     } catch (error) {
       if (error instanceof SpeechError) {
         return createUnavailableAsset(blockId, error.message)
@@ -38,9 +39,9 @@ export class AudioCacheService {
     }
   }
 
-  private findSaved(block: ReadingBlock): ReadingAudioAsset | null {
+  private findSaved(block: ReadingBlock, speed: SpeechSpeed): ReadingAudioAsset | null {
     const { clips } = this.options
-    const clip = clips.find(block.korean)
+    const clip = clips.findSaved(block.korean, speed)
     if (clip) {
       return this.toAsset(block, clip)
     }
@@ -69,6 +70,7 @@ export class AudioCacheService {
       modelId: clip.modelId,
       voice: clip.voice,
       timings: timeWords(block.korean, block.tokens, clip.words).timings,
+      ...(clip.playbackRate ? { playbackRate: clip.playbackRate } : {}),
       fromCache: clip.fromCache,
     }
   }

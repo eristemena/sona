@@ -73,6 +73,7 @@ export function createServices({
     provider: speechProvider,
     countPaidCall,
   });
+  const getSpeed = () => settingsRepository.getSpeechSpeed();
   const audioCacheService = new AudioCacheService({
     repository: contentRepository,
     clips,
@@ -93,7 +94,7 @@ export function createServices({
       generatedContentService,
       srtImportService,
     }),
-    voiceSettingsService: new VoiceSettingsService({ provider: speechProvider, clips }),
+    voiceSettingsService: new VoiceSettingsService({ provider: speechProvider, clips, getSpeed }),
     settingsRepository,
     contentRepository,
     readingProgressService,
@@ -106,6 +107,7 @@ export function createServices({
     reviewAudioService: new ReviewAudioService({
       repository: contentRepository,
       clips,
+      getSpeed,
     }),
     dailyReviewService: new DailyReviewService({
       repository: contentRepository,

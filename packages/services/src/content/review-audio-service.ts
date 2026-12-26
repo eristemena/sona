@@ -1,5 +1,6 @@
 import type { EnsureReviewSentenceAudioInput, ReviewSentenceAudioAsset } from '@sona/domain/content/review-card'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import { SpeechError } from '../providers/speech-error.js'
 import type { SpeechClipService } from './speech-clip-service.js'
@@ -7,6 +8,7 @@ import type { SpeechClipService } from './speech-clip-service.js'
 interface ReviewAudioServiceOptions {
   repository: SqliteContentLibraryRepository
   clips: SpeechClipService
+  getSpeed: () => SpeechSpeed
 }
 
 export class ReviewAudioService {
@@ -17,7 +19,7 @@ export class ReviewAudioService {
   }
 
   async ensureSentenceAudio({ reviewCardId }: EnsureReviewSentenceAudioInput): Promise<ReviewSentenceAudioAsset> {
-    const { repository, clips } = this.options
+    const { repository, clips, getSpeed } = this.options
     const card = repository.getReviewCard(reviewCardId)
     if (!card) {
       return createUnavailableAsset(reviewCardId, 'This card is not there any more.')
@@ -29,14 +31,17 @@ export class ReviewAudioService {
     }
 
     try {
-      const old = clips.find(sentence) ? null : clips.findOld(sentence)
-      const clip = old ? { ...old, fromCache: true } : await clips.ensure(sentence)
+      const speed = getSpeed()
+      const saved = clips.findSaved(sentence, speed)
+      const old = saved ? null : clips.findOld(sentence)
+      const clip = saved ?? (old ? { ...old, fromCache: true } : await clips.ensure(sentence, speed))
       return {
         reviewCardId: card.id,
         state: 'ready',
         audioFilePath: clip.audioFile,
         modelId: clip.modelId,
         voice: clip.voice,
+        ...('playbackRate' in clip && clip.playbackRate ? { playbackRate: clip.playbackRate } : {}),
         fromCache: clip.fromCache,
       }
     } catch (error) {

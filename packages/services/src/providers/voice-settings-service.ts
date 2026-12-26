@@ -6,7 +6,7 @@ import type {
   ProviderKeyStatus,
   ValidateVoiceKeyResult,
 } from '@sona/domain/contracts/window-sona'
-import { STUDY_PREFERENCES_SAMPLE_TEXT } from '@sona/domain/settings/study-preferences'
+import { STUDY_PREFERENCES_SAMPLE_TEXT, type SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
 
 import type { SpeechClipService } from '../content/speech-clip-service.js'
@@ -16,6 +16,7 @@ import { SpeechError } from './speech-error.js'
 interface VoiceSettingsServiceOptions {
   provider: TtsProviderAdapter
   clips: SpeechClipService
+  getSpeed: () => SpeechSpeed
 }
 
 export class VoiceSettingsService {
@@ -52,7 +53,7 @@ export class VoiceSettingsService {
   /** The sample is saved like every other clip, so only the first time needs the service. */
   async previewVoice(): Promise<PreviewVoiceResult> {
     try {
-      const clip = await this.options.clips.ensure(STUDY_PREFERENCES_SAMPLE_TEXT)
+      const clip = await this.options.clips.ensure(STUDY_PREFERENCES_SAMPLE_TEXT, this.options.getSpeed())
       const audio = await readFile(path.join(this.options.clips.audioDirectory, clip.audioFile))
       return {
         ok: true,

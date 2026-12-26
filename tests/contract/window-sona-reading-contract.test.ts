@@ -13,7 +13,7 @@ describe('window.sona reading preload contract', () => {
     const api = createWindowSonaApi(electronMockState.ipcRenderer)
 
     await api.reading.getReadingSession('item-1')
-    await api.reading.ensureBlockAudio('block-1')
+    await api.reading.ensureBlockAudio('block-1', 'slow')
     await api.reading.lookupWord({ blockId: 'block-1', token: '안녕하세요', tokenIndex: 0, sentenceContext: '안녕하세요.' })
     await api.reading.explainGrammar({ blockId: 'block-1', token: '안녕하세요', tokenIndex: 0, sentenceContext: '안녕하세요.' })
     await api.reading.addToDeck({
@@ -38,7 +38,7 @@ describe('window.sona reading preload contract', () => {
     await api.reading.flushExposureLog({ entries: [{ blockId: 'block-1', token: '안녕하세요', seenAt: 1_716_000_000_000 }] })
 
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(1, 'sona:reading:get-session', 'item-1')
-    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(2, 'sona:reading:ensure-block-audio', 'block-1')
+    expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(2, 'sona:reading:ensure-block-audio', 'block-1', 'slow')
     expect(electronMockState.ipcRenderer.invoke).toHaveBeenNthCalledWith(3, 'sona:reading:lookup-word', {
       blockId: 'block-1',
       token: '안녕하세요',

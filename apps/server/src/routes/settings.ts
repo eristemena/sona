@@ -68,7 +68,10 @@ export function registerSettingsRoutes(
   rpc<Partial<ReadingPreferences>>(
     app,
     "settings/saveReadingPreferences",
-    object({ squares: boolean, keepPlaying: boolean }, ["squares", "keepPlaying"]),
+    object(
+      { squares: boolean, keepPlaying: boolean, speed: oneOf("slow", "normal") },
+      ["squares", "keepPlaying", "speed"],
+    ),
     (input) => saveReadingPreferences(settingsRepository, input),
   );
   rpc(app, "settings/previewVoice", null, () => voiceSettingsService.previewVoice());

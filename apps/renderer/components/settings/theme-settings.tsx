@@ -8,7 +8,9 @@ import type { SaveStudyPreferencesInput } from '@sona/domain/contracts/window-so
 import {
   MAX_ROUND_SIZE,
   STUDY_KOREAN_LEVEL_OPTIONS,
+  DEFAULT_SPEECH_SPEED,
   type ReadingPreferences,
+  type SpeechSpeed,
   type StudyKoreanLevel,
 } from '@sona/domain/settings/study-preferences'
 import { PAID_CALLS_PER_DAY, PAID_CALLS_PER_HOUR } from '@sona/domain/settings/paid-limit'
@@ -29,6 +31,11 @@ import { Switch } from '../ui/switch'
 const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
   { value: 'light', label: 'Paper' },
   { value: 'dark', label: 'Blackboard' },
+]
+
+const SPEED_OPTIONS: Array<{ value: SpeechSpeed; label: string }> = [
+  { value: 'slow', label: 'Slow' },
+  { value: 'normal', label: 'Normal' },
 ]
 
 const SHEET =
@@ -64,7 +71,11 @@ export function ThemeSettings() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveFailure, setSaveFailure] = useState<{ group: 'study' | 'ai'; text: string } | null>(null)
   const [paperFailure, setPaperFailure] = useState<string | null>(null)
-  const [reading, setReading] = useState<ReadingPreferences>({ squares: true, keepPlaying: true })
+  const [reading, setReading] = useState<ReadingPreferences>({
+    squares: true,
+    keepPlaying: true,
+    speed: DEFAULT_SPEECH_SPEED,
+  })
   const [readingFailure, setReadingFailure] = useState<Partial<Record<keyof ReadingPreferences, string>>>({})
   const [voiceName, setVoiceName] = useState('')
   const [voiceText, setVoiceText] = useState<RowText | null>(null)
@@ -79,6 +90,8 @@ export function ThemeSettings() {
   const [question, setQuestion] = useState<'known-words' | 'answers' | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const isOpen = useRef(true)
+  /** "Listen" waits for this, so it always has the speed on the screen. */
+  const speedSave = useRef<Promise<void>>(Promise.resolve())
 
   const load = useCallback(async () => {
     setLoadError(null)
@@ -96,7 +109,7 @@ export function ThemeSettings() {
       }
       setDraft(loaded)
       setSaved(loaded)
-      setReading({ squares: snapshot.squares, keepPlaying: snapshot.keepPlaying })
+      setReading({ squares: snapshot.squares, keepPlaying: snapshot.keepPlaying, speed: snapshot.speed })
       setVoiceName(snapshot.voiceName)
       setKeys({
         voice: { isSet: snapshot.voiceKeyStatus.configured, result: null },
@@ -176,12 +189,12 @@ export function ThemeSettings() {
     ) : null
   }
 
-  function renderReadingRow(name: keyof ReadingPreferences, title: string, text: string) {
+  function renderReadingRow(name: 'squares' | 'keepPlaying', title: string, text: string) {
     const failure = readingFailure[name]
 
     return (
       <Row text={failure ? problem(failure) : ok(text)} title={title}>
-        <Switch checked={reading[name]} label={title} onChange={(isOn) => void changeReading(name, isOn)} />
+        <Switch checked={reading[name]} label={title} onChange={(isOn) => void changeReading({ [name]: isOn })} />
       </Row>
     )
   }
@@ -229,6 +242,19 @@ export function ThemeSettings() {
           </Row>
           {renderReadingRow('squares', 'Squares in lessons', 'Off shows normal lines of text')}
           {renderReadingRow('keepPlaying', 'Keep playing', 'Go on to the next sentence by itself')}
+          <Row
+            text={readingFailure.speed ? problem(readingFailure.speed) : ok('In lessons and in review')}
+            title="Speech speed"
+          >
+            <ChoiceButtons
+              label="Speech speed"
+              onChange={(speed) => {
+                speedSave.current = changeReading({ speed })
+              }}
+              options={SPEED_OPTIONS}
+              value={reading.speed}
+            />
+          </Row>
           <Row text={voiceText ?? ok(`${voiceName}, a Korean man`)} title="Voice">
             <Button onClick={() => void listen()} working={running === 'listen' && 'Loading...'}>
               <Volume2 aria-hidden="true" className="size-[18px]" />
@@ -350,14 +376,16 @@ export function ThemeSettings() {
     }
   }
 
-  async function changeReading(name: keyof ReadingPreferences, isOn: boolean) {
-    setReading((current) => ({ ...current, [name]: isOn }))
+  async function changeReading(change: Partial<ReadingPreferences>) {
+    const name = Object.keys(change)[0] as keyof ReadingPreferences
+    const before = reading[name]
+    setReading((current) => ({ ...current, ...change }))
     setReadingFailure((current) => ({ ...current, [name]: undefined }))
 
     try {
-      await window.sona.settings.saveReadingPreferences({ [name]: isOn })
+      await window.sona.settings.saveReadingPreferences(change)
     } catch (error) {
-      setReading((current) => ({ ...current, [name]: !isOn }))
+      setReading((current) => ({ ...current, [name]: before }))
       setReadingFailure((current) => ({ ...current, [name]: explainError(error, 'This change was not saved.') }))
     }
   }
@@ -383,6 +411,7 @@ export function ThemeSettings() {
     setVoiceText(null)
 
     try {
+      await speedSave.current
       const { ok: isReady, message, audioDataUrl } = await window.sona.settings.previewVoice()
       if (!isOpen.current) {
         return

@@ -4,6 +4,7 @@ import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
 import type { ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
 
@@ -14,6 +15,7 @@ interface LessonOptions {
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
   keepPlaying?: boolean;
+  speed?: SpeechSpeed;
   /** The clips are made one by one, with `finishClip` or `failClip`. */
   isSlow?: boolean;
   /** The voice service gives this reason for these sentences. */
@@ -22,7 +24,7 @@ interface LessonOptions {
 
 /** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
 export async function openLesson(options: LessonOptions = {}) {
-  const { failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, squares = true } = options;
+  const { failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
   const media = pretendMedia();
   const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
   const clipOf = (blockId: string) => ({
@@ -47,8 +49,9 @@ export async function openLesson(options: LessonOptions = {}) {
       progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
       squares,
       keepPlaying,
+      speed,
     })),
-    ensureBlockAudio: vi.fn((blockId: string): Promise<unknown> => {
+    ensureBlockAudio: vi.fn((blockId: string, _speed: SpeechSpeed): Promise<unknown> => {
       if (failures[blockId]) {
         return Promise.reject(failures[blockId]);
       }
@@ -69,7 +72,7 @@ export async function openLesson(options: LessonOptions = {}) {
     saveReadingProgress: vi.fn(async () => undefined),
     flushExposureLog: vi.fn(async () => ({ written: 0 })),
   };
-  const saveReadingPreferences = vi.fn(async () => ({ squares, keepPlaying }));
+  const saveReadingPreferences = vi.fn(async () => ({ squares, keepPlaying, speed }));
   window.sona = { reading, settings: { saveReadingPreferences } } as unknown as WindowSona;
 
   const user = userEvent.setup();

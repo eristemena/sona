@@ -122,7 +122,7 @@ After that:
 - **Voice key**: `npm run server:voice-key` sends the Azure Speech key from the Keychain of this Mac (item `sona-azure-speech`, account `sona`) and never shows it. Sona keeps to the 20 requests a minute of the free tier.
 - **Claude key**: `npm run server:claude-key` does the same for the key of the Claude API (item `sona-claude-api`, account `sona`). All text uses one model, `TEXT_MODEL` in `packages/domain/src/content/generation-request.ts`.
 - **Take a key out**: `sudo sona-admin remove-key <name>` on the server.
-- **Old clips in the new voice**: `sudo sona-admin renew-clips` on the server. It first keeps a copy of everything, then makes at most 15 clips a minute. Sona keeps running, and it can stop and start again.
+- **Old clips in the new voice**: `sudo sona-admin renew-clips` on the server. It first keeps a copy of everything, then makes a slow and a normal clip of each sentence, at most 15 clips a minute. Sona keeps running, and it can stop and start again.
 - **How it is**: `sudo sona-admin status` on the server. `sudo sona-admin` alone shows every command.
 
 ### Backup and Restore
@@ -205,6 +205,7 @@ specs/
   009-go-live/
   010-voice-and-ai/
   011-redesign/
+  012-slower-voice/
 ```
 
 ## Specifications

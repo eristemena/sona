@@ -170,7 +170,7 @@ part_backups() {
   expect "it finds the old clip" "1 sentences have an old clip" 'cat /root/renew'
   expect "it can read the key, and says why it stops" "The voice service does not answer" 'cat /root/renew'
   expect "it says that not everything is done" "exit 1" 'cat /root/renew'
-  expect "a copy from before is kept, and is not a nightly one" "before-new-voice.tar.gz" 'ls /var/backups/sona'
+  expect "a copy from before is kept, and is not a nightly one" "before-slow-voice.tar.gz" 'ls /var/backups/sona'
   expect "a second run keeps that copy" "same" 'cd /var/backups/sona; stat -c "%i %Y" before-* > /root/kept; sona-admin renew-clips >/dev/null 2>&1; stat -c "%i %Y" before-* | cmp - /root/kept && echo same'
   expect "Sona runs, and the old clip still plays" "/audio/one.mp3" "$h login; call reading/ensureBlockAudio '{\"input\":\"a:1\"}'"
   echo "Undo"

@@ -91,6 +91,8 @@ export interface ReviewSentenceAudioAsset {
   audioFilePath: string | null;
   modelId: string;
   voice: string;
+  /** Only for a clip that the player has to slow down itself. */
+  playbackRate?: number;
   failureMessage?: string;
   fromCache: boolean;
 }

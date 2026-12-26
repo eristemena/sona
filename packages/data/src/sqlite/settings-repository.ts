@@ -10,6 +10,8 @@ import {
   DEFAULT_ANNOTATION_CACHE_DAYS,
   DEFAULT_ROUND_SIZE,
   DEFAULT_STUDY_KOREAN_LEVEL,
+  DEFAULT_SPEECH_SPEED,
+  isSpeechSpeed,
   KEEP_PLAYING_SETTING_KEY,
   MAX_ROUND_SIZE,
   normalizeStudyKoreanLevelRecord,
@@ -17,7 +19,9 @@ import {
   SQUARES_SETTING_KEY,
   STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
+  SPEED_SETTING_KEY,
   type ReadingPreferences,
+  type SpeechSpeed,
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
@@ -66,15 +70,27 @@ export class SqliteSettingsRepository {
     return {
       squares: this.isOn(SQUARES_SETTING_KEY),
       keepPlaying: this.isOn(KEEP_PLAYING_SETTING_KEY),
+      speed: this.getSpeechSpeed(),
     };
   }
 
-  setReadingPreferences({ squares, keepPlaying }: Partial<ReadingPreferences>) {
+  getSpeechSpeed(): SpeechSpeed {
+    const existing = this.getSetting(SPEED_SETTING_KEY);
+    const value = existing
+      ? (JSON.parse(existing.value_json) as { value?: unknown }).value
+      : null;
+    return isSpeechSpeed(value) ? value : DEFAULT_SPEECH_SPEED;
+  }
+
+  setReadingPreferences({ squares, keepPlaying, speed }: Partial<ReadingPreferences>) {
     if (squares !== undefined) {
       this.setJsonSetting(SQUARES_SETTING_KEY, { value: squares, updatedAt: Date.now() });
     }
     if (keepPlaying !== undefined) {
       this.setJsonSetting(KEEP_PLAYING_SETTING_KEY, { value: keepPlaying, updatedAt: Date.now() });
+    }
+    if (speed !== undefined) {
+      this.setJsonSetting(SPEED_SETTING_KEY, { value: speed, updatedAt: Date.now() });
     }
   }
 

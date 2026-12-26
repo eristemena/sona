@@ -22,10 +22,10 @@ async function openSettings({ isPhone = false, hasLogin = true } = {}) {
   const server = pretendServer({
     "settings/getThemePreference": () => "light",
     "settings/getStudyPreferences": () => ({
-      ...STUDY, voiceKeyStatus: KEY, textKeyStatus: KEY, voiceName: "Hyunsu", squares: true, keepPlaying: true,
+      ...STUDY, voiceKeyStatus: KEY, textKeyStatus: KEY, voiceName: "Hyunsu", squares: true, keepPlaying: true, speed: "slow",
     }),
     "settings/saveStudyPreferences": (input: object) => ({ ...STUDY, ...input }),
-    "settings/saveReadingPreferences": (input: object) => ({ squares: true, keepPlaying: true, ...input }),
+    "settings/saveReadingPreferences": (input: object) => ({ squares: true, keepPlaying: true, speed: "slow", ...input }),
     "settings/setThemePreference": (mode: string) => ({ mode, resolvedTheme: "dark" }),
   });
   pretendWindow({ isPhone });
@@ -51,7 +51,7 @@ describe("the groups", () => {
     expect(screen.getAllByRole("heading").map(({ textContent }) => textContent)).toEqual([
       "Settings", "Reading", "Study", "AI use", "Connections and login",
     ]);
-    expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "Keep playing", "Voice"]);
+    expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "Keep playing", "Speech speed", "Voice"]);
     expect(rowNames("Study")).toEqual(["First cards on Today", "My Korean level", "Known words"]);
     expect(rowNames("AI use")).toEqual(["Limit for new AI and audio", "Remember word answers", "Saved word answers"]);
     expect(rowNames("Connections and login")).toEqual(["AI for words and grammar", "Voice service", "This device"]);
@@ -99,6 +99,28 @@ describe("a change", () => {
     await user.click(within(group(name)).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(requests.length).toBeGreaterThan(before);
+  });
+
+  it("of the speech speed is saved before the voice is played", async () => {
+    const { answers, requests, user } = await openSettings();
+    let finish: (saved: object) => void = () => undefined;
+    answers["settings/saveReadingPreferences"] = () => new Promise((resolve) => { finish = resolve; });
+    answers["settings/previewVoice"] = () => ({ ok: false, message: "No voice here.", audioDataUrl: null });
+    expect(screen.getByRole("radio", { name: "Slow" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Normal" }));
+    await user.click(screen.getByRole("button", { name: "Listen" }));
+    await waitFor(() => expect(requests).toContainEqual({ method: "settings/saveReadingPreferences", input: { speed: "normal" } }));
+    expect(requests.map(({ method }) => method)).not.toContain("settings/previewVoice");
+    finish({});
+    expect(await screen.findByText("No voice here.")).toBeVisible();
+  });
+
+  it("of the speech speed that was not saved says so, and goes back", async () => {
+    const { answers, user } = await openSettings();
+    answers["settings/saveReadingPreferences"] = () => new Error("stopped");
+    await user.click(screen.getByRole("radio", { name: "Normal" }));
+    expect(await within(group("Reading")).findByText(/Sona cannot reach the server/)).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Slow" })).toBeChecked();
   });
 
   it("of the paper that was not saved says so in its row", async () => {

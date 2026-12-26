@@ -379,14 +379,15 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
 - With no word chosen: "Click a word to see what it means." in `--soft`. On a phone and at 768 px there is no note then.
 
-**Audio bar**, 88 px, always at the bottom: previous, Play, next, repeat, one square for each sentence, "7 of 30", and speed 0.75×, 1×, 1.25×.
+**Audio bar**, 88 px, always at the bottom: previous, Play, next, repeat, one square for each sentence, "7 of 30", and the speed: Slow, Normal.
 
 - When a sentence ends, the next one starts. "Keep playing" in Settings can turn this off. **(NEW)**
 - A click on a square goes to that sentence.
+- The speed is one setting for all lessons and review. When it changes while a sentence plays, that sentence starts again.
 - **Changed from today:** the squares replace the slider. You can go to a sentence, but not to a second inside a sentence. The repeat button starts the sentence again.
 - While the lesson itself is loading, Play is at 45% and the squares are empty.
 - The place of "7 of 30" has a fixed width, so the squares do not move when its text changes.
-- 641 to 1199 px and phone: speed is one button that changes on each tap. The phone bar is 78 px, without the squares.
+- 641 to 1199 px and phone: the speed is one button, "Slow" or "Normal", that changes on each tap. It is as wide for both words. The phone bar is 78 px, without the squares.
 - Phone: the three dots at the top hold the squares switch and "Edit lesson".
 
 **Audio that is not ready.** With "Keep playing", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
@@ -487,7 +488,7 @@ Changes are saved at once. There is no Save button, and no main action.
 
 | Group | Settings |
 |---|---|
-| Reading | Paper, Squares in lessons **(NEW)**, Keep playing **(NEW)**, Voice |
+| Reading | Paper, Squares in lessons **(NEW)**, Keep playing **(NEW)**, Speech speed **(NEW)**, Voice |
 | Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words |
 | AI use | Limit for new AI and audio (text only), Remember word answers, Saved word answers |
 | Connections and login | AI for words and grammar, Voice service, This device |
@@ -510,6 +511,8 @@ Changes are saved at once. There is no Save button, and no main action.
 The texts come from the server. Show them as they are. The same texts show in the word note, in Add a lesson and under the audio.
 
 **Service names:** use only the names in the first column: "AI for words and grammar" and "Voice service". Do not write "Claude API Key (Text)" or "Azure Speech Key (TTS)" as labels. "Claude" is only in the messages of the server. Never write Azure, OpenAI or OpenRouter.
+
+**Speech speed.** Two choices, "Slow" and "Normal", with "In lessons and in review" under the name. Slow is chosen at first.
 
 **Voice.** There is one voice, so there is no list. The row shows "Hyunsu, a Korean man" and "Listen". The name comes from the server. While Sona gets the audio, the button says "Loading..." and keeps its colour. While it plays: "Previewing Hyunsu."
 
@@ -707,6 +710,7 @@ Sona could not do these before the redesign.
 | Your place in each lesson | Library | Yes. "Finished" after the last sentence, then again from sentence 1 |
 | Number keys and space | Home, Review | Yes |
 | Switch for the squares | Reading, Settings | Yes |
+| One speed, Slow or Normal | Reading, Settings, Review | Yes. Slow at first |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
 

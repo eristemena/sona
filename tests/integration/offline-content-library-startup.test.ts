@@ -230,7 +230,7 @@ describe('offline content-library startup', () => {
       clips: new SpeechClipService({
         repository: new SqliteSpeechClipRepository(database),
         audioDirectory: path.join(path.dirname(databasePath), "reading-audio-cache"),
-        provider: { id: "azure", voice: "test", isConfigured: () => false, synthesize: async () => { throw new SpeechError("no-key") }, checkKey: async () => undefined },
+        provider: { id: "azure", voiceAt: () => "test", isConfigured: () => false, synthesize: async () => { throw new SpeechError("no-key") }, checkKey: async () => undefined },
       }),
     });
     const readingSessionService = new ReadingSessionService({
@@ -281,7 +281,7 @@ describe('offline content-library startup', () => {
     }
 
     const snapshot = await getReadingSessionHandler(undefined, contentItemId);
-    const audioAsset = await ensureBlockAudioHandler(undefined, blockId);
+    const audioAsset = await ensureBlockAudioHandler(undefined, blockId, "slow");
 
     expect(snapshot).toMatchObject({
       contentItemId,

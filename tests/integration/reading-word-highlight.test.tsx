@@ -21,18 +21,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const open = async (playbackRate = 1) => {
-  const lesson = await openLesson({ sentences: ["네 정말 좋아요"], progress: { playbackRate } });
+/** `playbackRate`: a clip of the HD voice, which the player slows down itself. */
+const open = async (playbackRate?: number) => {
+  const lesson = await openLesson({ sentences: ["네 정말 좋아요"] });
   lesson.reading.ensureBlockAudio.mockResolvedValue({
-    blockId: "s1", state: "ready", audioUrl: "/audio/s1.mp3", durationMs: 1000, modelId: "m", voice: "v", fromCache: true,
+    blockId: "s1", state: "ready", audioUrl: "/audio/s1.mp3", durationMs: 1000, modelId: "m", voice: "v", fromCache: true, ...(playbackRate ? { playbackRate } : {}),
     timings: words.map((surface, tokenIndex) => ({ tokenIndex, surface, startMs: times[tokenIndex]![0], endMs: times[tokenIndex]![1] })),
   });
   return lesson;
 };
 
 describe("the highlight while a clip plays", () => {
-  it.each([0.75, 1, 1.25])("is on every word in turn, also on a short one (speed %s)", async (rate) => {
-    const lesson = await open(rate);
+  it.each([0.75, undefined])("is on every word in turn, also on a short one (clip with %s)", async (playbackRate) => {
+    const rate = playbackRate ?? 1;
+    const lesson = await open(playbackRate);
     let seconds = 0;
     Object.defineProperty(lesson.audio, "currentTime", { get: () => seconds, set: () => undefined });
     await lesson.press("Play");

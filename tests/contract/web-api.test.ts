@@ -69,7 +69,7 @@ describe("web API: reading", () => {
   it("returns a playable address for a saved clip and serves ranges", async () => {
     const api = createWebSonaApi();
     const { id, blockId } = await saveLesson(api);
-    const asset = await api.reading.ensureBlockAudio(blockId);
+    const asset = await api.reading.ensureBlockAudio(blockId, "normal");
     expect(asset.state).toBe("ready");
     expect(asset.audioUrl).toMatch(/^\/audio\/[0-9a-f]{64}\.mp3$/);
     expect(asset).not.toHaveProperty("audioFilePath");

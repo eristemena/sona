@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runShellMigrations } from "@sona/data/sqlite/migrations/run-migrations";
 import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
 import Database from "better-sqlite3";
+import { JSDOM } from "jsdom";
 
 import { SpeechPace } from "../../packages/services/src/limits/speech-pace.js";
-import { AzureSpeechProvider, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
+import { AzureSpeechProvider, toSsml, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
 import { pretendSpeak } from "../setup/speech.js";
 
 const KEY = "not-a-real-voice-key-1234567890";
@@ -74,17 +75,29 @@ describe("the voice service", () => {
   const provider = (options: Partial<ConstructorParameters<typeof AzureSpeechProvider>[0]> = {}) =>
     new AzureSpeechProvider({ getKey: () => KEY, pace: createPace(), speak: pretendSpeak, ...options });
   const failing = (failure: Extract<SpeechAnswer, { failure: unknown }>["failure"], code = 400) =>
-    provider({ speak: async () => ({ failure }), fetch: status(code) }).synthesize("안녕");
+    provider({ speak: async () => ({ failure }), fetch: status(code) }).synthesize("안녕", "normal");
 
   it("gives a clip with the times of the words", async () => {
-    const clip = await provider().synthesize("안녕 세상");
+    const clip = await provider().synthesize("안녕 세상", "normal");
     expect(clip.durationMs).toBe(1000);
     expect(clip.events).toHaveLength(2);
   });
 
+  it("speaks slowly itself, and gets every sign of a sentence as text", () => {
+    const text = `<b>"나 & 너"</b> it's\u0000\u000b\ud800 끝`;
+    for (const speed of ["slow", "normal"] as const) {
+      const ssml = toSsml(text, speed);
+      const page = new JSDOM(ssml, { contentType: "text/xml" }).window.document;
+      expect(page.querySelector("voice")!.getAttribute("name")).toBe("ko-KR-HyunsuNeural");
+      expect(page.querySelector("prosody")?.getAttribute("rate")).toBe(speed === "slow" ? "-25%" : undefined);
+      expect(page.querySelector("voice")!.querySelector("b")).toBeNull();
+      expect(page.documentElement.textContent!.replace(/ +/g, " ")).toBe(`<b>"나 & 너"</b> it's 끝`);
+    }
+  });
+
   it("sends nothing without a key", async () => {
     const speak = vi.fn(pretendSpeak);
-    await expect(provider({ getKey: () => " ", speak }).synthesize("안녕")).rejects.toThrow("has no key yet");
+    await expect(provider({ getKey: () => " ", speak }).synthesize("안녕", "normal")).rejects.toThrow("has no key yet");
     expect(speak).not.toHaveBeenCalled();
   });
 

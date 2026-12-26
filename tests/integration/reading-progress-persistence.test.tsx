@@ -49,6 +49,7 @@ function installReadingWindowSona() {
         provenanceDetail: 'Used for persisted progress validation.',
         squares: true,
         keepPlaying: true,
+        speed: 'slow',
         blocks: [
           {
             id: 'block-1',
@@ -105,7 +106,7 @@ describe('reading progress persistence integration', () => {
     cleanup()
   })
 
-  it('restores the saved sentence, the time in it and the speed when reading is reopened', async () => {
+  it('restores the saved sentence, and the time in it when reading is reopened', async () => {
     const { ensureBlockAudio } = installReadingWindowSona()
 
     const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
@@ -115,11 +116,12 @@ describe('reading progress persistence integration', () => {
     // Nothing is asked and nothing is yellow before the learner wants to hear it.
     expect(ensureBlockAudio).not.toHaveBeenCalled()
     expect(container.querySelector('[data-highlighted]')).toBeNull()
-    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
+    // The speed of a lesson from before is not used.
+    expect(screen.getByRole('button', { name: 'Slow' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('slider', { name: 'Sentence' })).toHaveAttribute('aria-valuetext', 'sentence 2 of 2')
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Play' }))
-    expect(ensureBlockAudio).toHaveBeenCalledWith('block-2')
+    expect(ensureBlockAudio).toHaveBeenCalledWith('block-2', 'slow')
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '천천히' })).toHaveAttribute('data-highlighted', 'true')
     })

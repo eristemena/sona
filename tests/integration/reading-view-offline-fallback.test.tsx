@@ -118,6 +118,7 @@ describe('reading view offline fallback integration', () => {
           provenanceDetail: 'Saved playback state should remain visible offline.',
           squares: true,
           keepPlaying: true,
+          speed: 'normal',
           blocks: [
             {
               id: 'block-1',
@@ -163,10 +164,10 @@ describe('reading view offline fallback integration', () => {
     render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
 
     expect(await screen.findByText('Offline reading resume')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Play' }))
     expect(await screen.findByText('Sona has no key for the voice service yet.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

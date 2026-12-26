@@ -5,9 +5,11 @@ import path from 'node:path'
 
 import type { OldClip, SqliteSpeechClipRepository } from '@sona/data/sqlite/speech-clip-repository'
 import { locateSpokenWords, normalizeSpeechText, type SpokenRange } from '@sona/domain/content/speech-words'
+import { SLOW_RATE, type SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
 
 import type { CountPaidCall } from '../limits/paid-limit.js'
+import { HD_VOICE } from '../providers/azure-speech.js'
 import { buildOldAudioFileName, hasCachedAudioFile, hashOldText } from './audio-file-cache.js'
 import { resolveAudioFile } from './audio-file.js'
 
@@ -17,6 +19,8 @@ export interface SpeechClip {
   modelId: string
   words: SpokenRange[]
   durationMs: number
+  /** Only for a clip that the player has to slow down itself. */
+  playbackRate?: number
   fromCache: boolean
 }
 
@@ -27,7 +31,7 @@ interface SpeechClipServiceOptions {
   countPaidCall?: CountPaidCall | undefined
 }
 
-/** Finds or makes the clip of a text. The same text has one clip, also in review. */
+/** Finds or makes the clip of a text. The same text has one clip for each speed, also in review. */
 export class SpeechClipService {
   readonly audioDirectory: string
   /** One request, also when two devices ask for the same clip. */
@@ -38,8 +42,26 @@ export class SpeechClipService {
     mkdirSync(this.audioDirectory, { recursive: true })
   }
 
-  find(text: string): SpeechClip | null {
-    const clip = this.options.repository.find(this.keyOf(normalizeSpeechText(text)))
+  /** What can play now: the clip of this speed, or else the one of the HD voice from before. */
+  findSaved(text: string, speed: SpeechSpeed): SpeechClip | null {
+    const clip = this.find(text, speed)
+    if (clip) {
+      return clip
+    }
+    const hd = this.findHd(text)
+    return hd && speed === 'slow' ? { ...hd, playbackRate: SLOW_RATE } : hd
+  }
+
+  find(text: string, speed: SpeechSpeed): SpeechClip | null {
+    return this.findIn(text, this.options.provider.voiceAt(speed))
+  }
+
+  findHd(text: string): SpeechClip | null {
+    return this.findIn(text, HD_VOICE)
+  }
+
+  private findIn(text: string, voice: string): SpeechClip | null {
+    const clip = this.options.repository.find(this.keyOf(normalizeSpeechText(text), voice))
     return clip && this.hasFile(clip.audioFile)
       ? {
           audioFile: clip.audioFile,
@@ -53,7 +75,7 @@ export class SpeechClipService {
   }
 
   /**
-   * The clip of the voice from before, only when it has this same text. It plays as long as
+   * The clip of the first voice of Sona, only when it has this same text. It plays as long as
    * there is no new clip.
    */
   findOld(text: string, blockId: string | null = null): OldClip | null {
@@ -76,29 +98,31 @@ export class SpeechClipService {
   }
 
   /** Throws a SpeechError with the reason when there is no clip and none can be made. */
-  async ensure(text: string): Promise<SpeechClip> {
-    const saved = this.find(text)
+  async ensure(text: string, speed: SpeechSpeed): Promise<SpeechClip> {
+    const saved = this.find(text, speed)
     if (saved) {
       return saved
     }
 
     const normalized = normalizeSpeechText(text)
-    const running = this.inProgress.get(normalized)
+    const voice = this.options.provider.voiceAt(speed)
+    const name = `${voice} ${normalized}`
+    const running = this.inProgress.get(name)
     if (running) {
       return running
     }
 
-    const request = this.create(normalized).finally(() => this.inProgress.delete(normalized))
-    this.inProgress.set(normalized, request)
+    const request = this.create(normalized, speed, voice).finally(() => this.inProgress.delete(name))
+    this.inProgress.set(name, request)
     return request
   }
 
-  private async create(text: string): Promise<SpeechClip> {
+  private async create(text: string, speed: SpeechSpeed, voice: string): Promise<SpeechClip> {
     const { provider, repository, countPaidCall } = this.options
     if (provider.isConfigured()) {
       countPaidCall?.()
     }
-    const { audioData, durationMs, events } = await provider.synthesize(text)
+    const { audioData, durationMs, events } = await provider.synthesize(text, speed)
 
     // The name comes from the sound, so a file always belongs to the word times in its row.
     const audioFile = `${createHash('sha256').update(audioData).digest('hex')}.mp3`
@@ -107,14 +131,13 @@ export class SpeechClipService {
     await writeFile(unfinished, audioData, { flush: true, mode: 0o600 })
     await rename(unfinished, file)
 
-    const clip = { ...this.keyOf(text), audioFile, words: locateSpokenWords(text, events), durationMs }
+    const clip = { ...this.keyOf(text, voice), audioFile, words: locateSpokenWords(text, events), durationMs }
     repository.save({ ...clip, createdAt: Date.now() })
-    return { audioFile, voice: clip.voice, modelId: clip.provider, words: clip.words, durationMs, fromCache: false }
+    return { audioFile, voice, modelId: clip.provider, words: clip.words, durationMs, fromCache: false }
   }
 
-  private keyOf(normalized: string) {
-    const { id, voice } = this.options.provider
-    return { textHash: createHash('sha256').update(normalized).digest('hex'), provider: id, voice }
+  private keyOf(normalized: string, voice: string) {
+    return { textHash: createHash('sha256').update(normalized).digest('hex'), provider: this.options.provider.id, voice }
   }
 
   private hasFile(stored: string): boolean {

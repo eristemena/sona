@@ -115,10 +115,10 @@ describe('reading session startup benchmark', () => {
       clips: new SpeechClipService({
         repository: new SqliteSpeechClipRepository(database),
         audioDirectory: path.join(directory, 'reading-audio-cache'),
-        provider: { id: "azure", voice: "test", isConfigured: () => true, synthesize, checkKey: async () => undefined },
+        provider: { id: "azure", voiceAt: () => "test", isConfigured: () => true, synthesize, checkKey: async () => undefined },
       }),
     })
-    await audioCacheService.ensureBlockAudio(activeBlockId)
+    await audioCacheService.ensureBlockAudio(activeBlockId, 'slow')
 
     const readingSessionService = new ReadingSessionService({
       repository,
@@ -143,7 +143,7 @@ describe('reading session startup benchmark', () => {
 
     const startedAt = performance.now()
     const session = readingSessionService.getReadingSession(contentItemId)
-    const asset = await readingSessionService.ensureBlockAudio(activeBlockId)
+    const asset = await readingSessionService.ensureBlockAudio(activeBlockId, 'slow')
     const elapsedMs = performance.now() - startedAt
 
     expect(session.blocks).toHaveLength(120)

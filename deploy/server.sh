@@ -202,7 +202,7 @@ newest_backup() {
 }
 
 renew_clips() {
-  local kept=$backups/before-new-voice.tar.gz unit=sona-renew-clips
+  local kept=$backups/before-slow-voice.tar.gz unit=sona-renew-clips
   is_live || stop "Sona does not run."
   # The nightly backup never removes this name. A second run keeps the first copy.
   if [ ! -f "$kept" ]; then

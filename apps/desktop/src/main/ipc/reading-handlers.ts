@@ -4,6 +4,7 @@ import { toFileUrlAudio } from './file-url-audio.js'
 
 import { READING_CHANNELS } from '@sona/domain/contracts/content-reading'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import { AudioCacheService } from '@sona/services/content/audio-cache-service'
 import { ReadingProgressService } from '@sona/services/content/reading-progress-service'
 import { ReadingSessionService } from '@sona/services/content/reading-session-service'
@@ -28,9 +29,9 @@ export function registerReadingHandlers(
     return options.readingSessionService.getReadingSession(contentItemId)
   })
 
-  runtime.ipcMain.handle(READING_CHANNELS.ensureBlockAudio, (_event, blockId: string) => {
+  runtime.ipcMain.handle(READING_CHANNELS.ensureBlockAudio, (_event, blockId: string, speed: SpeechSpeed) => {
     return options.readingSessionService
-      .ensureBlockAudio(blockId)
+      .ensureBlockAudio(blockId, speed)
       .then((asset) => toFileUrlAudio(asset, options.audioCacheService.getCacheDirectory()))
   })
 
