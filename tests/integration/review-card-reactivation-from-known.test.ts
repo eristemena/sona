@@ -95,7 +95,7 @@ describe('review card reactivation from known', () => {
     const knownWordService = new KnownWordService({
       repository,
       now: () => createdAt + 900,
-      activeReviewCardLimit: 3,
+      activeNewCardLimit: 3,
     })
     const dailyReviewService = new DailyReviewService({
       repository,

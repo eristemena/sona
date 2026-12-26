@@ -46,18 +46,17 @@ export class ReviewCardService {
       );
     }
 
-    const duplicate =
-      this.options.repository.findActiveReviewCard(canonicalForm);
+    const createdAt = this.now();
+    const duplicate = this.options.repository.findReviewCardByCanonical(
+      canonicalForm,
+      ["active", "deferred"],
+    );
     if (duplicate) {
-      return createDuplicateBlockedResult(duplicate);
+      return duplicate.activationState === "active"
+        ? createDuplicateBlockedResult(duplicate)
+        : createDeferredResult(duplicate);
     }
 
-    const createdAt = this.now();
-    const activationState =
-      this.options.repository.countReviewCards(["active"]) >=
-      this.activeNewCardLimit
-        ? "deferred"
-        : "active";
     const reviewCard: ReviewCardRecord = createPersistedReviewCard({
       id: randomUUID(),
       canonicalForm,
@@ -71,13 +70,18 @@ export class ReviewCardService {
       sentenceContextHash: hashSentenceContext(input.sentenceContext),
       sentenceContext: input.sentenceContext,
       sentenceTranslation: input.sentenceTranslation ?? null,
-      activationState,
       createdAt,
     });
 
+    // Every new card waits first, so it never starts before an older one.
     this.options.repository.saveReviewCard(reviewCard);
+    this.options.repository.startWaitingReviewCards(
+      this.activeNewCardLimit,
+      createdAt,
+    );
 
-    return activationState === "active"
+    return this.options.repository.getReviewCard(reviewCard.id)
+      ?.activationState === "active"
       ? createCreatedResult(reviewCard)
       : createDeferredResult(reviewCard);
   }
@@ -132,7 +136,6 @@ function createPersistedReviewCard(input: {
   sentenceContextHash: string;
   sentenceContext: string;
   sentenceTranslation: string | null;
-  activationState: ReviewCardRecord["activationState"];
   createdAt: number;
 }): ReviewCardRecord {
   const card = createEmptyCard(new Date(input.createdAt));
@@ -159,7 +162,7 @@ function createPersistedReviewCard(input: {
     reps: card.reps,
     lapses: card.lapses,
     lastReviewAt: card.last_review ? card.last_review.getTime() : null,
-    activationState: input.activationState,
+    activationState: "deferred",
     createdAt: input.createdAt,
     updatedAt: input.createdAt,
   };

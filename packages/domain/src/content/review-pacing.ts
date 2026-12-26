@@ -1,12 +1,2 @@
-import type { ReviewCardActivationState } from './review-card.js'
-
+/** How many cards without a review can be active at one time. The other saved words wait. */
 export const DEFAULT_ACTIVE_NEW_CARD_LIMIT = 50
-
-export interface ReviewPacingSnapshot {
-  activeCardCount: number
-  activeNewCardLimit: number
-}
-
-export function resolveReviewCardActivationState(snapshot: ReviewPacingSnapshot): Exclude<ReviewCardActivationState, 'duplicate-blocked'> {
-  return snapshot.activeCardCount >= snapshot.activeNewCardLimit ? 'deferred' : 'active'
-}

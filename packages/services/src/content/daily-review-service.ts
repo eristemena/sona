@@ -12,6 +12,7 @@ import type {
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
 } from '@sona/domain/content/review-card'
+import { DEFAULT_ACTIVE_NEW_CARD_LIMIT } from '@sona/domain/content/review-pacing'
 import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
 import type {
   DueReviewCard,
@@ -23,6 +24,7 @@ interface DailyReviewServiceOptions {
   repository: SqliteContentLibraryRepository
   settingsRepository: SqliteSettingsRepository
   now?: () => number
+  activeNewCardLimit?: number
 }
 
 const DEFAULT_QUEUE_LIMIT = 50
@@ -35,14 +37,18 @@ export class ReviewAlreadyRecordedError extends Error {
 
 export class DailyReviewService {
   private readonly now: () => number
+  private readonly activeNewCardLimit: number
   private readonly scheduler = fsrs()
 
   constructor(private readonly options: DailyReviewServiceOptions) {
     this.now = options.now ?? (() => Date.now())
+    this.activeNewCardLimit = options.activeNewCardLimit ?? DEFAULT_ACTIVE_NEW_CARD_LIMIT
   }
 
   getQueue(limit?: number): ReviewQueueSnapshot {
     const generatedAt = this.now()
+    // Today and Review both come here, so this is where a waiting card gets a free place.
+    this.options.repository.startWaitingReviewCards(this.activeNewCardLimit, generatedAt)
     const dueCount = this.options.repository.countDueReviewCards(generatedAt)
     const cards = this.options.repository
       .listDueReviewCards(generatedAt, clampReviewQueueLimit(limit))

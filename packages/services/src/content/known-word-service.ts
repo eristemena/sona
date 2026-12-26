@@ -1,6 +1,7 @@
 import {
   normalizeKnownWord,
 } from '@sona/domain/content/known-word'
+import { DEFAULT_ACTIVE_NEW_CARD_LIMIT } from '@sona/domain/content/review-pacing'
 import type {
   ClearKnownWordInput,
   ClearKnownWordResult,
@@ -14,19 +15,17 @@ import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-l
 interface KnownWordServiceOptions {
   repository: SqliteContentLibraryRepository
   now?: () => number
-  activeReviewCardLimit?: number
+  activeNewCardLimit?: number
 }
-
-const DEFAULT_ACTIVE_REVIEW_CARD_LIMIT = 20
 
 export class KnownWordService {
   private readonly now: () => number
-  private readonly activeReviewCardLimit: number
+  private readonly activeNewCardLimit: number
 
   constructor(private readonly options: KnownWordServiceOptions) {
     this.now = options.now ?? (() => Date.now())
-    this.activeReviewCardLimit =
-      options.activeReviewCardLimit ?? DEFAULT_ACTIVE_REVIEW_CARD_LIMIT
+    this.activeNewCardLimit =
+      options.activeNewCardLimit ?? DEFAULT_ACTIVE_NEW_CARD_LIMIT
   }
 
   markKnownWord(input: MarkKnownWordInput): MarkKnownWordResult {
@@ -84,23 +83,22 @@ export class KnownWordService {
     }
 
     // Undo in Review names its card. It was active, so it is active again.
-    const activationState =
-      !input.reviewCardId &&
-      this.options.repository.countReviewCards(['active']) >=
-        this.activeReviewCardLimit
-        ? 'deferred'
-        : 'active'
-
+    // Only a card without a review needs a free place.
+    const updatedAt = this.now()
+    const needsPlace = !input.reviewCardId && reviewCard.reps === 0
     this.options.repository.setReviewCardActivationState(
       reviewCard.id,
-      activationState,
-      this.now(),
+      needsPlace ? 'deferred' : 'active',
+      updatedAt,
     )
+    this.options.repository.startWaitingReviewCards(this.activeNewCardLimit, updatedAt)
+    const isActive =
+      this.options.repository.getReviewCard(reviewCard.id)?.activationState === 'active'
 
     return {
       canonicalForm,
       affectedReviewCardId: reviewCard.id,
-      activationState,
+      activationState: isActive ? 'active' : 'deferred',
     }
   }
 

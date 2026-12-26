@@ -1008,47 +1008,6 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  findActiveReviewCard(canonicalForm: string): ReviewCardRecord | null {
-    const row = this.database
-      .prepare(
-        `
-          SELECT
-            id,
-            canonical_form,
-            surface,
-            meaning,
-            grammar_pattern,
-            grammar_details,
-            romanization,
-            sentence_context,
-            sentence_translation,
-            source_block_id,
-            source_content_item_id,
-            sentence_context_hash,
-            fsrs_state,
-            due_at,
-            stability,
-            difficulty,
-            elapsed_days,
-            scheduled_days,
-            reps,
-            lapses,
-            last_review_at,
-            activation_state,
-            created_at,
-            updated_at
-          FROM review_cards
-          WHERE canonical_form = ?
-            AND activation_state = 'active'
-          ORDER BY created_at DESC
-          LIMIT 1
-        `,
-      )
-      .get(canonicalForm) as ReviewCardRow | undefined;
-
-    return row ? mapReviewCardRow(row) : null;
-  }
-
   getReviewCard(reviewCardId: string): ReviewCardRecord | null {
     const row = this.database
       .prepare(
@@ -1088,25 +1047,32 @@ export class SqliteContentLibraryRepository {
     return row ? mapReviewCardRow(row) : null;
   }
 
-  countReviewCards(
-    activationStates: ReviewCardActivationState[] = ["active"],
-  ): number {
-    if (activationStates.length === 0) {
-      return 0;
-    }
-
-    const placeholders = activationStates.map(() => "?").join(", ");
-    const row = this.database
+  /**
+   * Starts waiting cards, the oldest first, while fewer than `limit` active cards have no review.
+   * They are due now, so they come after the cards that are due already.
+   */
+  startWaitingReviewCards(limit: number, now: number): void {
+    this.database
       .prepare(
         `
-          SELECT COUNT(*) AS total
-          FROM review_cards
-          WHERE activation_state IN (${placeholders})
+          UPDATE review_cards
+          SET activation_state = 'active',
+              due_at = MAX(due_at, @now),
+              updated_at = @now
+          WHERE id IN (
+            SELECT id
+            FROM review_cards
+            WHERE activation_state = 'deferred'
+            ORDER BY created_at ASC, rowid ASC
+            LIMIT MAX(0, @limit - (
+              SELECT COUNT(*)
+              FROM review_cards
+              WHERE activation_state = 'active' AND reps = 0
+            ))
+          )
         `,
       )
-      .get(...activationStates) as { total: number };
-
-    return row.total;
+      .run({ limit, now });
   }
 
   flushExposureLog(entries: ExposureLogEntry[]): number {

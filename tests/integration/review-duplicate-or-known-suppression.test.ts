@@ -93,7 +93,7 @@ describe('review duplicate or known suppression', () => {
     const knownWordService = new KnownWordService({
       repository,
       now: () => createdAt + 900,
-      activeReviewCardLimit: 3,
+      activeNewCardLimit: 3,
     })
 
     reviewCardService.addToDeck({

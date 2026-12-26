@@ -147,7 +147,9 @@ describe('review queue limit and order', () => {
     const service = new DailyReviewService({
       repository,
       settingsRepository: new SqliteSettingsRepository(database),
-      now: () => now })
+      now: () => now,
+      // No free place, so the waiting card keeps waiting.
+      activeNewCardLimit: 0 })
     const queue = service.getQueue()
 
     expect(queue.dueCount).toBe(2)

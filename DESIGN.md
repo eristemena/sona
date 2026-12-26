@@ -371,7 +371,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 | New word | "Add to deck", filled, and "Explain grammar". Play is yellow, so this is still the only filled dark button |
 | In the deck | ✓ "In your deck", and "Explain grammar" |
 | Known | "You know this word." and "Undo" |
-| Saved, but the day has enough new cards | ✓ "Saved. Its card comes later." |
+| Saved, but 50 new cards still wait for their first review | ✓ "Saved. Its card comes later." |
 | Looking it up | Only the word and "Looking it up" |
 | Grammar is on its way | Two grey lines, and the button says "Explaining..." |
 

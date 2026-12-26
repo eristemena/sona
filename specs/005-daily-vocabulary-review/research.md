@@ -24,6 +24,8 @@ Rationale: The current reading flow already enforces a cap on active newly added
 
 Alternatives considered: Promoting deferred cards automatically when a review session starts was rejected because it could create surprise workload. Removing the active-card cap was rejected because it violates the bounded-review principle already established in the reading feature.
 
+**Changed 2026-12-26**: deferred cards now start by themselves, the oldest first, when fewer than 50 active cards have no review. Before that, nothing ever started them. See [016](../016-waiting-cards/spec.md).
+
 ## Decision: Add a first-launch known-word onboarding step gated by `known_words` emptiness plus a persisted `onboarding_complete` setting
 
 Rationale: The feature needs a low-friction way to suppress obvious known vocabulary before learners start reading and adding cards. First launch is reliably detectable by checking that the `known_words` table is empty and that the `settings` table has no `onboarding_complete` key. Persisting the completion flag in the existing settings store keeps the logic local-first and idempotent even if the learner later edits their known-word list.
