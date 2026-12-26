@@ -35,7 +35,7 @@ pretend server with systemd and nginx. Other names are files in `tests/`. **Open
 | FR-027 back in less than 1 minute | Server: 2.8 seconds, all 2,577 rows of that moment the same. Again: container |
 | FR-028 the icon | `server-login`. Server: the four files open. Again: also every new page |
 | FR-029 nothing private in the project | Again: all files and the whole history were searched for the real keys, addresses, names of sites and lesson text. No key, no clip, no server address. One old test had 4 lines of a real lesson, and one research page had the public name of Sona. Both are replaced, and a new search of all files finds nothing. The old text stays in the history |
-| FR-030 desktop code removed | 27 December, with the owner's yes: `apps/desktop`, the Electron mock, 5 commands, 3 data scripts and 381 packages are gone. The tests that the web version needs now run its own code. 969 tests, no failures. README describes only the web version. **Not live yet** |
+| FR-030 desktop code removed | 27 December, with the owner's yes: `apps/desktop`, the Electron mock, 5 commands, 3 data scripts and 381 packages are gone. The tests that the web version needs now run its own code. 969 tests, no failures. README describes only the web version. Live since 27 December: all rows and audio clips are the same as before |
 | FR-031 full test run | 299 tests, no failures. Again: 732 tests and 94 container checks, no failures. Types are right, 0 known problems in packages |
 
 | Success criterion | Result |
@@ -53,10 +53,6 @@ pretend server with systemd and nginx. Other names are files in `tests/`. **Open
 that are saved. The version of today does not: Phase 10 proved that a saved clip opens without a key.
 
 **On a real phone**: on 26 December the owner logged in, closed the browser, opened Sona again, and was still logged in.
-
-**Still open**
-
-- FR-030: put the version without the desktop code live.
 
 **Not tested**
 
