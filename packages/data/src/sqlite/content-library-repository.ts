@@ -67,6 +67,8 @@ interface ContentBlockRow {
   audio_offset: number | null;
   sentence_ordinal: number;
   created_at: number;
+  /** Only in a lesson that is read, and only when it was made from this Korean. */
+  english?: string | null;
 }
 
 interface ReadingProgressRow {
@@ -618,7 +620,8 @@ export class SqliteContentLibraryRepository {
             source_type,
             audio_offset,
             sentence_ordinal,
-            created_at
+            created_at,
+            (SELECT english FROM line_english WHERE block_id = content_blocks.id AND line_english.korean = content_blocks.korean) AS english
           FROM content_blocks
           WHERE content_item_id = ?
           ORDER BY sentence_ordinal ASC
@@ -935,9 +938,13 @@ export class SqliteContentLibraryRepository {
       });
   }
 
+  /** The saved answers for words, and the English of the lines. */
   clearAnnotationCache(): number {
-    const result = this.database.prepare("DELETE FROM annotations").run();
-    return result.changes;
+    return this.database.transaction(
+      () =>
+        this.database.prepare("DELETE FROM annotations").run().changes +
+        this.database.prepare("DELETE FROM line_english").run().changes,
+    )();
   }
 
   saveReviewCard(card: ReviewCardRecord): void {
@@ -1833,6 +1840,7 @@ function mapReadingBlockRow(row: ContentBlockRow): ReadingBlock {
     id: row.id,
     contentItemId: row.content_item_id,
     korean: row.korean,
+    ...(row.english && { english: row.english }),
     romanization: row.romanization,
     tokens: tokens.map((token, index) => {
       const readingToken: ReadingBlock["tokens"][number] = {

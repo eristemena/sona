@@ -26,6 +26,7 @@ import type {
   ReadingAudioAsset,
   ReadingSessionSnapshot,
   SaveReadingProgressInput,
+  LineEnglish,
   WordAudioInput,
   WordLookupInput,
   WordLookupResult,
@@ -129,6 +130,7 @@ export interface WindowSona {
     validateTextKey(): Promise<ValidateTextKeyResult>;
     /** At the saved speed. */
     previewVoice(): Promise<PreviewVoiceResult>;
+    /** The saved word answers, and the English of the lines. */
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;
     subscribeThemeChanges(
       listener: (update: ThemeUpdateResult) => void,
@@ -164,6 +166,8 @@ export interface WindowSona {
     ensureBlockAudio(blockId: string, speed: SpeechSpeed): Promise<ReadingAudioAsset>;
     /** Only this word, always slow. */
     ensureWordAudio(input: WordAudioInput): Promise<ReadingAudioAsset>;
+    /** The English of the lesson of this line. The first time, Claude writes it. */
+    ensureLineEnglish(blockId: string): Promise<LineEnglish[]>;
     lookupWord(input: WordLookupInput): Promise<WordLookupResult>;
     explainGrammar(input: GrammarExplanationInput): Promise<WordLookupResult>;
     addToDeck(input: AddToDeckInput): Promise<AddToDeckResult>;

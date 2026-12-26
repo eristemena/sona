@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 
 import type { ReviewRating } from '@sona/domain/content'
 
+import { isPageKey } from './page-key'
+
 const RATINGS: Record<string, ReviewRating> = { 1: 'again', 2: 'hard', 3: 'good', 4: 'easy' }
 
 interface ReviewKeys {
@@ -18,16 +20,7 @@ export function useReviewKeys({ onOpen, onRate }: ReviewKeys) {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target instanceof Element ? event.target : null
 
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.isComposing ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        target?.closest('input, textarea, select, [contenteditable]') ||
-        document.querySelector('[role="dialog"], [role="alertdialog"]')
-      ) {
+      if (!isPageKey(event)) {
         return
       }
 

@@ -368,7 +368,7 @@ export function ThemeSettings() {
         working={running === 'answers' && 'Clearing...'}
         yesLabel="Clear"
       >
-        Sona asks the AI again for each word. Your cards and lessons stay.
+        Sona asks the AI again for each word, and for the English of each lesson. Your cards and lessons stay.
       </Question>
     </section>
   )

@@ -2,9 +2,10 @@ import { Volume2 } from 'lucide-react'
 import { memo, useMemo, type MouseEvent, type ReactNode } from 'react'
 
 import type { ReadingBlock } from '@sona/domain/content'
+import { hasKorean } from '@sona/domain/content/korean-text'
 
 import { findWords, splitRowIntoWords, splitSentence, type LessonWord } from '../../lib/lesson-words'
-import { hasKorean, layOutSquares, type Square } from '../../lib/text-squares'
+import { layOutSquares, type Square } from '../../lib/text-squares'
 import type { LookupTarget } from '../../lib/use-word-lookup'
 import { cn } from '../../lib/utils'
 import { PenLine } from '../ui/pen-line'

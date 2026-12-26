@@ -19,8 +19,6 @@ const EMPTY: Square = { text: '', start: -1, kind: 'empty' }
 const PARTS = /[.…]{2,}|…|[\p{Ll}\p{Nd}]{1,2}|[^]/gu
 const letters = new Intl.Segmenter('ko', { granularity: 'grapheme' })
 
-export const hasKorean = (text: string) => /[가-힣ㄱ-ㆎ]/.test(text)
-
 function toSquares(word: string, wordStart: number): Square[] {
   const squares: Square[] = []
 

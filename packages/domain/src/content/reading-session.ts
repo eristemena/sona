@@ -17,6 +17,8 @@ export interface ReadingBlock
   tokens: ReadingToken[]
   /** The words of this sentence that belong to a card of the lesson, with their endings. */
   cardWords?: string[]
+  /** The saved English of this line. It stays hidden until the learner wants to see it. */
+  english?: string
 }
 
 export interface ReadingSessionProgress {

@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { LessonCards, ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
 
+import { isPageKey } from '../../lib/page-key'
 import { useCoveredHeight } from '../../lib/use-covered-height'
 import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
+import { useLineEnglish } from '../../lib/use-line-english'
 import { useReadingSession } from '../../lib/use-reading-session'
 import { useWait } from '../../lib/use-wait'
 import { useWordLookup } from '../../lib/use-word-lookup'
@@ -14,6 +16,7 @@ import { LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { PenLine } from '../ui/pen-line'
 import { AudioBar } from './audio-bar'
+import { EnglishNote } from './english-note'
 import { LessonText } from './lesson-text'
 import { ReadingHeader } from './reading-header'
 import { WordNote } from './word-note'
@@ -91,10 +94,15 @@ function LessonPage({
   loadError?: { message: string; onRetry: () => void } | null
   player: LessonPlayer | null
 }) {
-  const wordLookup = useWordLookup()
+  const currentBlockId = player?.blockId ?? null
+  const lineEnglish = useLineEnglish(blocks, currentBlockId)
+  const english = lineEnglish.note
+  const isEnglishOpen = english !== null
+  const wordLookup = useWordLookup(lineEnglish.textOf)
   const wordSound = useWordSound(wordLookup.target)
   const noteRef = useRef<HTMLElement | null>(null)
-  const coveredHeight = useCoveredHeight(noteRef, wordLookup.isOpen)
+  const englishButtonRef = useRef<HTMLButtonElement | null>(null)
+  const coveredHeight = useCoveredHeight(noteRef, wordLookup.isOpen || isEnglishOpen)
   const wait = useWait(player?.status === 'waiting')
 
   // One voice at a time: Listen pauses the lesson, and Play stops the word.
@@ -105,6 +113,54 @@ function LessonPage({
       stopWord()
     }
   }, [isLessonOn, stopWord])
+
+  // The learner reads the English now, so the voice does not go on by itself. Without Korean there is nothing to read.
+  const heldBlockId = english && english.kind !== 'no-korean' ? currentBlockId : null
+  const holdAfter = player?.holdAfter
+  useEffect(() => holdAfter?.(heldBlockId), [heldBlockId, holdAfter])
+
+  const goesOn = player?.keepPlaying === true && !player.isLast
+  const voiceText = !goesOn
+    ? null
+    : player.status === 'holding'
+      ? 'The voice waits here. Play goes on to the next line.'
+      : player.isOn
+        ? 'The voice stops after this line.'
+        : null
+
+  /** What has the focus in the note goes away. The voice can also do that, with the next line. */
+  const saveFocus = useCallback(() => {
+    if (noteRef.current?.contains(document.activeElement)) {
+      englishButtonRef.current?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  function retryEnglish() {
+    // The button goes away.
+    saveFocus()
+    lineEnglish.open()
+  }
+
+  function toggleEnglish() {
+    if (isEnglishOpen) {
+      lineEnglish.close()
+      return
+    }
+    saveFocus()
+    wordLookup.dismissLookup()
+    lineEnglish.open()
+  }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (isEnglishKey(event) && isPageKey(event) && currentBlockId) {
+        event.preventDefault()
+        toggleEnglish()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
 
   function listenToWord() {
     if (isLessonOn) {
@@ -119,16 +175,25 @@ function LessonPage({
 
   return (
     <section aria-label="Reading view" className="flex h-dvh flex-col bg-(--paper)">
-      <ReadingHeader {...page} placeText={place('/')} />
+      <ReadingHeader
+        {...page}
+        onSpeedChange={(speed) => player?.changeSpeed(speed)}
+        placeText={place('/')}
+        speed={player?.speed ?? null}
+      />
 
       <div className="relative mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)]">
         <LessonText
           blocks={blocks}
           coveredHeight={coveredHeight}
-          currentBlockId={player?.blockId ?? null}
+          currentBlockId={currentBlockId}
           inSquares={page.squares}
+          isEnglishOpen={isEnglishOpen}
           onChoose={(blockId, shouldPlay) => player?.choose(blockId, shouldPlay)}
-          onOpenWord={(word) => void wordLookup.openLookup(word)}
+          onOpenWord={(word) => {
+            lineEnglish.close()
+            void wordLookup.openLookup(word)
+          }}
           spokenTokenIndex={player?.spokenTokenIndex ?? null}
           tappedWord={wordLookup.target}
         >
@@ -142,19 +207,36 @@ function LessonPage({
             <CardsLine cards={cards} />
           ) : null}
         </LessonText>
-        <WordNote lookup={wordLookup} onListen={listenToWord} ref={noteRef} sound={wordSound} />
+        <WordNote
+          english={
+            english && <EnglishNote note={english} onRemove={saveFocus} onRetry={retryEnglish} voiceText={voiceText} />
+          }
+          lookup={wordLookup}
+          onCloseEnglish={lineEnglish.close}
+          onListen={listenToWord}
+          onRemoveEnglish={saveFocus}
+          ref={noteRef}
+          sound={wordSound}
+        />
       </div>
 
       <AudioBar
         blockIds={blocks.map(({ id }) => id)}
+        englishButtonRef={englishButtonRef}
+        isEnglishOpen={isEnglishOpen}
         isLongWait={wait === 'long'}
         noteHeight={coveredHeight}
+        onToggleEnglish={toggleEnglish}
         placeText={place(' of ')}
         player={player}
       />
     </section>
   )
 }
+
+/** With a Korean keyboard, the same key gives ㄷ, or only its place. */
+const isEnglishKey = ({ code, key }: KeyboardEvent) =>
+  ['e', 'ㄷ', 'ㄸ'].includes(key.toLowerCase()) || (key === 'Process' && code === 'KeyE')
 
 /** What the red lines are, and which words did not fit. */
 function CardsLine({ cards: { missing, wordCount } }: { cards: LessonCards }) {

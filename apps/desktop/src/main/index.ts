@@ -37,6 +37,7 @@ async function bootstrapDesktopShell() {
     dailyReviewService,
     knownWordService,
     knownWordOnboardingService,
+    lineEnglishService,
   } = createServices({
     database,
     audioDirectory: path.join(app.getPath("userData"), "audio-cache"),
@@ -63,6 +64,7 @@ async function bootstrapDesktopShell() {
     readingSessionService,
     readingProgressService,
     audioCacheService,
+    lineEnglishService,
   });
   registerReviewHandlers({
     dailyReviewService,

@@ -3,6 +3,7 @@ import type Database from "better-sqlite3";
 import { TEXT_MODEL } from "@sona/domain/content";
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
+import { SqliteLineEnglishRepository } from "@sona/data/sqlite/line-english-repository";
 import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
 import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
 
@@ -15,6 +16,7 @@ import { DailyReviewService } from "./content/daily-review-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
 import { KnownWordOnboardingService } from "./content/known-word-onboarding-service.js";
 import { KnownWordService } from "./content/known-word-service.js";
+import { LineEnglishService } from "./content/line-english-service.js";
 import { ReadingProgressService } from "./content/reading-progress-service.js";
 import { ReadingSessionService } from "./content/reading-session-service.js";
 import { ReviewAudioService } from "./content/review-audio-service.js";
@@ -110,6 +112,10 @@ export function createServices({
       contentRepository,
       settingsRepository,
       drafts: generatedContentService,
+      text,
+    }),
+    lineEnglishService: new LineEnglishService({
+      repository: new SqliteLineEnglishRepository(database),
       text,
     }),
     textSettingsService: new TextSettingsService(claude, TEXT_MODEL),

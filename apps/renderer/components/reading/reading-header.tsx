@@ -1,7 +1,11 @@
 import { ArrowLeft, Ellipsis, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
+
+import { SPEED_OPTIONS } from '../../lib/speed-options'
 import { Button } from '../ui/button'
+import { ChoiceButtons } from '../ui/choice-buttons'
 import { KoreanText } from '../ui/korean-text'
 import { Switch } from '../ui/switch'
 
@@ -10,9 +14,12 @@ interface ReadingHeaderProps {
   level: string | undefined
   /** On a phone the place stands here: "7/30", "Loading..." or "finished". */
   placeText: string
+  /** On a phone it stands in the menu. Null while the lesson is loading. */
+  speed: SpeechSpeed | null
   squares: boolean
   onBack: () => void
   onEdit: (() => void) | undefined
+  onSpeedChange: (speed: SpeechSpeed) => void
   onSquaresChange: (squares: boolean) => void
 }
 
@@ -56,7 +63,7 @@ export function ReadingHeader(props: ReadingHeaderProps) {
   )
 }
 
-function PhoneMenu({ onEdit, onSquaresChange, squares }: ReadingHeaderProps) {
+function PhoneMenu({ onEdit, onSpeedChange, onSquaresChange, speed, squares }: ReadingHeaderProps) {
   const [isOpen, setIsOpen] = useState(false)
   const areaRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
@@ -100,11 +107,17 @@ function PhoneMenu({ onEdit, onSquaresChange, squares }: ReadingHeaderProps) {
         <Ellipsis aria-hidden="true" className="size-[22px]" />
       </button>
       {isOpen ? (
-        <div className="absolute right-3 top-[54px] w-[240px] border border-(--ink) bg-(--paper) px-4 py-1 font-semibold text-(--ink)">
+        <div className="absolute right-3 top-[54px] w-[288px] border border-(--ink) bg-(--paper) px-4 py-1 font-semibold text-(--ink)">
           <div className="flex min-h-[52px] items-center justify-between">
             <span aria-hidden="true">Squares</span>
             <Switch checked={squares} label="Squares" onChange={onSquaresChange} />
           </div>
+          {speed ? (
+            <div className="flex min-h-[60px] items-center justify-between border-t border-(--gridlo)">
+              <span aria-hidden="true">Speed</span>
+              <ChoiceButtons className="font-normal" label="Speed" onChange={onSpeedChange} options={SPEED_OPTIONS} value={speed} />
+            </div>
+          ) : null}
           {onEdit ? (
             <button
               className="block min-h-[52px] w-full border-t border-(--gridlo) text-left"

@@ -13,6 +13,7 @@ export type {
   WordLookupInput,
   WordLookupResult,
 } from '../content/annotation-cache.js'
+export type { LineEnglish } from '../content/line-english.js'
 export type {
   AudioGenerationState,
   PlayableReadingAudioAsset as ReadingAudioAsset,
@@ -32,6 +33,7 @@ export const READING_CHANNELS = {
   getReadingSession: 'sona:reading:get-session',
   ensureBlockAudio: 'sona:reading:ensure-block-audio',
   ensureWordAudio: 'sona:reading:ensure-word-audio',
+  ensureLineEnglish: 'sona:reading:ensure-line-english',
   lookupWord: 'sona:reading:lookup-word',
   explainGrammar: 'sona:reading:explain-grammar',
   addToDeck: 'sona:reading:add-to-deck',

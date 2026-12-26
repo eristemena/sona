@@ -27,6 +27,8 @@ export type PlayerStatus =
   /** The short silence before the same sentence starts again. */
   | 'resting'
   | 'paused'
+  /** The sentence was played to its end, and the voice stays there although it could go on. */
+  | 'holding'
   /** The last sentence was played to its end. */
   | 'finished'
 
@@ -84,6 +86,8 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
   /** The clip that is in the audio element. */
   const loaded = useRef<string | null>(null)
   const hasUnsavedPlace = useRef(false)
+  /** The voice does not go on after this sentence by itself. */
+  const heldBlock = useRef<string | null>(null)
   const isOpen = useRef(true)
 
   const indexOf = (blockId: string | null) => blocks.findIndex(({ id }) => id === blockId)
@@ -252,6 +256,11 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
       goTo(first, true)
       return
     }
+    const next = nextId()
+    if (status === 'holding' && next && keepPlayingNow.current === true) {
+      goTo(next, true)
+      return
+    }
 
     unlock()
     wish.current = blockId
@@ -316,12 +325,14 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
 
   function goOnOrStop() {
     const next = nextId()
-    if (next && keepPlayingNow.current === true) {
+    const canGoOn = next && keepPlayingNow.current === true
+    const isHeld = heldBlock.current === now.current.blockId
+    if (canGoOn && !isHeld) {
       goTo(next, true)
       return
     }
     wish.current = null
-    update({ status: next ? 'idle' : 'finished', timeMs: 0, isHeard: false })
+    update({ status: canGoOn ? 'holding' : next ? 'idle' : 'finished', timeMs: 0, isHeard: false })
     save()
   }
 
@@ -424,6 +435,8 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
     }
   }, [block, highlightedTokenIndex, logWord])
 
+  const holdAfter = useCallback((blockId: string | null) => void (heldBlock.current = blockId), [])
+
   const step = (by: number) => {
     const next = blocks[indexOf(now.current.blockId) + by]
     if (next) {
@@ -435,9 +448,9 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
   function previous() {
     const { blockId, status, timeMs } = now.current
     const isFirst = indexOf(blockId) === 0
-    if (blockId && status !== 'idle' && (isFirst || timeMs > ONCE_MORE_AFTER_MS)) {
+    if (blockId && status !== 'idle' && (isFirst || status === 'holding' || timeMs > ONCE_MORE_AFTER_MS)) {
       unlock()
-      goTo(blockId, isOn(status))
+      goTo(blockId, isOn(status) || status === 'holding')
     } else {
       step(-1)
     }
@@ -447,16 +460,19 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
     ...state,
     audioProps: { onEnded, onError, onPause, onPlaying, ref: audioRef },
     index: indexOf(state.blockId),
+    isLast: indexOf(state.blockId) === blocks.length - 1,
     /** The learner wants to hear it: it plays, or it will soon. */
     isOn: isOn(state.status),
     keepPlaying,
     speed,
     /** How much of the sentence was heard, from 0 to 1. */
-    part: clip?.durationMs ? Math.min(1, state.timeMs / clip.durationMs) : 0,
+    part: state.status === 'holding' ? 1 : clip?.durationMs ? Math.min(1, state.timeMs / clip.durationMs) : 0,
     spokenTokenIndex: highlightedTokenIndex,
     changeKeepPlaying,
     changeSpeed,
     choose,
+    /** At the end of this sentence the voice waits, and Play goes to the next one. Null: it goes on by itself. */
+    holdAfter,
     closeFailure: () => update({ failure: null }),
     next: () => step(1),
     pause,
@@ -471,7 +487,7 @@ function isOn(status: PlayerStatus): boolean {
 
 /** The words of the database are older than this page. */
 function toSavedState(status: PlayerStatus): ReadingSessionProgress['playbackState'] {
-  return status === 'finished' ? 'ended' : status === 'waiting' || status === 'resting' ? 'idle' : status
+  return status === 'finished' ? 'ended' : status === 'waiting' || status === 'resting' || status === 'holding' ? 'idle' : status
 }
 
 export type LessonPlayer = ReturnType<typeof useLessonPlayer>

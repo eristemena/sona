@@ -6,6 +6,7 @@ import { READING_CHANNELS, type WordAudioInput } from '@sona/domain/contracts/co
 
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import { AudioCacheService } from '@sona/services/content/audio-cache-service'
+import { LineEnglishService } from '@sona/services/content/line-english-service'
 import { ReadingProgressService } from '@sona/services/content/reading-progress-service'
 import { ReadingSessionService } from '@sona/services/content/reading-session-service'
 
@@ -19,6 +20,7 @@ interface RegisterReadingHandlersOptions {
   readingSessionService: ReadingSessionService
   readingProgressService: ReadingProgressService
   audioCacheService: AudioCacheService
+  lineEnglishService: Pick<LineEnglishService, 'ensure'>
 }
 
 export function registerReadingHandlers(
@@ -39,6 +41,10 @@ export function registerReadingHandlers(
     return options.readingSessionService
       .ensureWordAudio(input)
       .then((asset) => toFileUrlAudio(asset, options.audioCacheService.getCacheDirectory()))
+  })
+
+  runtime.ipcMain.handle(READING_CHANNELS.ensureLineEnglish, (_event, blockId: string) => {
+    return options.lineEnglishService.ensure(blockId)
   })
 
   runtime.ipcMain.handle(READING_CHANNELS.lookupWord, (_event, input) => {

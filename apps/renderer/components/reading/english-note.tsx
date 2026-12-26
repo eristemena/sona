@@ -1,0 +1,74 @@
+import { X } from 'lucide-react'
+import { useLayoutEffect } from 'react'
+
+import type { LineEnglishNote } from '../../lib/use-line-english'
+import { cn } from '../../lib/utils'
+import { Button } from '../ui/button'
+import { ErrorMessage } from '../ui/error-message'
+import { GreyLines, getPenSize } from './note-parts'
+
+/** The English of the current line, in the place of the word note. */
+export function EnglishNote({
+  note,
+  onRemove,
+  onRetry,
+  voiceText,
+}: {
+  note: LineEnglishNote
+  /** Just before it goes away, while the focus can still be in it. */
+  onRemove: () => void
+  onRetry: () => void
+  /** What the voice does at the end of this line, or null. */
+  voiceText: string | null
+}) {
+  useLayoutEffect(() => onRemove, [onRemove])
+
+  switch (note.kind) {
+    case 'english':
+      return (
+        <>
+          <p className={cn('pen fade-in mt-1 desktop:mt-3', getPenSize(note.text))}>{note.text}</p>
+          {voiceText ? <p className="mt-4 text-(--soft) desktop:mt-6">{voiceText}</p> : null}
+        </>
+      )
+    case 'writing':
+      return (
+        <div className="mt-2 desktop:mt-3">
+          <GreyLines />
+          <p className="mt-3">Claude writes the English of this lesson.</p>
+          <p className="text-(--soft)">This takes some seconds, only the first time.</p>
+        </div>
+      )
+    case 'failed':
+      return (
+        <div className="mt-1 desktop:mt-3">
+          <ErrorMessage help="The lesson and the voice still work.">{note.message}</ErrorMessage>
+          <Button className="mt-4 min-h-12" onClick={onRetry}>
+            Try again
+          </Button>
+        </div>
+      )
+    case 'no-korean':
+      return <p className="mt-1 text-(--soft) desktop:mt-3">This line has no Korean.</p>
+    case 'soon':
+      return null
+  }
+}
+
+export function EnglishNoteTitle({ onClose, onRemove }: { onClose: () => void; onRemove: () => void }) {
+  useLayoutEffect(() => onRemove, [onRemove])
+
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="font-semibold">English</h2>
+      <button
+        aria-label="Close the English"
+        className="-mr-3 grid size-11 shrink-0 place-items-center rounded-[3px] hover:bg-(--gridlo)"
+        onClick={onClose}
+        type="button"
+      >
+        <X aria-hidden="true" className="size-[22px]" />
+      </button>
+    </div>
+  )
+}

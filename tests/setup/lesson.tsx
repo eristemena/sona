@@ -3,18 +3,23 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
-import type { LessonCards, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { LessonCards, LineEnglish, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
 import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
 
 export const SENTENCES = ["첫 문장, 좋아요.", "둘째 문장이에요.", "셋째 문장이에요."];
 
+export const writtenEnglish = (sentences: string[]): LineEnglish[] =>
+  sentences.map((korean, index) => ({ blockId: `s${index + 1}`, korean, english: `English ${index + 1}.` }));
+
 interface LessonOptions {
   sentences?: string[];
   /** The words of each sentence that belong to a card, for a lesson from cards. */
   cardWords?: string[][];
   cards?: LessonCards;
+  /** The saved English of each sentence. */
+  english?: Array<string | null>;
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
   keepPlaying?: KeepPlaying;
@@ -27,7 +32,7 @@ interface LessonOptions {
 
 /** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
 export async function openLesson(options: LessonOptions = {}) {
-  const { cards, cardWords = [], failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
+  const { cards, cardWords = [], english = [], failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
   const media = pretendMedia();
   const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
   const clipOf = (blockId: string) => ({
@@ -49,6 +54,7 @@ export async function openLesson(options: LessonOptions = {}) {
         sentenceOrdinal: index + 1,
         tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
         ...(cardWords[index] && { cardWords: cardWords[index] }),
+        ...(english[index] && { english: english[index] }),
       })),
       ...(cards && { cards }),
       progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
@@ -64,6 +70,8 @@ export async function openLesson(options: LessonOptions = {}) {
         ? new Promise((resolve, reject) => waiting.set(blockId, { resolve, reject }))
         : Promise.resolve(clipOf(blockId));
     }),
+    /** Writes "English 1." for the first sentence, and so on. */
+    ensureLineEnglish: vi.fn(async (_blockId: string): Promise<LineEnglish[]> => writtenEnglish(sentences)),
     ensureWordAudio: vi.fn(async ({ blockId, tokenIndex }: { blockId: string; tokenIndex: number }): Promise<unknown> => ({
       ...clipOf(blockId), audioUrl: `/audio/${blockId}-word-${tokenIndex}.mp3`,
     })),

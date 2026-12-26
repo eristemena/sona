@@ -1,24 +1,25 @@
 import { ArrowRight, ArrowRightToLine, Pause, Play, Repeat1, SkipBack, SkipForward, X } from 'lucide-react'
-import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-
-import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 
 import { AFTER_LINE_OPTIONS } from '../../lib/after-line'
+import { SPEED_OPTIONS } from '../../lib/speed-options'
+import { useFreeWidth } from '../../lib/use-free-width'
 import type { LessonPlayer } from '../../lib/use-lesson-player'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { ENGLISH_OF_LINE } from './word-note'
 
-const SPEEDS: Array<{ value: SpeechSpeed; label: string }> = [
-  { value: 'slow', label: 'Slow' },
-  { value: 'normal', label: 'Normal' },
-]
 const AFTER_LINE_ICONS = [ArrowRight, ArrowRightToLine, Repeat1]
 const FOCUS = 'focus-visible:outline-(--bar-text)'
-/** More squares than this are too narrow to see. */
+/** With more squares, or narrower ones, nobody sees a single one. Then there is one normal bar. */
 const MAX_SQUARES = 80
+const MIN_SQUARE_WIDTH = 4
 
 interface AudioBarProps {
   blockIds: string[]
+  englishButtonRef: Ref<HTMLButtonElement>
+  isEnglishOpen: boolean
+  onToggleEnglish: () => void
   /** How high the word note stands on the bar. 0 when it stands beside the text. */
   noteHeight: number
   /** "7 of 30", "Loading..." or "finished". */
@@ -28,13 +29,22 @@ interface AudioBarProps {
   isLongWait: boolean
 }
 
-export function AudioBar({ blockIds, isLongWait, noteHeight, placeText, player }: AudioBarProps) {
+export function AudioBar({
+  blockIds,
+  englishButtonRef,
+  isEnglishOpen,
+  isLongWait,
+  noteHeight,
+  onToggleEnglish,
+  placeText,
+  player,
+}: AudioBarProps) {
   const isOn = player !== null && blockIds.length > 0
   const wantsToPlay = player?.isOn ?? false
   const cannotPlay = !isOn || player.failure !== null
   const index = player?.index ?? -1
-  const speed = SPEEDS.find(({ value }) => value === player?.speed)
-  const otherSpeed = SPEEDS.find(({ value }) => value !== player?.speed)!
+  const speed = SPEED_OPTIONS.find(({ value }) => value === player?.speed)
+  const otherSpeed = SPEED_OPTIONS.find(({ value }) => value !== player?.speed)!
 
   return (
     <section aria-label="Reading audio controls" className="relative z-30 shrink-0">
@@ -102,8 +112,23 @@ export function AudioBar({ blockIds, isLongWait, noteHeight, placeText, player }
           {placeText}
         </p>
 
+        <button
+          aria-label={ENGLISH_OF_LINE}
+          aria-pressed={isEnglishOpen}
+          className={cn(
+            'h-11 w-[84px] shrink-0 rounded-[3px] border-(--bar-line) font-semibold disabled:opacity-45 tablet:w-[88px] tablet:border desktop:mr-2 desktop:w-24 desktop:text-[16px]',
+            FOCUS,
+            isEnglishOpen && 'border-(--bar-text) bg-(--bar-text) text-(--on-hl)',
+          )}
+          disabled={!isOn}
+          onClick={onToggleEnglish}
+          ref={englishButtonRef}
+          type="button"
+        >
+          English
+        </button>
         <div aria-label="Speed" className="ml-1 hidden shrink-0 rounded-[3px] border border-(--bar-line) desktop:flex" role="group">
-          {SPEEDS.map((option) => (
+          {SPEED_OPTIONS.map((option) => (
             <button
               aria-pressed={speed === option}
               className={cn(
@@ -123,8 +148,8 @@ export function AudioBar({ blockIds, isLongWait, noteHeight, placeText, player }
         <button
           aria-label={`Speed: ${speed?.label ?? 'loading'}. Change it`}
           className={cn(
-            // As wide for "Slow" as for "Normal", so nothing moves on a tap.
-            'h-11 min-w-[72px] shrink-0 border-(--bar-line) font-semibold disabled:opacity-45 tablet:rounded-[3px] tablet:border desktop:hidden',
+            // As wide for "Slow" as for "Normal", so nothing moves on a tap. On a phone, the speed stands in the menu.
+            'ml-1 hidden h-11 min-w-[72px] shrink-0 rounded-[3px] border border-(--bar-line) font-semibold disabled:opacity-45 tablet:block desktop:hidden',
             FOCUS,
           )}
           disabled={!isOn}
@@ -230,6 +255,8 @@ function BarButton({
 /** One square for each sentence. A click or an arrow key goes to a sentence, not to a second inside it. */
 function SentenceSlider({ blockIds, player }: Pick<AudioBarProps, 'blockIds' | 'player'>) {
   const total = blockIds.length
+  const [widthRef, width] = useFreeWidth<HTMLDivElement>()
+  const isOneBar = total > MAX_SQUARES || (width > 0 && width / total < MIN_SQUARE_WIDTH)
   const index = player?.index ?? -1
   const isFinished = player?.status === 'finished'
   const part = isFinished ? 1 : (player?.part ?? 0)
@@ -272,10 +299,11 @@ function SentenceSlider({ blockIds, player }: Pick<AudioBarProps, 'blockIds' | '
       className={cn('ml-2 hidden h-11 min-w-0 flex-1 cursor-pointer items-center tablet:flex', FOCUS)}
       onClick={onClick}
       onKeyDown={onKeyDown}
+      ref={widthRef}
       role="slider"
       tabIndex={player ? 0 : -1}
     >
-      {total > MAX_SQUARES ? (
+      {isOneBar ? (
         <span className="block h-3.5 w-full border border-(--bar-line)">
           <span className="block h-full bg-(--hl)" style={{ width: `${((index + part) / total) * 100}%` }} />
         </span>

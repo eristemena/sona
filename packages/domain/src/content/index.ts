@@ -15,4 +15,6 @@ export * from './home-dashboard.js';
 export * from "./review-card.js";
 export * from "./review-pacing.js";
 export * from "./known-word.js";
+export * from "./korean-text.js";
+export * from "./line-english.js";
 export * from "./known-word-seeds.js";

@@ -1,12 +1,12 @@
 import { Play } from 'lucide-react'
 
 import type { LessonToContinue } from '@sona/domain/content/home-dashboard'
+import { hasKorean } from '@sona/domain/content/korean-text'
 
 import { cn } from '../../lib/utils'
 import { Button, type ButtonProps } from '../ui/button'
 import { KoreanText } from '../ui/korean-text'
 import { SentenceSquares } from '../ui/progress-squares'
-import { hasKorean } from '../../lib/text-squares'
 
 /** Its name, the sentence of now and how far it is. */
 export function LessonPlace({ className, lesson }: { className?: string; lesson: LessonToContinue }) {

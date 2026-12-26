@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 
+import { hasKorean } from '@sona/domain/content/korean-text'
+
 import { copySentences } from '../../lib/copy-sentences'
-import { fitSquares, hasKorean, splitRow, type Square } from '../../lib/text-squares'
+import { fitSquares, splitRow, type Square } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
 import { RedCircle } from './red-circle'
 

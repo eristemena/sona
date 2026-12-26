@@ -184,7 +184,7 @@ One square is one sentence or one card.
 | Now | Filled yellow, red border |
 | Not yet | Empty, `--grid` border |
 
-In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px, or 3 px on a phone. Above 80 sentences, show one normal bar. (NOT DRAWN)
+In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Narrower than that, or above 80 sentences, show one normal bar. (NOT DRAWN)
 
 ### 4. Calendar squares (days)
 
@@ -396,9 +396,9 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - **No answer for a word**: the reason from the server in `--red`, in the place of the meaning. Then "Words you looked up before still open.", the buttons "Try again" and "Add to deck", and "A card you add now has no meaning yet." Leave out the app's titles "No explanation right now" and "Lookup unavailable · No answer".
 - **No answer for the grammar:** the reason stands in the place of the explanation, with "Try again". The meaning stays. The reason is never saved on a card.
 - An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
-- With no word chosen: "Click a word to see what it means." in `--soft`. On a phone and at 768 px there is no note then.
+- With no word chosen: "Click a word to see what it means." and "Press E to see the line in English." in `--soft`. On a phone and at 768 px there is no note then.
 
-**Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", and the speed: Slow, Normal.
+**Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", [English](#reading), and the speed: Slow, Normal.
 
 - **After each line**, one button with three choices: Go on, Stop, Repeat. Each click goes to the next choice. It is the same setting as in Settings. A new choice counts at the end of the line. From 1200 px, the button has an icon and the word. Below that it is a 44 px icon, and "Repeat this line" stands above the bar for 2 seconds after a click. It never covers a button: when a word note is open, it stands above the note.
 - Repeat waits 1 second before the line starts again. The button stays Pause then, and nothing is yellow. In a page that nobody sees, the line plays to its end and stops.
@@ -408,8 +408,8 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - **Changed from today:** the squares replace the slider. You can go to a sentence, but not to a second inside a sentence.
 - While the lesson itself is loading, Play is at 45% and the squares are empty.
 - The place of "7 of 30" has a fixed width, so the squares do not move when its text changes.
-- 641 to 1199 px and phone: the speed is one button, "Slow" or "Normal", that changes on each tap. It is as wide for both words. The phone bar is 78 px, without the squares.
-- Phone: the three dots at the top hold the squares switch and "Edit lesson".
+- 641 to 1199 px: the speed is one button, "Slow" or "Normal", that changes on each tap. It is as wide for both words.
+- Phone: the bar is 78 px, without the squares and without the speed. The three dots at the top hold the squares switch, "Speed" with Slow and Normal, and "Edit lesson". The menu stays open after a tap on the speed.
 
 **Audio that is not ready.** With "Go on", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
 
@@ -439,6 +439,28 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 - The tapped word has the circle and no line. When the note closes, the line comes back. The spoken word has the line under the yellow.
 - The word note says "From your cards" under the Latin letters. When the card has another ending: "From your cards: 우산". The bottom shows the state of that card, so "Add to deck" does not come for 우산을 when 우산 is a card.
 - A screen reader hears "우산을, from your cards".
+
+**English of a line.** "English" on the audio bar, or the key E, shows the English of the current line. It stands in the place of the word note: on the right from 1200 px, below that on a sheet above the bar.
+
+- The button is 44 px high, between "7 of 30" and the speed. 96 px wide from 1200 px, 88 px from 641 px, with a border as the other buttons on the bar. On a phone it is 84 px wide, last in the row and without a border. Open: filled white with dark text, as the chosen speed. Not yellow, because yellow is only the voice.
+- At the top "English", and X. Then the English in red pen, because red pen says what Korean means. The same sizes as the meaning of a word: 50, 38 or 29 px, on a phone 40, 32 or 25 px.
+- A tap on a word replaces the English, and the button replaces the word. X, Esc, E or the button closes it.
+- It closes when another line becomes the current one, so you always try the Korean first. There is no setting to keep it open.
+- The voice always ends its line. With "Go on" it then waits: the square of the line is full, nothing is yellow, and the button is Play. Play goes to the next line, Previous says this line again. When the note is closed before the end of the line, the voice does not wait. When it is closed after that, the voice stays quiet.
+
+| State | What stands there |
+|---|---|
+| The voice says the line, with "Go on" | The English, and in `--soft` "The voice stops after this line." |
+| The voice waits | The English, and "The voice waits here. Play goes on to the next line." |
+| "Stop" or "Repeat", a paused voice, or the last line | The English alone |
+| The first time in a lesson | Two grey lines after 500 ms, "Claude writes the English of this lesson." and in `--soft` "This takes some seconds, only the first time." |
+| No answer | The reason in `--red`, "The lesson and the voice still work." in `--soft`, and "Try again" |
+| A line that was changed on another page | "This line was changed. Reload the page." The same look as "No answer" |
+| A line without Korean | "This line has no Korean." Claude is not asked, and the voice does not wait |
+
+- If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the English at once.
+- The word note shows the same English for its line. Without one, it shows the text that came with the word.
+- On a phone and at 768 px, the current line moves above the sheet.
 
 Edit opens [Edit lesson](#edit-lesson).
 
@@ -718,6 +740,7 @@ Keep it small and short.
 | Review | Space shows the meaning. 1 to 4 rate the card. |
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
+| English of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "English of this line". |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
 
@@ -751,6 +774,7 @@ Sona could not do these before the redesign.
 | Number keys and space | Home, Review | Yes |
 | Switch for the squares | Reading, Settings | Yes |
 | One speed, Slow or Normal | Reading, Settings, Review | Yes. Slow at first |
+| English of a line | Reading | Yes, on 26 December 2026. Made at the first tap in a lesson, for the whole lesson |
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |

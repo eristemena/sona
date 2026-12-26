@@ -306,6 +306,12 @@ export function createWindowSonaApi(
           input,
         ) as ReturnType<WindowSona["reading"]["ensureWordAudio"]>;
       },
+      ensureLineEnglish(blockId: string) {
+        return preloadIpc.invoke(
+          CHANNELS.ensureLineEnglish,
+          blockId,
+        ) as ReturnType<WindowSona["reading"]["ensureLineEnglish"]>;
+      },
       lookupWord(input: WordLookupInput) {
         return preloadIpc.invoke(CHANNELS.lookupWord, input) as ReturnType<
           WindowSona["reading"]["lookupWord"]

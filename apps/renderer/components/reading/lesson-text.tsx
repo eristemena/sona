@@ -15,6 +15,8 @@ interface LessonTextProps {
   coveredHeight: number
   currentBlockId: string | null
   inSquares: boolean
+  /** The note shows the English of the current line. */
+  isEnglishOpen: boolean
   onChoose: (blockId: string, shouldPlay: boolean) => void
   onOpenWord: (word: LookupTarget) => void
   spokenTokenIndex: number | null
@@ -22,6 +24,8 @@ interface LessonTextProps {
 }
 
 const WORDS = '[data-token-index]'
+/** So much air stays between the note and what must be visible. */
+const EDGE = 24
 
 export function LessonText({
   blocks,
@@ -29,6 +33,7 @@ export function LessonText({
   coveredHeight,
   currentBlockId,
   inSquares,
+  isEnglishOpen,
   onChoose,
   onOpenWord,
   spokenTokenIndex,
@@ -82,13 +87,29 @@ export function LessonText({
   useEffect(() => {
     const scroller = scrollerRef.current
     if (scroller && tappedWord && coveredHeight > 0) {
-      const visibleBottom = scroller.getBoundingClientRect().bottom - coveredHeight - 24
+      const visibleBottom = scroller.getBoundingClientRect().bottom - coveredHeight - EDGE
       const hidden = tappedWord.anchorElement.getBoundingClientRect().bottom - visibleBottom
       if (hidden > 0) {
         scroller.scrollBy?.({ top: hidden })
       }
     }
   }, [coveredHeight, tappedWord])
+
+  // The line whose English shows is never under the note, or out of view. Of a very long line, the start counts.
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    const sentence = isEnglishOpen && coveredHeight > 0 ? findSentence(currentBlockId) : null
+    if (scroller && sentence) {
+      const area = scroller.getBoundingClientRect()
+      const { bottom, top } = sentence.getBoundingClientRect()
+      const above = top - area.top - EDGE
+      const below = Math.min(bottom - (area.bottom - coveredHeight - EDGE), above)
+      if (above < 0 || below > 0) {
+        scroller.scrollBy?.({ top: above < 0 ? above : below })
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coveredHeight, currentBlockId, isEnglishOpen])
 
   function setTabStop(word: HTMLElement | null | undefined) {
     if (word) {

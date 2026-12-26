@@ -1,5 +1,5 @@
 import { Check, Plus, X } from 'lucide-react'
-import { useEffect, type Ref } from 'react'
+import { useEffect, type ReactNode, type Ref } from 'react'
 
 import type { useWordLookup } from '../../lib/use-word-lookup'
 import type { WordSound } from '../../lib/use-word-sound'
@@ -9,35 +9,52 @@ import { ErrorMessage } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { PenLine } from '../ui/pen-line'
 import { SoundButton } from '../ui/sound-button'
+import { EnglishNoteTitle } from './english-note'
+import { getPenSize, GreyLines } from './note-parts'
 
 type WordLookup = ReturnType<typeof useWordLookup>
+
+/** The name of the button, and of the note that it opens. */
+export const ENGLISH_OF_LINE = 'English of this line'
 
 const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
 
 /**
  * What a word means. On a computer it stands beside the text, behind the double red line of a Korean notebook. On a
- * smaller screen it is a sheet above the audio bar. It stays open while the audio plays.
+ * smaller screen it is a sheet above the audio bar. It stays open while the audio plays. The English of the current
+ * line stands in the same place.
  */
 export function WordNote({
+  english,
   lookup,
+  onCloseEnglish,
   onListen,
+  onRemoveEnglish,
   ref,
   sound,
 }: {
+  /** Null while it is closed. */
+  english: ReactNode
   lookup: WordLookup
+  onCloseEnglish: () => void
   onListen: () => void
+  onRemoveEnglish: () => void
   ref: Ref<HTMLElement>
   sound: WordSound
 }) {
   const { dismissLookup, isLoadingLookup, result, target } = lookup
 
   function close() {
+    if (english) {
+      onCloseEnglish()
+      return
+    }
     dismissLookup()
     target?.anchorElement.focus({ preventScroll: true })
   }
 
   useEffect(() => {
-    if (!target) {
+    if (!target && !english) {
       return
     }
 
@@ -52,16 +69,20 @@ export function WordNote({
 
   return (
     <aside
-      aria-label="Word note"
+      aria-label={english ? ENGLISH_OF_LINE : 'Word note'}
       className={cn(
         'overflow-y-auto border-(--grid) bg-(--paper)',
         'max-desktop:absolute max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-20 max-desktop:max-h-[45dvh] max-desktop:border-t-[3px] max-desktop:border-double max-desktop:px-5 max-desktop:pb-5 max-desktop:pt-4 tablet:max-desktop:px-8',
         'desktop:border-l-[5px] desktop:border-double desktop:px-7 desktop:pb-8 desktop:pt-7 min-[1440px]:pl-10 min-[1440px]:pr-12 min-[1440px]:pt-[34px]',
-        target ? 'max-desktop:slide-up' : 'max-desktop:hidden',
+        target || english ? 'max-desktop:slide-up' : 'max-desktop:hidden',
       )}
       ref={ref}
     >
-      {target ? (
+      {english ? <EnglishNoteTitle onClose={close} onRemove={onRemoveEnglish} /> : null}
+      {/* Always there, or a screen reader does not say what comes into it. */}
+      <div aria-live="polite">{english}</div>
+
+      {english ? null : target ? (
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 desktop:block">
@@ -98,7 +119,10 @@ export function WordNote({
           </div>
         </>
       ) : (
-        <p className="pt-1 text-(--soft)">Click a word to see what it means.</p>
+        <div className="space-y-1 pt-1 text-(--soft)">
+          <p>Click a word to see what it means.</p>
+          <p>Press E to see the line in English.</p>
+        </div>
       )}
     </aside>
   )
@@ -148,7 +172,7 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
 
   return (
     <>
-      <p className={cn('pen fade-in mb-3 mt-2 desktop:mb-[22px] desktop:mt-5', getMeaningSize(result.meaning))}>
+      <p className={cn('pen fade-in mb-3 mt-2 desktop:mb-[22px] desktop:mt-5', getPenSize(result.meaning))}>
         {result.meaning}
       </p>
       <p className="text-(--soft)">
@@ -167,10 +191,7 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
           ) : grammarFailure ? (
             <ErrorMessage>{grammarFailure}</ErrorMessage>
           ) : (
-            <div aria-hidden="true" className="space-y-3 py-1.5">
-              <div className="h-3 bg-(--line)" />
-              <div className="h-3 w-3/5 bg-(--line)" />
-            </div>
+            <GreyLines />
           )}
         </div>
       ) : null}
@@ -242,12 +263,4 @@ function ActionFailure({ lookup }: { lookup: WordLookup }) {
       {lookup.actionFailure}
     </ErrorMessage>
   ) : null
-}
-
-function getMeaningSize(meaning: string): string {
-  return meaning.length <= 20
-    ? 'text-[40px] desktop:text-[50px]'
-    : meaning.length <= 45
-      ? 'text-[32px] desktop:text-[38px]'
-      : 'text-[25px] desktop:text-[29px]'
 }

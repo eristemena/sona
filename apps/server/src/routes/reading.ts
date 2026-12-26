@@ -35,7 +35,7 @@ const lookup = {
 
 export function registerReadingRoutes(
   app: FastifyInstance,
-  { readingSessionService, knownWordService }: SonaServices,
+  { readingSessionService, knownWordService, lineEnglishService }: SonaServices,
 ) {
   rpc<string>(app, "reading/getReadingSession", id, (contentItemId) =>
     readingSessionService.getReadingSession(contentItemId),
@@ -61,6 +61,7 @@ export function registerReadingRoutes(
     async (input) =>
       toPlayableAudio(await readingSessionService.ensureWordAudio(input), audioUrl),
   );
+  rpc<string>(app, "reading/ensureLineEnglish", id, (blockId) => lineEnglishService.ensure(blockId));
   rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup), (input) =>
     readingSessionService.lookupWord(input),
   );

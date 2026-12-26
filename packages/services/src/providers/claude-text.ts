@@ -6,16 +6,21 @@ import {
   buildCardSentencesUserPrompt,
   buildGenerationSystemPrompt,
   buildGenerationUserPrompt,
+  buildLineEnglishSystemPrompt,
+  buildLineEnglishUserPrompt,
   buildValidationSystemPrompt,
   buildValidationUserPrompt,
   CARD_LESSON_DIFFICULTY,
+  checkWrittenLines,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
   type CardLessonRequest,
   type CardSentences,
   type DifficultyValidationResult,
+  type LineEnglishRequest,
   type RefusedSentences,
   type RequiredDifficultyLevel,
+  type WrittenLine,
 } from "@sona/domain/content";
 import type {
   ReadingAnnotationLookupRequest,
@@ -164,6 +169,23 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
         return answers.length > 0 && answers.every(({ isSameWord }) => isSameWord === true);
       }),
     };
+  }
+
+  /** The English of the asked lines, in their order. Null for a line without a good answer. */
+  async writeLineEnglish(request: LineEnglishRequest): Promise<Array<string | null>> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildLineEnglishSystemPrompt(),
+      user: buildLineEnglishUserPrompt(request),
+      schema: objectOf({ lines: listOf(objectOf({ number: NUMBER, firstWord: TEXT, english: TEXT })) }),
+      maxTokens: LESSON_TOKENS,
+    });
+
+    const lines = checkWrittenLines(request, objectsIn(answer.lines) as unknown as WrittenLine[]);
+    if (lines.every((line) => line === null)) {
+      throw new ClaudeError("failed");
+    }
+    return lines;
   }
 
   lookupWord(request: ReadingAnnotationLookupRequest): Promise<ReadingAnnotationResponse> {

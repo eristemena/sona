@@ -39,7 +39,8 @@ function getReviewApi(): WindowSona["review"] | null {
   return window.sona.review;
 }
 
-export function useWordLookup() {
+/** `englishOf` gives the saved English of a line. The note then shows it, so one line has one text everywhere. */
+export function useWordLookup(englishOf: (blockId: string) => string | undefined = () => undefined) {
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const [result, setResult] = useState<WordLookupResult | null>(null);
   // Kept apart from the result, so a reason is never saved on a card.
@@ -55,10 +56,16 @@ export function useWordLookup() {
   const [isAddingToDeck, setIsAddingToDeck] = useState(false);
   const [isClearingKnown, setIsClearingKnown] = useState(false);
   const requestIdRef = useRef(0);
+  /** The one from when the note opened. The text of an open note does not change. */
+  const lineEnglish = useRef<string | undefined>(undefined);
+
+  const withLineEnglish = (answer: WordLookupResult): WordLookupResult =>
+    lineEnglish.current && answer.modelId ? { ...answer, sentenceTranslation: lineEnglish.current } : answer;
 
   async function openLookup(input: LookupTarget) {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
+    lineEnglish.current = englishOf(input.blockId);
 
     setTarget(input);
     setResult(null);
@@ -110,7 +117,7 @@ export function useWordLookup() {
       .catch(() => null);
 
     if (requestIdRef.current === requestId) {
-      setResult(lookupResult);
+      setResult(withLineEnglish(lookupResult));
       setStudyStatus(nextStudyStatus);
       setIsLoadingLookup(false);
     }
@@ -141,7 +148,7 @@ export function useWordLookup() {
           : {}),
       });
       if (requestIdRef.current === requestId) {
-        setResult(grammarResult);
+        setResult(withLineEnglish(grammarResult));
       }
     } catch (error) {
       if (requestIdRef.current === requestId) {
