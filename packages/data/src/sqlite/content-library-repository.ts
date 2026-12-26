@@ -23,6 +23,7 @@ import {
   type LibraryFilter,
   type ReadingBlock,
   type ReviewEventRecord,
+  type ReviewRating,
   type ReadingLesson,
   type ReviewCardActivationState,
   type ReviewCardRecord,
@@ -1090,6 +1091,24 @@ export class SqliteContentLibraryRepository {
         next_due_at: event.nextDueAt,
         scheduled_days: event.scheduledDays,
       });
+  }
+
+  /** The last rating of a card that is not Hard. Null when it has none. */
+  getLastRatingExceptHard(reviewCardId: string): ReviewRating | null {
+    return (
+      (this.database
+        .prepare(
+          `
+            SELECT rating
+            FROM review_events
+            WHERE review_card_id = ? AND rating <> 'hard'
+            ORDER BY reviewed_at DESC, rowid DESC
+            LIMIT 1
+          `,
+        )
+        .pluck()
+        .get(reviewCardId) as ReviewRating | undefined) ?? null
+    );
   }
 
   getReviewCard(reviewCardId: string): ReviewCardRecord | null {

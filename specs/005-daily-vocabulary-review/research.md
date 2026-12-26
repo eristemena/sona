@@ -6,6 +6,8 @@ Rationale: The repository already seeds `review_cards` with `ts-fsrs` `createEmp
 
 Alternatives considered: A custom spaced-repetition algorithm was rejected because it would duplicate proven scheduler behavior and make later tuning harder. Using `repeat()` for every review was rejected because the review flow only needs the learner’s chosen rating, not the full preview table of all four outcomes.
 
+**Changed 2026-12-26**: `ts-fsrs` also returns the learning step of a card, and this list left it out. So Good gave a new card 10 minutes every time. The step now comes from the saved ratings. See [018](../018-learning-step/spec.md).
+
 ## Decision: Keep review cards in the existing `review_cards` table but evolve the contract to support review-session reads and writes
 
 Rationale: The current schema already stores provenance, activation state, and the FSRS state fields the feature needs. Adding a separate `srs_cards` table would fragment the reading-to-review path that already writes cards from `ReviewCardService`. The implementation should instead treat `review_cards` as the durable SRS card store, add any missing display or queue fields there, and expose queue and review-update repository methods around that single source of truth.

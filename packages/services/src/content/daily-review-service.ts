@@ -93,7 +93,7 @@ export class DailyReviewService {
 
     const reviewedAt = this.now()
     const result = this.scheduler.next(
-      toFsrsCard(currentCard),
+      toFsrsCard(currentCard, this.getLearningStep(currentCard)),
       new Date(reviewedAt),
       toFsrsGrade(input.rating),
     )
@@ -147,6 +147,17 @@ export class DailyReviewService {
       fsrsState: updatedCard.fsrsState,
       scheduledDays: updatedCard.scheduledDays,
     }
+  }
+
+  /**
+   * ts-fsrs has two learning steps, 1 minute and 10 minutes, and Good moves a card on by one.
+   * Again goes back to the first, and Hard changes nothing. So the ratings tell the step.
+   */
+  private getLearningStep(card: ReviewCardRecord): 0 | 1 {
+    return mapFsrsState(card.fsrsState) === State.Learning &&
+      this.options.repository.getLastRatingExceptHard(card.id) === 'good'
+      ? 1
+      : 0
   }
 
   updateCardDetails(
@@ -210,14 +221,14 @@ function toFsrsGrade(rating: ReviewRating): 1 | 2 | 3 | 4 {
   }
 }
 
-function toFsrsCard(card: ReviewCardRecord): Card {
+function toFsrsCard(card: ReviewCardRecord, learningStep: number): Card {
   const fsrsCard = {
     due: new Date(card.dueAt),
     stability: card.stability,
     difficulty: card.difficulty,
     elapsed_days: card.elapsedDays,
     scheduled_days: card.scheduledDays,
-    learning_steps: 0,
+    learning_steps: learningStep,
     reps: card.reps,
     lapses: card.lapses,
     state: mapFsrsState(card.fsrsState),
