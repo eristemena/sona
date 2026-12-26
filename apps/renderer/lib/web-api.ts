@@ -3,6 +3,7 @@ import { createShellBootstrapState, type ShellBootstrapState } from '@sona/domai
 import { resolveThemePreference, type SystemTheme, type ThemePreferenceMode } from '@sona/domain/settings/theme-preference'
 
 import { openLogin, reportLogin } from './unsaved-text'
+import { reportVersion } from './version'
 
 export const SERVER_UNREACHABLE_MESSAGE = 'Sona cannot reach the server. Check that it is running.'
 export const NOT_READY_MESSAGE = 'Sona is not ready yet. Reload the page.'
@@ -52,6 +53,9 @@ async function call<Result>(method: string, input?: unknown, options: CallOption
 
   if (response.ok || response.status === 401) {
     reportLogin(response.ok)
+  }
+  if (response.ok) {
+    reportVersion(response.headers.get('x-sona-version'))
   }
 
   if (!response.ok || !body) {
@@ -182,12 +186,5 @@ export function createWebSonaApi(): WindowSona {
 export function installWebSonaApi() {
   if (typeof window !== 'undefined' && typeof window.sona === 'undefined') {
     window.sona = createWebSonaApi()
-
-    // "Back" after a log out can show the old page from the browser's memory.
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted) {
-        void call('settings/getThemePreference').catch(() => undefined)
-      }
-    })
   }
 }

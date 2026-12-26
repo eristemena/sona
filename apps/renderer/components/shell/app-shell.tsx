@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
 import { addAddress, go, libraryAddress, openLesson, TODAY, usePage, type Page } from '../../lib/address'
+import { useFreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
+import { useTopColour } from '../../lib/use-top-colour'
 import { cn } from '../../lib/utils'
 import { ContentLibraryScreen } from '../library/content-library-screen'
 import { HomeDashboardScreen } from '../review/home-dashboard-screen'
@@ -14,6 +16,14 @@ import { ThemeSettings } from '../settings/theme-settings'
 import { LeaveQuestion } from './leave-question'
 import { MainMenu } from './main-menu'
 import { UnknownPage } from './unknown-page'
+
+/** The colour at the top of each page. In its own window on a phone, the strip above the page has the same one. */
+const TOPS: Partial<Record<Page['name'], 'paper' | 'paper-on-phone'>> = {
+  library: 'paper-on-phone',
+  settings: 'paper-on-phone',
+  lesson: 'paper',
+  edit: 'paper',
+}
 
 /** Where the menu stands. */
 const DESTINATIONS: Record<Page['name'], NavigationDestinationId | null> = {
@@ -46,6 +56,12 @@ export function AppShell() {
   const isLesson = page?.name === 'lesson' || page?.name === 'edit'
   const isAdd = page?.name === 'add'
   const mainRef = useRef<HTMLElement | null>(null)
+  const [freshCount, setFreshCount] = useState(0)
+
+  useReturn()
+  useNewVersion(page)
+  useTopColour(page?.name)
+  useFreshNumbers(() => setFreshCount((count) => count + 1))
 
   const addLesson = () => go(addAddress())
 
@@ -74,10 +90,10 @@ export function AppShell() {
     return () => {
       active = false
     }
-  }, [activeDestination, needsDueCount])
+  }, [activeDestination, freshCount, needsDueCount])
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden" data-top={(page && TOPS[page.name]) ?? 'desk'}>
       <a
         className="skip-link"
         href="#main-content"
@@ -111,11 +127,11 @@ export function AppShell() {
             isLesson
               ? 'flex min-h-full flex-col'
               : isAdd
-                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col tablet:px-8 tablet:pb-8 desktop:px-12'
+                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col tablet:px-8 tablet:pb-[calc(32px+var(--edge-bottom))] desktop:px-12'
               : isInRound
-                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-3 pb-3 tablet:px-8 tablet:pb-8 desktop:px-12 tall:h-full'
+                ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-3 pb-[max(12px,var(--edge-bottom))] tablet:px-8 tablet:pb-[max(32px,var(--edge-bottom))] desktop:px-12 tall:h-full'
                 : cn(
-                    'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pt-1 desktop:px-12',
+                    'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pb-[calc(40px+var(--edge-bottom))] tablet:pt-1 desktop:px-12',
                     // On a phone these pages are one sheet, without a desk around it.
                     (activeDestination === 'library' || activeDestination === 'settings') &&
                       'max-tablet:flex max-tablet:min-h-full max-tablet:flex-col max-tablet:p-0',

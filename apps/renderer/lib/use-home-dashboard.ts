@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
 
+import { useFreshNumbers } from './use-return'
 import { explainError, NOT_READY_MESSAGE } from './web-api'
 
 function getShellApi() {
@@ -62,6 +63,8 @@ export function useHomeDashboard() {
       latestRequest.current += 1
     }
   }, [reload])
+  // What is on the page stays until then.
+  useFreshNumbers(() => void reload())
 
   return {
     snapshot,

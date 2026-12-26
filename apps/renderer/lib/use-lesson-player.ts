@@ -9,6 +9,7 @@ import type { KeepPlaying, SpeechSpeed } from '@sona/domain/settings/study-prefe
 import { readSounds, waitForSound } from './sound-starts'
 import { resolveKaraokeTimings, useKaraokeSync } from './use-karaoke-sync'
 import { useReadingLog } from './use-reading-session'
+import { useScreenOn } from './use-screen-on'
 import { errorStatus, explainError } from './web-api'
 
 const NO_AUDIO = 'Audio is unavailable right now. You can still read the text.'
@@ -376,6 +377,8 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
       }
     }
   }
+
+  useScreenOn(isOn(state.status), keepPlaying === 'repeat')
 
   // Follows the voice in small steps.
   const isPlaying = state.status === 'playing'

@@ -39,9 +39,11 @@ export function useReadingSession(contentItemId: string) {
 
 const savingPlaces = new Set<Promise<unknown>>()
 
+export const isSavingPlace = () => savingPlaces.size > 0
+
 /** Waits until the places are saved, but not longer than a few seconds. */
 export async function placesSaved() {
-  if (savingPlaces.size > 0) {
+  if (isSavingPlace()) {
     await Promise.race([Promise.all(savingPlaces), new Promise((resolve) => setTimeout(resolve, 3000))])
   }
 }

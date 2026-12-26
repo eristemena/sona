@@ -6,6 +6,7 @@ import type { ReviewQueueCard, ReviewQueueSnapshot, ReviewRating } from '@sona/d
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { hasLoginEnded } from './unsaved-text'
+import { useFreshNumbers } from './use-return'
 import { useReviewQueue } from './use-review-queue'
 import { errorStatus, explainError, NOT_READY_MESSAGE } from './web-api'
 
@@ -258,6 +259,15 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
       setRound(startRound(next))
     }
   }
+
+  useFreshNumbers((isNewDay) => {
+    if (currentCard || isBusy.current) {
+      // An open round never changes by itself.
+      return
+    }
+    // The end page of yesterday is over. Without a round there was nothing to review, and now there can be.
+    void (round && (isNewDay || cardsDone === 0) ? startNextRound() : refresh())
+  })
 
   return {
     /** All cards that are due now. `null` until they are loaded. */

@@ -37,7 +37,7 @@ export function Dialog({
         <DialogPrimitive.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'sheet fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(100vw-24px,520px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 tablet:p-10',
+            'sheet fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px-2*var(--edge-bottom))] w-[min(100vw-24px,520px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 tablet:p-10',
             className,
           )}
           onCloseAutoFocus={(event) => {

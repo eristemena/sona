@@ -227,7 +227,7 @@ export function ContentEditView({
       </header>
 
       {/* On a computer the sentences scroll, and the rest stays. On a small screen only the buttons stay. */}
-      <div className="mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto max-desktop:scroll-pb-44 desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]">
+      <div className="mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto max-desktop:scroll-pb-[calc(160px+max(16px,var(--edge-bottom)))] desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]">
         <div className="space-y-5 px-5 pt-5 tablet:px-8 desktop:col-start-2 desktop:row-start-1 desktop:border-l desktop:border-(--line) desktop:pt-[38px] min-[1440px]:pl-12 min-[1440px]:pr-10">
           <Field label="Title">
             <input
@@ -276,7 +276,7 @@ export function ContentEditView({
           ))}
         </div>
 
-        <div className="bg-(--paper) px-5 py-4 max-desktop:sticky max-desktop:bottom-0 max-desktop:z-10 max-desktop:border-t max-desktop:border-(--line) tablet:px-8 desktop:col-start-2 desktop:row-start-2 desktop:overflow-y-auto desktop:border-l desktop:border-(--line) desktop:pb-10 desktop:pt-8 min-[1440px]:pl-12 min-[1440px]:pr-10">
+        <div className="bg-(--paper) px-5 py-4 max-desktop:sticky max-desktop:bottom-0 max-desktop:pb-[max(16px,var(--edge-bottom))] max-desktop:z-10 max-desktop:border-t max-desktop:border-(--line) tablet:px-8 desktop:col-start-2 desktop:row-start-2 desktop:overflow-y-auto desktop:border-l desktop:border-(--line) desktop:pb-10 desktop:pt-8 min-[1440px]:pl-12 min-[1440px]:pr-10">
           <div className="desktop:border-t desktop:border-(--gridlo) desktop:pt-7">
             {isLoginEnded ? (
               <LoginEndedMessage className="mb-4" />

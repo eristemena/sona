@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -63,12 +63,14 @@ describe("without a login", () => {
       "GET /favicon.ico",
       "GET /favicon.svg",
       "GET /icon-192.png",
+      "GET /icon-512.png",
       "GET /login",
       "GET /login/font.woff2",
       "GET /login/login.js",
       "GET /login/sona-mark-dark.svg",
       "GET /login/sona-mark.svg",
       "GET /login/style.css",
+      "GET /manifest.webmanifest",
       "POST /api/login",
     ]);
   });
@@ -91,7 +93,8 @@ describe("without a login", () => {
       "/login/../index.html",
       "/login/%2e%2e/index.html",
       "/login/favicon.svg",
-      "/icon-512.png",
+      "/icon-1024.png",
+      "/manifest.json",
       "/favicon.svg/",
       "/favicon.png",
       "//index.html",
@@ -125,6 +128,57 @@ describe("without a login", () => {
       expect(icon.headers["cache-control"], url).toBe("public, max-age=86400");
       expect(icon.rawPayload.length, url).toBeGreaterThan(100);
     }
+  });
+
+  it("gives everybody the manifest for the home screen, with nothing of the learner in it", async () => {
+    const server = await start();
+    const get = (url: string) => server.app.inject({ url, headers: { host: HOST } });
+    const manifest = await get("/manifest.webmanifest");
+
+    expect(manifest.statusCode).toBe(200);
+    expect(manifest.headers["content-type"]).toBe("application/manifest+json");
+    expect(manifest.headers["cache-control"]).toBe("public, max-age=86400");
+    expect(manifest.json()).toEqual({
+      id: "/",
+      name: "Sona",
+      short_name: "Sona",
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      background_color: "#e9edf0",
+      theme_color: "#e9edf0",
+      // Without `purpose`: "maskable" could cut the letter.
+      icons: [192, 512].map((size) => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" })),
+    });
+
+    for (const { src, sizes, type } of manifest.json().icons) {
+      const icon = await get(src);
+      expect(icon.statusCode, src).toBe(200);
+      expect(icon.headers["content-type"], src).toBe(type);
+      expect(icon.headers["cache-control"], src).toBe("public, max-age=86400");
+      // The width and the height stand at the start of a PNG file.
+      expect(`${icon.rawPayload.readUInt32BE(16)}x${icon.rawPayload.readUInt32BE(20)}`, src).toBe(sizes);
+    }
+  });
+
+  it("links the manifest and the icon of the home screen on the login page and in the app", async () => {
+    const server = await start();
+    const login = (await server.app.inject({ url: "/login", headers: { host: HOST } })).body;
+    const app = readFileSync(path.resolve("apps/renderer/app/layout.tsx"), "utf8");
+
+    expect(login).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+    expect(login).toContain('href="/apple-touch-icon.png"');
+    expect(app).toContain('href="/manifest.webmanifest"');
+    expect(app).toContain("/apple-touch-icon.png");
+  });
+
+  it("tells an iPhone before iOS 26 the colour of the strip with the clock, light and dark", async () => {
+    const { app } = await start();
+    const page = (await app.inject({ url: "/login", headers: { host: HOST } })).body;
+    const style = (await app.inject({ url: "/login/style.css", headers: { host: HOST } })).body;
+    const [, light, dark] = /--desk: light-dark\((#\w+), (#\w+)\)/.exec(style)!;
+    expect(page).toContain(`<meta name="theme-color" content="${light}" media="(prefers-color-scheme: light)" />`);
+    expect(page).toContain(`<meta name="theme-color" content="${dark}" media="(prefers-color-scheme: dark)" />`);
   });
 
   it("shows a login page with nothing of the app in it", async () => {

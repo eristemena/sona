@@ -41,6 +41,35 @@
   --knob: light-dark(#ffffff, #10241f);
   --shade: light-dark(#33445514, #00000033);
   --veil: #0b121c99;
+
+  /* The strip with the line of an iPhone. A browser tab does not stand there. */
+  --edge-bottom: 0px;
+  /* The buttons of a bar at the bottom. The strip comes under them, and a bar is never lower than 78 px. */
+  --bar-row: max(64px, 78px - var(--edge-bottom));
+}
+
+@media (width >= 641px) {
+  :root {
+    --bar-row: max(64px, 88px - var(--edge-bottom));
+  }
+}
+
+/* Sona from its own icon on a phone, without an address bar. */
+@media (display-mode: standalone) {
+  :root {
+    --edge-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* An iPhone paints the strip with the clock in this colour, and makes the clock light or dark by itself. */
+  html:has([data-top='paper']) {
+    background: var(--paper);
+  }
+
+  @media (width < 641px) {
+    html:has([data-top='paper-on-phone']) {
+      background: var(--paper);
+    }
+  }
 }
 
 :root[data-theme='light'] {
@@ -63,6 +92,9 @@
 
   body {
     margin: 0;
+    /* A phone on its side has its camera there. */
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;

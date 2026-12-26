@@ -1,4 +1,6 @@
-import type { Metadata } from 'next'
+import { randomUUID } from 'node:crypto'
+
+import type { Metadata, Viewport } from 'next'
 import { PropsWithChildren } from 'react'
 
 import { ThemeProvider } from '../lib/theme-provider'
@@ -20,12 +22,25 @@ export const metadata: Metadata = {
   },
 }
 
+/** Without this, an iPhone does not say how much room its line at the bottom needs. */
+export const viewport: Viewport = { viewportFit: 'cover' }
+
+/** Another one for every build. The server reads it in the page too, and so an open page sees that it is old. */
+const version = randomUUID()
+
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Not in `metadata`: Next.js adds that one late, and then the name of the page is gone. */}
         <title>Sona</title>
+        {/* The desktop app has no server and no home screen. */}
+        {process.env.SONA_DESKTOP ? null : (
+          <>
+            <meta name="sona-version" content={version} />
+            <link href="/manifest.webmanifest" rel="manifest" />
+          </>
+        )}
         {/* Before the page is drawn, or it starts in the other colours. */}
         <script dangerouslySetInnerHTML={{ __html: SAVED_THEME_SCRIPT }} />
         {/* Made by scripts/copy-fonts.mjs. */}

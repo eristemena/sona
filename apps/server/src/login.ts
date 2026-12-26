@@ -27,11 +27,13 @@ const LOGIN_FILES = [
   { url: "/login/font.woff2", file: "../login/font.woff2", type: "font/woff2" },
   { url: "/login/sona-mark.svg", file: "../login/sona-mark.svg", type: "image/svg+xml" },
   { url: "/login/sona-mark-dark.svg", file: "../login/sona-mark-dark.svg", type: "image/svg+xml" },
-  // The icon of the browser tab, for the app too. Each file has its own address.
+  // The icons of the browser tab and the home screen, for the app too. Each file has its own address.
   { url: "/favicon.svg", file: "../login/favicon.svg", type: "image/svg+xml" },
   { url: "/favicon.ico", file: "../login/favicon.ico", type: "image/x-icon" },
   { url: "/apple-touch-icon.png", file: "../login/apple-touch-icon.png", type: "image/png" },
   { url: "/icon-192.png", file: "../login/icon-192.png", type: "image/png" },
+  { url: "/icon-512.png", file: "../login/icon-512.png", type: "image/png" },
+  { url: "/manifest.webmanifest", file: "../login/manifest.webmanifest", type: "application/manifest+json" },
 ];
 
 export interface LoginOptions {

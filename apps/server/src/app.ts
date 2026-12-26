@@ -18,6 +18,7 @@ import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerShellRoutes } from "./routes/shell.js";
 import { registerSecurity } from "./security.js";
 import { SessionStore } from "./sessions.js";
+import { registerVersion } from "./version.js";
 
 export interface BuildAppOptions {
   services: SonaServices;
@@ -50,6 +51,7 @@ export async function buildApp(options: BuildAppOptions) {
     publicUrl: config.publicUrl,
     now,
   });
+  registerVersion(app, rendererDirectory);
   await app.register(fastifyStatic, {
     root: rendererDirectory,
     cacheControl: false,

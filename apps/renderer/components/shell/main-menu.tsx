@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { NavigationDestination, NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
 import { getNextNavigationDestination } from '../../lib/navigation'
+import { useFreshNumbers } from '../../lib/use-return'
 import { cn } from '../../lib/utils'
 import { Logo } from '../ui/logo'
 
@@ -41,8 +42,8 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
   }
 
   return (
-    <header className="order-last shrink-0 border-t border-(--line) bg-(--paper) tablet:order-none tablet:border-0 tablet:bg-transparent">
-      <div className="mx-auto flex h-[78px] w-full max-w-[1440px] items-center gap-9 tablet:h-[68px] tablet:px-8 desktop:px-12">
+    <header className="order-last shrink-0 border-t border-(--line) bg-(--paper) pb-(--edge-bottom) tablet:order-none tablet:border-0 tablet:bg-transparent tablet:pb-0">
+      <div className="mx-auto flex h-(--bar-row) w-full max-w-[1440px] items-center gap-9 tablet:h-[68px] tablet:px-8 desktop:px-12">
         <Logo className="hidden h-8 bg-(--paper) tablet:block" />
         <nav aria-label="Main menu" className="grid w-full grid-cols-4 tablet:flex tablet:w-auto tablet:gap-[30px]">
           {navigation.map(({ id, label }) => {
@@ -82,15 +83,13 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
 
 /** The page is built on another day, so the date is known only after it loads. */
 export function Today({ className, short = false }: { className?: string; short?: boolean }) {
-  const [today, setToday] = useState('')
-  useEffect(() => {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      weekday: short ? 'short' : 'long',
-      day: 'numeric',
-      month: 'long',
-    })
-    setToday(parts.format(new Date()).replace(',', ''))
-  }, [short])
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => setNow(new Date()), [])
+  // A phone keeps the page open for days.
+  useFreshNumbers(() => setNow(new Date()))
+
+  const parts = new Intl.DateTimeFormat('en-GB', { weekday: short ? 'short' : 'long', day: 'numeric', month: 'long' })
+  const today = now ? parts.format(now).replace(',', '') : ''
 
   return <span className={className}>{today}</span>
 }

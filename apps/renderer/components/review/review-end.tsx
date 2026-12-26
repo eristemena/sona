@@ -65,7 +65,7 @@ export function ReviewEnd({
 
   if (cardsDone === 0) {
     return (
-      <section aria-label="Review" className="sheet flex min-h-[calc(100dvh-139px)] tablet:min-h-[calc(100dvh-112px)] flex-col">
+      <section aria-label="Review" className="sheet flex min-h-[calc(100dvh-61px-var(--bar-row)-var(--edge-bottom))] tablet:min-h-[calc(100dvh-112px-var(--edge-bottom))] flex-col">
         <div className="flex flex-1 flex-col justify-center px-5 py-10 tablet:px-16">
           <h1 className="title outline-none tablet:text-[46px]" ref={titleRef} tabIndex={-1}>
             No words to review now.
@@ -93,7 +93,7 @@ export function ReviewEnd({
   }
 
   return (
-    <section aria-label="Review" className="sheet flex min-h-[calc(100dvh-139px)] tablet:min-h-[calc(100dvh-112px)] flex-col">
+    <section aria-label="Review" className="sheet flex min-h-[calc(100dvh-61px-var(--bar-row)-var(--edge-bottom))] tablet:min-h-[calc(100dvh-112px-var(--edge-bottom))] flex-col">
       <div className="grid flex-1 content-center items-center gap-x-[72px] gap-y-[26px] px-5 pb-6 pt-[34px] tablet:gap-y-9 tablet:px-16 tablet:py-10 desktop:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div>
           <div aria-hidden="true" className={cn('flex max-w-[640px] items-start gap-px', cardsDone > 7 && 'flex-wrap')}>

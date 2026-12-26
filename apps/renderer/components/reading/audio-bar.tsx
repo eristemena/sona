@@ -47,7 +47,7 @@ export function AudioBar({
   const otherSpeed = SPEED_OPTIONS.find(({ value }) => value !== player?.speed)!
 
   return (
-    <section aria-label="Reading audio controls" className="relative z-30 shrink-0">
+    <section aria-label="Reading audio controls" className="relative z-30 shrink-0 bg-(--bar) pb-(--edge-bottom)">
       {player?.failure ? (
         <Strip>
           <p role="alert">
@@ -77,7 +77,7 @@ export function AudioBar({
         </Strip>
       ) : null}
 
-      <div className="flex h-[78px] items-center bg-(--bar) text-(--bar-text) max-tablet:justify-center max-tablet:gap-[clamp(4px,3vw,16px)] tablet:h-[88px] tablet:gap-1.5 tablet:px-6 desktop:px-7">
+      <div className="flex h-(--bar-row) items-center bg-(--bar) text-(--bar-text) max-tablet:justify-center max-tablet:gap-[clamp(4px,3vw,16px)] tablet:gap-1.5 tablet:px-6 desktop:px-7">
         <BarButton disabled={!isOn || (index <= 0 && player.status === 'idle')} label="Previous sentence" onClick={player?.previous}>
           <SkipBack aria-hidden="true" className="size-[22px]" />
         </BarButton>

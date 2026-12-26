@@ -87,6 +87,7 @@ part_address() {
   expect "publish" "goes to Sona" "$h sona-admin publish && new_site_answers"
   expect "the login page" "<title>" 'curl -s -H "Host: sona.test" http://127.0.0.1/login'
   expect "the app needs a login" "401" 'curl -s -o /dev/null -w "%{http_code}" -H "Host: sona.test" http://127.0.0.1/'
+  expect "the files for the home screen need no login" "200 200" 'for f in manifest.webmanifest icon-512.png; do curl -s -o /dev/null -w "%{http_code} " -H "Host: sona.test" http://127.0.0.1/$f; done'
   expect "the other site did not change" "other site" 'curl -s -H "Host: other.test" http://127.0.0.1/'
   expect "another network address gives no Sona" "404" "$h curl -s -o /dev/null -w '%{http_code}' --resolve sona.test:80:\$(own_address) http://sona.test/login"
   expect "Sona itself does not listen there" "refused" "$h curl -sv -m 3 http://\$(own_address):5003/login 2>&1"

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
@@ -24,6 +24,7 @@ import {
 } from '../../lib/content-library-filters'
 import { useContentLibrary } from '../../lib/use-content-library'
 import { usePageTitle } from '../../lib/use-page-title'
+import { useFreshNumbers } from '../../lib/use-return'
 import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
 import { ReadingView } from '../reading/reading-view'
 import { Button } from '../ui/button'
@@ -91,6 +92,18 @@ export function ContentLibraryScreen() {
       }
     }
   }
+
+  // An open lesson, and the text of a form, stay as they are. The list is loaded when it shows again.
+  const [isListOld, setIsListOld] = useState(false)
+  const { refresh } = library
+  const isList = page.name === 'library'
+  useFreshNumbers(() => setIsListOld(true))
+  useEffect(() => {
+    if (isListOld && isList) {
+      setIsListOld(false)
+      refresh()
+    }
+  }, [isList, isListOld, refresh])
 
   usePageTitle(isMissing ? 'Lesson not found' : getTitle(page, openLessonItem?.title ?? 'Lesson'))
   const backToList = () => go(listAddress)

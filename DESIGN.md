@@ -230,7 +230,7 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 | `sona-mark-one-colour.svg`, `sona-name-one-colour.svg` | One colour. Put the SVG in the page, and it takes the text colour (`currentColor`). |
 | `favicon.svg`, `favicon.ico` | Browser tab. The ICO file has 16, 32 and 48 px. |
 | `apple-touch-icon.png` (180 px) | iPhone and iPad home screen |
-| `icon-192.png`, `icon-512.png` | Android home screen, web app manifest |
+| `icon-192.png`, `icon-512.png` | Android home screen, web app manifest (`manifest.webmanifest`) |
 | `sona-icon.svg` | The source of the large icons |
 
 - **Colours:** `--red` on `--paper` or `--desk`. On photos or other colours, use one colour, black or white.
@@ -253,13 +253,23 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 - Sheet shadow: `0 12px 30px var(--shade)`. No other shadows, except above the word note on a phone.
 - Do not put a sheet inside a sheet. Use a thin `--gridlo` line to divide.
 
+**Sona from its own icon on a phone.** There is no address bar, so the page touches both ends of the screen.
+
+- **Bottom:** `--edge-bottom` is the strip with the line of an iPhone, 34 px. The bottom menu and the audio bar are a row of 64 px and then this strip, 98 px together, in their own colour. Their buttons stand in the middle of the 64 px (`--bar-row`). A phone without a strip keeps 78 px. Under "Save changes" and under the buttons of a card, the strip takes the place of the room there. Everything else at the end of a page gets this room under it. Put nothing to read or to tap in this strip.
+- **Top:** the strip with the clock has the colour of the page below it: `--paper` in Reading and Edit lesson, and on a phone in the Library and Settings. Else `--desk`. It follows the choice in Settings, also when the phone has the other one. The phone makes the clock light or dark by itself. An iPhone before iOS 26 gets this colour from `use-top-colour.ts`.
+- **Sides:** a phone on its side has free room left and right, for its camera.
+- In a browser tab, `--edge-bottom` is 0 and the page looks as always. A new bar at the bottom needs `--edge-bottom` too.
+- The white or black screen at the start comes from the phone. Sona cannot colour it.
+
+**Coming back.** After 5 minutes or on another day, the numbers on Today, in the Library, at the end of Review and in the menu are loaded again. What is on the page stays until then. An open round, a lesson and a form never change by themselves. When the server has a new version, Sona loads again without a message, on Today at once and else on the next page.
+
 ---
 
 ## Parts used on many screens
 
 **Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Review, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. The number of due cards stands after Review in small red text. Hide it when it is 0. The menu is not shown in Reading, Add a lesson, or during a review.
 
-**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a review.
+**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a review. From its own icon, it is 98 px high.
 
 **Logo.** The mark, 32 px high. See [Logo and icons](#logo-and-icons).
 
@@ -409,7 +419,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - While the lesson itself is loading, Play is at 45% and the squares are empty.
 - The place of "7 of 30" has a fixed width, so the squares do not move when its text changes.
 - 641 to 1199 px: the speed is one button, "Slow" or "Normal", that changes on each tap. It is as wide for both words.
-- Phone: the bar is 78 px, without the squares and without the speed. The three dots at the top hold the squares switch, "Speed" with Slow and Normal, and "Edit lesson". The menu stays open after a tap on the speed.
+- Phone: the bar is 78 px, and 98 px from its own icon, without the squares and without the speed. The three dots at the top hold the squares switch, "Speed" with Slow and Normal, and "Edit lesson". The menu stays open after a tap on the speed.
 
 **Audio that is not ready.** With "Go on", Sona makes missing audio by itself, one sentence ahead. If it is not ready in time, the reader waits a moment:
 

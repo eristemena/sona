@@ -21,6 +21,8 @@ type Answer = (input: any) => unknown;
 export function pretendServer(answers: Record<string, Answer>) {
   const openedPages: string[] = [];
   const requests: Array<{ method: string; input: any }> = [];
+  /** Which version the server has, and how often the page was loaded again. */
+  const version: { current: string | null; loads: number } = { current: null, loads: 0 };
 
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const method = url.replace("/api/", "");
@@ -32,13 +34,14 @@ export function pretendServer(answers: Record<string, Answer>) {
     }
     return answer instanceof Refusal
       ? Response.json({ error: { message: answer.message } }, { status: answer.status })
-      : Response.json({ result: answer });
+      : Response.json({ result: answer }, version.current ? { headers: { "x-sona-version": version.current } } : {});
   });
 
   // jsdom does not let anyone replace `location`, so the window gets a small coat.
   const real = window;
   const location = {
     replace: (page: string) => openedPages.push(page),
+    reload: () => void (version.loads += 1),
     hostname: "localhost",
     protocol: "http:",
     get pathname() {
@@ -62,7 +65,7 @@ export function pretendServer(answers: Record<string, Answer>) {
   );
   window.sona = createWebSonaApi();
 
-  return { answers, openedPages, requests };
+  return { answers, openedPages, requests, version };
 }
 
 export function endPretendServer() {

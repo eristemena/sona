@@ -82,7 +82,7 @@ export function HomeDashboardScreen({
   const hasSideSheets = Boolean(!lesson || firstCard || recentVocabulary.length > 0)
 
   return (
-    <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px)]">
+    <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px-var(--edge-bottom))]">
       <PhoneTop />
       <div
         className={cn(

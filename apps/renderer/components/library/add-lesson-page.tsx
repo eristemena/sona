@@ -280,7 +280,7 @@ export function AddLessonPage({
 
       <section
         aria-label="Add a lesson"
-        className="sheet flex flex-1 flex-col px-5 pb-7 pt-[26px] tablet:px-11 tablet:py-7 desktop:grid desktop:grid-cols-[minmax(0,360px)_minmax(0,1fr)] desktop:p-0 min-[1440px]:grid-cols-[430px_minmax(0,1fr)]"
+        className="sheet flex flex-1 flex-col px-5 pb-[calc(28px+var(--edge-bottom))] pt-[26px] tablet:px-11 tablet:py-7 desktop:grid desktop:grid-cols-[minmax(0,360px)_minmax(0,1fr)] desktop:p-0 min-[1440px]:grid-cols-[430px_minmax(0,1fr)]"
       >
         <div className="desktop:border-r desktop:border-(--grid) desktop:pl-10 desktop:pt-12 min-[1440px]:pl-14">
           <h1
