@@ -4,6 +4,7 @@ import type { LessonToContinue } from '@sona/domain/content/home-dashboard'
 
 import { cn } from '../../lib/utils'
 import { Button, type ButtonProps } from '../ui/button'
+import { KoreanText } from '../ui/korean-text'
 import { SentenceSquares } from '../ui/progress-squares'
 import { hasKorean } from '../../lib/text-squares'
 
@@ -11,18 +12,28 @@ import { hasKorean } from '../../lib/text-squares'
 export function LessonPlace({ className, lesson }: { className?: string; lesson: LessonToContinue }) {
   return (
     <div className={className}>
-      <h2 className="line-clamp-2 font-ko text-[24px] font-bold leading-[1.3] tablet:text-[27px]">{lesson.title}</h2>
+      <h2 className="line-clamp-2 font-ko text-[24px] font-bold leading-[1.3] tablet:text-[27px]">
+        <KoreanText>{lesson.title}</KoreanText>
+      </h2>
       <p
         className="mb-4 mt-3 line-clamp-3 font-ko text-[19px] leading-[1.65] tablet:text-[20px]"
         lang={hasKorean(lesson.sentence) ? 'ko' : undefined}
       >
         {lesson.sentence}
       </p>
-      <SentenceSquares
-        done={lesson.isFinished ? lesson.sentenceCount : lesson.sentenceNumber - 1}
-        total={lesson.sentenceCount}
-      />
+      <LessonSquares lesson={lesson} />
     </div>
+  )
+}
+
+/** How far it is. A finished lesson has only red squares, also when the learner reads it again. */
+export function LessonSquares({ className = '', lesson }: { className?: string; lesson: LessonToContinue }) {
+  return (
+    <SentenceSquares
+      className={className}
+      done={lesson.isFinished ? lesson.sentenceCount : lesson.sentenceNumber - 1}
+      total={lesson.sentenceCount}
+    />
   )
 }
 

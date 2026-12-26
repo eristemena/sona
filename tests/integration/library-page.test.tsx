@@ -24,7 +24,7 @@ async function openLibrary(lessons: LibraryLesson[], change: Record<string, (inp
   return { ...server, user };
 }
 
-const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getByRole("button", { name: /^Open / }).textContent);
+const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getByRole("button", { name: /^Open / }).title);
 const row = (title: string) => screen.getByRole("button", { name: `Open ${title}` }).closest("li")!;
 const LESSONS = [
   libraryLesson("new", "A new one", { createdAt: 9 }),
@@ -234,7 +234,7 @@ describe("nothing to show", () => {
   it("a search keeps its text and can be cleared; an empty tab has no button", async () => {
     const { user } = await openLibrary([libraryLesson("1", "The long walk")]);
     await user.type(await screen.findByRole("textbox", { name: "Search library" }), "subway");
-    expect(await screen.findByText('No lessons found for "subway".')).toBeVisible();
+    expect(await screen.findByText("No lessons found for “subway”.")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("0 of 1 lesson");
     expect(screen.getByRole("textbox", { name: "Search library" })).toHaveValue("subway");
     await user.click(within(screen.getByRole("region", { name: "Lessons" })).getAllByRole("button", { name: "Clear search" }).at(-1)!);

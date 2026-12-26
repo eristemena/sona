@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { says } from "../setup/text.js";
 
 const UNREACHABLE = "Sona cannot reach the server. Check that it is running.";
 const broken = () => new Refusal(500, "Something went wrong in Sona.");
@@ -61,7 +62,7 @@ describe("a rating that is not saved", () => {
       Object.assign(answers, good);
       await user.click(button(/^Good/));
 
-      expect(await screen.findByText("빵 comes back in 3 days.")).toBeVisible();
+      expect(await screen.findByText(says("빵 comes back in 3 days."))).toBeVisible();
       expect(screen.queryByRole("alert")).toBeNull();
       expect(saved).toEqual([{ reviewCardId: "c1", rating: "good" }]);
       expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
@@ -153,7 +154,7 @@ describe("known words", () => {
 
     Object.assign(answers, good);
     await user.click(button(/i know this word/i));
-    expect(await screen.findByText("You know 빵. It does not come back.")).toBeVisible();
+    expect(await screen.findByText(says("You know 빵. It does not come back."))).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

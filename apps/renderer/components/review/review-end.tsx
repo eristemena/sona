@@ -8,9 +8,9 @@ import { useHomeDashboard } from '../../lib/use-home-dashboard'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
-import { SentenceSquares } from '../ui/progress-squares'
+import { KoreanText } from '../ui/korean-text'
 import { TextSquares } from '../ui/text-squares'
-import { LessonPlace, ReadButton } from './lesson-place'
+import { LessonPlace, LessonSquares, ReadButton } from './lesson-place'
 
 interface ReviewEndProps {
   /** How many cards were rated in this round. 0 when there was nothing to review. */
@@ -68,14 +68,10 @@ export function ReviewEnd({
               (lesson ? (
                 <>
                   <h2 className="mb-6 line-clamp-2 font-ko text-[24px] font-bold leading-[1.3] tablet:text-[30px]">
-                    {lesson.title}
+                    <KoreanText>{lesson.title}</KoreanText>
                   </h2>
                   <TextSquares sentence={lesson.sentence} width={width} />
-                  <SentenceSquares
-                    className="mb-8 mt-6"
-                    done={lesson.isFinished ? lesson.sentenceCount : lesson.sentenceNumber - 1}
-                    total={lesson.sentenceCount}
-                  />
+                  <LessonSquares className="mb-8 mt-6" lesson={lesson} />
                   <ReadButton lesson={lesson} onClick={() => onRead(lesson.contentItemId)} />
                 </>
               ) : snapshot ? (
@@ -109,7 +105,9 @@ export function ReviewEnd({
             {cardsDone === 1 ? 'One word done.' : `${NUMBER_WORDS[cardsDone - 1] ?? cardsDone} words done.`}
           </h1>
           <p className="mt-2 min-h-7 text-(--soft) tablet:text-[19px]">
-            {snapshot ? describeStudyDay(snapshot.studyDays.today, snapshot.studyDays.total) : null}
+            {snapshot ? (
+              <KoreanText>{describeStudyDay(snapshot.studyDays.today, snapshot.studyDays.total)}</KoreanText>
+            ) : null}
           </p>
         </div>
 

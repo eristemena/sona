@@ -6,6 +6,7 @@ import type { WordSound } from '../../lib/use-word-sound'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage } from '../ui/error-message'
+import { KoreanText } from '../ui/korean-text'
 import { SoundButton } from '../ui/sound-button'
 
 type WordLookup = ReturnType<typeof useWordLookup>
@@ -67,7 +68,7 @@ export function WordNote({
                 <h2 className="break-all font-ko text-[32px] font-bold leading-tight desktop:text-[44px]" lang="ko">
                   {target.token}
                 </h2>
-                <SoundButton label={`Listen to ${target.token}`} onClick={onListen} />
+                <SoundButton label={<KoreanText>{`Listen to ${target.token}`}</KoreanText>} onClick={onListen} />
               </div>
               {result?.romanization ? <p className="text-(--soft)">{result.romanization}</p> : null}
             </div>
@@ -131,14 +132,18 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
         {result.meaning}
       </p>
       <p className="text-(--soft)">
-        <b className="font-semibold text-(--ink) desktop:block desktop:text-[18px]">{result.pattern}</b>{' '}
+        <b className="font-semibold text-(--ink) desktop:block desktop:text-[18px]">
+          <KoreanText>{result.pattern}</KoreanText>
+        </b>{' '}
         {result.register}
       </p>
 
       {explanation || grammarFailure || isLoadingGrammar ? (
         <div className="mt-3 border-t border-(--gridlo) pt-3 desktop:mt-[18px] desktop:pt-[18px]">
           {explanation ? (
-            <p className="leading-[1.6]">{explanation}</p>
+            <p className="leading-[1.6]">
+              <KoreanText>{explanation}</KoreanText>
+            </p>
           ) : grammarFailure ? (
             <ErrorMessage>{grammarFailure}</ErrorMessage>
           ) : (

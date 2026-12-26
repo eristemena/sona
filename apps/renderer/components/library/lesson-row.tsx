@@ -4,6 +4,7 @@ import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
 import { getSentenceCountLabel, getSourceTypeLabel } from '../../lib/content-library-filters'
 import { cn } from '../../lib/utils'
+import { KoreanText } from '../ui/korean-text'
 import { SentenceSquares } from '../ui/progress-squares'
 import { LessonMenu } from './lesson-menu'
 
@@ -47,14 +48,14 @@ export function LessonRow({ addedText, hasFocus, lesson, onDelete, onEdit, onFoc
       <div className="flex min-w-0 items-baseline gap-x-3 max-tablet:flex-wrap">
         <button
           aria-describedby={`${id}-added ${id}-place ${id}-kind`}
-          aria-label={`Open ${title}`}
           className="lesson-name min-w-0 truncate py-1 text-left after:absolute after:inset-0 group-hover:text-(--red) focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--ink)"
           onClick={onOpen}
           ref={openRef}
           title={title}
           type="button"
         >
-          {title}
+          <span className="sr-only">Open </span>
+          <KoreanText>{title}</KoreanText>
         </button>
         {addedText ? (
           <span className="shrink-0 text-(--soft) max-tablet:pb-1.5 max-tablet:text-[14px]" id={`${id}-added`}>

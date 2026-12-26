@@ -3,6 +3,7 @@
 import type { ReviewQueueCard } from '@sona/domain/content'
 
 import { useFreeWidth } from '../../lib/use-free-width'
+import { KoreanText } from '../ui/korean-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
@@ -40,7 +41,7 @@ export function ReviewCardFront({ card, sound }: { card: ReviewQueueCard; sound:
         ) : null}
         {lessonTitle ? (
           <p className="mt-2 max-w-[640px] text-center text-(--soft) tablet:mt-4 tablet:text-[17px]">
-            You met it in {lessonTitle}
+            You met it in <KoreanText>{lessonTitle}</KoreanText>
           </p>
         ) : null}
       </div>

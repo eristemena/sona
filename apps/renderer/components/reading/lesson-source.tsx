@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 
 import type { getLessonSource } from '../../lib/content-library-filters'
+import { KoreanText } from '../ui/korean-text'
 
 interface LessonSourceProps {
   className?: string
@@ -11,7 +12,9 @@ interface LessonSourceProps {
 export function LessonSource({ className, source }: LessonSourceProps) {
   return (
     <div className={className}>
-      <p className="text-(--soft)">{source.text}</p>
+      <p className="text-(--soft)">
+        <KoreanText>{source.text}</KoreanText>
+      </p>
       {source.url ? (
         <a
           className="flex w-fit max-w-full items-start gap-2 hover:text-(--red)"

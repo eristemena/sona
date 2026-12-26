@@ -120,7 +120,11 @@ describe("Today with cards", () => {
 it.each([0, 2])("Today offers to read again when each lesson is finished (%i cards)", async (count) => {
   const { requests, user } = await openToday(count, { lesson: { ...pretendLesson, isFinished: true, sentenceNumber: 1 } });
   expect(screen.queryAllByText("finished")).toHaveLength(count === 0 ? 0 : 1);
-  expect(screen.queryByText(/sentence 1/)).toBeNull();
+  expect(screen.queryByText(/sentence 1|1 of 30/)).toBeNull();
+  // All 30 squares are red, and none is the one of now.
+  const squares = [...document.querySelectorAll("i")].filter((square) => square.className.includes("max-w-[9px]"));
+  expect(squares).toHaveLength(30);
+  expect(squares.every((square) => square.className.includes("bg-(--red)"))).toBe(true);
   await user.click(screen.getByRole("button", { name: "Read again" }));
   await waitFor(() => expect(requests.map(({ method }) => method)).toContain("content/listLibraryItems"));
 });

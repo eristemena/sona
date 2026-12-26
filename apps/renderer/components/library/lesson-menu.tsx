@@ -2,6 +2,7 @@ import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { cn } from '../../lib/utils'
+import { KoreanText } from '../ui/korean-text'
 
 interface LessonMenuProps {
   title: string
@@ -67,13 +68,15 @@ export function LessonMenu({ onDelete, onEdit, title }: LessonMenuProps) {
       <button
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={`More options for ${title}`}
         className="grid size-11 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink)"
         onClick={toggle}
         ref={buttonRef}
         type="button"
       >
         <Ellipsis aria-hidden="true" className="size-5" />
+        <span className="sr-only">
+          More options for <KoreanText>{title}</KoreanText>
+        </span>
       </button>
 
       {isOpen ? (

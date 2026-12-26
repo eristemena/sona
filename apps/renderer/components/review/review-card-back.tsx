@@ -7,6 +7,7 @@ import type { ReviewQueueCard } from '@sona/domain/content'
 import { useFreeWidth } from '../../lib/use-free-width'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { KoreanText } from '../ui/korean-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
@@ -85,18 +86,24 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }:
                 {grammarPattern ? (
                   <>
                     <p className="text-(--soft)">Pattern</p>
-                    <p className="mt-1 text-[18px] font-semibold tablet:text-[20px]">{grammarPattern}</p>
+                    <p className="mt-1 text-[18px] font-semibold tablet:text-[20px]">
+                      <KoreanText>{grammarPattern}</KoreanText>
+                    </p>
                   </>
                 ) : null}
                 {grammarDetails ? (
-                  <p className="mt-4 leading-[1.7] first:mt-0 tablet:text-[17px]">{grammarDetails}</p>
+                  <p className="mt-4 leading-[1.7] first:mt-0 tablet:text-[17px]">
+                    <KoreanText>{grammarDetails}</KoreanText>
+                  </p>
                 ) : null}
               </div>
             ) : null}
             {lessonTitle ? (
               <>
                 <p className="text-(--soft)">Saved while reading</p>
-                <p className="mt-0.5 line-clamp-2 font-ko font-bold">{lessonTitle}</p>
+                <p className="mt-0.5 line-clamp-2 font-ko font-bold">
+                  <KoreanText>{lessonTitle}</KoreanText>
+                </p>
               </>
             ) : null}
           </>

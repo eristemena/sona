@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContentLibraryScreen } from '../../apps/renderer/components/library/content-library-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { says } from "../setup/text.js";
 
 function installWindowSona() {
   const state = {
@@ -133,7 +134,7 @@ describe('article paste flow', () => {
 
     const results = screen.getByRole('region', { name: 'Lessons' })
     await waitFor(() => {
-      expect(within(results).getByText('서울 시장 산책')).toBeInTheDocument()
+      expect(within(results).getByRole('button', { name: 'Open 서울 시장 산책' })).toBeInTheDocument()
     })
 
     await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
@@ -141,7 +142,7 @@ describe('article paste flow', () => {
     await user.type(screen.getByRole('textbox', { name: 'Korean text' }), '서울의 작은 시장은 아침마다 다른 냄새로 가득하다. 골목마다 계절 과일이 보인다.')
     await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
-    expect(await screen.findByText('You have this text already, in the lesson "서울 시장 산책".')).toBeInTheDocument()
+    expect(await screen.findByText(says("You have this text already, in the lesson “서울 시장 산책”."))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save it again' })).toBeInTheDocument()
   })
 })

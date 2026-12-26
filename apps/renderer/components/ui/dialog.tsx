@@ -1,10 +1,10 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import type { ReactNode, RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 
 import { cn } from '../../lib/utils'
 
-/** A sheet over the page. Esc closes it, and the focus goes back. */
+/** A sheet over the page. Esc closes it, and the focus goes back to the button that opened it. */
 export function Dialog({
   children,
   className,
@@ -14,6 +14,7 @@ export function Dialog({
   open,
   title,
   firstFocus,
+  opener,
 }: {
   children: ReactNode
   className?: string
@@ -24,7 +25,11 @@ export function Dialog({
   title: ReactNode
   /** Gets the focus first. */
   firstFocus?: RefObject<HTMLElement | null>
+  /** Only when another element than the one with the focus opened it. */
+  opener?: HTMLElement | null
 }) {
+  const openerRef = useRef<HTMLElement | null>(null)
+
   return (
     <DialogPrimitive.Root onOpenChange={(nextOpen) => (nextOpen ? undefined : onClose())} open={open}>
       <DialogPrimitive.Portal>
@@ -35,7 +40,16 @@ export function Dialog({
             'sheet fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(100vw-24px,520px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 tablet:p-10',
             className,
           )}
+          onCloseAutoFocus={(event) => {
+            // Radix knows only its own trigger, and Sona has none.
+            event.preventDefault()
+            // After a delete, the next row has the focus already.
+            if (document.activeElement === document.body) {
+              openerRef.current?.focus({ preventScroll: true })
+            }
+          }}
           onOpenAutoFocus={(event) => {
+            openerRef.current = opener ?? (document.activeElement as HTMLElement | null)
             if (firstFocus?.current) {
               event.preventDefault()
               firstFocus.current.focus()

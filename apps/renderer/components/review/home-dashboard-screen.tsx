@@ -21,14 +21,14 @@ import { Today } from '../shell/main-menu'
 import { Button } from '../ui/button'
 import { LoadError } from '../ui/error-message'
 import { KeyHint } from '../ui/key-hint'
+import { KoreanText } from '../ui/korean-text'
 import { Loading } from '../ui/loading'
 import { Logo } from '../ui/logo'
 import { PracticeSquares } from '../ui/practice-squares'
-import { SentenceSquares } from '../ui/progress-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
 import { BasicWords } from './basic-words'
-import { LessonPlace, ReadButton } from './lesson-place'
+import { LessonPlace, LessonSquares, ReadButton } from './lesson-place'
 import { SentenceSoundText } from './sentence-sound-text'
 import { SentenceWithWord } from './sentence-with-word'
 import { StudyCalendar } from './study-calendar'
@@ -198,7 +198,11 @@ function FirstCard({
             <p className="font-ko text-[20px] leading-[1.6] tablet:text-[27px]" lang="ko">
               <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
             </p>
-            {lessonTitle ? <p className="mt-1 text-(--soft)">from {lessonTitle}</p> : null}
+            {lessonTitle ? (
+              <p className="mt-1 text-(--soft)">
+                from <KoreanText>{lessonTitle}</KoreanText>
+              </p>
+            ) : null}
             <SentenceSoundText className="mt-2" sound={sound} />
           </div>
         </div>
@@ -216,17 +220,21 @@ function FirstLesson({ lesson, onRead }: { lesson: LessonToContinue; onRead: (co
       action={
         <>
           <ReadButton lesson={lesson} onClick={() => onRead(lesson.contentItemId)} />
-          <span className="text-(--soft)">
-            {lesson.sentenceNumber} of {lesson.sentenceCount}
-          </span>
+          {lesson.isFinished ? null : (
+            <span className="text-(--soft)">
+              {lesson.sentenceNumber} of {lesson.sentenceCount}
+            </span>
+          )}
         </>
       }
       title="No words to review now. Here is your lesson."
     >
-      <h2 className="line-clamp-2 font-ko text-[27px] font-bold leading-[1.25] tablet:text-[46px]">{lesson.title}</h2>
+      <h2 className="line-clamp-2 font-ko text-[27px] font-bold leading-[1.25] tablet:text-[46px]">
+        <KoreanText>{lesson.title}</KoreanText>
+      </h2>
       <div className="mt-6 tablet:mt-8" ref={widthRef}>
         <TextSquares sentence={lesson.sentence} width={width} />
-        <SentenceSquares className="mt-6" done={lesson.sentenceNumber - 1} total={lesson.sentenceCount} />
+        <LessonSquares className="mt-6" lesson={lesson} />
       </div>
     </MainSheet>
   )

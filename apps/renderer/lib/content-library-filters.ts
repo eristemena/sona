@@ -81,7 +81,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, "all">, string> = {
 export function getNothingFoundText(filter: LibraryFilter, search: string): string {
   const searched = search.trim();
   if (searched || filter === "all") {
-    return `No lessons found for "${searched}".`;
+    return `No lessons found for “${searched}”.`;
   }
 
   return EMPTY_FILTER_TEXT[filter];

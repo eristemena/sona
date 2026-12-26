@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
 import { reviewCalls } from '../setup/review-cards.js'
+import { says } from "../setup/text.js";
 
 function installReviewWindowSona() {
   let queueVersion = 0
@@ -133,7 +134,7 @@ describe('review card known-word undo', () => {
       reviewCardId: 'card-1',
     })
 
-    expect(await screen.findByText('You know 천천히. It does not come back.')).toBeInTheDocument()
+    expect(await screen.findByText(says('You know 천천히. It does not come back.'))).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(clearKnownWord).toHaveBeenCalledWith({

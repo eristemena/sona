@@ -190,7 +190,7 @@ describe("Paste Korean text", () => {
     const field = screen.getByRole("textbox", { name: "Korean text" });
     await user.type(field, "빵");
     await user.click(screen.getByRole("button", { name: "Save the text" }));
-    expect(await screen.findByText('You have this text already, in the lesson "Weekend at the market".')).toBeVisible();
+    expect(await screen.findByText("You have this text already, in the lesson “Weekend at the market”.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save it again" })).toBeVisible();
 
     await user.type(field, "!");

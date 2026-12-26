@@ -20,6 +20,7 @@ import { Button } from '../ui/button'
 import { ChoiceButtons } from '../ui/choice-buttons'
 import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
+import { KoreanText } from '../ui/korean-text'
 import { Question } from '../ui/question'
 import { SentenceCount } from './sentence-count'
 import { SubtitleFile, type ReadFile } from './subtitle-file'
@@ -179,7 +180,7 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
       onAdded(result.item.id)
     } else if (result.reason === 'duplicate-warning') {
       const same = lessons.find(({ id }) => result.matchingItemIds.includes(id))
-      setDuplicateMessage(`You have this text already${same ? `, in the lesson "${same.title}"` : ''}.`)
+      setDuplicateMessage(`You have this text already${same ? `, in the lesson “${same.title}”` : ''}.`)
     } else {
       setDuplicateMessage(null)
       // A login that ended has its own message.
@@ -354,7 +355,11 @@ export function AddLessonPage({ lessons, onAdded, onBack, onSave }: AddLessonPag
             </Field>
 
             <div className="space-y-4 max-tablet:mt-auto">
-              {duplicateMessage ? <ErrorMessage className="text-[17px]">{duplicateMessage}</ErrorMessage> : null}
+              {duplicateMessage ? (
+                <ErrorMessage className="text-[17px]">
+                  <KoreanText>{duplicateMessage}</KoreanText>
+                </ErrorMessage>
+              ) : null}
               {way === 'web' ? null : error}
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <Button

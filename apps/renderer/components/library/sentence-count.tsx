@@ -65,6 +65,8 @@ export function SentenceCount({ onChange, value }: SentenceCountProps) {
           <i
             className={cn(
               '-mb-px -mr-px h-8 border border-(--grid) tablet:h-[30px]',
+              // One row is too low for a finger, so it also takes the space above and below.
+              'tablet:max-desktop:relative tablet:max-desktop:after:absolute tablet:max-desktop:after:-inset-x-px tablet:max-desktop:after:-inset-y-2',
               index < value && 'bg-(--red) shadow-[inset_-1px_0_0_var(--grid)]',
             )}
             data-chosen={index < value ? '' : undefined}

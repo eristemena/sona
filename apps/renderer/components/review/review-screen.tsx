@@ -11,6 +11,7 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
 import { KeyHint } from '../ui/key-hint'
+import { KoreanText } from '../ui/korean-text'
 import { Loading } from '../ui/loading'
 import { Question } from '../ui/question'
 import { ReviewCardBack } from './review-card-back'
@@ -101,7 +102,9 @@ export function ReviewScreen({
       </div>
     ) : session.message ? (
       <div className="flex min-h-11 items-center justify-between gap-x-3" role="status">
-        <p className="text-(--soft)">{session.message}</p>
+        <p className="text-(--soft)">
+          <KoreanText>{session.message}</KoreanText>
+        </p>
         {undoButton}
       </div>
     ) : null

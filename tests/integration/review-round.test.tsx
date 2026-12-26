@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { says } from "../setup/text.js";
 
 const WORDS = ["빵", "물", "집", "문", "책", "밥", "산", "강"];
 const card = (index: number) => reviewCard(`c${index}`, WORDS[index]!, `meaning ${index}`);
@@ -44,7 +45,7 @@ describe("a round", () => {
     }
 
     expect(await screen.findByText("Three words done.")).toBeVisible();
-    expect(await screen.findByText("12월 25일, your 14th study day.")).toBeVisible();
+    expect(await screen.findByText(says("12월 25일, your 14th study day."))).toBeVisible();
     expect(saved).toHaveLength(3);
     const completions = requests
       .filter(({ method }) => method === "review/submitRating")

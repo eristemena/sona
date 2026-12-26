@@ -11,6 +11,7 @@ import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
 import { ReadingView } from '../reading/reading-view'
 import { Button } from '../ui/button'
 import { LoadError } from '../ui/error-message'
+import { KoreanText } from '../ui/korean-text'
 import { AddLessonPage } from './add-lesson-page'
 import { ContentDeleteDialog } from './content-delete-dialog'
 import { ContentLibraryToolbar } from './content-library-toolbar'
@@ -186,7 +187,9 @@ export function ContentLibraryScreen({
             />
           ) : lessons?.length ? (
             <div className="border-t border-(--grid) py-7">
-              <p className="text-[19px]">{getNothingFoundText(filter, search)}</p>
+              <p className="text-[19px]">
+                <KoreanText>{getNothingFoundText(filter, search)}</KoreanText>
+              </p>
               {search.trim() ? (
                 <Button className="mt-5" onClick={() => setSearch('')}>
                   Clear search

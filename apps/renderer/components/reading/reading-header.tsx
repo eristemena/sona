@@ -2,6 +2,7 @@ import { ArrowLeft, Ellipsis, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../ui/button'
+import { KoreanText } from '../ui/korean-text'
 import { Switch } from '../ui/switch'
 
 interface ReadingHeaderProps {
@@ -25,7 +26,9 @@ export function ReadingHeader(props: ReadingHeaderProps) {
         <span className="hidden tablet:inline">Library</span>
       </Button>
 
-      <h1 className="truncate font-ko text-[18px] font-bold tablet:text-[20px]">{title}</h1>
+      <h1 className="truncate font-ko text-[18px] font-bold tablet:text-[20px]">
+        <KoreanText>{title}</KoreanText>
+      </h1>
 
       <div className="hidden items-center gap-4 justify-self-end text-(--soft) tablet:flex">
         <div className="flex items-center gap-1 whitespace-nowrap text-(--ink)">

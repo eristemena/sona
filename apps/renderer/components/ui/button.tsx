@@ -11,7 +11,8 @@ const buttonVariants = cva(
         /** One on each page. */
         primary: 'min-h-[54px] bg-(--btn) px-[26px] text-[17px] text-(--btnt) enabled:hover:opacity-88',
         secondary: 'border-[1.5px] border-(--ink) px-[18px] text-(--ink) enabled:hover:bg-(--gridlo)',
-        plain: 'min-w-11 px-2 text-(--ink) enabled:hover:bg-(--gridlo)',
+        /** Soft text is too weak on the hover colour, so it gets --ink there. */
+        plain: 'min-w-11 px-2 text-(--ink) enabled:hover:bg-(--gridlo) enabled:hover:text-(--ink)',
         /** Only Clear and Delete, and throwing away new text. */
         danger: 'border-[1.5px] border-(--red) px-[18px] text-(--red) enabled:hover:bg-(--red) enabled:hover:text-(--paper)',
       },

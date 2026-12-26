@@ -265,7 +265,7 @@ M18 14C48 -2 92 4 98 42C103 82 62 102 32 97C4 92 -6 50 8 26C16 10 42 2 66 5
 | Plain | Text only, weight 600 | Third choice, for example "Done for today" |
 | Danger | Outline and text in `--red` | Clear, Delete |
 
-On hover, the main button goes to 88% opacity and an outline button gets a `--gridlo` fill. A disabled button has 45% opacity.
+On hover, the main button goes to 88% opacity and an outline button gets a `--gridlo` fill. Soft text on a `--gridlo` fill gets `--ink`. A disabled button has 45% opacity.
 
 A button that is working keeps its full colour, so the text stays easy to read. Its text says what happens ("Logging in...", "Testing..."), and a second click does nothing. No spinner.
 
@@ -666,11 +666,11 @@ Keep it small and short.
 ## Accessibility
 
 - **A screen reader must read a word as one word.** Each word is one button with the full word as its name. The squares inside are hidden from the screen reader.
-- Korean text has `lang="ko"`. The page itself has `lang="en"`.
+- Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". The page itself has `lang="en"`.
 - Copying a sentence from the squares must give normal text with normal spaces.
 - Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
 - Keyboard focus: a 2 px `--ink` line, 3 px outside the element. In the audio bar the line is white.
-- Touch areas are at least 44 × 44 px, also when the icon is smaller. The text squares on a phone are about 37 px high: add the space between rows to the touch area.
+- Touch areas are at least 44 × 44 px, also when the icon is smaller. The text squares on a phone are about 37 px high: add the space between rows to the touch area. The squares for the number of sentences are 30 px high from 641 px. Below 1200 px, they also take the space above and below them.
 - Page zoom to 200% must work. A 1440 px window then has the 768 px layout.
 
 **Keyboard**
@@ -683,7 +683,7 @@ Keep it small and short.
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
-| Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. |
+| Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
 
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
 - After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.

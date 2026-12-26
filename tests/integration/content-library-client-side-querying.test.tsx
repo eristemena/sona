@@ -46,7 +46,7 @@ const SAMPLE_ITEMS = [
 function getVisibleTitles(results: HTMLElement) {
   return within(results)
     .getAllByRole('button', { name: /^Open / })
-    .map((element) => element.textContent)
+    .map((element) => element.title)
 }
 
 describe('content library client-side querying', () => {

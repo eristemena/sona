@@ -5,7 +5,7 @@ import { Dialog } from './dialog'
 
 interface QuestionProps {
   open: boolean
-  title: string
+  title: ReactNode
   children: ReactNode
   /** Changes nothing. It has the focus first. */
   noLabel: string
