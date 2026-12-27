@@ -47,7 +47,6 @@ const SHEET =
 interface SettingsDraft {
   roundSize: number
   koreanLevel: StudyKoreanLevel
-  annotationCacheDays: number
 }
 
 type Service = 'voice' | 'claude'
@@ -61,7 +60,7 @@ export function ThemeSettings() {
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [saved, setSaved] = useState<SettingsDraft | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [saveFailure, setSaveFailure] = useState<{ group: 'study' | 'ai'; text: string } | null>(null)
+  const [saveFailure, setSaveFailure] = useState<string | null>(null)
   const [paperFailure, setPaperFailure] = useState<string | null>(null)
   const [reading, setReading] = useState<ReadingPreferences>({
     squares: true,
@@ -98,7 +97,6 @@ export function ThemeSettings() {
       const loaded: SettingsDraft = {
         roundSize: snapshot.roundSize,
         koreanLevel: snapshot.koreanLevel as StudyKoreanLevel,
-        annotationCacheDays: snapshot.annotationCacheDays,
       }
       setDraft(loaded)
       setSaved(loaded)
@@ -140,16 +138,12 @@ export function ThemeSettings() {
         const normalized: SettingsDraft = {
           roundSize: result.roundSize,
           koreanLevel: result.koreanLevel as StudyKoreanLevel,
-          annotationCacheDays: result.annotationCacheDays,
         }
         setSaved(normalized)
         // A newer change stays, and is saved next.
         setDraft((current) => (current === draft ? normalized : current))
       } catch (error) {
-        setSaveFailure({
-          group: draft.annotationCacheDays === saved.annotationCacheDays ? 'study' : 'ai',
-          text: explainError(error, 'This change was not saved.'),
-        })
+        setSaveFailure(explainError(error, 'This change was not saved.'))
       }
     }, SAVE_DELAY_MS)
 
@@ -172,15 +166,6 @@ export function ThemeSettings() {
   const change = (part: Partial<SettingsDraft>) =>
     setDraft((current) => (current ? { ...current, ...part } : current))
   const levelLabel = STUDY_KOREAN_LEVEL_OPTIONS.find((option) => option.id === draft.koreanLevel)?.label
-
-  function renderSaveFailure(group: 'study' | 'ai') {
-    return saveFailure?.group === group ? (
-      <div className="flex flex-wrap items-center gap-4 border-t border-(--gridlo) py-4">
-        <ErrorMessage>{saveFailure.text}</ErrorMessage>
-        <Button onClick={() => change({})}>Try again</Button>
-      </div>
-    ) : null
-  }
 
   const readingText = (name: keyof ReadingPreferences, text: string) => {
     const failure = readingFailure[name]
@@ -286,7 +271,12 @@ export function ThemeSettings() {
             <Button onClick={() => setQuestion('known-words')}>Add again</Button>
           </Row>
           <MeaningRows saved={meaningLanguage} />
-          {renderSaveFailure('study')}
+          {saveFailure ? (
+            <div className="flex flex-wrap items-center gap-4 border-t border-(--gridlo) py-4">
+              <ErrorMessage>{saveFailure}</ErrorMessage>
+              <Button onClick={() => change({})}>Try again</Button>
+            </div>
+          ) : null}
         </Group>
 
         <Group className="desktop:col-start-2 desktop:row-start-2" title="AI use">
@@ -296,25 +286,11 @@ export function ThemeSettings() {
               <span className="block">{PAID_CALLS_PER_DAY} in one day</span>
             </p>
           </Row>
-          <Row
-            text={ok(isPhone ? 'Days until Sona asks again' : 'Then Sona asks the AI again')}
-            title="Remember word answers"
-          >
-            <Stepper
-              label="Remember word answers"
-              max={90}
-              min={1}
-              onChange={(annotationCacheDays) => change({ annotationCacheDays })}
-              suffix="days"
-              value={draft.annotationCacheDays}
-            />
-          </Row>
           <Row text={answersText ?? ok('Cards and lessons stay')} title="Saved word answers">
             <Button onClick={() => setQuestion('answers')} variant="danger">
               Clear
             </Button>
           </Row>
-          {renderSaveFailure('ai')}
         </Group>
 
         <Group className="desktop:col-start-1 desktop:row-start-2" title="Connections and login">

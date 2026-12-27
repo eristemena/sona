@@ -611,7 +611,7 @@ Changes are saved at once. There is no Save button, and no main action.
 |---|---|
 | Reading | Paper, Squares in lessons **(NEW)**, After each line **(NEW)**, Speech speed **(NEW)**, Voice |
 | Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words, Language of the meanings **(NEW)** |
-| AI use | Limit for new AI and audio (text only), Remember word answers, Saved word answers |
+| AI use | Limit for new AI and audio (text only), Saved word answers |
 | Connections and login | AI for words and grammar, Voice service, This device |
 
 **Language of the meanings**, "For words, cards and lines": "English" or "Bahasa Indonesia". Each language has its own name.
@@ -671,7 +671,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 
 **Removed:** "Max LLM calls per session" and "Daily goal". See [Other decisions](#other-decisions).
 
-- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them".
+- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them". Until then Sona keeps each answer. It has no number of days.
 - Phone: one column, in the order Reading, Study, AI use, Connections and login.
 
 ### Login

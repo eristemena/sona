@@ -53,11 +53,15 @@ export function registerSettingsRoutes(
   rpc<SaveStudyPreferencesInput>(
     app,
     "settings/saveStudyPreferences",
-    object({
-      roundSize: integer,
-      koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
-      annotationCacheDays: integer,
-    }),
+    object(
+      {
+        roundSize: integer,
+        koreanLevel: oneOf("topik-i-core", "topik-ii-core"),
+        // Not used. A page from before, that is still open, sends it.
+        annotationCacheDays: integer,
+      },
+      ["annotationCacheDays"],
+    ),
     (input) =>
       saveStudyPreferences(
         settingsRepository,

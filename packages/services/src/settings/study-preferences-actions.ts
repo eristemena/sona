@@ -25,17 +25,12 @@ export function saveStudyPreferences(
   settingsRepository.setStudyKoreanLevel(
     normalizedInput.koreanLevel,
   );
-  settingsRepository.setAnnotationCacheDays(
-    normalizedInput.annotationCacheDays,
-  );
 
   return {
     voiceKeyStatus: voiceSettingsService.getProviderKeyStatus(),
     textKeyStatus: textSettingsService.getProviderKeyStatus(),
     roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
-    annotationCacheDays:
-      settingsRepository.getAnnotationCacheDays(),
   };
 }
 
@@ -51,7 +46,6 @@ export function createStudyPreferencesSnapshot(
     voiceName: voiceSettingsService.voiceName,
     roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
-    annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
     meaningLanguage: settingsRepository.getMeaningLanguage(),
   };
 }
@@ -83,9 +77,5 @@ function normalizeStudyPreferencesInput(input: SaveStudyPreferencesInput) {
   return {
     roundSize: Math.max(1, Math.min(MAX_ROUND_SIZE, Math.trunc(input.roundSize))),
     koreanLevel: input.koreanLevel as StudyKoreanLevel,
-    annotationCacheDays: Math.max(
-      1,
-      Math.min(90, Math.trunc(input.annotationCacheDays)),
-    ),
   };
 }

@@ -204,7 +204,6 @@ describe("keys in answers and logs", () => {
     const input = {
       roundSize: 15,
       koreanLevel: "topik-i-core",
-      annotationCacheDays: 14,
     };
     try {
       expect((await server.post("settings/saveStudyPreferences", input)).statusCode).toBe(200);

@@ -43,7 +43,6 @@ beforeEach(() => {
     voiceName: 'Hyunsu',
     roundSize: 20,
     koreanLevel: 'topik-i-core',
-    annotationCacheDays: 14,
     squares: true,
     keepPlaying: true,
   })
@@ -61,7 +60,6 @@ beforeEach(() => {
     },
     roundSize: 35,
     koreanLevel: 'topik-ii-core',
-    annotationCacheDays: 10,
   })
   validateVoiceKey.mockResolvedValue({
     ok: true,
@@ -136,7 +134,6 @@ describe('study preferences form', () => {
       expect(saveStudyPreferences).toHaveBeenCalledWith({
         roundSize: 35,
         koreanLevel: 'topik-ii-core',
-        annotationCacheDays: 14,
       })
     })
   })
@@ -172,7 +169,6 @@ describe('study preferences form', () => {
       voiceName: 'Hyunsu',
       roundSize: 20,
       koreanLevel: 'topik-i-core',
-      annotationCacheDays: 14,
     })
     const user = userEvent.setup()
 

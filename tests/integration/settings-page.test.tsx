@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const KEY = { configured: true, lastValidatedAt: null, lastValidationState: "idle" };
-const STUDY = { roundSize: 5, koreanLevel: "topik-i-core", annotationCacheDays: 14 };
+const STUDY = { roundSize: 5, koreanLevel: "topik-i-core" };
 
 async function openSettings({ isPhone = false } = {}) {
   const server = pretendServer({
@@ -50,7 +50,7 @@ describe("the groups", () => {
     ]);
     expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "After each line", "Speech speed", "Voice"]);
     expect(rowNames("Study")).toEqual(["First cards on Today", "My Korean level", "Known words", "Language of the meanings"]);
-    expect(rowNames("AI use")).toEqual(["Limit for new AI and audio", "Remember word answers", "Saved word answers"]);
+    expect(rowNames("AI use")).toEqual(["Limit for new AI and audio", "Saved word answers"]);
     expect(rowNames("Connections and login")).toEqual(["AI for words and grammar", "Voice service", "This device"]);
     expect(screen.getByText("A small number is easier to start")).toBeVisible();
   });
@@ -75,10 +75,8 @@ describe("a change", () => {
     expect(requests).toContainEqual({ method: "settings/saveReadingPreferences", input: { keepPlaying: "repeat" } });
   });
 
-  it.each([
-    ["Study", "settings/saveStudyPreferences", "Increase First cards on Today"],
-    ["AI use", "settings/saveStudyPreferences", "Increase Remember word answers"],
-  ])("in %s that was not saved says so there, and can be tried again", async (name, method, button) => {
+  it("in Study that was not saved says so there, and can be tried again", async () => {
+    const [name, method, button] = ["Study", "settings/saveStudyPreferences", "Increase First cards on Today"];
     const { answers, requests, user } = await openSettings();
     const works = answers[method]!;
     answers[method] = () => new Error("stopped");

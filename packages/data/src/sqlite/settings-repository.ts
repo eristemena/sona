@@ -13,7 +13,6 @@ import {
   type ThemePreferenceMode,
 } from "@sona/domain/settings/theme-preference";
 import {
-  DEFAULT_ANNOTATION_CACHE_DAYS,
   DEFAULT_ROUND_SIZE,
   DEFAULT_STUDY_KOREAN_LEVEL,
   DEFAULT_SPEECH_SPEED,
@@ -24,7 +23,6 @@ import {
   normalizeStudyKoreanLevelRecord,
   ROUND_SIZE_SETTING_KEY,
   SQUARES_SETTING_KEY,
-  STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY,
   STUDY_KOREAN_LEVEL_SETTING_KEY,
   SPEED_SETTING_KEY,
   type KeepPlaying,
@@ -51,20 +49,6 @@ export interface KnownWordOnboardingSettingRecord {
 
 export class SqliteSettingsRepository {
   constructor(private readonly database: Database.Database) {}
-
-  getAnnotationCacheDays(): number {
-    const existing = this.getSetting(STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY);
-    const parsed = existing
-      ? normalizePositiveIntegerSettingRecord(JSON.parse(existing.value_json))
-      : null;
-
-    if (!existing || !parsed) {
-      this.setAnnotationCacheDays(DEFAULT_ANNOTATION_CACHE_DAYS);
-      return DEFAULT_ANNOTATION_CACHE_DAYS;
-    }
-
-    return parsed.value;
-  }
 
   getRoundSize(): number {
     const existing = this.getSetting(ROUND_SIZE_SETTING_KEY);
@@ -183,13 +167,6 @@ export class SqliteSettingsRepository {
     });
   }
 
-  setAnnotationCacheDays(days: number) {
-    this.setJsonSetting(STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY, {
-      value: normalizeAnnotationCacheDays(days),
-      updatedAt: Date.now(),
-    });
-  }
-
   setStudyKoreanLevel(level: StudyKoreanLevel) {
     this.setJsonSetting(STUDY_KOREAN_LEVEL_SETTING_KEY, {
       level,
@@ -288,14 +265,6 @@ function normalizeRoundSize(value: number): number {
   }
 
   return Math.max(1, Math.min(MAX_ROUND_SIZE, Math.trunc(value)));
-}
-
-function normalizeAnnotationCacheDays(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_ANNOTATION_CACHE_DAYS;
-  }
-
-  return Math.max(1, Math.min(90, Math.trunc(value)));
 }
 
 function normalizePositiveIntegerSettingRecord(

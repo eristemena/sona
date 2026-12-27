@@ -40,7 +40,7 @@ describe("after a question, the focus is on the button that opened it", () => {
     pretendServer({
       "settings/getThemePreference": () => "light",
       "settings/getStudyPreferences": () => ({
-        roundSize: 5, koreanLevel: "topik-i-core", annotationCacheDays: 14, voiceKeyStatus: KEY, textKeyStatus: KEY,
+        roundSize: 5, koreanLevel: "topik-i-core", voiceKeyStatus: KEY, textKeyStatus: KEY,
         voiceName: "Hyunsu", squares: true, keepPlaying: true, speed: "slow",
       }),
       "settings/clearAnnotationCache": () => ({ removedEntries: 2 }),

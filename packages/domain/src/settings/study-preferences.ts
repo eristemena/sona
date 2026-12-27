@@ -1,5 +1,4 @@
 export const STUDY_KOREAN_LEVEL_SETTING_KEY = 'study.koreanLevel'
-export const STUDY_ANNOTATION_CACHE_DAYS_SETTING_KEY = 'study.annotationCacheDays'
 export const ROUND_SIZE_SETTING_KEY = 'study.roundSize'
 export const SQUARES_SETTING_KEY = 'study.squares'
 export const KEEP_PLAYING_SETTING_KEY = 'study.keepPlaying'
@@ -8,7 +7,6 @@ export const MEANING_LANGUAGE_SETTING_KEY = 'study.meaningLanguage'
 export const DEFAULT_ROUND_SIZE = 5
 export const MAX_ROUND_SIZE = 50
 export const DEFAULT_STUDY_KOREAN_LEVEL = 'topik-i-core' as const
-export const DEFAULT_ANNOTATION_CACHE_DAYS = 14
 export const STUDY_PREFERENCES_SAMPLE_TEXT = '안녕하세요, 소나입니다.' as const
 
 export type SpeechSpeed = 'slow' | 'normal'

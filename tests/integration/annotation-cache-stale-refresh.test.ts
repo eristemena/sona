@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => database.close());
 
-function save(grammarExplanation: string | null, modelId = OLD_MODEL, staleAfter = NOW + DAY) {
+function save(grammarExplanation: string | null, modelId = OLD_MODEL, savedAt = NOW - DAY) {
   repository.saveAnnotationCacheEntry({
     id: "annotation-1",
     canonicalForm: "먹다",
@@ -49,10 +49,10 @@ function save(grammarExplanation: string | null, modelId = OLD_MODEL, staleAfter
     grammarExplanation,
     modelId,
     responseJson: "{}",
-    createdAt: NOW - DAY,
-    refreshedAt: NOW - DAY,
-    staleAfter,
-    lastServedAt: NOW - DAY,
+    createdAt: savedAt,
+    refreshedAt: savedAt,
+    staleAfter: savedAt + 30 * DAY,
+    lastServedAt: savedAt,
     refreshState: "fresh",
   }, "en");
 }
@@ -124,16 +124,18 @@ describe("a saved explanation of the old model", () => {
     },
   );
 
-  it("of the model of now is made again only after its time", async () => {
-    save(null, MODEL);
-    const { service, requests } = setup(CLAUDE_KEY, () => claudeAnswer(answer));
-    await service.lookupWord(word, asEat);
-    expect(requests).toHaveLength(0);
+});
 
-    save(null, MODEL, NOW - 1);
-    await service.lookupWord(word, asEat);
+describe("a saved explanation of the model of now", () => {
+  it.each(["lookupWord", "explainGrammar"] as const)("is never made again because it is old, by %s", async (method) => {
+    save("An old note.", MODEL, NOW - 400 * DAY);
+    const { service, requests } = setup(CLAUDE_KEY, () => claudeAnswer(withGrammar));
+
+    expect(await service[method](word, asEat)).toMatchObject({ meaning: "to eat (old)", cacheState: "fresh" });
     await service.drainRefreshQueue();
-    expect(saved()).toMatchObject({ meaning: "eat (new)" });
+
+    expect(requests).toHaveLength(0);
+    expect(saved()).toMatchObject({ meaning: "to eat (old)", grammarExplanation: "An old note.", refreshedAt: NOW - 400 * DAY });
   });
 });
 

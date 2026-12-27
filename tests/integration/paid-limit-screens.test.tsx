@@ -25,7 +25,6 @@ const saved: Record<string, unknown> = {
     voiceName: "Hyunsu",
     roundSize: 20,
     koreanLevel: "topik-i-core",
-    annotationCacheDays: 14,
     squares: true,
     keepPlaying: true,
   },

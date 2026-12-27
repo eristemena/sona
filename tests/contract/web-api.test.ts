@@ -334,7 +334,6 @@ describe("web API: settings", () => {
     await api.settings.saveStudyPreferences({
       roundSize: 15,
       koreanLevel: "topik-i-core",
-      annotationCacheDays: 14,
     });
 
     expect((await server.post("settings/getStudyPreferences")).body).not.toContain("secret-value");
@@ -353,7 +352,7 @@ describe("web API: settings", () => {
     expect(await api.reading.getReadingSession(id, "en")).toMatchObject({ squares: false, keepPlaying: false });
 
     // The other settings do not change them, and they do not change the others.
-    await api.settings.saveStudyPreferences({ roundSize: 15, koreanLevel: "topik-i-core", annotationCacheDays: 14 });
+    await api.settings.saveStudyPreferences({ roundSize: 15, koreanLevel: "topik-i-core" });
     await api.settings.saveReadingPreferences({ squares: true });
     expect(await api.settings.getStudyPreferences()).toMatchObject({ squares: true, keepPlaying: false, roundSize: 15 });
     expect(await api.settings.saveReadingPreferences({ keepPlaying: "repeat" })).toMatchObject({ keepPlaying: "repeat" });
@@ -365,13 +364,25 @@ describe("web API: settings", () => {
 
   it("keeps the study settings inside their limits", async () => {
     const api = createWebSonaApi();
-    const save = (roundSize: number, annotationCacheDays: number, koreanLevel = "topik-i-core") =>
-      api.settings.saveStudyPreferences({ roundSize, annotationCacheDays, koreanLevel });
+    const save = (roundSize: number, koreanLevel = "topik-i-core") => api.settings.saveStudyPreferences({ roundSize, koreanLevel });
 
-    expect(await save(0, 0)).toMatchObject({ roundSize: 1, annotationCacheDays: 1 });
-    expect(await save(1_000, 1_000)).toMatchObject({ roundSize: MAX_ROUND_SIZE, annotationCacheDays: 90 });
-    await expect(save(5, 14, "")).rejects.toThrow();
+    expect(await save(0)).toMatchObject({ roundSize: 1 });
+    expect(await save(1_000)).toMatchObject({ roundSize: MAX_ROUND_SIZE });
+    await expect(save(5, "")).rejects.toThrow();
     expect(await api.settings.getStudyPreferences()).toMatchObject({ roundSize: MAX_ROUND_SIZE, koreanLevel: "topik-i-core" });
+  });
+
+  it("takes the study settings of an open page from before, with its days for word answers, and does not use the days", async () => {
+    const key = "study.annotationCacheDays";
+    const days = () => server.database.prepare("SELECT value_json FROM settings WHERE key = ?").pluck().get(key);
+    server.database.prepare("INSERT INTO settings VALUES (?, ?, ?)").run(key, '{"value":14,"updatedAt":1}', "2026-04-24");
+    const answer = await server.post("settings/saveStudyPreferences", { roundSize: 15, koreanLevel: "topik-ii-core", annotationCacheDays: 60 });
+    expect(answer.statusCode).toBe(200);
+    const snapshot = await createWebSonaApi().settings.getStudyPreferences();
+    expect(snapshot).toMatchObject({ roundSize: 15, koreanLevel: "topik-ii-core" });
+    expect(snapshot).not.toHaveProperty("annotationCacheDays");
+    // The version before still finds its number.
+    expect(days()).toBe('{"value":14,"updatedAt":1}');
   });
 
   it("clears the saved word answers", async () => {

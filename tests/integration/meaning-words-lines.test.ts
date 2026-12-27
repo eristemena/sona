@@ -45,24 +45,34 @@ describe("a word", () => {
     expect((await both).map(({ meaning }) => meaning)).toEqual(["arti 비가", "meaning 비가"]);
   });
 
-  it("an old answer is made again only in the language that was opened", async () => {
+  it("an answer of an old model is made again only in the language that was opened", async () => {
     const [blockId] = server.lesson(LINES).blockIds;
     await look(blockId!, "id");
     await look(blockId!, "en");
-    server.database.exec("UPDATE annotations SET stale_after = 1; UPDATE annotations_indonesian SET stale_after = 1");
+    server.database.exec("UPDATE annotations SET model_id = 'old'; UPDATE annotations_indonesian SET model_id = 'old'");
     expect((await look(blockId!, "id")).meaning).toBe("arti 비가");
     await server.services.readingSessionService["options"].annotationCacheService.drainRefreshQueue();
     expect(asked()).toEqual(["word id", "word en", "word id"]);
-    const staleAfter = (table: string) => server.database.prepare(`SELECT stale_after FROM ${table}`).pluck().get();
-    expect(staleAfter("annotations")).toBe(1);
-    expect(staleAfter("annotations_indonesian")).toBeGreaterThan(1);
+    const modelOf = (table: string) => server.database.prepare(`SELECT model_id FROM ${table}`).pluck().get();
+    expect(modelOf("annotations")).toBe("old");
+    expect(modelOf("annotations_indonesian")).not.toBe("old");
   });
 
-  it("old answers in both languages at the same time are both made again", async () => {
+  it("in both languages is never asked again because of its age", async () => {
     const [blockId] = server.lesson(LINES).blockIds;
     await look(blockId!, "id");
     await look(blockId!, "en");
-    server.database.exec("UPDATE annotations SET stale_after = 1; UPDATE annotations_indonesian SET stale_after = 1");
+    server.database.exec("UPDATE annotations SET refreshed_at = 1, stale_after = 1; UPDATE annotations_indonesian SET refreshed_at = 1, stale_after = 1");
+    expect([(await look(blockId!, "id")).meaning, (await look(blockId!, "en")).meaning]).toEqual(["arti 비가", "meaning 비가"]);
+    await server.services.readingSessionService["options"].annotationCacheService.drainRefreshQueue();
+    expect(asked()).toEqual(["word id", "word en"]);
+  });
+
+  it("answers of an old model in both languages at the same time are both made again", async () => {
+    const [blockId] = server.lesson(LINES).blockIds;
+    await look(blockId!, "id");
+    await look(blockId!, "en");
+    server.database.exec("UPDATE annotations SET model_id = 'old'; UPDATE annotations_indonesian SET model_id = 'old'");
     const { gate, release } = hold();
     server.answerWith(async (one) => (await gate, goodAnswer(one)));
     await look(blockId!, "id");

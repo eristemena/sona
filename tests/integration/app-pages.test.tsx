@@ -84,7 +84,6 @@ const ANSWERS: Record<string, unknown> = {
     voiceName: "Hyunsu",
     roundSize: 5,
     koreanLevel: "topik-i-core",
-    annotationCacheDays: 14,
   },
 };
 

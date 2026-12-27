@@ -89,7 +89,6 @@ export interface StudyPreferencesSnapshot extends ReadingPreferences {
   /** The cards of one round. */
   roundSize: number;
   koreanLevel: string;
-  annotationCacheDays: number;
   meaningLanguage: MeaningLanguage;
 }
 
@@ -97,7 +96,6 @@ export interface SaveStudyPreferencesInput {
   /** The cards of one round. */
   roundSize: number;
   koreanLevel: string;
-  annotationCacheDays: number;
 }
 
 export interface SaveStudyPreferencesResult {
@@ -106,7 +104,6 @@ export interface SaveStudyPreferencesResult {
   /** The cards of one round. */
   roundSize: number;
   koreanLevel: string;
-  annotationCacheDays: number;
 }
 
 export interface PreviewVoiceResult {

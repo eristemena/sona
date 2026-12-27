@@ -44,7 +44,6 @@ async function openSona(address: string, { isPhone = false, ...change }: Record<
       voiceName: "Hyunsu",
       roundSize: 5,
       koreanLevel: "topik-i-core",
-      annotationCacheDays: 14,
     }),
     "content/createArticleFromPaste": () => {
       const item = libraryLesson("article:new:1798251867999", "A new lesson");

@@ -14,13 +14,13 @@ import type {
   ReadingAnnotationResponse,
 } from '@sona/integrations/llm/provider-adapter'
 
-const DEFAULT_STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000
+/** Sona does not read it any more. The version before does, so the way back works as it did. */
+const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000
 
 interface AnnotationCacheServiceOptions {
   repository: SqliteContentLibraryRepository
   provider: ReadingAnnotationProviderAdapter
   now?: () => number
-  staleAfterMs?: number
 }
 
 interface AnnotationLookupOptions {
@@ -29,12 +29,10 @@ interface AnnotationLookupOptions {
 
 export class AnnotationCacheService {
   private readonly now: () => number
-  private readonly staleAfterMs: number
   private readonly refreshQueue = new Map<string, Promise<void>>()
 
   constructor(private readonly options: AnnotationCacheServiceOptions) {
     this.now = options.now ?? (() => Date.now())
-    this.staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS
   }
 
   /** A saved word shows at once. Throws the reason when there is none and none can be made. */
@@ -84,10 +82,10 @@ export class AnnotationCacheService {
     })
   }
 
-  /** Shows the saved entry now. An old one is made again in the background, for the next time. */
+  /** Shows the saved entry now. One of another model is made again in the background, for the next time. */
   private serveSaved(cached: AnnotationCacheEntry, input: WordLookupInput): WordLookupResult {
     const timestamp = this.now()
-    const stale = this.isStale(cached, timestamp)
+    const stale = this.isStale(cached)
     const served = {
       ...cached,
       lastServedAt: timestamp,
@@ -187,14 +185,15 @@ export class AnnotationCacheService {
       responseJson: input.response.responseJson,
       createdAt: input.existingEntry?.createdAt ?? input.timestamp,
       refreshedAt: input.timestamp,
-      staleAfter: input.timestamp + this.staleAfterMs,
+      staleAfter: input.timestamp + STALE_AFTER_MS,
       lastServedAt: input.timestamp,
       refreshState: 'fresh',
     }
   }
 
-  private isStale(entry: AnnotationCacheEntry, timestamp: number): boolean {
-    return entry.staleAfter <= timestamp || entry.modelId !== this.options.provider.modelId
+  /** The word and its sentence do not change, so an answer does not get old. Only another model can say it better. */
+  private isStale(entry: AnnotationCacheEntry): boolean {
+    return entry.modelId !== this.options.provider.modelId
   }
 }
 
