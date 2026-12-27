@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
+import { LANGUAGE_NAMES } from '@sona/domain/content/meaning-language'
 
 import { useUnsavedText } from '../../lib/unsaved-text'
 import { cn } from '../../lib/utils'
@@ -10,6 +11,7 @@ import { Button } from '../ui/button'
 import { LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
 import { GrowingTextarea } from '../ui/growing-textarea'
+import { langOf } from '../ui/meaning-text'
 
 interface ReviewCardFormProps {
   card: ReviewQueueCard
@@ -43,6 +45,7 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
         <GrowingTextarea
           autoFocus
           className={cn(fieldClassName, 'min-h-14')}
+          lang={langOf(card.back.language)}
           onChange={(event) => setMeaning(event.target.value)}
           value={meaning}
         />
@@ -50,6 +53,7 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
       <Field label="Pattern">
         <input
           className={fieldClassName}
+          lang={langOf(card.back.language)}
           onChange={(event) => setGrammarPattern(event.target.value)}
           value={grammarPattern}
         />
@@ -57,6 +61,7 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
       <Field label="Explanation">
         <GrowingTextarea
           className={cn(fieldClassName, 'min-h-28')}
+          lang={langOf(card.back.language)}
           onChange={(event) => setGrammarDetails(event.target.value)}
           value={grammarDetails}
         />
@@ -64,6 +69,7 @@ export function ReviewCardForm({ card, failure, isSaving, onCancel, onSave }: Re
 
       {isLoginEnded ? <LoginEndedMessage /> : failure}
 
+      <p className="mb-4 text-(--soft)">Only the {LANGUAGE_NAMES[card.back.language]} text changes.</p>
       <div className="flex flex-wrap gap-3">
         <Button
           onClick={() =>

@@ -1,6 +1,7 @@
 import type { StudyKoreanLevel } from '../settings/study-preferences.js'
 import { CARD_LESSON_SENTENCES } from './card-lesson.js'
 import { toDifficultyBadge } from './difficulty.js'
+import type { MeaningLanguage } from './meaning-language.js'
 
 /** Both levels of Settings are 초급. */
 export const CARD_LESSON_DIFFICULTY = 1 as const
@@ -11,7 +12,7 @@ const LEVEL_NAMES: Record<StudyKoreanLevel, string> = {
 }
 
 export interface CardLessonRequest {
-  words: Array<{ word: string; meaning: string | null }>
+  words: Array<{ word: string; meaning: string | null; language: MeaningLanguage }>
   level: StudyKoreanLevel
   /** Words that the learner knows or saw often. */
   easyWords: string[]
@@ -45,7 +46,13 @@ const listSentences = (sentences: string[]) => sentences.map((sentence, index) =
 const listWords = (words: CardLessonRequest['words']) =>
   words.map(({ meaning, word }) => `- ${word}${meaning ? ` (${meaning})` : ''}`)
 
-export function buildCardSentencesSystemPrompt(): string {
+/** Only when Claude must know it, so the text stays as it was for a deck in English. */
+const languageOfMeanings = (words: CardLessonRequest['words']) =>
+  words.some(({ language, meaning }) => meaning && language === 'id')
+    ? ['The meanings of the card words can be in Indonesian or in English.']
+    : []
+
+export function buildCardSentencesSystemPrompt(words: CardLessonRequest['words']): string {
   return [
     'You write short Korean reading lessons for a beginner who just reviewed a few words on flashcards.',
     `Write exactly ${CARD_LESSON_SENTENCES} natural Korean sentences at ${difficulty} difficulty level. Together they tell one small everyday story.`,
@@ -57,6 +64,7 @@ export function buildCardSentencesSystemPrompt(): string {
     'Keep each sentence short, at most 8 words. All other words must be very common. At most one word in a sentence can be new for the learner.',
     'The Korean is only the sentence, with no translation, romanization, numbering, or markdown.',
     'For each sentence, list all its card words: the card word copied exactly from the list, without its meaning, and the word copied exactly from the sentence, with its ending, without spaces or punctuation.',
+    ...languageOfMeanings(words),
   ].join(' ')
 }
 
@@ -81,12 +89,13 @@ export function buildCardSentencesUserPrompt(
   ].join('\n')
 }
 
-export function buildCardCheckSystemPrompt(): string {
+export function buildCardCheckSystemPrompt(words: CardLessonRequest['words']): string {
   return [
     'You check Korean sentences that were written for a beginner.',
     'First judge the difficulty of all sentences together.',
     'Respond with accepted when they match the requested level, with relabeled when they are useful but fit a neighboring level better, and with rejected when they are unnatural, wrong, or too far from the requested level.',
     'Then judge each numbered pair. isSameWord is true only when the word in the sentence is the card word, with the same or another particle or ending, and has the meaning of the card in that sentence. 저는 and 제가 are the same word. A different word that looks or sounds alike is false.',
+    ...languageOfMeanings(words),
   ].join(' ')
 }
 

@@ -15,8 +15,8 @@ interface LessonTextProps {
   coveredHeight: number
   currentBlockId: string | null
   inSquares: boolean
-  /** The note shows the English of the current line. */
-  isEnglishOpen: boolean
+  /** The note shows what the current line means. */
+  isMeaningOpen: boolean
   onChoose: (blockId: string, shouldPlay: boolean) => void
   onOpenWord: (word: LookupTarget) => void
   spokenTokenIndex: number | null
@@ -33,7 +33,7 @@ export function LessonText({
   coveredHeight,
   currentBlockId,
   inSquares,
-  isEnglishOpen,
+  isMeaningOpen,
   onChoose,
   onOpenWord,
   spokenTokenIndex,
@@ -95,10 +95,10 @@ export function LessonText({
     }
   }, [coveredHeight, tappedWord])
 
-  // The line whose English shows is never under the note, or out of view. Of a very long line, the start counts.
+  // The line whose meaning shows is never under the note, or out of view. Of a very long line, the start counts.
   useEffect(() => {
     const scroller = scrollerRef.current
-    const sentence = isEnglishOpen && coveredHeight > 0 ? findSentence(currentBlockId) : null
+    const sentence = isMeaningOpen && coveredHeight > 0 ? findSentence(currentBlockId) : null
     if (scroller && sentence) {
       const area = scroller.getBoundingClientRect()
       const { bottom, top } = sentence.getBoundingClientRect()
@@ -109,7 +109,7 @@ export function LessonText({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coveredHeight, currentBlockId, isEnglishOpen])
+  }, [coveredHeight, currentBlockId, isMeaningOpen])
 
   function setTabStop(word: HTMLElement | null | undefined) {
     if (word) {

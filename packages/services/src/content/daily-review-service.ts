@@ -13,6 +13,8 @@ import type {
   UpdateReviewCardDetailsResult,
 } from '@sona/domain/content/review-card'
 import { DEFAULT_ACTIVE_NEW_CARD_LIMIT } from '@sona/domain/content/review-pacing'
+import { pickCardTexts, type CardSides } from '@sona/domain/content/card-texts'
+import type { AskedLanguage, MeaningLanguage } from '@sona/domain/content/meaning-language'
 import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
 import type {
   DueReviewCard,
@@ -53,34 +55,41 @@ export class DailyReviewService {
     this.activeNewCardLimit = options.activeNewCardLimit ?? DEFAULT_ACTIVE_NEW_CARD_LIMIT
   }
 
-  getQueue(limit?: number): ReviewQueueSnapshot {
+  getQueue(limit?: number, asked?: AskedLanguage): ReviewQueueSnapshot {
     const generatedAt = this.now()
+    const language = this.options.settingsRepository.findLanguage(asked)
     // Today and Review both come here, so this is where a waiting card gets a free place.
     this.options.repository.startWaitingReviewCards(this.activeNewCardLimit, generatedAt)
     const dueCount = this.options.repository.countDueReviewCards(generatedAt)
-    const cards = this.options.repository
-      .listDueReviewCards(generatedAt, clampReviewQueueLimit(limit))
-      .map(toReviewQueueCard)
+    const due = this.options.repository.listDueReviewCards(generatedAt, clampReviewQueueLimit(limit))
+    const sides = this.options.repository.cardTexts.find(due.map(({ id }) => id))
+    const cards = due.map((card) => toReviewQueueCard(card, sides.get(card.id)!, wantedOf(asked, language)))
 
     return {
       generatedAt,
+      language,
       dueCount,
       roundSize: this.options.settingsRepository.getRoundSize(),
       cards,
     }
   }
 
-  getHomeDashboard(): HomeDashboardSnapshot {
+  getHomeDashboard(asked?: AskedLanguage): HomeDashboardSnapshot {
     const { repository } = this.options
     // The same question as Review asks, so both show the same card.
-    const { cards, dueCount, generatedAt, roundSize } = this.getQueue(1)
+    const { cards, dueCount, generatedAt, language, roundSize } = this.getQueue(1, asked)
+    const words = repository.listRecentVocabulary(5)
+    const sides = repository.cardTexts.find(words.map(({ reviewCardId }) => reviewCardId))
 
     return {
       generatedAt,
       dueCount,
       roundSize,
       firstCard: cards[0] ?? null,
-      recentVocabulary: repository.listRecentVocabulary(5),
+      recentVocabulary: words.map((word) => {
+        const texts = pickCardTexts(sides.get(word.reviewCardId)!, wantedOf(asked, language))
+        return { ...word, meaning: texts.meaning, language: texts.language }
+      }),
       lesson: repository.getLessonToContinue(),
       studyDays: repository.getStudyDays(generatedAt),
       hasLinesToBuild: this.options.hasLinesToBuild?.() ?? false,
@@ -173,7 +182,7 @@ export class DailyReviewService {
     input: UpdateReviewCardDetailsInput,
   ): UpdateReviewCardDetailsResult {
     const updatedAt = this.now()
-    if (!this.options.repository.updateReviewCardDetails(input, updatedAt)) {
+    if (!this.options.repository.cardTexts.edit(input.language ?? 'en', input, updatedAt)) {
       throw new ReviewCardGoneError()
     }
 
@@ -192,7 +201,10 @@ function clampReviewQueueLimit(limit?: number): number {
   return Math.max(1, Math.min(DEFAULT_QUEUE_LIMIT, Math.trunc(limit)))
 }
 
-function toReviewQueueCard(card: DueReviewCard): ReviewQueueCard {
+/** A page from before Indonesian gets no Indonesian at all: it has no sign for it. */
+const wantedOf = (asked: AskedLanguage | undefined, language: MeaningLanguage) => (asked === undefined ? null : language)
+
+function toReviewQueueCard(card: DueReviewCard, sides: CardSides, wanted: MeaningLanguage | null): ReviewQueueCard {
   return {
     front: {
       id: card.id,
@@ -202,12 +214,9 @@ function toReviewQueueCard(card: DueReviewCard): ReviewQueueCard {
       fsrsState: card.fsrsState,
     },
     back: {
-      meaning: card.meaning,
-      grammarPattern: card.grammarPattern,
-      grammarDetails: card.grammarDetails,
+      ...pickCardTexts(sides, wanted),
       romanization: card.romanization,
       sentenceContext: card.sentenceContext,
-      sentenceTranslation: card.sentenceTranslation,
       provenance: {
         sourceBlockId: card.sourceBlockId,
         sourceContentItemId: card.sourceContentItemId,

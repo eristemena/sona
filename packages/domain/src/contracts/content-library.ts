@@ -1,3 +1,4 @@
+import type { MeaningLanguage } from '../content/meaning-language.js'
 import type {
   Annotation,
   CardLessonState,
@@ -49,6 +50,8 @@ export interface CreateArticleFromUrlInput {
 export interface StartCardLessonInput {
   /** 3 to 6, as the page shows them. */
   reviewCardIds: string[]
+  /** Of the meanings. Without it: a page from before Indonesian, so English. */
+  language?: MeaningLanguage
 }
 
 export interface GeneratePracticeSentencesInput {

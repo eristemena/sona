@@ -1,9 +1,12 @@
+import type { MeaningLanguage } from './meaning-language.js'
 import type { ReviewQueueCard } from './review-card.js'
 
 export interface RecentVocabularyItem {
   reviewCardId: string
   surface: string
   meaning: string | null
+  /** Of the meaning. */
+  language: MeaningLanguage
   createdAt: number
   sourceContentItemId: string
 }

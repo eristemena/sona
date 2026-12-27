@@ -196,7 +196,7 @@ it("the paper of each line has the full width", async () => {
 });
 
 describe("the answer", () => {
-  const secret = buildLine(LINE, { english: "The umbrella is near the door.", lessonTitle: "Rainy days" });
+  const secret = buildLine(LINE, { translation: "The umbrella is near the door.", lessonTitle: "Rainy days" });
   /** All that the page has: texts, labels, titles, keys. */
   const everything = () => document.documentElement.outerHTML + document.title + JSON.stringify(navigator.mediaSession ?? null);
   const expectHidden = (hasWords: boolean) => {

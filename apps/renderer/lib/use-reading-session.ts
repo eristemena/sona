@@ -25,7 +25,7 @@ export function useReadingSession(contentItemId: string) {
       return
     }
 
-    readingApi.getReadingSession(contentItemId).then(
+    readingApi.getReadingSession(contentItemId, 'chosen').then(
       (snapshot) => active && setSession(snapshot),
       (error: unknown) => active && setErrorMessage(explainError(error, 'The lesson could not be loaded.')),
     )

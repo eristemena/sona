@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { LessonCards, ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
+import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 
 import { isPageKey } from '../../lib/page-key'
 import { useCoveredHeight } from '../../lib/use-covered-height'
 import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
-import { useLineEnglish } from '../../lib/use-line-english'
+import { useLineMeaning } from '../../lib/use-line-meaning'
 import { useReadingSession } from '../../lib/use-reading-session'
 import { useWait } from '../../lib/use-wait'
 import { useWordLookup } from '../../lib/use-word-lookup'
@@ -16,7 +17,7 @@ import { LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { PenLine } from '../ui/pen-line'
 import { AudioBar } from './audio-bar'
-import { EnglishNote } from './english-note'
+import { MeaningNote } from './meaning-note'
 import { LessonText } from './lesson-text'
 import { ReadingHeader } from './reading-header'
 import { WordNote } from './word-note'
@@ -74,7 +75,7 @@ function PlayingLesson({ page, session }: { page: PageProps; session: ReadingSes
 
   return (
     <>
-      <LessonPage {...page} blocks={session.blocks} cards={session.cards} player={player} />
+      <LessonPage {...page} blocks={session.blocks} cards={session.cards} language={session.language} player={player} />
       <audio {...player.audioProps} preload="auto" />
     </>
   )
@@ -84,6 +85,7 @@ function LessonPage({
   blocks,
   cards,
   isLoading = false,
+  language = 'en',
   loadError = null,
   player,
   ...page
@@ -91,18 +93,20 @@ function LessonPage({
   blocks: ReadingBlock[]
   cards?: LessonCards | undefined
   isLoading?: boolean
+  /** Of the meanings. The lesson keeps it while it is open. */
+  language?: MeaningLanguage
   loadError?: { message: string; onRetry: () => void } | null
   player: LessonPlayer | null
 }) {
   const currentBlockId = player?.blockId ?? null
-  const lineEnglish = useLineEnglish(blocks, currentBlockId)
-  const english = lineEnglish.note
-  const isEnglishOpen = english !== null
-  const wordLookup = useWordLookup(lineEnglish.textOf)
+  const lineMeaning = useLineMeaning(blocks, currentBlockId, language)
+  const meaning = lineMeaning.note
+  const isMeaningOpen = meaning !== null
+  const wordLookup = useWordLookup(language, lineMeaning.textOf)
   const wordSound = useWordSound(wordLookup.target)
   const noteRef = useRef<HTMLElement | null>(null)
-  const englishButtonRef = useRef<HTMLButtonElement | null>(null)
-  const coveredHeight = useCoveredHeight(noteRef, wordLookup.isOpen || isEnglishOpen)
+  const meaningButtonRef = useRef<HTMLButtonElement | null>(null)
+  const coveredHeight = useCoveredHeight(noteRef, wordLookup.isOpen || isMeaningOpen)
   const wait = useWait(player?.status === 'waiting')
 
   // One voice at a time: Listen pauses the lesson, and Play stops the word.
@@ -114,8 +118,8 @@ function LessonPage({
     }
   }, [isLessonOn, stopWord])
 
-  // The learner reads the English now, so the voice does not go on by itself. Without Korean there is nothing to read.
-  const heldBlockId = english && english.kind !== 'no-korean' ? currentBlockId : null
+  // The learner reads the meaning now, so the voice does not go on by itself. Without Korean there is nothing to read.
+  const heldBlockId = meaning && meaning.kind !== 'no-korean' ? currentBlockId : null
   const holdAfter = player?.holdAfter
   useEffect(() => holdAfter?.(heldBlockId), [heldBlockId, holdAfter])
 
@@ -131,31 +135,31 @@ function LessonPage({
   /** What has the focus in the note goes away. The voice can also do that, with the next line. */
   const saveFocus = useCallback(() => {
     if (noteRef.current?.contains(document.activeElement)) {
-      englishButtonRef.current?.focus({ preventScroll: true })
+      meaningButtonRef.current?.focus({ preventScroll: true })
     }
   }, [])
 
-  function retryEnglish() {
+  function retryMeaning() {
     // The button goes away.
     saveFocus()
-    lineEnglish.open()
+    lineMeaning.open()
   }
 
-  function toggleEnglish() {
-    if (isEnglishOpen) {
-      lineEnglish.close()
+  function toggleMeaning() {
+    if (isMeaningOpen) {
+      lineMeaning.close()
       return
     }
     saveFocus()
     wordLookup.dismissLookup()
-    lineEnglish.open()
+    lineMeaning.open()
   }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (isEnglishKey(event) && isPageKey(event) && currentBlockId) {
+      if (isMeaningKey(event) && isPageKey(event) && currentBlockId) {
         event.preventDefault()
-        toggleEnglish()
+        toggleMeaning()
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -188,10 +192,10 @@ function LessonPage({
           coveredHeight={coveredHeight}
           currentBlockId={currentBlockId}
           inSquares={page.squares}
-          isEnglishOpen={isEnglishOpen}
+          isMeaningOpen={isMeaningOpen}
           onChoose={(blockId, shouldPlay) => player?.choose(blockId, shouldPlay)}
           onOpenWord={(word) => {
-            lineEnglish.close()
+            lineMeaning.close()
             void wordLookup.openLookup(word)
           }}
           spokenTokenIndex={player?.spokenTokenIndex ?? null}
@@ -208,13 +212,22 @@ function LessonPage({
           ) : null}
         </LessonText>
         <WordNote
-          english={
-            english && <EnglishNote note={english} onRemove={saveFocus} onRetry={retryEnglish} voiceText={voiceText} />
+          meaning={
+            meaning && (
+              <MeaningNote
+                language={language}
+                note={meaning}
+                onRemove={saveFocus}
+                onRetry={retryMeaning}
+                voiceText={voiceText}
+              />
+            )
           }
+          language={language}
           lookup={wordLookup}
-          onCloseEnglish={lineEnglish.close}
+          onCloseMeaning={lineMeaning.close}
           onListen={listenToWord}
-          onRemoveEnglish={saveFocus}
+          onRemoveMeaning={saveFocus}
           ref={noteRef}
           sound={wordSound}
         />
@@ -222,11 +235,11 @@ function LessonPage({
 
       <AudioBar
         blockIds={blocks.map(({ id }) => id)}
-        englishButtonRef={englishButtonRef}
-        isEnglishOpen={isEnglishOpen}
+        meaningButtonRef={meaningButtonRef}
+        isMeaningOpen={isMeaningOpen}
         isLongWait={wait === 'long'}
         noteHeight={coveredHeight}
-        onToggleEnglish={toggleEnglish}
+        onToggleMeaning={toggleMeaning}
         placeText={place(' of ')}
         player={player}
       />
@@ -235,7 +248,7 @@ function LessonPage({
 }
 
 /** With a Korean keyboard, the same key gives ㄷ, or only its place. */
-const isEnglishKey = ({ code, key }: KeyboardEvent) =>
+const isMeaningKey = ({ code, key }: KeyboardEvent) =>
   ['e', 'ㄷ', 'ㄸ'].includes(key.toLowerCase()) || (key === 'Process' && code === 'KeyE')
 
 /** What the red lines are, and which words did not fit. */

@@ -1,52 +1,57 @@
 import { Check, Plus, X } from 'lucide-react'
 import { useEffect, type ReactNode, type Ref } from 'react'
 
+import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
+
 import type { useWordLookup } from '../../lib/use-word-lookup'
 import type { WordSound } from '../../lib/use-word-sound'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { asksForReload, ErrorMessage } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
+import { MeaningText } from '../ui/meaning-text'
 import { PenLine } from '../ui/pen-line'
 import { SoundButton } from '../ui/sound-button'
-import { EnglishNoteTitle } from './english-note'
+import { MeaningNoteTitle } from './meaning-note'
 import { getPenSize, GreyLines } from './note-parts'
 
 type WordLookup = ReturnType<typeof useWordLookup>
 
 /** The name of the button, and of the note that it opens. */
-export const ENGLISH_OF_LINE = 'English of this line'
+export const MEANING_OF_LINE = 'Meaning of this line'
 
 const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
 
 /**
  * What a word means. On a computer it stands beside the text, behind the double red line of a Korean notebook. On a
- * smaller screen it is a sheet above the audio bar. It stays open while the audio plays. The English of the current
+ * smaller screen it is a sheet above the audio bar. It stays open while the audio plays. The meaning of the current
  * line stands in the same place.
  */
 export function WordNote({
-  english,
+  language,
   lookup,
-  onCloseEnglish,
+  meaning,
+  onCloseMeaning,
   onListen,
-  onRemoveEnglish,
+  onRemoveMeaning,
   ref,
   sound,
 }: {
-  /** Null while it is closed. */
-  english: ReactNode
+  language: MeaningLanguage
   lookup: WordLookup
-  onCloseEnglish: () => void
+  /** Null while it is closed. */
+  meaning: ReactNode
+  onCloseMeaning: () => void
   onListen: () => void
-  onRemoveEnglish: () => void
+  onRemoveMeaning: () => void
   ref: Ref<HTMLElement>
   sound: WordSound
 }) {
   const { dismissLookup, isLoadingLookup, result, target } = lookup
 
   function close() {
-    if (english) {
-      onCloseEnglish()
+    if (meaning) {
+      onCloseMeaning()
       return
     }
     dismissLookup()
@@ -54,7 +59,7 @@ export function WordNote({
   }
 
   useEffect(() => {
-    if (!target && !english) {
+    if (!target && !meaning) {
       return
     }
 
@@ -69,20 +74,20 @@ export function WordNote({
 
   return (
     <aside
-      aria-label={english ? ENGLISH_OF_LINE : 'Word note'}
+      aria-label={meaning ? MEANING_OF_LINE : 'Word note'}
       className={cn(
         'overflow-y-auto border-(--grid) bg-(--paper)',
         'max-desktop:absolute max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-20 max-desktop:max-h-[45dvh] max-desktop:border-t-[3px] max-desktop:border-double max-desktop:px-5 max-desktop:pb-5 max-desktop:pt-4 tablet:max-desktop:px-8',
         'desktop:border-l-[5px] desktop:border-double desktop:px-7 desktop:pb-8 desktop:pt-7 min-[1440px]:pl-10 min-[1440px]:pr-12 min-[1440px]:pt-[34px]',
-        target || english ? 'max-desktop:slide-up' : 'max-desktop:hidden',
+        target || meaning ? 'max-desktop:slide-up' : 'max-desktop:hidden',
       )}
       ref={ref}
     >
-      {english ? <EnglishNoteTitle onClose={close} onRemove={onRemoveEnglish} /> : null}
+      {meaning ? <MeaningNoteTitle onClose={close} onRemove={onRemoveMeaning} /> : null}
       {/* Always there, or a screen reader does not say what comes into it. */}
-      <div aria-live="polite">{english}</div>
+      <div aria-live="polite">{meaning}</div>
 
-      {english ? null : target ? (
+      {meaning ? null : target ? (
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 desktop:block">
@@ -115,13 +120,13 @@ export function WordNote({
 
           <div aria-live="polite">
             {isLoadingLookup ? <p className="mt-3 text-(--soft)">Looking it up</p> : null}
-            {result ? <WordAnswer lookup={lookup} /> : null}
+            {result ? <WordAnswer language={language} lookup={lookup} /> : null}
           </div>
         </>
       ) : (
         <div className="space-y-1 pt-1 text-(--soft)">
           <p>Click a word to see what it means.</p>
-          <p>Press E to see the line in English.</p>
+          <p>Press E to see what the line means.</p>
         </div>
       )}
     </aside>
@@ -146,7 +151,7 @@ function LessonCard({ cardWord, token }: { cardWord: string | undefined; token: 
   ) : null
 }
 
-function WordAnswer({ lookup }: { lookup: WordLookup }) {
+function WordAnswer({ language, lookup }: { language: MeaningLanguage; lookup: WordLookup }) {
   const { grammarFailure, isGrammarHidden, isLoadingGrammar, lookupFailure, result } = lookup
   if (!result) {
     return null
@@ -175,20 +180,20 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
   return (
     <>
       <p className={cn('pen fade-in mb-3 mt-2 desktop:mb-[22px] desktop:mt-5', getPenSize(result.meaning))}>
-        {result.meaning}
+        <MeaningText language={language}>{result.meaning}</MeaningText>
       </p>
       <p className="text-(--soft)">
         <b className="font-semibold text-(--ink) desktop:block desktop:text-[18px]">
-          <KoreanText>{result.pattern}</KoreanText>
+          <MeaningText language={language}>{result.pattern}</MeaningText>
         </b>{' '}
-        {result.register}
+        <MeaningText language={language}>{result.register}</MeaningText>
       </p>
 
       {explanation || grammarFailure || isLoadingGrammar ? (
         <div className="mt-3 border-t border-(--gridlo) pt-3 desktop:mt-[18px] desktop:pt-[18px]">
           {explanation ? (
             <p className="leading-[1.6]">
-              <KoreanText>{explanation}</KoreanText>
+              <MeaningText language={language}>{explanation}</MeaningText>
             </p>
           ) : grammarFailure ? (
             <ErrorMessage>{grammarFailure}</ErrorMessage>
@@ -199,7 +204,7 @@ function WordAnswer({ lookup }: { lookup: WordLookup }) {
       ) : null}
 
       <p className="mt-3 text-[17px] desktop:mt-[18px] desktop:border-t desktop:border-(--gridlo) desktop:pt-[18px]">
-        {result.sentenceTranslation}
+        <MeaningText language={language}>{result.sentenceTranslation}</MeaningText>
       </p>
 
       <ActionFailure lookup={lookup} />

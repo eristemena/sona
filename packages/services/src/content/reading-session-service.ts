@@ -12,6 +12,7 @@ import {
   type WordStudyStatusInput,
 } from '@sona/domain/content'
 
+import type { AskedLanguage } from '@sona/domain/content/meaning-language'
 import type { WordAudioInput } from '@sona/domain/content/reading-audio'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
@@ -37,8 +38,11 @@ interface ReadingSessionServiceOptions {
 export class ReadingSessionService {
   constructor(private readonly options: ReadingSessionServiceOptions) {}
 
-  getReadingSession(contentItemId: string): ReadingSessionSnapshot {
-    const session = this.options.repository.getReadingSession(contentItemId);
+  getReadingSession(contentItemId: string, language?: AskedLanguage): ReadingSessionSnapshot {
+    const session = this.options.repository.getReadingSession(
+      contentItemId,
+      this.options.settingsRepository.findLanguage(language),
+    );
     if (!session) {
       throw new Error(
         `Reading session content was not found for ${contentItemId}.`,

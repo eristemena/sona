@@ -4,20 +4,30 @@ import {
   buildCardCheckUserPrompt,
   buildCardSentencesSystemPrompt,
   buildCardSentencesUserPrompt,
+  buildCardTextsSystemPrompt,
+  buildCardTextsUserPrompt,
   buildGenerationSystemPrompt,
   buildGenerationUserPrompt,
-  buildLineEnglishSystemPrompt,
-  buildLineEnglishUserPrompt,
+  buildLineTextSystemPrompt,
+  buildLineTextUserPrompt,
   buildValidationSystemPrompt,
   buildValidationUserPrompt,
+  buildWordSystemPrompt,
+  buildWordUserPrompt,
   CARD_LESSON_DIFFICULTY,
+  checkWrittenCards,
   checkWrittenLines,
+  isWrongLanguage,
+  LINE_FIELDS,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
   type CardLessonRequest,
   type CardSentences,
+  type CardTexts,
+  type CardToWrite,
   type DifficultyValidationResult,
-  type LineEnglishRequest,
+  type LineTextRequest,
+  type MeaningLanguage,
   type RefusedSentences,
   type RequiredDifficultyLevel,
   type WrittenLine,
@@ -112,7 +122,7 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
   ): Promise<CardSentences> {
     const answer = await this.claude.ask({
       model: this.modelId,
-      system: buildCardSentencesSystemPrompt(),
+      system: buildCardSentencesSystemPrompt(request.words),
       user: buildCardSentencesUserPrompt(request, refused),
       schema: objectOf({
         sentences: listOf(objectOf({ korean: TEXT, words: listOf(objectOf({ cardWord: TEXT, inSentence: TEXT })) })),
@@ -150,7 +160,7 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
   ): Promise<{ level: DifficultyValidationResult; isSameWord: boolean[] }> {
     const answer = await this.claude.ask({
       model: this.modelId,
-      system: buildCardCheckSystemPrompt(),
+      system: buildCardCheckSystemPrompt(request.words),
       user: buildCardCheckUserPrompt(request, written),
       schema: objectOf({
         ...LEVEL_ANSWER,
@@ -171,21 +181,56 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
     };
   }
 
-  /** The English of the asked lines, in their order. Null for a line without a good answer. */
-  async writeLineEnglish(request: LineEnglishRequest): Promise<Array<string | null>> {
+  /** The translation of the asked lines, in their order. Null for a line without a good answer. */
+  async writeLineTexts(request: LineTextRequest, language: MeaningLanguage): Promise<Array<string | null>> {
+    const field = LINE_FIELDS[language];
     const answer = await this.claude.ask({
       model: this.modelId,
-      system: buildLineEnglishSystemPrompt(),
-      user: buildLineEnglishUserPrompt(request),
-      schema: objectOf({ lines: listOf(objectOf({ number: NUMBER, firstWord: TEXT, english: TEXT })) }),
+      system: buildLineTextSystemPrompt(language),
+      user: buildLineTextUserPrompt(request),
+      schema: objectOf({ lines: listOf(objectOf({ number: NUMBER, firstWord: TEXT, [field]: TEXT })) }),
       maxTokens: LESSON_TOKENS,
     });
 
-    const lines = checkWrittenLines(request, objectsIn(answer.lines) as unknown as WrittenLine[]);
+    const written: WrittenLine[] = objectsIn(answer.lines).map((line) => ({
+      number: line.number,
+      firstWord: line.firstWord,
+      text: line[field],
+    }));
+    const lines = checkWrittenLines(request, written, language);
     if (lines.every((line) => line === null)) {
       throw new ClaudeError("failed");
     }
     return lines;
+  }
+
+  /** The texts of these cards, in their order. Null for a card without a good answer. */
+  async writeCardTexts(cards: CardToWrite[], language: MeaningLanguage): Promise<Array<CardTexts | null>> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildCardTextsSystemPrompt(language),
+      user: buildCardTextsUserPrompt(cards, language),
+      schema: objectOf({
+        cards: listOf(
+          objectOf({
+            number: NUMBER,
+            word: TEXT,
+            meaning: TEXT,
+            pattern: TEXT,
+            register: TEXT,
+            explanation: TEXT,
+            sentence: TEXT,
+          }),
+        ),
+      }),
+      maxTokens: LESSON_TOKENS,
+    });
+
+    const texts = checkWrittenCards(cards, objectsIn(answer.cards), language);
+    if (texts.every((one) => one === null)) {
+      throw new ClaudeError("failed");
+    }
+    return texts;
   }
 
   lookupWord(request: ReadingAnnotationLookupRequest): Promise<ReadingAnnotationResponse> {
@@ -224,24 +269,11 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
     request: ReadingAnnotationLookupRequest,
     withGrammar: boolean,
   ): Promise<ReadingAnnotationResponse> {
+    const { language } = request;
     const answer = await this.claude.ask({
       model: this.modelId,
-      system:
-        "Given the Korean sentence and the tapped word, return compact JSON only. Explain the tapped word or construction in this sentence, not as a dictionary gloss. Keep English natural and learner-safe.",
-      user: [
-        `Sentence context: ${request.sentenceContext}`,
-        `Tapped token: ${request.token}`,
-        request.canonicalForm
-          ? `Known canonical form for internal caching only: ${request.canonicalForm}`
-          : null,
-        withGrammar
-          ? "Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation, grammarExplanation. Keep grammarExplanation concise and specific to this sentence."
-          : "Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation.",
-        // These go on a small window and on review cards. Without this the model writes whole paragraphs.
-        "Keep these short, as on a flashcard, with no explanation in them: meaning is the English of the word in this sentence, at most 6 words. pattern is only the name of the pattern, at most 6 words. register is at most 3 words.",
-      ]
-        .filter(Boolean)
-        .join("\n"),
+      system: buildWordSystemPrompt(language),
+      user: buildWordUserPrompt(request, withGrammar),
       schema: objectOf({
         surface: TEXT,
         meaning: TEXT,
@@ -263,13 +295,18 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
       surface: read("surface") || request.token,
       meaning: read("meaning"),
       romanization: read("romanization"),
-      pattern: read("pattern") || "Unknown pattern",
-      register: read("register") || "Unknown register",
+      pattern: read("pattern") || (language === "en" ? "Unknown pattern" : ""),
+      register: read("register") || (language === "en" ? "Unknown register" : ""),
       sentenceTranslation: read("sentence_translation"),
       grammarExplanation: withGrammar ? read("grammarExplanation") : null,
     };
     // Without these it is no explanation, and it would stay saved for a month.
     if (!saved.meaning || !saved.sentenceTranslation || saved.grammarExplanation === "") {
+      throw new ClaudeError("failed");
+    }
+    // English is not checked, as before Indonesian.
+    const texts = [saved.meaning, saved.sentenceTranslation, saved.grammarExplanation];
+    if (language !== "en" && texts.some((text) => text !== null && isWrongLanguage(text, language))) {
       throw new ClaudeError("failed");
     }
     return { ...saved, modelId: this.modelId, responseJson: JSON.stringify(saved) };

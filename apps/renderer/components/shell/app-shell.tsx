@@ -88,7 +88,7 @@ export function AppShell() {
     }
 
     let active = true
-    void window.sona.review.getQueue(1).then(
+    void window.sona.review.getQueue('chosen', 1).then(
       (snapshot) => active && setReviewDueCount(snapshot.dueCount),
       () => active && setReviewDueCount(null),
     )

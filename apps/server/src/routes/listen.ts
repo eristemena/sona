@@ -5,10 +5,10 @@ import { toPlayableAudio } from "@sona/services/content/audio-file";
 import type { SonaServices } from "@sona/services/create-services";
 
 import { audioUrl } from "./audio.js";
-import { id, list, object, oneOf, rpc, text } from "./rpc.js";
+import { askedLanguage, id, list, object, oneOf, rpc, text } from "./rpc.js";
 
 export function registerListenRoutes(app: FastifyInstance, { buildLineService }: SonaServices) {
-  rpc<BuildRoundInput>(app, "listen/getRound", object({ without: list(id, LINES_IN_ROUND) }), (input) => {
+  rpc<BuildRoundInput>(app, "listen/getRound", object({ without: list(id, LINES_IN_ROUND), language: askedLanguage }, ["language"]), (input) => {
     const { lines, ...round } = buildLineService.getRound(input);
     return { ...round, lines: lines.map(({ clip, ...line }) => ({ ...line, clip: toPlayableAudio(clip, audioUrl) })) };
   });

@@ -1,4 +1,7 @@
+import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
+
 export interface ReadingAnnotationLookupRequest {
+  language: MeaningLanguage;
   token: string;
   sentenceContext: string;
   canonicalForm?: string;

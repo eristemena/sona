@@ -15,9 +15,9 @@ afterEach(() => {
 const SAVED = ["It is good.", "The second one.", "The third one."];
 const STOPS = "The voice stops after this line.";
 const WAITS = "The voice waits here. Play goes on to the next line.";
-const note = () => screen.queryByRole("complementary", { name: "English of this line" });
+const note = () => screen.queryByRole("complementary", { name: "Meaning of this line" });
 const click = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
-const english = () => click("English of this line");
+const english = () => click("Meaning of this line");
 const after = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
 
 /** The lesson plays its first sentence, with a pretend clock. */
@@ -69,7 +69,7 @@ describe("with Go on", () => {
   it("waits also while Claude writes, and with a reason in the note", async () => {
     const lesson = await play({ english: [] });
     let stop!: (error: Error) => void;
-    lesson.reading.ensureLineEnglish.mockImplementation(() => new Promise((_resolve, reject) => void (stop = reject)));
+    lesson.reading.ensureLineText.mockImplementation(() => new Promise((_resolve, reject) => void (stop = reject)));
     await english();
     await endClip(lesson.audio);
     expect(lesson.current()).toBe("s1");

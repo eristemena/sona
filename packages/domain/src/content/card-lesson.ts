@@ -1,3 +1,4 @@
+import type { MeaningLanguage } from './meaning-language.js'
 import type { ReviewRating } from './review-card.js'
 
 export const CARD_LESSON_SENTENCES = 10
@@ -12,6 +13,8 @@ export interface CardWord {
   /** As it stands on the card. */
   word: string
   meaning: string | null
+  /** Of the meaning. */
+  language: MeaningLanguage
   lastRating: ReviewRating
 }
 
@@ -20,6 +23,8 @@ export interface CardWordChoice {
   words: CardWord[]
   /** How many cards the next round would have. */
   nextRoundSize: number
+  /** The one that was asked. */
+  language: MeaningLanguage
 }
 
 export type CardLessonState =

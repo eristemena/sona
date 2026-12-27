@@ -40,7 +40,7 @@ export function useHomeDashboard() {
     setIsLoading(true)
 
     try {
-      const nextSnapshot = await shellApi.getHomeDashboard()
+      const nextSnapshot = await shellApi.getHomeDashboard('chosen')
       if (isLatest()) {
         setSnapshot(nextSnapshot)
         setErrorMessage(null)

@@ -153,6 +153,7 @@ describe('reading view add-to-deck integration', () => {
       grammarDetails: "Neutral register.",
       romanization: "cheoncheonhi",
       sentenceTranslation: "Even today, I read slowly.",
+      language: "en",
     });
     expect(await screen.findByText('In your deck')).toBeInTheDocument()
   })

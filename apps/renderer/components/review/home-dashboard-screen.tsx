@@ -24,6 +24,7 @@ import { KeyHint } from '../ui/key-hint'
 import { KoreanText } from '../ui/korean-text'
 import { Loading } from '../ui/loading'
 import { Logo } from '../ui/logo'
+import { langOf } from '../ui/meaning-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
@@ -285,7 +286,7 @@ function LastWords({ isShort, words }: { isShort: boolean; words: RecentVocabula
     <section className="sheet px-5 py-6 max-tablet:hidden tablet:px-8 tablet:py-7 desktop:flex-1">
       <h2 className="mb-1.5 text-(--soft)">Words you saved last</h2>
       <ul>
-        {words.map(({ meaning, reviewCardId, surface }) => (
+        {words.map(({ language, meaning, reviewCardId, surface }) => (
           <li
             className={cn(
               'flex items-baseline justify-between gap-6 border-b border-(--gridlo) py-2.5',
@@ -296,8 +297,8 @@ function LastWords({ isShort, words }: { isShort: boolean; words: RecentVocabula
             <span className="shrink-0 font-ko text-[20px] font-bold" lang="ko">
               {surface}
             </span>
-            <span className="min-w-0 truncate text-(--soft)" title={meaning ?? undefined}>
-              {meaning ?? 'No meaning yet.'}
+            <span className="min-w-0 truncate text-(--soft)" lang={meaning ? langOf(language) : undefined} title={meaning ?? undefined}>
+              {meaning ? <KoreanText>{meaning}</KoreanText> : 'No meaning yet.'}
             </span>
           </li>
         ))}

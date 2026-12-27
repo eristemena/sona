@@ -52,6 +52,7 @@ export function createStudyPreferencesSnapshot(
     roundSize: settingsRepository.getRoundSize(),
     koreanLevel: settingsRepository.getStudyKoreanLevel(),
     annotationCacheDays: settingsRepository.getAnnotationCacheDays(),
+    meaningLanguage: settingsRepository.getMeaningLanguage(),
   };
 }
 

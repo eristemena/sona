@@ -41,7 +41,7 @@ export const buildLine = (korean: string, change: Partial<BuildLine> = {}): Buil
   contentItemId: "lesson:1",
   lessonTitle: "At the bakery",
   korean,
-  english: null,
+  translation: null,
   clip: clipOf(korean) as unknown as BuildLine["clip"],
   ...change,
 });
@@ -49,6 +49,7 @@ export const buildLine = (korean: string, change: Partial<BuildLine> = {}): Buil
 export const roundOf = (lines: Array<string | BuildLine>, more = 0, speed = "slow") => ({
   speed,
   more,
+  language: "en",
   lines: lines.map((line) => (typeof line === "string" ? buildLine(line) : line)),
 });
 

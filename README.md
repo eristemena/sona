@@ -16,6 +16,7 @@ The product direction is intentionally narrow:
 - **Spaced-repetition review** using FSRS scheduling with daily vocabulary cards, recall ratings, and sentence audio
 - **Listen and build**: hear a line of a lesson without its text, then put its words in the order of the voice. It uses the lines and the clips that are there already
 - **Unified audio cache** so reading, review, and listen and build share a single content-addressed TTS cache
+- **Meanings in English or Indonesian**: one switch in Settings for cards, tapped words and lines. The app itself is in English. Claude writes the cards that miss the language after one tap, with the price beside it. `npm run try-indonesian` writes the Indonesian of invented texts to a file, so a person can read it first
 - **Known word tracking** with onboarding seed packs and manual marking
 - **Home dashboard** with daily review summary and resume-reading entry points
 - **Settings** for theme preference, a test of the API keys and a sample of the voice

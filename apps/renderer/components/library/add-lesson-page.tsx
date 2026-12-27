@@ -313,7 +313,7 @@ export function AddLessonPage({
                     />
                   </Field>
                   <p className="mt-2.5 text-(--soft)">
-                    English or Korean. For example: subway directions, weekend plans.
+                    English, Indonesian or Korean. For example: subway directions, weekend plans.
                   </p>
                 </div>
                 <SentenceCount onChange={change(setCount)} value={count} />

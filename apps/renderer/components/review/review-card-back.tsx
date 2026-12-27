@@ -3,11 +3,13 @@
 import type { ReactNode, RefObject } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
+import { LANGUAGE_NAMES } from '@sona/domain/content/meaning-language'
 
 import { useFreeWidth } from '../../lib/use-free-width'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { KoreanText } from '../ui/korean-text'
+import { MeaningText } from '../ui/meaning-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
@@ -19,13 +21,23 @@ interface ReviewCardBackProps {
   /** Edit card. It stands in the place of the explanation. */
   form: ReactNode
   isBusy: boolean
+  /** The round is in another language than the texts of this card. */
+  isOtherLanguage: boolean
   onEdit: () => void
   sound: SentenceSound
 }
 
-export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }: ReviewCardBackProps) {
-  const { grammarDetails, grammarPattern, lessonTitle, meaning, romanization, sentenceContext, sentenceTranslation } =
-    card.back
+export function ReviewCardBack({ answerRef, card, form, isBusy, isOtherLanguage, onEdit, sound }: ReviewCardBackProps) {
+  const {
+    grammarDetails,
+    grammarPattern,
+    language,
+    lessonTitle,
+    meaning,
+    romanization,
+    sentenceContext,
+    sentenceTranslation,
+  } = card.back
   const [widthRef, width] = useFreeWidth<HTMLDivElement>()
 
   return (
@@ -39,7 +51,7 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }:
         <div className="fade-in mt-5 flex flex-wrap items-baseline gap-x-6 gap-y-1 tablet:mt-7">
           {meaning ? (
             <p className={cn('pen outline-none', getMeaningSize(meaning))} ref={answerRef} tabIndex={-1}>
-              {meaning}
+              <MeaningText language={language}>{meaning}</MeaningText>
             </p>
           ) : (
             <>
@@ -55,6 +67,10 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }:
           )}
           {romanization ? <p className="text-(--soft) tablet:text-[18px]">{romanization}</p> : null}
         </div>
+        {/* It stands in the free space there, so the card looks the same without it. */}
+        {isOtherLanguage ? (
+          <p className="-mb-4 leading-5 text-(--soft) tablet:-mt-1.5 tablet:-mb-[18px] tablet:leading-6">Still in {LANGUAGE_NAMES[language]}</p>
+        ) : null}
 
         <div className="mt-6 tablet:mt-9" ref={widthRef}>
           {sentenceContext ? (
@@ -63,7 +79,9 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }:
               <div className="mt-3 flex items-start gap-1.5">
                 <SoundButton className="-ml-2.5" disabled={!sound.canPlay} onClick={() => void sound.play()} />
                 {sentenceTranslation ? (
-                  <p className="pt-2.5 tablet:pt-1.5 tablet:text-[21px]">{sentenceTranslation}</p>
+                  <p className="pt-2.5 tablet:pt-1.5 tablet:text-[21px]">
+                    <MeaningText language={language}>{sentenceTranslation}</MeaningText>
+                  </p>
                 ) : null}
               </div>
               <SentenceSoundText sound={sound} />
@@ -87,13 +105,13 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, onEdit, sound }:
                   <>
                     <p className="text-(--soft)">Pattern</p>
                     <p className="mt-1 text-[18px] font-semibold tablet:text-[20px]">
-                      <KoreanText>{grammarPattern}</KoreanText>
+                      <MeaningText language={language}>{grammarPattern}</MeaningText>
                     </p>
                   </>
                 ) : null}
                 {grammarDetails ? (
                   <p className="mt-4 leading-[1.7] first:mt-0 tablet:text-[17px]">
-                    <KoreanText>{grammarDetails}</KoreanText>
+                    <MeaningText language={language}>{grammarDetails}</MeaningText>
                   </p>
                 ) : null}
               </div>

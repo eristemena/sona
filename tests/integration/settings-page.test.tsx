@@ -22,7 +22,7 @@ async function openSettings({ isPhone = false } = {}) {
   const server = pretendServer({
     "settings/getThemePreference": () => "light",
     "settings/getStudyPreferences": () => ({
-      ...STUDY, voiceKeyStatus: KEY, textKeyStatus: KEY, voiceName: "Hyunsu", squares: true, keepPlaying: true, speed: "slow",
+      ...STUDY, voiceKeyStatus: KEY, textKeyStatus: KEY, voiceName: "Hyunsu", squares: true, keepPlaying: true, speed: "slow", meaningLanguage: "en",
     }),
     "settings/saveStudyPreferences": (input: object) => ({ ...STUDY, ...input }),
     "settings/saveReadingPreferences": (input: object) => ({ squares: true, keepPlaying: true, speed: "slow", ...input }),
@@ -49,7 +49,7 @@ describe("the groups", () => {
       "Settings", "Reading", "Study", "AI use", "Connections and login",
     ]);
     expect(rowNames("Reading")).toEqual(["Paper", "Squares in lessons", "After each line", "Speech speed", "Voice"]);
-    expect(rowNames("Study")).toEqual(["First cards on Today", "My Korean level", "Known words"]);
+    expect(rowNames("Study")).toEqual(["First cards on Today", "My Korean level", "Known words", "Language of the meanings"]);
     expect(rowNames("AI use")).toEqual(["Limit for new AI and audio", "Remember word answers", "Saved word answers"]);
     expect(rowNames("Connections and login")).toEqual(["AI for words and grammar", "Voice service", "This device"]);
     expect(screen.getByText("A small number is easier to start")).toBeVisible();

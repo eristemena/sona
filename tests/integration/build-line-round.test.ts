@@ -29,13 +29,14 @@ describe("the lines of a round", () => {
     expect(round).toEqual({
       speed: "slow",
       more: 0,
+      language: "en",
       lines: [
         {
           blockId,
           contentItemId: "lesson:1",
           lessonTitle: "Lesson 1",
           korean: "“우산이 문 옆에 있어요.”",
-          english: null,
+          translation: null,
           clip: expect.objectContaining({ state: "ready", audioUrl: expect.stringMatching(/^\/audio\/\w+\.mp3$/), durationMs: 2800 }),
         },
       ],
@@ -80,7 +81,7 @@ describe("the lines of a round", () => {
   });
 
   it("are only three when there are only three, and none without any", async () => {
-    expect(await server.round()).toEqual({ speed: "slow", lines: [], more: 0 });
+    expect(await server.round()).toEqual({ speed: "slow", lines: [], more: 0, language: "en" });
     expect((await today()).hasLinesToBuild).toBe(false);
     await server.heardLesson(LINES.slice(0, 3));
     expect((await server.round()).lines).toHaveLength(3);
@@ -149,7 +150,7 @@ describe("the lines of a round", () => {
       .prepare("INSERT INTO line_english (block_id, korean, english, model_id, created_at) VALUES (?, ?, 'The umbrella.', 'm', 1)")
       .run(first, LINES[0]);
     const { lines } = await server.round();
-    expect(lines.find(({ blockId }: any) => blockId === first)).toMatchObject({ english: "The umbrella." });
+    expect(lines.find(({ blockId }: any) => blockId === first)).toMatchObject({ translation: "The umbrella." });
     expect(lines).toHaveLength(2);
   });
 });

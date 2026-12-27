@@ -103,7 +103,7 @@ describe("an address opens its page", () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play");
     const { asked } = await openSona("/lessons/1798251867642");
     await screen.findByText("2 of 3");
-    expect(asked("reading/getReadingSession")).toEqual([{ method: "reading/getReadingSession", input: MARKET }]);
+    expect(asked("reading/getReadingSession")).toEqual([{ method: "reading/getReadingSession", input: { contentItemId: MARKET, language: "chosen" } }]);
     expect(play).not.toHaveBeenCalled();
   });
 

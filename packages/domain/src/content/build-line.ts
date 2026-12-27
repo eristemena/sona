@@ -1,5 +1,6 @@
 import type { SpeechSpeed } from '../settings/study-preferences.js'
 import { hasKorean } from './korean-text.js'
+import type { AskedLanguage, MeaningLanguage } from './meaning-language.js'
 import type { PlayableReadingAudioAsset } from './reading-audio.js'
 
 /** "Listen and build": the learner hears a line and puts its words in the order of the voice. */
@@ -22,14 +23,16 @@ export interface BuildLine<Clip = PlayableReadingAudioAsset> {
   contentItemId: string
   lessonTitle: string
   korean: string
-  /** The saved English, or null. */
-  english: string | null
+  /** The saved one in the language of the round, or null. */
+  translation: string | null
   /** In the speed of the round. The `tokenIndex` of a time is the number of the word in `splitWords`. */
   clip: Clip
 }
 
 export interface BuildRound<Clip = PlayableReadingAudioAsset> {
   speed: SpeechSpeed
+  /** Of the translations. */
+  language: MeaningLanguage
   lines: BuildLine<Clip>[]
   /** How many lines another round would have. */
   more: number
@@ -38,6 +41,8 @@ export interface BuildRound<Clip = PlayableReadingAudioAsset> {
 export interface BuildRoundInput {
   /** The lines of the round before. */
   without: string[]
+  /** Without it: a page from before Indonesian, so English. */
+  language?: AskedLanguage
 }
 
 export interface BuildClipInput {

@@ -192,6 +192,7 @@ export function ReviewScreen({
                     ) : null
                   }
                   isBusy={isBusy}
+                  isOtherLanguage={session.isOtherLanguage}
                   onEdit={session.startEditing}
                   sound={sound}
                 />

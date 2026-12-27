@@ -16,9 +16,11 @@ import {
   id,
   integer,
   list,
+  meaningLanguage,
   object,
   oneOf,
   rpc,
+  rpcWithLanguage,
   text,
 } from "./rpc.js";
 
@@ -83,12 +85,15 @@ export function registerContentRoutes(
     ),
     (input) => contentActions.generatePracticeSentences(input),
   );
-  rpc(app, "content/getCardWords", null, () => cardLessonService.getCardWords());
+  rpcWithLanguage(app, "content/getCardWords", (language) => cardLessonService.getCardWords(language));
   rpc<StartCardLessonInput>(
     app,
     "content/startCardLesson",
-    object({ reviewCardIds: { ...list(id, MOST_CARD_WORDS), minItems: FEWEST_CARD_WORDS } }),
-    ({ reviewCardIds }) => cardLessonService.start(reviewCardIds),
+    object(
+      { reviewCardIds: { ...list(id, MOST_CARD_WORDS), minItems: FEWEST_CARD_WORDS }, language: meaningLanguage },
+      ["language"],
+    ),
+    ({ language, reviewCardIds }) => cardLessonService.start(reviewCardIds, language),
   );
   rpc(app, "content/getCardLesson", null, () => cardLessonService.getState());
   rpc(app, "content/closeCardLesson", null, () => cardLessonService.close());

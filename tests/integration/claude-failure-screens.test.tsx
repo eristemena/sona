@@ -50,7 +50,7 @@ const card = () => sent.find(([method]) => method === "reading/addToDeck")?.[1];
 describe("a word when Claude has no answer", () => {
   it("shows the reason, and goes to the deck without the words of the failure", async () => {
     answers["reading/lookupWord"] = refused;
-    const { result } = renderHook(() => useWordLookup());
+    const { result } = renderHook(() => useWordLookup("en"));
     await act(() => result.current.openLookup(spring));
     expect(result.current.lookupFailure).toBe(REASON);
     await act(() => result.current.requestGrammarExplanation());
@@ -61,7 +61,7 @@ describe("a word when Claude has no answer", () => {
   });
 
   it("keeps the meaning when only the grammar failed, and does not save the reason", async () => {
-    const { result } = renderHook(() => useWordLookup());
+    const { result } = renderHook(() => useWordLookup("en"));
     await act(() => result.current.openLookup(spring));
     await act(() => result.current.requestGrammarExplanation());
     expect(result.current.result).toMatchObject({ meaning: "it is spring", grammarExplanation: null });
@@ -77,7 +77,7 @@ describe("a word when Claude has no answer", () => {
       new Promise((resolve) => {
         send = () => resolve(Response.json({ result: { ...FOUND, grammarExplanation: "A note." } }));
       });
-    const { result } = renderHook(() => useWordLookup());
+    const { result } = renderHook(() => useWordLookup("en"));
     await act(() => result.current.openLookup(spring));
     let asked: Promise<void>;
     act(() => {

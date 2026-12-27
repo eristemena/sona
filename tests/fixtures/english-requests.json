@@ -1,0 +1,484 @@
+{
+  "word": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 2000,
+    "system": "Given the Korean sentence and the tapped word, return compact JSON only. Explain the tapped word or construction in this sentence, not as a dictionary gloss. Keep English natural and learner-safe.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Sentence context: 오늘은 봄이에요.\nTapped token: 봄이에요\nKnown canonical form for internal caching only: 봄\nReturn JSON with: surface, romanization, meaning, pattern, register, sentence_translation.\nKeep these short, as on a flashcard, with no explanation in them: meaning is the English of the word in this sentence, at most 6 words. pattern is only the name of the pattern, at most 6 words. register is at most 3 words."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "surface": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            },
+            "romanization": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "register": {
+              "type": "string"
+            },
+            "sentence_translation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "surface",
+            "meaning",
+            "romanization",
+            "pattern",
+            "register",
+            "sentence_translation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "word without its form": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 2000,
+    "system": "Given the Korean sentence and the tapped word, return compact JSON only. Explain the tapped word or construction in this sentence, not as a dictionary gloss. Keep English natural and learner-safe.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Sentence context: 오늘은 봄이에요.\nTapped token: 봄이에요\nReturn JSON with: surface, romanization, meaning, pattern, register, sentence_translation.\nKeep these short, as on a flashcard, with no explanation in them: meaning is the English of the word in this sentence, at most 6 words. pattern is only the name of the pattern, at most 6 words. register is at most 3 words."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "surface": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            },
+            "romanization": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "register": {
+              "type": "string"
+            },
+            "sentence_translation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "surface",
+            "meaning",
+            "romanization",
+            "pattern",
+            "register",
+            "sentence_translation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "word with grammar": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 2000,
+    "system": "Given the Korean sentence and the tapped word, return compact JSON only. Explain the tapped word or construction in this sentence, not as a dictionary gloss. Keep English natural and learner-safe.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Sentence context: 오늘은 봄이에요.\nTapped token: 봄이에요\nKnown canonical form for internal caching only: 봄\nReturn JSON with: surface, romanization, meaning, pattern, register, sentence_translation, grammarExplanation. Keep grammarExplanation concise and specific to this sentence.\nKeep these short, as on a flashcard, with no explanation in them: meaning is the English of the word in this sentence, at most 6 words. pattern is only the name of the pattern, at most 6 words. register is at most 3 words."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "surface": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            },
+            "romanization": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "register": {
+              "type": "string"
+            },
+            "sentence_translation": {
+              "type": "string"
+            },
+            "grammarExplanation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "surface",
+            "meaning",
+            "romanization",
+            "pattern",
+            "register",
+            "sentence_translation",
+            "grammarExplanation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "lines": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 6000,
+    "system": "You translate a Korean lesson for a beginner who reads it line by line. Write the English of each numbered line: natural, simple English that says what the line says, so the learner can compare both. Keep who speaks, the time and the tone. Use the other lines to understand who speaks and what is meant, but never put their meaning into this line. Do not join or split lines. Lines after \"only to read\" are there to help you. Do not translate them. The English is only the translation, with no Korean, romanization, notes, numbering, or markdown. For each numbered line, give its number, firstWord and english. firstWord is the first word of that Korean line, copied exactly, without quotes or other signs.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Lines of the lesson, in their order. Translate the 2 lines with a number.\nonly to read: 비가 와요.\n1. 우산이 없어요.\n2. 집에 가요."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "firstWord": {
+                    "type": "string"
+                  },
+                  "english": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "number",
+                  "firstWord",
+                  "english"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "lines"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "topic": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 6000,
+    "system": "You create Korean practice content for a self-directed learner. Generate exactly 5 Korean sentences on the topic \"a walk in spring\" at 초급 (1) difficulty level. Return exactly 5 sentences, no more and no less. Return natural Korean sentences only, with no translations, romanization, numbering, or markdown. Keep the sentences focused on one topic and make the difficulty match the requested level.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Generate exactly 5 Korean practice sentences about: a walk in spring. Target difficulty: 초급 (1). Return exactly 5 sentences in JSON using the sentences array only."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "sentences"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "level of a topic": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 2000,
+    "system": "You validate the overall difficulty of Korean practice sentences. Respond with accepted when the generated content matches the requested level. Respond with relabeled when the content is still useful but better fits a neighboring level. Respond with rejected when the content is unusable, off-topic, or too far from the requested level to save safely.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Topic: a walk\nRequested difficulty: 중급 (2)\nSentences:\n1. 봄이에요.\n2. 걸어요."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "validationOutcome": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "relabeled",
+                "rejected"
+              ]
+            },
+            "validatedDifficulty": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "explanation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "validationOutcome",
+            "validatedDifficulty",
+            "explanation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "lesson from cards": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 6000,
+    "system": "You write short Korean reading lessons for a beginner who just reviewed a few words on flashcards. Write exactly 10 natural Korean sentences at 초급 (1) difficulty level. Together they tell one small everyday story. Every sentence has at least one card word, also a sentence that only moves the story on. Use each card word in at least two sentences, with the meaning that is given. The card shows only one form of the word. Use the word in different forms in the lesson, where they sound natural: with another particle, without a particle, or with another simple ending. For example, 물을 on the card can be 물이, 물도 or 물 in a sentence, and 가요 can be 갔어요 or 가고. A fixed expression keeps its form. Use at most two card words in one sentence, and only where they sound natural. Every sentence must be one that a Korean would really say. When a second sentence with a card word would sound strange, use that word only once. Keep each sentence short, at most 8 words. All other words must be very common. At most one word in a sentence can be new for the learner. The Korean is only the sentence, with no translation, romanization, numbering, or markdown. For each sentence, list all its card words: the card word copied exactly from the list, without its meaning, and the word copied exactly from the sentence, with its ending, without spaces or punctuation.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "The learner studies for TOPIK 1.\nCard words:\n- 우산 (umbrella)\n- 걸어요\nWords that the learner knows or saw often: 비, 집"
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "korean": {
+                    "type": "string"
+                  },
+                  "words": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "cardWord": {
+                          "type": "string"
+                        },
+                        "inSentence": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "cardWord",
+                        "inSentence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "korean",
+                  "words"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "sentences"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "lesson from cards, second try": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 6000,
+    "system": "You write short Korean reading lessons for a beginner who just reviewed a few words on flashcards. Write exactly 10 natural Korean sentences at 초급 (1) difficulty level. Together they tell one small everyday story. Every sentence has at least one card word, also a sentence that only moves the story on. Use each card word in at least two sentences, with the meaning that is given. The card shows only one form of the word. Use the word in different forms in the lesson, where they sound natural: with another particle, without a particle, or with another simple ending. For example, 물을 on the card can be 물이, 물도 or 물 in a sentence, and 가요 can be 갔어요 or 가고. A fixed expression keeps its form. Use at most two card words in one sentence, and only where they sound natural. Every sentence must be one that a Korean would really say. When a second sentence with a card word would sound strange, use that word only once. Keep each sentence short, at most 8 words. All other words must be very common. At most one word in a sentence can be new for the learner. The Korean is only the sentence, with no translation, romanization, numbering, or markdown. For each sentence, list all its card words: the card word copied exactly from the list, without its meaning, and the word copied exactly from the sentence, with its ending, without spaces or punctuation.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "The learner studies for TOPIK 2.\nCard words:\n- 우산 (umbrella)\n- 걸어요\nYou wrote these sentences before, and they were not good enough:\n1. 비.\nWhat was wrong:\n- short\nWrite the lesson again without these problems. You can keep the good sentences."
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "korean": {
+                    "type": "string"
+                  },
+                  "words": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "cardWord": {
+                          "type": "string"
+                        },
+                        "inSentence": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "cardWord",
+                        "inSentence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "korean",
+                  "words"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "sentences"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "check of a lesson from cards": {
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 2000,
+    "system": "You check Korean sentences that were written for a beginner. First judge the difficulty of all sentences together. Respond with accepted when they match the requested level, with relabeled when they are useful but fit a neighboring level better, and with rejected when they are unnatural, wrong, or too far from the requested level. Then judge each numbered pair. isSameWord is true only when the word in the sentence is the card word, with the same or another particle or ending, and has the meaning of the card in that sentence. 저는 and 제가 are the same word. A different word that looks or sounds alike is false.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Requested difficulty: 초급 (1), for a learner who studies for TOPIK 1.\nSentences:\n1. 우산이 있어요.\n2. 집에 걸어가요.\nPairs:\n1. 우산이 in sentence 1, card word 우산 (umbrella)\n2. 걸어가요 in sentence 2, card word 걸어요"
+      }
+    ],
+    "output_config": {
+      "effort": "low",
+      "format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "validationOutcome": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "relabeled",
+                "rejected"
+              ]
+            },
+            "validatedDifficulty": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "words": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "isSameWord": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "number",
+                  "isSameWord"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "validationOutcome",
+            "validatedDifficulty",
+            "explanation",
+            "words"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

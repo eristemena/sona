@@ -6,7 +6,7 @@ import {
 } from "@sona/domain/contracts/shell-bootstrap";
 import type { SonaServices } from "@sona/services/create-services";
 
-import { rpc } from "./rpc.js";
+import { rpc, rpcWithLanguage } from "./rpc.js";
 
 export function registerShellRoutes(
   app: FastifyInstance,
@@ -21,7 +21,7 @@ export function registerShellRoutes(
       systemTheme: "dark",
     }),
   );
-  rpc(app, "shell/getHomeDashboard", null, () =>
-    dailyReviewService.getHomeDashboard(),
+  rpcWithLanguage(app, "shell/getHomeDashboard", (language) =>
+    dailyReviewService.getHomeDashboard(language),
   );
 }

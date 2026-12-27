@@ -63,7 +63,7 @@ async function addCard() {
     canonicalForm: "날씨",
     sentenceContext: SENTENCE,
   });
-  const queue = await api.review.getQueue();
+  const queue = await api.review.getQueue("en");
   return queue.cards[0]!;
 }
 
@@ -83,7 +83,7 @@ describe("web API: reading", () => {
     expect(part.statusCode).toBe(206);
     expect(part.body).toBe("und");
 
-    const session = await api.reading.getReadingSession(id);
+    const session = await api.reading.getReadingSession(id, "en");
     expect(session.blocks).toHaveLength(1);
   });
 
@@ -128,14 +128,14 @@ describe("web API: reading", () => {
     server = await createTestServer(server.directory);
     vi.stubGlobal("fetch", server.fetch);
 
-    const session = await api.reading.getReadingSession(id);
+    const session = await api.reading.getReadingSession(id, "en");
     expect(session.progress.currentTimeMs).toBe(1200);
   });
 
   it("says when the server cannot be reached", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
 
-    await expect(createWebSonaApi().review.getQueue()).rejects.toThrow(
+    await expect(createWebSonaApi().review.getQueue("en")).rejects.toThrow(
       SERVER_UNREACHABLE_MESSAGE,
     );
   });
@@ -170,7 +170,7 @@ describe("web API: review", () => {
     await expect(save("weather")).resolves.toMatchObject({ reviewCardId });
     // The same text again is a good save too.
     await expect(save("weather")).resolves.toMatchObject({ reviewCardId });
-    expect((await api.review.getQueue()).cards[0]!.back.meaning).toBe("weather");
+    expect((await api.review.getQueue("en")).cards[0]!.back.meaning).toBe("weather");
 
     await expect(
       api.content.updateContent({
@@ -183,7 +183,7 @@ describe("web API: review", () => {
     const error = await save("my new text").catch((reason: unknown) => reason);
     expect(errorStatus(error)).toBe(404);
     expect((error as Error).message).toBe("This card is not there any more.");
-    expect((await api.review.getQueue()).cards).toEqual([]);
+    expect((await api.review.getQueue("en")).cards).toEqual([]);
   });
 });
 
@@ -262,9 +262,9 @@ describe("web API: content", () => {
       reviewCardCount: 2,
       message: "2 review cards will be lost. They come from sentences that you changed or deleted.",
     });
-    expect((await api.review.getQueue()).cards).toHaveLength(2);
+    expect((await api.review.getQueue("en")).cards).toHaveLength(2);
     expect(await save(true)).toMatchObject({ ok: true });
-    expect((await api.review.getQueue()).cards).toHaveLength(0);
+    expect((await api.review.getQueue("en")).cards).toHaveLength(0);
   });
 
   it("tells the second tab when a lesson was changed or deleted", async () => {
@@ -298,7 +298,7 @@ describe("web API: content", () => {
     await expect(api.content.deleteContent(id)).rejects.toThrow(
       "This lesson was already deleted.",
     );
-    await expect(api.reading.getReadingSession(id)).rejects.toThrow(
+    await expect(api.reading.getReadingSession(id, "en")).rejects.toThrow(
       "That item was not found. Reload the page.",
     );
   });
@@ -346,18 +346,18 @@ describe("web API: settings", () => {
   it("keeps the choices of the reading page, one at a time", async () => {
     const api = createWebSonaApi();
     const { id } = await saveLesson(api);
-    expect(await api.reading.getReadingSession(id)).toMatchObject({ squares: true, keepPlaying: true });
+    expect(await api.reading.getReadingSession(id, "en")).toMatchObject({ squares: true, keepPlaying: true });
 
     await api.settings.saveReadingPreferences({ squares: false });
     await api.settings.saveReadingPreferences({ keepPlaying: false });
-    expect(await api.reading.getReadingSession(id)).toMatchObject({ squares: false, keepPlaying: false });
+    expect(await api.reading.getReadingSession(id, "en")).toMatchObject({ squares: false, keepPlaying: false });
 
     // The other settings do not change them, and they do not change the others.
     await api.settings.saveStudyPreferences({ roundSize: 15, koreanLevel: "topik-i-core", annotationCacheDays: 14 });
     await api.settings.saveReadingPreferences({ squares: true });
     expect(await api.settings.getStudyPreferences()).toMatchObject({ squares: true, keepPlaying: false, roundSize: 15 });
     expect(await api.settings.saveReadingPreferences({ keepPlaying: "repeat" })).toMatchObject({ keepPlaying: "repeat" });
-    expect(await api.reading.getReadingSession(id)).toMatchObject({ keepPlaying: "repeat" });
+    expect(await api.reading.getReadingSession(id, "en")).toMatchObject({ keepPlaying: "repeat" });
     expect((await server.post("settings/saveReadingPreferences", { keepPlaying: "always" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { squares: "no" })).statusCode).toBe(400);
     expect((await server.post("settings/saveReadingPreferences", { other: true })).statusCode).toBe(400);
@@ -443,6 +443,15 @@ describe("web API: every other screen action", () => {
     ).rejects.toThrow("Sona has no key for Claude yet.");
   });
 
+  it("still knows the name from before for the English of a line, for a page that is open during a deploy", async () => {
+    const { blockId } = await saveLesson();
+    server.database
+      .prepare("INSERT INTO line_english (block_id, korean, english, model_id, created_at) VALUES (?, ?, 'It is nice.', 'm', 1)")
+      .run(blockId, SENTENCE);
+    const { result } = (await server.post("reading/ensureLineEnglish", blockId)).json();
+    expect(result).toEqual([{ blockId, korean: SENTENCE, english: "It is nice." }]);
+  });
+
   it("gets a round of lines to build, and a clip in the other speed", async () => {
     const api = createWebSonaApi();
     const { blockId } = await saveLesson(api);
@@ -450,7 +459,7 @@ describe("web API: every other screen action", () => {
     await api.reading.flushExposureLog({ entries: [{ blockId, token: "날씨가", seenAt: 1 }] });
 
     const round = await api.listen.getRound({ without: [] });
-    expect(round).toMatchObject({ speed: "slow", more: 0, lines: [{ blockId, korean: SENTENCE, english: null }] });
+    expect(round).toMatchObject({ speed: "slow", more: 0, lines: [{ blockId, korean: SENTENCE, translation: null }] });
     const clip = await api.listen.ensureClip({ blockId, korean: SENTENCE, speed: "normal" });
     expect(clip).toMatchObject({ state: "ready", audioUrl: expect.stringMatching(/^\/audio\//) });
     expect(clip.audioUrl).not.toBe(round.lines[0]!.clip.audioUrl);

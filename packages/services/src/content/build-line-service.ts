@@ -9,6 +9,7 @@ import {
   type BuildRound,
   type BuildRoundInput,
 } from '@sona/domain/content/build-line'
+import type { AskedLanguage, MeaningLanguage } from '@sona/domain/content/meaning-language'
 import type { ReadingAudioAsset } from '@sona/domain/content/reading-audio'
 import { normalizeSpeechText } from '@sona/domain/content/speech-words'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
@@ -21,6 +22,7 @@ interface BuildLineServiceOptions {
   contentRepository: Pick<SqliteContentLibraryRepository, 'getReadingBlock'>
   clips: SpeechClipService
   getSpeed: () => SpeechSpeed
+  findLanguage: (asked: AskedLanguage | undefined) => MeaningLanguage
 }
 
 /** Chooses the lines of "Listen and build". It saves nothing, and to choose asks no other service. */
@@ -29,15 +31,17 @@ export class BuildLineService {
 
   /** Today asks each time, so this stops at the first one. */
   hasLines(): boolean {
-    return this.take(1, this.listLines(), this.options.getSpeed()).length > 0
+    return this.take(1, this.listLines('en'), this.options.getSpeed()).length > 0
   }
 
-  getRound({ without }: BuildRoundInput): BuildRound<ReadingAudioAsset> {
+  getRound({ language: asked, without }: BuildRoundInput): BuildRound<ReadingAudioAsset> {
     const speed = this.options.getSpeed()
-    const lines = this.take(LINES_IN_ROUND, shuffle(this.listLines(without)), speed)
-    const others = this.listLines(lines.map(({ blockId }) => blockId))
+    const language = this.options.findLanguage(asked)
+    const lines = this.take(LINES_IN_ROUND, shuffle(this.listLines(language, without)), speed)
+    const others = this.listLines(language, lines.map(({ blockId }) => blockId))
     return {
       speed,
+      language,
       more: this.take(LINES_IN_ROUND, others, speed).length,
       lines: lines.sort((a, b) => splitWords(a.korean).length - splitWords(b.korean).length),
     }
@@ -74,8 +78,8 @@ export class BuildLineService {
   }
 
   /** Each text once, and none of these lines or their copies. */
-  private listLines(without: string[] = []): HeardLine[] {
-    const lines = this.options.repository.listHeardLines()
+  private listLines(language: MeaningLanguage, without: string[] = []): HeardLine[] {
+    const lines = this.options.repository.listHeardLines(language)
     const seen = new Set(
       lines.filter(({ blockId }) => without.includes(blockId)).map(({ korean }) => normalizeSpeechText(korean)),
     )

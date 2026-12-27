@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openLesson, SENTENCES } from "../setup/lesson";
+import { says } from "../setup/text";
 
 afterEach(() => {
   cleanup();
@@ -42,7 +43,7 @@ describe("the text of a lesson", () => {
     const lesson = await openLesson();
     const comma = [...lesson.container.querySelectorAll("[data-start]")].find((square) => square.textContent === ",")!;
     await lesson.user.click(comma);
-    expect(await screen.findByText("meaning of 문장")).toBeInTheDocument();
+    expect(await screen.findByText(says("meaning of 문장"))).toBeInTheDocument();
   });
 
   it("copies normal text, also over two sentences", async () => {
@@ -92,10 +93,10 @@ describe("the keyboard", () => {
     expect(stops()).toHaveLength(1);
 
     await lesson.user.keyboard("{Enter}");
-    expect(await screen.findByText("meaning of 첫")).toBeInTheDocument();
+    expect(await screen.findByText(says("meaning of 첫"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "첫" })).toHaveFocus();
     await lesson.user.keyboard("{Escape}");
-    expect(screen.queryByText("meaning of 첫")).toBeNull();
+    expect(screen.queryByText(says("meaning of 첫"))).toBeNull();
   });
 
   it("goes to a sentence on the bar with the arrows, Home and End", async () => {
@@ -121,7 +122,7 @@ describe("the word note", () => {
     expect(note).toHaveTextContent("Click a word to see what it means.");
 
     await lesson.press("좋아요");
-    await within(note).findByText("meaning of 좋아요");
+    await within(note).findByText(says("meaning of 좋아요"));
     await lesson.press("Explain grammar");
     expect(within(note).getByText("The grammar.")).toBeInTheDocument();
     await lesson.press("Hide grammar");

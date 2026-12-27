@@ -21,6 +21,7 @@ import {
   type GenerationRequest,
   type KnownWordRecord,
   type LibraryFilter,
+  type MeaningLanguage,
   type ReadingBlock,
   type ReviewEventRecord,
   type ReviewRating,
@@ -45,6 +46,9 @@ import type {
   UpdateContentResult,
 } from "@sona/domain/contracts/content-library";
 
+import { SqliteCardTextRepository } from "./card-text-repository.js";
+import { LINE_TEXTS } from "./line-text-repository.js";
+
 interface ContentLibraryItemRow {
   id: string;
   title: string;
@@ -68,7 +72,7 @@ interface ContentBlockRow {
   sentence_ordinal: number;
   created_at: number;
   /** Only in a lesson that is read, and only when it was made from this Korean. */
-  english?: string | null;
+  translation?: string | null;
 }
 
 interface ReadingProgressRow {
@@ -90,7 +94,7 @@ interface AnnotationCacheRow {
   sentence_context_hash: string;
   surface: string;
   part_of_speech: string;
-  english_gloss: string;
+  meaning: string;
   romanization: string;
   grammar_note: string;
   grammar_explanation: string | null;
@@ -161,6 +165,12 @@ export interface LessonCardPlace {
   card: ReviewCardRecord | null;
 }
 
+/** One table for each language, with the same columns except one. */
+const ANNOTATIONS: Record<MeaningLanguage, { table: string; meaning: string }> = {
+  en: { table: "annotations", meaning: "english_gloss" },
+  id: { table: "annotations_indonesian", meaning: "meaning" },
+};
+
 export interface SaveContentDraft {
   item: ContentLibraryItem;
   blocks: ContentBlock[];
@@ -174,7 +184,12 @@ function countReviewCards(count: number): string {
 }
 
 export class SqliteContentLibraryRepository {
-  constructor(private readonly database: Database.Database) {}
+  /** The texts that cards show. Apart from the saved cards, so no text gets into the wrong language. */
+  readonly cardTexts: SqliteCardTextRepository;
+
+  constructor(private readonly database: Database.Database) {
+    this.cardTexts = new SqliteCardTextRepository(database, this);
+  }
 
   /** Each lesson with its place. Reading opens it there. */
   listLibraryItems(): LibraryLesson[] {
@@ -584,7 +599,8 @@ export class SqliteContentLibraryRepository {
     };
   }
 
-  getReadingSession(contentItemId: string): ReadingLesson | null {
+  getReadingSession(contentItemId: string, language: MeaningLanguage = "en"): ReadingLesson | null {
+    const { table, text } = LINE_TEXTS[language];
     const item = this.database
       .prepare(
         `
@@ -621,7 +637,7 @@ export class SqliteContentLibraryRepository {
             audio_offset,
             sentence_ordinal,
             created_at,
-            (SELECT english FROM line_english WHERE block_id = content_blocks.id AND line_english.korean = content_blocks.korean) AS english
+            (SELECT ${text} FROM ${table} WHERE block_id = content_blocks.id AND ${table}.korean = content_blocks.korean) AS translation
           FROM content_blocks
           WHERE content_item_id = ?
           ORDER BY sentence_ordinal ASC
@@ -648,6 +664,7 @@ export class SqliteContentLibraryRepository {
       .get(contentItemId) as ReadingProgressRow | undefined;
 
     return {
+      language,
       contentItemId: item.id,
       itemTitle: item.title,
       provenanceLabel: item.provenance_label,
@@ -814,10 +831,12 @@ export class SqliteContentLibraryRepository {
   }
 
   findAnnotationForLookup(input: {
+    language: MeaningLanguage;
     surface: string;
     canonicalForm?: string | null;
     sentenceContextHash: string;
   }): AnnotationCacheEntry | null {
+    const { meaning, table } = ANNOTATIONS[input.language];
     const row = this.database
       .prepare(
         `
@@ -827,7 +846,7 @@ export class SqliteContentLibraryRepository {
             sentence_context_hash,
             surface,
             part_of_speech,
-            english_gloss,
+            ${meaning} AS meaning,
             romanization,
             grammar_note,
             grammar_explanation,
@@ -838,7 +857,7 @@ export class SqliteContentLibraryRepository {
             stale_after,
             last_served_at,
             refresh_state
-          FROM annotations
+          FROM ${table}
           WHERE sentence_context_hash = @sentence_context_hash
             AND (
               surface = @surface
@@ -861,20 +880,21 @@ export class SqliteContentLibraryRepository {
         canonical_form: input.canonicalForm ?? null,
       }) as AnnotationCacheRow | undefined;
 
-    return row ? mapAnnotationCacheRow(row) : null;
+    return row ? mapAnnotationCacheRow(row, input.language) : null;
   }
 
-  saveAnnotationCacheEntry(entry: AnnotationCacheEntry): void {
+  saveAnnotationCacheEntry(entry: AnnotationCacheEntry, language: MeaningLanguage): void {
+    const { meaning, table } = ANNOTATIONS[language];
     this.database
       .prepare(
         `
-          INSERT INTO annotations (
+          INSERT INTO ${table} (
             id,
             canonical_form,
             sentence_context_hash,
             surface,
             part_of_speech,
-            english_gloss,
+            ${meaning},
             romanization,
             grammar_note,
             grammar_explanation,
@@ -891,7 +911,7 @@ export class SqliteContentLibraryRepository {
             @sentence_context_hash,
             @surface,
             @part_of_speech,
-            @english_gloss,
+            @meaning,
             @romanization,
             @grammar_note,
             @grammar_explanation,
@@ -906,7 +926,7 @@ export class SqliteContentLibraryRepository {
           ON CONFLICT(canonical_form, sentence_context_hash) DO UPDATE SET
             surface = excluded.surface,
             part_of_speech = excluded.part_of_speech,
-            english_gloss = excluded.english_gloss,
+            ${meaning} = excluded.${meaning},
             romanization = excluded.romanization,
             grammar_note = excluded.grammar_note,
             grammar_explanation = excluded.grammar_explanation,
@@ -924,7 +944,7 @@ export class SqliteContentLibraryRepository {
         sentence_context_hash: entry.sentenceContextHash,
         surface: entry.surface,
         part_of_speech: entry.pattern,
-        english_gloss: entry.meaning,
+        meaning: entry.meaning,
         romanization: entry.romanization,
         grammar_note: entry.sentenceTranslation,
         grammar_explanation: entry.grammarExplanation,
@@ -938,12 +958,11 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  /** The saved answers for words, and the English of the lines. */
+  /** The saved answers for words and the translations of the lines, in both languages. */
   clearAnnotationCache(): number {
-    return this.database.transaction(
-      () =>
-        this.database.prepare("DELETE FROM annotations").run().changes +
-        this.database.prepare("DELETE FROM line_english").run().changes,
+    const tables = [...Object.values(ANNOTATIONS), ...Object.values(LINE_TEXTS)].map(({ table }) => table);
+    return this.database.transaction(() =>
+      tables.reduce((count, table) => count + this.database.prepare(`DELETE FROM ${table}`).run().changes, 0),
     )();
   }
 
@@ -1235,7 +1254,8 @@ export class SqliteContentLibraryRepository {
     return row.total;
   }
 
-  listRecentVocabulary(limit: number): RecentVocabularyItem[] {
+  /** With the English meaning. */
+  listRecentVocabulary(limit: number): Array<Omit<RecentVocabularyItem, "language">> {
     return this.database
       .prepare(
         `
@@ -1250,7 +1270,7 @@ export class SqliteContentLibraryRepository {
           LIMIT ?
         `,
       )
-      .all(limit) as RecentVocabularyItem[];
+      .all(limit) as Array<Omit<RecentVocabularyItem, "language">>;
   }
 
   /**
@@ -1843,7 +1863,7 @@ function mapReadingBlockRow(row: ContentBlockRow): ReadingBlock {
     id: row.id,
     contentItemId: row.content_item_id,
     korean: row.korean,
-    ...(row.english && { english: row.english }),
+    ...(row.translation && { translation: row.translation }),
     romanization: row.romanization,
     tokens: tokens.map((token, index) => {
       const readingToken: ReadingBlock["tokens"][number] = {
@@ -1877,7 +1897,7 @@ function createDerivedTokens(text: string): Token[] {
   }));
 }
 
-function mapAnnotationCacheRow(row: AnnotationCacheRow): AnnotationCacheEntry {
+function mapAnnotationCacheRow(row: AnnotationCacheRow, language: MeaningLanguage): AnnotationCacheEntry {
   const response = parseAnnotationResponseJson(row.response_json);
 
   return {
@@ -1885,10 +1905,10 @@ function mapAnnotationCacheRow(row: AnnotationCacheRow): AnnotationCacheEntry {
     canonicalForm: row.canonical_form,
     sentenceContextHash: row.sentence_context_hash,
     surface: normalizeCachedField(response.surface, row.surface),
-    meaning: normalizeCachedField(response.meaning, row.english_gloss),
+    meaning: normalizeCachedField(response.meaning, row.meaning),
     romanization: row.romanization,
     pattern: normalizeCachedField(response.pattern, row.part_of_speech),
-    register: normalizeCachedField(response.register, "Unknown register"),
+    register: normalizeCachedField(response.register, language === "en" ? "Unknown register" : ""),
     sentenceTranslation: normalizeCachedField(
       response.sentenceTranslation ?? response.sentence_translation,
       row.grammar_note,

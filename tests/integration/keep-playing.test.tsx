@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openLesson } from "../setup/lesson";
 import { endClip } from "../setup/media";
+import { says } from "../setup/text";
 
 afterEach(() => {
   cleanup();
@@ -18,7 +19,7 @@ describe("audio is asked only when somebody wants to hear it", () => {
   it("asks and saves nothing when a lesson opens, and nothing when a word is clicked", async () => {
     const lesson = await openLesson({ progress: { activeBlockId: "s2", playbackState: "paused", currentTimeMs: 400 } });
     await lesson.press("첫");
-    expect(await screen.findByText("meaning of 첫")).toBeInTheDocument();
+    expect(await screen.findByText(says("meaning of 첫"))).toBeInTheDocument();
     expect(lesson.current()).toBe("s2");
     expect(lesson.yellow()).toBeNull();
 

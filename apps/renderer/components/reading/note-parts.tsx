@@ -8,7 +8,7 @@ export function GreyLines() {
   )
 }
 
-/** English in red pen: the longer the text, the smaller. */
+/** A meaning in red pen: the longer the text, the smaller. */
 export function getPenSize(text: string): string {
   return text.length <= 20
     ? 'text-[40px] desktop:text-[50px]'

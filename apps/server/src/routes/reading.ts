@@ -8,15 +8,18 @@ import type {
   WordAudioInput,
   WordLookupInput,
 } from "@sona/domain/contracts/content-reading";
+import type { AskedLanguage, MeaningLanguage } from "@sona/domain/content/meaning-language";
 import type { WordStudyStatusInput } from "@sona/domain/contracts/content-review";
 import type { SpeechSpeed } from "@sona/domain/settings/study-preferences";
 import { toPlayableAudio } from "@sona/services/content/audio-file";
 import type { SonaServices } from "@sona/services/create-services";
 
 import {
+  askedLanguage,
   id,
   integer,
   list,
+  meaningLanguage,
   nullable,
   number,
   object,
@@ -31,14 +34,22 @@ const lookup = {
   token: text(500),
   tokenIndex: integer,
   sentenceContext: text(),
+  language: meaningLanguage,
 };
 
 export function registerReadingRoutes(
   app: FastifyInstance,
-  { readingSessionService, knownWordService, lineEnglishService }: SonaServices,
+  { readingSessionService, knownWordService, lineTextService }: SonaServices,
 ) {
-  rpc<string>(app, "reading/getReadingSession", id, (contentItemId) =>
-    readingSessionService.getReadingSession(contentItemId),
+  rpc<string | { contentItemId: string; language: AskedLanguage }>(
+    app,
+    "reading/getReadingSession",
+    // Only the name of the lesson: a page from before Indonesian, that is still open.
+    { anyOf: [id, object({ contentItemId: id, language: askedLanguage })] },
+    (input) =>
+      typeof input === "string"
+        ? readingSessionService.getReadingSession(input)
+        : readingSessionService.getReadingSession(input.contentItemId, input.language),
   );
   rpc<string | { blockId: string; speed: SpeechSpeed }>(
     app,
@@ -61,14 +72,23 @@ export function registerReadingRoutes(
     async (input) =>
       toPlayableAudio(await readingSessionService.ensureWordAudio(input), audioUrl),
   );
-  rpc<string>(app, "reading/ensureLineEnglish", id, (blockId) => lineEnglishService.ensure(blockId));
-  rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup), (input) =>
+  rpc<{ blockId: string; language: MeaningLanguage }>(
+    app,
+    "reading/ensureLineText",
+    object({ blockId: id, language: meaningLanguage }),
+    ({ blockId, language }) => lineTextService.ensure(blockId, language),
+  );
+  // The name from before Indonesian, for a page that is still open.
+  rpc<string>(app, "reading/ensureLineEnglish", id, async (blockId) =>
+    (await lineTextService.ensure(blockId, "en")).map(({ text, ...line }) => ({ ...line, english: text })),
+  );
+  rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup, ["language"]), (input) =>
     readingSessionService.lookupWord(input),
   );
   rpc<GrammarExplanationInput>(
     app,
     "reading/explainGrammar",
-    object({ ...lookup, canonicalForm: text(500) }, ["canonicalForm"]),
+    object({ ...lookup, canonicalForm: text(500) }, ["canonicalForm", "language"]),
     (input) => readingSessionService.explainGrammar(input),
   );
   const detail = nullable(text());
@@ -86,6 +106,7 @@ export function registerReadingRoutes(
         grammarDetails: detail,
         romanization: detail,
         sentenceTranslation: detail,
+        language: meaningLanguage,
       },
       [
         "meaning",
@@ -93,6 +114,7 @@ export function registerReadingRoutes(
         "grammarDetails",
         "romanization",
         "sentenceTranslation",
+        "language",
       ],
     ),
     (input) => readingSessionService.addToDeck(input),

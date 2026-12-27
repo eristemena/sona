@@ -5,6 +5,7 @@ import type {
   SaveStudyPreferencesInput,
   ThemePreferenceMode,
 } from "@sona/domain/contracts/window-sona";
+import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
 import type { SonaServices } from "@sona/services/create-services";
 import {
   createStudyPreferencesSnapshot,
@@ -12,7 +13,7 @@ import {
   saveStudyPreferences,
 } from "@sona/services/settings/study-preferences-actions";
 
-import { boolean, integer, object, oneOf, rpc } from "./rpc.js";
+import { boolean, integer, meaningLanguage, object, oneOf, rpc } from "./rpc.js";
 
 export function registerSettingsRoutes(
   app: FastifyInstance,
@@ -74,6 +75,10 @@ export function registerSettingsRoutes(
     ),
     (input) => saveReadingPreferences(settingsRepository, input),
   );
+  rpc<MeaningLanguage>(app, "settings/setMeaningLanguage", meaningLanguage, (language) => {
+    settingsRepository.setMeaningLanguage(language);
+    return language;
+  });
   rpc(app, "settings/previewVoice", null, () => voiceSettingsService.previewVoice());
   rpc(app, "settings/clearAnnotationCache", null, () => ({
     removedEntries: contentRepository.clearAnnotationCache(),

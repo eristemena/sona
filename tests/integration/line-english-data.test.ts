@@ -111,11 +111,11 @@ describe("the call on the server", () => {
     try {
       const { result } = (await server.post("content/createArticleFromPaste", { text: linesOf(2).join(" "), difficulty: 1 })).json();
       const blockId = result.blocks[0].id;
-      const answer = await server.post("reading/ensureLineEnglish", blockId);
+      const answer = await server.post("reading/ensureLineText", { blockId, language: "en" });
       expect(answer.statusCode).toBe(424);
       expect(answer.json().error.message).toBe("Sona has no key for Claude yet.");
-      expect((await server.post("reading/ensureLineEnglish", "nothing")).statusCode).toBe(404);
-      expect((await server.post("reading/ensureLineEnglish", 5)).statusCode).toBe(400);
+      expect((await server.post("reading/ensureLineText", { blockId: "nothing", language: "en" })).statusCode).toBe(404);
+      expect((await server.post("reading/ensureLineText", { blockId: 5, language: "en" })).statusCode).toBe(400);
     } finally {
       await server.close();
     }

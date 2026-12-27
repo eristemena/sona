@@ -173,12 +173,12 @@ describe("something that is gone", () => {
   });
 
   it("a line, when its English is asked: the same, and what still works stands above the button", async () => {
-    const { version } = pretendServer({ "reading/ensureLineEnglish": () => new Refusal(404, NOT_FOUND) });
+    const { version } = pretendServer({ "reading/ensureLineText": () => new Refusal(404, NOT_FOUND) });
     // The error as the real page gets it from the server.
-    const refusal = await window.sona.reading.ensureLineEnglish("gone").catch((error: Error) => error);
+    const refusal = await window.sona.reading.ensureLineText("gone").catch((error: Error) => error);
     const { press, reading, user } = await openLesson();
-    reading.ensureLineEnglish.mockRejectedValue(refusal);
-    await press("English of this line");
+    reading.ensureLineText.mockRejectedValue(refusal);
+    await press("Meaning of this line");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(NOT_FOUND);
     expect(alert).toHaveTextContent("The lesson and the voice still work.");

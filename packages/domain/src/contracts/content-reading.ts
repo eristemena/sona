@@ -13,7 +13,7 @@ export type {
   WordLookupInput,
   WordLookupResult,
 } from '../content/annotation-cache.js'
-export type { LineEnglish } from '../content/line-english.js'
+export type { LineText } from '../content/line-text.js'
 export type {
   AudioGenerationState,
   PlayableReadingAudioAsset as ReadingAudioAsset,

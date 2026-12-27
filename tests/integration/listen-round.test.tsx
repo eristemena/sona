@@ -69,8 +69,8 @@ describe("a round", () => {
     const plays = page.media.play.mock.calls.length;
     await page.press("2 more lines");
     expect(page.asked("listen/getRound").map(({ input }) => input)).toEqual([
-      { without: [] },
-      { without: KOREAN.slice(0, 2).map((korean) => `b-${korean}`) },
+      { without: [], language: "chosen" },
+      { without: KOREAN.slice(0, 2).map((korean) => `b-${korean}`), language: "chosen" },
     ]);
     expect(page.media.play.mock.calls).toHaveLength(plays);
     expect(screen.getByRole("button", { name: /^Play the line/ })).toHaveFocus();

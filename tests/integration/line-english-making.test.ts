@@ -28,8 +28,8 @@ describe("the first tap in a lesson", () => {
 
     expect(askedKorean()).toEqual(["비가 와요.", "우산이 없어요."]);
     expect(answer).toEqual([
-      { blockId: blockIds[0], korean: "비가 와요.", english: englishOf("비가 와요.") },
-      { blockId: blockIds[2], korean: "우산이 없어요.", english: englishOf("우산이 없어요.") },
+      { blockId: blockIds[0], korean: "비가 와요.", text: englishOf("비가 와요.") },
+      { blockId: blockIds[2], korean: "우산이 없어요.", text: englishOf("우산이 없어요.") },
     ]);
     expect(english.shown(id)).toEqual([englishOf("비가 와요."), null, englishOf("우산이 없어요.")]);
     const { body } = english.requests[0]!;
@@ -90,19 +90,19 @@ describe("a long lesson", () => {
     expect(askedLines()).toEqual([21, 40]);
     expect(answer).toHaveLength(21);
     finishOther();
-    await english.lineEnglishService.whenDone();
+    await english.lineTextService.whenDone();
     expect(english.saved()).toHaveLength(61);
   });
 
   it("makes at most 120 lines with one tap, from the current part on, and then from the start", async () => {
     const { blockIds } = english.lesson(linesOf(200));
     await english.ensure(blockIds[170]!);
-    await english.lineEnglishService.whenDone();
+    await english.lineTextService.whenDone();
     expect(english.requests.map(({ lines }) => lines[0]!.korean)).toEqual(["단어161는 좋아요.", "단어1는 좋아요.", "단어41는 좋아요."]);
     expect(english.saved()).toHaveLength(120);
 
     await english.ensure(blockIds[100]!);
-    await english.lineEnglishService.whenDone();
+    await english.lineTextService.whenDone();
     expect(askedLines()).toEqual([40, 40, 40, 40, 40]);
     expect(english.saved()).toHaveLength(200);
   });
@@ -111,7 +111,7 @@ describe("a long lesson", () => {
     const long = `아주 ${"긴".repeat(1600)}`;
     const { blockIds } = english.lesson(["비가 와요.", long, ...linesOf(2), "가".repeat(1490), "우산이 없어요."]);
     await english.ensure(blockIds[1]!);
-    await english.lineEnglishService.whenDone();
+    await english.lineTextService.whenDone();
     expect(english.requests[0]!.lines.map(({ korean }) => korean)).toEqual([long]);
     for (const { lines } of english.requests) {
       const letters = lines.map(({ korean }) => korean.length).reduce((sum, length) => sum + length);
@@ -125,7 +125,7 @@ describe("a long lesson", () => {
     const { blockIds } = english.lesson(linesOf(61));
     english.setAnswer((lines) => (lines.length === 21 ? claudeFailure(529) : writeAll(lines)));
     expect(await english.ensure(blockIds[0]!)).toHaveLength(40);
-    await english.lineEnglishService.whenDone();
+    await english.lineTextService.whenDone();
     english.setAnswer(writeAll);
     expect(await english.ensure(blockIds[60]!)).toHaveLength(61);
     expect(askedLines()).toEqual([40, 21, 21]);
@@ -266,7 +266,7 @@ describe("a lesson that changes while Claude writes", () => {
     const next = english.ensure(blockIds[0]!);
     await vi.waitFor(() => expect(finish).toHaveLength(2));
     finish[1]!();
-    expect(await next).toEqual([{ blockId: blockIds[0], korean: "다른 문장이에요.", english: englishOf("다른 문장이에요.") }]);
+    expect(await next).toEqual([{ blockId: blockIds[0], korean: "다른 문장이에요.", text: englishOf("다른 문장이에요.") }]);
     finish[0]!();
     expect(await old).toEqual(await next);
   });

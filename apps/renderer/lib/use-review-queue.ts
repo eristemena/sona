@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ReviewQueueCard, ReviewQueueSnapshot } from '@sona/domain/content'
-import type { WindowSona } from '@sona/domain/contracts/window-sona'
+import type { AskedLanguage, WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { explainError, NOT_READY_MESSAGE } from './web-api'
 
@@ -19,9 +19,10 @@ export function useReviewQueue() {
   const [snapshot, setSnapshot] = useState<ReviewQueueSnapshot | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const latestRequest = useRef(0)
+  /** Cards that are loaded again in the middle of a round keep its language. */
+  const language = useRef<AskedLanguage>('chosen')
 
-  /** The cards that are open stay, also when this fails. Gives the new list when it came. */
-  const refresh = useCallback(async (): Promise<ReviewQueueSnapshot | null> => {
+  const load = useCallback(async (asked: AskedLanguage): Promise<ReviewQueueSnapshot | null> => {
     const request = ++latestRequest.current
     const isLatest = () => request === latestRequest.current
 
@@ -34,8 +35,9 @@ export function useReviewQueue() {
     setErrorMessage(null)
 
     try {
-      const nextSnapshot = await reviewApi.getQueue()
+      const nextSnapshot = await reviewApi.getQueue(asked)
       if (isLatest()) {
+        language.current = nextSnapshot.language
         setSnapshot(nextSnapshot)
         return nextSnapshot
       }
@@ -47,6 +49,10 @@ export function useReviewQueue() {
 
     return null
   }, [])
+  /** The cards that are open stay, also when this fails. Gives the new list when it came. */
+  const refresh = useCallback(() => load(language.current), [load])
+  /** For a new round, in the language that Settings has now. */
+  const refreshForRound = useCallback(() => load('chosen'), [load])
 
   useEffect(() => {
     void refresh()
@@ -75,6 +81,7 @@ export function useReviewQueue() {
     snapshot,
     errorMessage,
     refresh,
+    refreshForRound,
     changeCards,
   }
 }

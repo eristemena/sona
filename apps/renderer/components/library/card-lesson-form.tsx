@@ -17,6 +17,7 @@ import { explainError } from '../../lib/web-api'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
 import { Loading } from '../ui/loading'
+import { MeaningText } from '../ui/meaning-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { RATING_NAMES, RatingMark } from '../ui/rating-mark'
 
@@ -34,7 +35,7 @@ export function CardLessonForm({ onReady }: { onReady: (contentItemId: string) =
   const load = useCallback(async () => {
     setLoadFailure(null)
     try {
-      setChoice(await window.sona.content.getCardWords())
+      setChoice(await window.sona.content.getCardWords('chosen'))
     } catch (error) {
       setLoadFailure(explainError(error, 'Your words could not be loaded.'))
     }
@@ -65,11 +66,12 @@ export function CardLessonForm({ onReady }: { onReady: (contentItemId: string) =
     [],
   )
 
-  async function start(words: CardWord[]) {
+  async function start({ language, words }: CardWordChoice) {
     setIsStarting(true)
     setStartFailure(null)
     try {
-      setState(await window.sona.content.startCardLesson({ reviewCardIds: words.map(({ reviewCardId }) => reviewCardId) }))
+      const reviewCardIds = words.map(({ reviewCardId }) => reviewCardId)
+      setState(await window.sona.content.startCardLesson({ reviewCardIds, language }))
     } catch (error) {
       setStartFailure(explainError(error, 'Sona could not make the sentences right now.'))
     }
@@ -132,7 +134,7 @@ export function CardLessonForm({ onReady }: { onReady: (contentItemId: string) =
           <div className="gap-6 tablet:flex tablet:items-center">
             <Button
               className="max-tablet:w-full"
-              onClick={() => void start(words)}
+              onClick={() => void start(choice)}
               variant="primary"
               working={isWorking && `Making ${CARD_LESSON_SENTENCES} sentences...`}
             >
@@ -155,7 +157,7 @@ export function CardLessonForm({ onReady }: { onReady: (contentItemId: string) =
   )
 }
 
-function Word({ word: { lastRating, meaning, word } }: { word: CardWord }) {
+function Word({ word: { language, lastRating, meaning, word } }: { word: CardWord }) {
   // The mark stands beside the last square. A long word gets smaller squares, so it stays in one row.
   const style = { width: `calc(${[...word].length} * (var(--square) - 1px) + 1px)` } as CSSProperties
 
@@ -169,7 +171,9 @@ function Word({ word: { lastRating, meaning, word } }: { word: CardWord }) {
           <Rating className="max-tablet:hidden" rating={lastRating} />
         </div>
         {meaning ? (
-          <p className="pen mt-1 text-[24px] tablet:mt-[7px] tablet:text-[34px] desktop:text-[36px]">{meaning}</p>
+          <p className="pen mt-1 text-[24px] tablet:mt-[7px] tablet:text-[34px] desktop:text-[36px]">
+            <MeaningText language={language}>{meaning}</MeaningText>
+          </p>
         ) : (
           <p className="mt-1 text-(--soft) tablet:mt-[7px]">No meaning yet.</p>
         )}

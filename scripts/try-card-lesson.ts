@@ -174,6 +174,7 @@ async function main() {
         reviewCardId: `card-${index}`,
         word,
         meaning: meaning || null,
+        language: "en",
         lastRating: "hard",
         lastReviewedAt: 1,
       }),

@@ -66,7 +66,7 @@ const startRound = ({ cards, roundSize }: ReviewQueueSnapshot): Round => ({
 
 /** Rounds of cards. `firstOpenCardId` is a card that starts with its answer open. */
 export function useReviewSession(firstOpenCardId: string | null = null) {
-  const { snapshot, errorMessage, refresh, changeCards } = useReviewQueue()
+  const { snapshot, errorMessage, refresh, refreshForRound, changeCards } = useReviewQueue()
   const [round, setRound] = useState<Round | null>(null)
   const [openCardId, setOpenCardId] = useState<string | null>(firstOpenCardId)
   const [nextCardId, setNextCardId] = useState<string | null>(null)
@@ -184,11 +184,12 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     }
 
     const reviewCardId = currentCard.front.id
+    const { language } = currentCard.back
 
     await run(
       setIsSavingDetails,
       async (reviewApi) => {
-        await reviewApi.updateCardDetails({ reviewCardId, ...input })
+        await reviewApi.updateCardDetails({ reviewCardId, language, ...input })
         changeCards((current) =>
           current.map((card) =>
             card.front.id === reviewCardId ? { ...card, back: { ...card.back, ...input } } : card,
@@ -257,7 +258,7 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
   async function startNextRound() {
     setIsStartingRound(true)
     setFailure(null)
-    const next = await refresh()
+    const next = await refreshForRound()
     setIsStartingRound(false)
     setHasRoundFailed(!next)
 
@@ -286,6 +287,8 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     isLoading: round === null && !errorMessage,
     errorMessage,
     currentCard,
+    /** The card has no meaning in the language of the round, so it shows the other one. */
+    isOtherLanguage: Boolean(currentCard && snapshot && currentCard.back.language !== snapshot.language),
     cardsDone,
     cardsInRound,
     isFlipped,

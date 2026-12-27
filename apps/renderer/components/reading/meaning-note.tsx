@@ -1,22 +1,27 @@
 import { X } from 'lucide-react'
 import { useLayoutEffect } from 'react'
 
-import type { LineEnglishNote } from '../../lib/use-line-english'
+import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
+
+import type { LineMeaningNote } from '../../lib/use-line-meaning'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { asksForReload, ErrorMessage } from '../ui/error-message'
+import { MeaningText } from '../ui/meaning-text'
 import { GreyLines, getPenSize } from './note-parts'
 
-/** The English of the current line, in the place of the word note. */
-export function EnglishNote({
+/** The translation of the current line, in the place of the word note. */
+export function MeaningNote({
   help = 'The lesson and the voice still work.',
+  language,
   note,
   onRemove,
   onRetry,
   voiceText,
 }: {
   help?: string
-  note: LineEnglishNote
+  language: MeaningLanguage
+  note: LineMeaningNote
   /** Just before it goes away, while the focus can still be in it. */
   onRemove: () => void
   onRetry: () => void
@@ -26,10 +31,12 @@ export function EnglishNote({
   useLayoutEffect(() => onRemove, [onRemove])
 
   switch (note.kind) {
-    case 'english':
+    case 'text':
       return (
         <>
-          <p className={cn('pen fade-in mt-1 desktop:mt-3', getPenSize(note.text))}>{note.text}</p>
+          <p className={cn('pen fade-in mt-1 desktop:mt-3', getPenSize(note.text))}>
+            <MeaningText language={language}>{note.text}</MeaningText>
+          </p>
           {voiceText ? <p className="mt-4 text-(--soft) desktop:mt-6">{voiceText}</p> : null}
         </>
       )
@@ -37,7 +44,7 @@ export function EnglishNote({
       return (
         <div className="mt-2 desktop:mt-3">
           <GreyLines />
-          <p className="mt-3">Claude writes the English of this lesson.</p>
+          <p className="mt-3">Claude writes the meaning of each line.</p>
           <p className="text-(--soft)">This takes some seconds, only the first time.</p>
         </div>
       )
@@ -59,14 +66,14 @@ export function EnglishNote({
   }
 }
 
-export function EnglishNoteTitle({ onClose, onRemove }: { onClose: () => void; onRemove: () => void }) {
+export function MeaningNoteTitle({ onClose, onRemove }: { onClose: () => void; onRemove: () => void }) {
   useLayoutEffect(() => onRemove, [onRemove])
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="font-semibold">English</h2>
+      <h2 className="font-semibold">Meaning</h2>
       <button
-        aria-label="Close the English"
+        aria-label="Close the meaning"
         className="-mr-3 grid size-11 shrink-0 place-items-center rounded-[3px] hover:bg-(--gridlo)"
         onClick={onClose}
         type="button"

@@ -7,30 +7,48 @@ import type {
   SubmitReviewRatingInput,
   UpdateReviewCardDetailsInput,
 } from "@sona/domain/contracts/content-review";
+import type { AskedLanguage, MeaningLanguage } from "@sona/domain/content/meaning-language";
 import { toPlayableAudio } from "@sona/services/content/audio-file";
 import type { SonaServices } from "@sona/services/create-services";
 
 import { audioUrl } from "./audio.js";
-import { id, integer, list, nullable, number, object, oneOf, rpc, text } from "./rpc.js";
+import {
+  askedLanguage,
+  id,
+  integer,
+  list,
+  meaningLanguage,
+  nullable,
+  number,
+  object,
+  oneOf,
+  rpc,
+  text,
+} from "./rpc.js";
 
 export function registerReviewRoutes(
   app: FastifyInstance,
   {
+    cardTextService,
     dailyReviewService,
     reviewAudioService,
     knownWordService,
     knownWordOnboardingService,
   }: SonaServices,
 ) {
-  // `getQueue` has an optional argument, so `input` may be left out.
+  // Without `input`, or with only the number: a page from before Indonesian, that is still open.
   app.post(
     "/api/review/getQueue",
-    { schema: { body: object({ input: integer }, ["input"]) } },
-    async (request) => ({
-      result: dailyReviewService.getQueue(
-        (request.body as { input?: number }).input,
-      ),
-    }),
+    { schema: { body: object({ input: { anyOf: [integer, object({ limit: integer, language: askedLanguage }, ["limit"])] } }, ["input"]) } },
+    async (request) => {
+      const { input } = request.body as { input?: number | { limit?: number; language: AskedLanguage } };
+      return {
+        result:
+          typeof input === "object"
+            ? dailyReviewService.getQueue(input.limit, input.language)
+            : dailyReviewService.getQueue(input),
+      };
+    },
   );
   rpc<{ reviewCardId: string }>(
     app,
@@ -63,14 +81,21 @@ export function registerReviewRoutes(
   rpc<UpdateReviewCardDetailsInput>(
     app,
     "review/updateCardDetails",
-    object({
-      reviewCardId: id,
-      meaning: detail,
-      grammarPattern: detail,
-      grammarDetails: detail,
-    }),
+    object(
+      {
+        reviewCardId: id,
+        meaning: detail,
+        grammarPattern: detail,
+        grammarDetails: detail,
+        language: meaningLanguage,
+      },
+      ["language"],
+    ),
     (input) => dailyReviewService.updateCardDetails(input),
   );
+  rpc(app, "review/getCardTexts", null, () => cardTextService.getSnapshot());
+  rpc<MeaningLanguage>(app, "review/startCardTexts", meaningLanguage, (language) => cardTextService.start(language));
+  rpc(app, "review/closeCardTexts", null, () => cardTextService.close());
   rpc(app, "review/getKnownWordOnboardingStatus", null, () =>
     knownWordOnboardingService.getStatus(),
   );

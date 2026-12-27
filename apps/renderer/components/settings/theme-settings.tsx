@@ -4,7 +4,7 @@ import { Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { KNOWN_WORD_SEED_PACKS_BY_ID } from '@sona/domain/content/known-word-seeds'
-import type { SaveStudyPreferencesInput } from '@sona/domain/contracts/window-sona'
+import type { MeaningLanguage, SaveStudyPreferencesInput } from '@sona/domain/contracts/window-sona'
 import {
   MAX_ROUND_SIZE,
   STUDY_KOREAN_LEVEL_OPTIONS,
@@ -28,6 +28,8 @@ import { ErrorMessage, LoadError } from '../ui/error-message'
 import { Loading } from '../ui/loading'
 import { Question } from '../ui/question'
 import { Switch } from '../ui/switch'
+import { MeaningRows } from './meaning-rows'
+import { ok, problem, Row, WIDE_CHOICE, type RowText } from './row'
 
 const PAPER_OPTIONS: Array<{ value: ThemePreferenceMode; label: string }> = [
   { value: 'light', label: 'Paper' },
@@ -41,8 +43,6 @@ const SPEED_OPTIONS: Array<{ value: SpeechSpeed; label: string }> = [
 
 const SHEET =
   'sheet px-5 pb-10 pt-[26px] max-tablet:flex-1 max-tablet:shadow-none tablet:px-10 tablet:py-9 desktop:px-14 desktop:py-10'
-/** On a phone the choices share the full width. */
-const WIDE_CHOICE = 'max-tablet:w-full max-tablet:*:flex-auto max-tablet:*:px-2'
 
 interface SettingsDraft {
   roundSize: number
@@ -51,15 +51,6 @@ interface SettingsDraft {
 }
 
 type Service = 'voice' | 'claude'
-
-/** What stands under the name of a row. A problem is red. */
-interface RowText {
-  text: string
-  isProblem: boolean
-}
-
-const ok = (text: string): RowText => ({ text, isProblem: false })
-const problem = (text: string): RowText => ({ text, isProblem: true })
 
 const SAVE_DELAY_MS = 250
 
@@ -78,6 +69,7 @@ export function ThemeSettings() {
     speed: DEFAULT_SPEECH_SPEED,
   })
   const [readingFailure, setReadingFailure] = useState<Partial<Record<keyof ReadingPreferences, string>>>({})
+  const [meaningLanguage, setMeaningLanguage] = useState<MeaningLanguage>('en')
   const [voiceName, setVoiceName] = useState('')
   const [voiceText, setVoiceText] = useState<RowText | null>(null)
   const [knownWordsText, setKnownWordsText] = useState<RowText | null>(null)
@@ -111,6 +103,7 @@ export function ThemeSettings() {
       setDraft(loaded)
       setSaved(loaded)
       setReading({ squares: snapshot.squares, keepPlaying: snapshot.keepPlaying, speed: snapshot.speed })
+      setMeaningLanguage(snapshot.meaningLanguage)
       setVoiceName(snapshot.voiceName)
       setKeys({
         voice: { isSet: snapshot.voiceKeyStatus.configured, result: null },
@@ -292,6 +285,7 @@ export function ThemeSettings() {
           <Row text={knownWordsText ?? ok('Add the basic words of your level again')} title="Known words">
             <Button onClick={() => setQuestion('known-words')}>Add again</Button>
           </Row>
+          <MeaningRows saved={meaningLanguage} />
           {renderSaveFailure('study')}
         </Group>
 
@@ -359,7 +353,8 @@ export function ThemeSettings() {
         working={running === 'answers' && 'Clearing...'}
         yesLabel="Clear"
       >
-        Sona asks the AI again for each word, and for the English of each lesson. Your cards and lessons stay.
+        This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need
+        them. Your cards and lessons stay as they are.
       </Question>
     </section>
   )
@@ -490,40 +485,6 @@ function Group({ children, className, title }: { children: ReactNode; className?
       <h2 className="section-title mb-3">{title}</h2>
       {children}
     </section>
-  )
-}
-
-function Row({
-  children,
-  help,
-  isWide = false,
-  text,
-  title,
-}: {
-  children: ReactNode
-  /** On a phone the control stands under the text. */
-  isWide?: boolean
-  help?: string | null
-  text: RowText
-  title: string
-}) {
-  return (
-    <div
-      className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-(--gridlo) py-3 tablet:gap-x-8"
-      data-row={title}
-    >
-      <div className={cn('min-w-0 flex-[1_1_130px]', isWide && 'max-tablet:basis-full')}>
-        <p className="text-[17px] font-semibold">{title}</p>
-        <p
-          aria-live="polite"
-          className={cn(text.isProblem ? 'font-medium text-(--red)' : 'text-(--soft)')}
-        >
-          {text.text}
-        </p>
-        {help ? <p className="text-(--soft)">{help}</p> : null}
-      </div>
-      {children}
-    </div>
   )
 }
 

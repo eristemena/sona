@@ -389,7 +389,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 2. The meaning in red pen
 3. The pattern, in one line
 4. The grammar explanation, after "Explain grammar"
-5. The whole sentence in English
+5. What the whole sentence means
 6. Add to deck, and Explain grammar or Hide grammar
 
 - **Listen** plays only this word, always slow. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
@@ -408,9 +408,9 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - **No answer for a word**: the reason from the server in `--red`, in the place of the meaning. Then "Words you looked up before still open.", the buttons "Try again" and "Add to deck", and "A card you add now has no meaning yet." Leave out the app's titles "No explanation right now" and "Lookup unavailable · No answer".
 - **No answer for the grammar:** the reason stands in the place of the explanation, with "Try again". The meaning stays. The reason is never saved on a card.
 - An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
-- With no word chosen: "Click a word to see what it means." and "Press E to see the line in English." in `--soft`. On a phone and at 768 px there is no note then.
+- With no word chosen: "Click a word to see what it means." and "Press E to see what the line means." in `--soft`. On a phone and at 768 px there is no note then.
 
-**Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", [English](#reading), and the speed: Slow, Normal.
+**Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", [Meaning](#reading), and the speed: Slow, Normal.
 
 - **After each line**, one button with three choices: Go on, Stop, Repeat. Each click goes to the next choice. It is the same setting as in Settings. A new choice counts at the end of the line. From 1200 px, the button has an icon and the word. Below that it is a 44 px icon, and "Repeat this line" stands above the bar for 2 seconds after a click. It never covers a button: when a word note is open, it stands above the note.
 - Repeat waits 1 second before the line starts again. The button stays Pause then, and nothing is yellow. In a page that nobody sees, the line plays to its end and stops.
@@ -452,27 +452,28 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 - The word note says "From your cards" under the Latin letters. When the card has another ending: "From your cards: 우산". The bottom shows the state of that card, so "Add to deck" does not come for 우산을 when 우산 is a card.
 - A screen reader hears "우산을, from your cards".
 
-**English of a line.** "English" on the audio bar, or the key E, shows the English of the current line. It stands in the place of the word note: on the right from 1200 px, below that on a sheet above the bar.
+**Meaning of a line.** "Meaning" on the audio bar, or the key E, shows the current line in the [chosen language](#settings). It stands in the place of the word note: on the right from 1200 px, below that on a sheet above the bar.
 
 - The button is 44 px high, between "7 of 30" and the speed. 96 px wide from 1200 px, 88 px from 641 px, with a border as the other buttons on the bar. On a phone it is 84 px wide, last in the row and without a border. Open: filled white with dark text, as the chosen speed. Not yellow, because yellow is only the voice.
-- At the top "English", and X. Then the English in red pen, because red pen says what Korean means. The same sizes as the meaning of a word: 50, 38 or 29 px, on a phone 40, 32 or 25 px.
-- A tap on a word replaces the English, and the button replaces the word. X, Esc, E or the button closes it.
+- At the top "Meaning", and X. Then the translation in red pen, because red pen says what Korean means. The same sizes as the meaning of a word: 50, 38 or 29 px, on a phone 40, 32 or 25 px.
+- A tap on a word replaces the meaning of the line, and the button replaces the word. X, Esc, E or the button closes it.
 - It closes when another line becomes the current one, so you always try the Korean first. There is no setting to keep it open.
 - The voice always ends its line. With "Go on" it then waits: the square of the line is full, nothing is yellow, and the button is Play. Play goes to the next line, Previous says this line again. When the note is closed before the end of the line, the voice does not wait. When it is closed after that, the voice stays quiet.
 
 | State | What stands there |
 |---|---|
-| The voice says the line, with "Go on" | The English, and in `--soft` "The voice stops after this line." |
-| The voice waits | The English, and "The voice waits here. Play goes on to the next line." |
-| "Stop" or "Repeat", a paused voice, or the last line | The English alone |
-| The first time in a lesson | Two grey lines after 500 ms, "Claude writes the English of this lesson." and in `--soft` "This takes some seconds, only the first time." |
+| The voice says the line, with "Go on" | The translation, and in `--soft` "The voice stops after this line." |
+| The voice waits | The translation, and "The voice waits here. Play goes on to the next line." |
+| "Stop" or "Repeat", a paused voice, or the last line | The translation alone |
+| The first time in a lesson, once for each language | Two grey lines after 500 ms, "Claude writes the meaning of each line." and in `--soft` "This takes some seconds, only the first time." |
 | No answer | The reason in `--red`, "The lesson and the voice still work." in `--soft`, and "Try again" |
 | A line that was changed on another page | "This line was changed. Reload the page." The same look as "No answer", with "Reload" in the place of "Try again" |
 | A line without Korean | "This line has no Korean." Claude is not asked, and the voice does not wait |
 
-- If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the English at once.
-- The word note shows the same English for its line. Without one, it shows the text that came with the word.
+- If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the meaning at once.
+- The word note shows the same translation for its line. Without one, it shows the text that came with the word.
 - On a phone and at 768 px, the current line moves above the sheet.
+- A page keeps its language until it loads again. The switch on another device does not change an open lesson or an open round, and "Add to deck" saves what the note shows.
 
 Edit opens [Edit lesson](#edit-lesson).
 
@@ -511,10 +512,12 @@ Edit opens [Edit lesson](#edit-lesson).
 - After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
-- **Back:** the same word, the meaning in red pen, how to say it, the sentence with its English, and on the right the pattern and the lesson it came from.
+- **Back:** the same word, the meaning in red pen, how to say it, the sentence with its translation, and on the right the pattern and the lesson it came from.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
+- **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning. One sign for the whole card, in the free space there: from 641 px nothing moves, on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
 - **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page. Below 1200 px the four ratings are hidden while the form is open, so "Save card" is not under them. Each field grows with its text: never cut the last line.
+- The form changes only the language that the card shows. 16 px above "Save card" it says in `--soft`: "Only the Indonesian text changes." or "Only the English text changes."
 - A card without a meaning says "No meaning yet." in `--soft`, with "Edit card" beside it. Without a sentence, the space stays empty.
 - The sound button is always there. Without a clip it is at 45%, and the reason stands under the sentence.
 - While a new clip is made, the sound button is at 45%, and after 500 ms "Loading..." stands under the sentence in `--soft`. The ratings work as normal. (NOT DRAWN)
@@ -567,7 +570,7 @@ The header is the one of Review, with "line 2 of 5" and without other buttons. T
 | The voice speaks the first time | "Listen. The words come after the voice." | The voice, and "Check" at 45% |
 | Build | "Put the words in the order of the voice.", the paper, the words, "Next word", "Show the line" | The voice, and "Check". It is at 45% until all words are placed |
 | Not the order | "Not the order of the voice yet." Then in `--soft`: "The first 2 words stay. Hear it again, then go on." For one word: "The first word stays." For none, only the last part | The same |
-| The line | "This is the line.", the line with its signs, the English in red pen, "from A day at the sea" as a link | The voice, and "Next line" |
+| The line | "This is the line.", the line with its signs, its translation in red pen, "from A day at the sea" as a link | The voice, and "Next line" |
 | No clip after a tap | In `--red`: "The voice does not play." or the reason of the server. Then in `--soft`: "Press Play to try again, or go on with the next line." On the last line: "or finish." | The voice, and "Next line" |
 
 On a phone the texts are shorter, so that each fits on one row: "The first 2 words stay. Hear it again.", "Hear it again.", "Press Play, or go on with the next line."
@@ -594,7 +597,7 @@ On a phone the texts are shorter, so that each fits on one row: "The first 2 wor
 
 **"Next word"** writes the right word in the first place that is not right. **"Show the line"** goes to the same page as the right order. "Next line" works after half a second, because "Check" stood in the same place.
 
-**English.** Saved English shows at once. Else the outline button "English" stands in its place, with the states of [Reading](#reading). A line that was changed says "This line was changed.", without "Reload": it would end the round.
+**Meaning.** A saved translation shows at once. Else the outline button "Meaning" stands in its place, with the states of [Reading](#reading). A line that was changed says "This line was changed.", without "Reload": it would end the round.
 
 **The end:** the same as in Review, with "Five lines done." and "Stop here, or hear some more." Then "5 more lines" (filled) and "Back to Today". The button says the real number. With no more lines, only "Back to Today" is there, and it is filled. The menus are back, with "Today" marked.
 
@@ -607,9 +610,35 @@ Changes are saved at once. There is no Save button, and no main action.
 | Group | Settings |
 |---|---|
 | Reading | Paper, Squares in lessons **(NEW)**, After each line **(NEW)**, Speech speed **(NEW)**, Voice |
-| Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words |
+| Study | First cards on Today **(NEW)** (1 to 50, 5 at first), My Korean level, Known words, Language of the meanings **(NEW)** |
 | AI use | Limit for new AI and audio (text only), Remember word answers, Saved word answers |
 | Connections and login | AI for words and grammar, Voice service, This device |
+
+**Language of the meanings**, "For words, cards and lines": "English" or "Bahasa Indonesia". Each language has its own name.
+
+- It is for the meanings of cards, the answers for words and grammar, and the translations of lines. The menus, buttons and messages stay in English.
+- It works at once. No question, and nothing is paid at that moment.
+- On a phone the two choices stand under the text and have the full width. Below 360 px they are 15 px, because "Bahasa Indonesia" has only 5 px free on both sides there. Do not make it larger.
+- Today and [From your cards](#add-a-lesson) show the other language for a word without the chosen one, without a sign.
+
+**The row under it** is about the cards. It shows only when a card has no text in the chosen language. From 641 px it is always 96 px high, so nothing moves when its text changes. Only the longest message makes it a little higher.
+
+| State | Title | Text under it | Button |
+|---|---|---|---|
+| Before the tap | 52 cards are still in English | About $0.16, once. You can do it later. | Write Indonesian |
+| Claude writes | Claude writes the Indonesian | One square for each card, then "30 of 52 cards. You can leave this page." | Writing... |
+| Ready | ✓ All 52 cards are in Indonesian | A new card gets its Indonesian when you add it. | none |
+| Stopped without a reason, for example after a restart | 22 cards are still in English | In `--red`: "Sona stopped at 30 of 52 cards." Then "The 30 cards stay. The rest is about $0.07." | Write the rest |
+| Stopped before the first card | 52 cards are still in English | The reason in `--red`. Then "Your cards show English until then." | Try again |
+| Stopped in the middle | 22 cards are still in English | The reason in `--red`, also the text of the [limit](#the-limit-on-paid-requests). Then "The 30 cards stay." | Write the rest |
+| Some answers were not good | 2 cards are still in English | In `--red`: "Claude could not give a good answer." Then "The other 50 cards stay. The rest is less than $0.01." | Write the rest |
+| Back to English | 6 cards are still in Indonesian | About $0.02, once. You can do it later. | Write English |
+
+- The button is outline, never filled. The tap starts at once, because the price stands beside it.
+- No button for "later". The row waits there. No message on Today or in Review.
+- The number and the price are for the cards that are left. Below one cent: "Less than $0.01, once." One card: "1 card is still in English". When a card has no text in any language: "52 cards have no Indonesian yet".
+- Claude goes on when you leave the page, and when you choose the other language. The next offer comes after it.
+- "Ready" stays until you leave Settings. Then the row is gone.
 
 **API keys.** Never show a key, and never have a field to type one. Each service has a status and a Test button. All states: Good texts are in `--soft`, problems in `--red`.
 
@@ -642,7 +671,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 
 **Removed:** "Max LLM calls per session" and "Daily goal". See [Other decisions](#other-decisions).
 
-- "Clear" and "Add again" ask first.
+- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them".
 - Phone: one column, in the order Reading, Study, AI use, Connections and login.
 
 ### Login
@@ -787,7 +816,7 @@ Keep it small and short.
 ## Accessibility
 
 - **A screen reader must read a word as one word.** Each word is one button with the full word as its name. The squares inside are hidden from the screen reader.
-- Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". The page itself has `lang="en"`. An `aria-label` can have only one language, so a name in two languages is hidden text with two parts.
+- Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". A meaning in Indonesian has `lang="id"`, with `lang="ko"` on the Korean parts in it. The page itself has `lang="en"`. An `aria-label` can have only one language, so a name in two languages is hidden text with two parts.
 - **The browser must not translate the page.** Chrome puts an English word in every square. `translate="no"` on `<html>` stops "Translate" in its menu, and `<meta name="google" content="notranslate">` directly in `<head>` stops its question. The login page has both too.
 - Copying a sentence from the squares must give normal text with normal spaces.
 - Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
@@ -805,7 +834,7 @@ Keep it small and short.
 | Listen and build | 1 to 9 and 0 place a word. Backspace takes the last placed word back. H is the voice button, also with a Korean keyboard (ㅗ). Enter is always the large button, also from a word and from the voice button. Space presses the button with the focus. |
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
-| English of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "English of this line". |
+| Meaning of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "Meaning of this line". |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
 
@@ -840,7 +869,8 @@ Sona could not do these before the redesign.
 | Number keys and space | Home, Review | Yes |
 | Switch for the squares | Reading, Settings | Yes |
 | One speed, Slow or Normal | Reading, Settings, Review | Yes. Slow at first |
-| English of a line | Reading | Yes, on 26 December 2026. Made at the first tap in a lesson, for the whole lesson |
+| Meaning of a line | Reading | Yes, on 26 December 2026. Made at the first tap in a lesson, for the whole lesson |
+| Meanings in Indonesian | Settings, Reading, Review, Listen and build | Yes, on 27 December 2026. One switch for all meanings. The app itself stays in English |
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |

@@ -21,7 +21,7 @@ describe("the words of a lesson from cards", () => {
     study.database.prepare("UPDATE review_cards SET activation_state = 'deferred' WHERE id = ?").run(waiting);
 
     expect(study.cardLessonService.getCardWords().words).toEqual([
-      { reviewCardId: expect.any(String), word: "우산", meaning: "umbrella", lastRating: "good" },
+      { reviewCardId: expect.any(String), word: "우산", meaning: "umbrella", language: "en", lastRating: "good" },
     ]);
   });
 
@@ -58,7 +58,7 @@ describe("the words of a lesson from cards", () => {
 
   it("says how many cards the next round has", () => {
     ["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱"].forEach((word) => study.review(word, null));
-    expect(study.cardLessonService.getCardWords()).toEqual({ words: [], nextRoundSize: 5 });
+    expect(study.cardLessonService.getCardWords()).toEqual({ words: [], nextRoundSize: 5, language: "en" });
   });
 
   it("makes no lesson with fewer than three words, or with a card that is gone", () => {

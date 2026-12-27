@@ -37,7 +37,10 @@ export function ListenScreen({ onRead, onRoundOpenChange, onStop }: ListenScreen
       if (!window.sona?.listen) {
         throw new Error(NOT_READY_MESSAGE)
       }
-      const next = await window.sona.listen.getRound({ without: before?.lines.map(({ blockId }) => blockId) ?? [] })
+      const next = await window.sona.listen.getRound({
+        without: before?.lines.map(({ blockId }) => blockId) ?? [],
+        language: 'chosen',
+      })
       if (!isOpen.current) {
         return
       }

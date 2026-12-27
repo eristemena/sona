@@ -3,19 +3,21 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 
 import type { BuildLine, BuildRound } from '@sona/domain/content/build-line'
+import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 
 import { lessonAddress } from '../../lib/address'
 import { useBuildFocus, useBuildKeys } from '../../lib/use-build-keys'
 import { useBuildRound, type Round } from '../../lib/use-build-round'
 import { useFreeWidth } from '../../lib/use-free-width'
 import { useIsLowPhone, useIsPhone } from '../../lib/use-is-phone'
-import { useLineEnglish } from '../../lib/use-line-english'
+import { useLineMeaning } from '../../lib/use-line-meaning'
 import { cn } from '../../lib/utils'
-import { EnglishNote } from '../reading/english-note'
+import { MeaningNote } from '../reading/meaning-note'
 import { ReviewHeader } from '../review/review-header'
 import { Button } from '../ui/button'
 import { KeyHint } from '../ui/key-hint'
 import { KoreanText } from '../ui/korean-text'
+import { MeaningText } from '../ui/meaning-text'
 import { fitPaper, LinePaper, paperWidth } from './line-paper'
 import { LineVoice, PlayCircle } from './line-voice'
 import { LineWords } from './line-words'
@@ -37,10 +39,10 @@ export function LineRound({ audioRef, onDone, onRead, onStop, round }: LineRound
   const sectionRef = useRef<HTMLElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const lines = useMemo(
-    () => round.lines.map(({ blockId, english, korean }) => ({ id: blockId, korean, ...(english ? { english } : {}) })),
+    () => round.lines.map(({ blockId, korean, translation }) => ({ id: blockId, korean, ...(translation ? { translation } : {}) })),
     [round],
   )
-  const english = useLineEnglish(lines, line?.blockId ?? null, 'This line was changed.')
+  const meaning = useLineMeaning(lines, line?.blockId ?? null, round.language, 'This line was changed.')
   useBuildKeys(now)
   useBuildFocus(sectionRef, now)
 
@@ -91,7 +93,7 @@ export function LineRound({ audioRef, onDone, onRead, onStop, round }: LineRound
                   words={words}
                 />
               ) : null}
-              {line ? <AfterLine english={english} line={line} onRead={onRead} /> : null}
+              {line ? <AfterLine language={round.language} line={line} meaning={meaning} onRead={onRead} /> : null}
             </div>
           </div>
         </div>
@@ -196,34 +198,39 @@ function Message({ isPhone, round }: { isPhone: boolean; round: Round }) {
   )
 }
 
-/** The English of the line, and the lesson where it comes from. */
+/** What the line means, and the lesson where it comes from. */
 function AfterLine({
-  english,
+  language,
   line: { blockId, contentItemId, lessonTitle },
+  meaning,
   onRead,
 }: {
-  english: ReturnType<typeof useLineEnglish>
+  language: MeaningLanguage
   line: BuildLine
+  meaning: ReturnType<typeof useLineMeaning>
   onRead: (contentItemId: string) => void
 }) {
-  const text = english.textOf(blockId)
+  const text = meaning.textOf(blockId)
 
   return (
     <div className="pb-5 pt-[26px] tablet:pt-11 desktop:pt-[54px] desktop:[@media(max-height:819px)]:pt-7">
       <div className="mb-4 min-h-12 tablet:mb-5">
         {text ? (
-          <p className={cn('pen fade-in', penSize(text))}>{text}</p>
-        ) : english.note ? (
-          <EnglishNote
+          <p className={cn('pen fade-in', penSize(text))}>
+            <MeaningText language={language}>{text}</MeaningText>
+          </p>
+        ) : meaning.note ? (
+          <MeaningNote
             help="The line and the voice still work."
-            note={english.note}
+            language={language}
+            note={meaning.note}
             onRemove={() => undefined}
-            onRetry={english.open}
+            onRetry={meaning.open}
             voiceText={null}
           />
         ) : (
-          <Button className="min-h-12 px-6" onClick={english.open}>
-            English
+          <Button className="min-h-12 px-6" onClick={meaning.open}>
+            Meaning
           </Button>
         )}
       </div>

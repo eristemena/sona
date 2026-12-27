@@ -21,7 +21,7 @@ export class SqliteCardLessonRepository {
     private readonly content: Pick<SqliteContentLibraryRepository, "saveContent">,
   ) {}
 
-  /** Active cards with their last rating. */
+  /** Active cards with their last rating, and with their English. */
   listReviewedCards(): ReviewedCard[] {
     return this.database
       .prepare(
@@ -30,6 +30,7 @@ export class SqliteCardLessonRepository {
             cards.id AS reviewCardId,
             cards.surface AS word,
             cards.meaning,
+            'en' AS language,
             events.rating AS lastRating,
             events.reviewed_at AS lastReviewedAt
           FROM review_cards AS cards

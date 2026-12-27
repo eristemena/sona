@@ -4,7 +4,7 @@ import { TEXT_MODEL } from "@sona/domain/content";
 import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-repository";
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
-import { SqliteLineEnglishRepository } from "@sona/data/sqlite/line-english-repository";
+import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
 import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
 import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
 
@@ -14,11 +14,12 @@ import { ArticleContentService } from "./content/article-content-service.js";
 import { AudioCacheService } from "./content/audio-cache-service.js";
 import { BuildLineService } from "./content/build-line-service.js";
 import { CardLessonService } from "./content/card-lesson-service.js";
+import { CardTextService } from "./content/card-text-service.js";
 import { DailyReviewService } from "./content/daily-review-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
 import { KnownWordOnboardingService } from "./content/known-word-onboarding-service.js";
 import { KnownWordService } from "./content/known-word-service.js";
-import { LineEnglishService } from "./content/line-english-service.js";
+import { LineTextService } from "./content/line-text-service.js";
 import { ReadingProgressService } from "./content/reading-progress-service.js";
 import { ReadingSessionService } from "./content/reading-session-service.js";
 import { ReviewAudioService } from "./content/review-audio-service.js";
@@ -89,6 +90,7 @@ export function createServices({
     contentRepository,
     clips,
     getSpeed,
+    findLanguage: (asked) => settingsRepository.findLanguage(asked),
   });
   const readingProgressService = new ReadingProgressService(contentRepository);
   const knownWordService = new KnownWordService({
@@ -123,8 +125,13 @@ export function createServices({
       drafts: generatedContentService,
       text,
     }),
-    lineEnglishService: new LineEnglishService({
-      repository: new SqliteLineEnglishRepository(database),
+    cardTextService: new CardTextService({
+      cardTexts: contentRepository.cardTexts,
+      settingsRepository,
+      text,
+    }),
+    lineTextService: new LineTextService({
+      repository: new SqliteLineTextRepository(database),
       text,
     }),
     textSettingsService: new TextSettingsService(claude, TEXT_MODEL),

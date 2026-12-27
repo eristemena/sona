@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 
 import {
+  buildGrammarDetails,
   createLookupUnavailableResult,
   type AddToDeckResult,
   type WordLookupResult,
 } from "@sona/domain/content";
+import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
 import type { WordStudyStatus } from "@sona/domain/contracts/content-review";
 import type { WindowSona } from "@sona/domain/contracts/window-sona";
 
@@ -39,8 +41,11 @@ function getReviewApi(): WindowSona["review"] | null {
   return window.sona.review;
 }
 
-/** `englishOf` gives the saved English of a line. The note then shows it, so one line has one text everywhere. */
-export function useWordLookup(englishOf: (blockId: string) => string | undefined = () => undefined) {
+/** `textOf` gives the saved translation of a line. The note then shows it, so one line has one text everywhere. */
+export function useWordLookup(
+  language: MeaningLanguage,
+  textOf: (blockId: string) => string | undefined = () => undefined,
+) {
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const [result, setResult] = useState<WordLookupResult | null>(null);
   // Kept apart from the result, so a reason is never saved on a card.
@@ -57,15 +62,15 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
   const [isClearingKnown, setIsClearingKnown] = useState(false);
   const requestIdRef = useRef(0);
   /** The one from when the note opened. The text of an open note does not change. */
-  const lineEnglish = useRef<string | undefined>(undefined);
+  const lineText = useRef<string | undefined>(undefined);
 
-  const withLineEnglish = (answer: WordLookupResult): WordLookupResult =>
-    lineEnglish.current && answer.modelId ? { ...answer, sentenceTranslation: lineEnglish.current } : answer;
+  const withLineText = (answer: WordLookupResult): WordLookupResult =>
+    lineText.current && answer.modelId ? { ...answer, sentenceTranslation: lineText.current } : answer;
 
   async function openLookup(input: LookupTarget) {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    lineEnglish.current = englishOf(input.blockId);
+    lineText.current = textOf(input.blockId);
 
     setTarget(input);
     setResult(null);
@@ -95,6 +100,7 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
         token: input.token,
         tokenIndex: input.tokenIndex,
         sentenceContext: input.sentenceContext,
+        language,
       });
     } catch (error) {
       const unavailable = createLookupUnavailableResult(input.token);
@@ -117,7 +123,7 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
       .catch(() => null);
 
     if (requestIdRef.current === requestId) {
-      setResult(withLineEnglish(lookupResult));
+      setResult(withLineText(lookupResult));
       setStudyStatus(nextStudyStatus);
       setIsLoadingLookup(false);
     }
@@ -143,12 +149,13 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
         token: target.token,
         tokenIndex: target.tokenIndex,
         sentenceContext: target.sentenceContext,
+        language,
         ...(result?.canonicalForm
           ? { canonicalForm: result.canonicalForm }
           : {}),
       });
       if (requestIdRef.current === requestId) {
-        setResult(withLineEnglish(grammarResult));
+        setResult(withLineText(grammarResult));
       }
     } catch (error) {
       if (requestIdRef.current === requestId) {
@@ -192,9 +199,10 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
         sentenceContext: target.sentenceContext,
         meaning: explained?.meaning ?? null,
         grammarPattern: explained?.pattern ?? null,
-        grammarDetails: buildGrammarDetails(explained),
+        grammarDetails: explained && buildGrammarDetails(explained, language),
         romanization: explained?.romanization ?? null,
         sentenceTranslation: explained?.sentenceTranslation ?? null,
+        language,
       });
 
       if (!isOpen()) {
@@ -315,20 +323,4 @@ export function useWordLookup(englishOf: (blockId: string) => string | undefined
     requestGrammarExplanation,
     dismissLookup,
   };
-}
-
-function buildGrammarDetails(result: WordLookupResult | null): string | null {
-  if (!result) {
-    return null;
-  }
-
-  const registerDetail =
-    result.register.trim().length > 0 ? `${result.register} register.` : null;
-  const explanationDetail = result.grammarExplanation?.trim() || null;
-
-  return (
-    [registerDetail, explanationDetail]
-      .filter((value): value is string => Boolean(value))
-      .join(" ") || null
-  );
 }

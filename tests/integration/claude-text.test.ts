@@ -99,7 +99,7 @@ describe("the four text jobs", () => {
       () => claudeAnswer(word),
       () => claudeAnswer({ ...word, grammarExplanation: "이에요 follows a noun." }),
     );
-    const request = { token: "봄이에요", sentenceContext: "봄이에요.", canonicalForm: "봄" };
+    const request = { token: "봄이에요", sentenceContext: "봄이에요.", canonicalForm: "봄", language: "en" as const };
 
     const found = await text.lookupWord(request);
     expect(found).toMatchObject({
@@ -121,8 +121,107 @@ describe("the four text jobs", () => {
   });
 
   it("does not take an explanation without a meaning, so it is never saved", async () => {
-    const request = { token: "봄이에요", sentenceContext: "봄이에요.", canonicalForm: "봄" };
+    const request = { token: "봄이에요", sentenceContext: "봄이에요.", canonicalForm: "봄", language: "en" as const };
     await expect(setup(() => claudeAnswer({ ...word, meaning: " " })).text.lookupWord(request)).rejects.toThrow(FAILED);
     await expect(setup(() => claudeAnswer(word)).text.explainGrammar(request)).rejects.toThrow(FAILED);
+  });
+
+  describe("in Indonesian", () => {
+    const request = { token: "봄이에요", sentenceContext: "봄이에요.", canonicalForm: "봄", language: "id" as const };
+    const indonesian = {
+      ...word,
+      meaning: "musim semi",
+      pattern: "kata benda + 이에요",
+      register: "sopan",
+      sentence_translation: "Sekarang sudah musim semi.",
+    };
+
+    it("explains a word, and Claude knows how the Indonesian must sound", async () => {
+      const { requests, text } = setup(() => claudeAnswer(indonesian));
+      expect(await text.lookupWord(request)).toMatchObject({
+        meaning: "musim semi",
+        romanization: "bomieyo",
+        register: "sopan",
+        sentenceTranslation: "Sekarang sudah musim semi.",
+      });
+      const { messages, output_config, system } = requests[0]!.body!;
+      expect(messages[0].content).toContain("meaning is the Indonesian of the word in this sentence, at most 6 words");
+      expect(messages[0].content).not.toContain("English");
+      expect(system).not.toContain("English");
+      for (const rule of ["everyday", "kamu", "Anda", "aku", "saya", "kita", "kami", "say no more than it says", "Never use slang", "with respect"]) {
+        expect(system).toContain(rule);
+      }
+      checkForm(output_config.format.schema);
+    });
+
+    it("leaves out a pattern or a politeness that is not there, without an English word", async () => {
+      const { text } = setup(() => claudeAnswer({ ...indonesian, pattern: " ", register: "" }));
+      expect(await text.lookupWord(request)).toMatchObject({ pattern: "", register: "" });
+      const english = setup(() => claudeAnswer({ ...word, pattern: " ", register: "" }));
+      expect(await english.text.lookupWord({ ...request, language: "en" })).toMatchObject({
+        pattern: "Unknown pattern",
+        register: "Unknown register",
+      });
+    });
+
+    it.each([
+      ["the sentence is English", { sentence_translation: "It is the first day of spring." }],
+      ["the explanation is English", { grammarExplanation: "It is used after a noun." }],
+      ["the meaning is Korean", { meaning: "봄" }],
+    ])("does not take an answer where %s", async (_name, change) => {
+      const answer = { ...indonesian, grammarExplanation: "이에요 dipakai setelah kata benda.", ...change };
+      await expect(setup(() => claudeAnswer(answer)).text.explainGrammar(request)).rejects.toThrow(FAILED);
+    });
+
+    it("English words are not checked, as before", async () => {
+      const { text } = setup(() => claudeAnswer(indonesian));
+      expect((await text.lookupWord({ ...request, language: "en" })).meaning).toBe("musim semi");
+    });
+
+    const LINES = ["비가 와요.", "우산이 없어요.", "집에 가요."];
+    const lines = { lines: LINES.map((korean) => ({ korean, isAsked: true })) };
+    const writeLines = (texts: string[], field = "indonesian") =>
+      setup(() =>
+        claudeAnswer({
+          lines: texts.map((text, index) => ({ number: index + 1, firstWord: LINES[index]!.split(" ")[0], [field]: text })),
+        }),
+      );
+
+    it("writes lines, and leaves out an English one", async () => {
+      const { requests, text } = writeLines(["Lagi hujan.", "I do not have an umbrella.", "Aku mau ke rumah."]);
+      expect(await text.writeLineTexts(lines, "id")).toEqual(["Lagi hujan.", null, "Aku mau ke rumah."]);
+      const { messages, output_config, system } = requests[0]!.body!;
+      expect(output_config.format.schema.properties.lines.items.required).toEqual(["number", "firstWord", "indonesian"]);
+      expect(system + messages[0].content).not.toMatch(/English/);
+      expect(system).toContain("kamu");
+    });
+
+    it("takes no line when more than half are English", async () => {
+      const { text } = writeLines(["It is raining and I am cold.", "I do not have an umbrella.", "Pulang."]);
+      await expect(text.writeLineTexts(lines, "id")).rejects.toThrow(FAILED);
+    });
+
+    it("English lines are not checked, as before", async () => {
+      const { text } = writeLines(["Lagi hujan di sini dan dingin.", "No umbrella.", "Home."], "english");
+      expect(await text.writeLineTexts(lines, "en")).toHaveLength(3);
+    });
+
+    it("a lesson from cards says the language of the meanings only when one is Indonesian", async () => {
+      const ask = async (language: "en" | "id") => {
+        const { requests, text } = setup(() => claudeAnswer({}));
+        const words = [{ word: "우산", meaning: "payung", language }, { word: "비", meaning: null, language: "id" as const }];
+        await text.writeCardSentences({ words, level: "topik-i-core", easyWords: [] }).catch(() => undefined);
+        await text
+          .checkCardSentences({ words, level: "topik-i-core" }, { sentences: ["우산이 있어요."], links: [] })
+          .catch(() => undefined);
+        return requests.map(({ body }) => body!.system as string);
+      };
+      for (const system of await ask("id")) {
+        expect(system).toContain("The meanings of the card words can be in Indonesian or in English.");
+      }
+      for (const system of await ask("en")) {
+        expect(system).not.toContain("Indonesian");
+      }
+    });
   });
 });

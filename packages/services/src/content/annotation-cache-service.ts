@@ -4,6 +4,7 @@ import {
   toWordLookupResult,
   type AnnotationCacheEntry,
   type GrammarExplanationInput,
+  type MeaningLanguage,
   type WordLookupInput,
   type WordLookupResult,
 } from '@sona/domain/content'
@@ -45,6 +46,7 @@ export class AnnotationCacheService {
     }
 
     const response = await this.options.provider.lookupWord({
+      language: languageOf(input),
       token: input.token,
       sentenceContext: input.sentenceContext,
       canonicalForm: canonicalCandidate,
@@ -61,6 +63,7 @@ export class AnnotationCacheService {
     }
 
     const response = await this.options.provider.explainGrammar({
+      language: languageOf(input),
       token: input.token,
       sentenceContext: input.sentenceContext,
       canonicalForm: cached?.canonicalForm ?? canonicalCandidate,
@@ -74,6 +77,7 @@ export class AnnotationCacheService {
 
   private findSaved(input: WordLookupInput, canonicalForm: string): AnnotationCacheEntry | null {
     return this.options.repository.findAnnotationForLookup({
+      language: languageOf(input),
       surface: input.token,
       canonicalForm,
       sentenceContextHash: hashSentenceContext(input.sentenceContext),
@@ -89,7 +93,7 @@ export class AnnotationCacheService {
       lastServedAt: timestamp,
       refreshState: stale ? (cached.refreshState === 'refreshing' ? 'refreshing' : 'stale') : 'fresh',
     } satisfies AnnotationCacheEntry
-    this.options.repository.saveAnnotationCacheEntry(served)
+    this.options.repository.saveAnnotationCacheEntry(served, languageOf(input))
 
     if (stale) {
       this.scheduleRefresh(served, input)
@@ -109,12 +113,12 @@ export class AnnotationCacheService {
       existingEntry,
       timestamp: this.now(),
     })
-    this.options.repository.saveAnnotationCacheEntry(entry)
+    this.options.repository.saveAnnotationCacheEntry(entry, languageOf(input))
     return toWordLookupResult(entry)
   }
 
   private scheduleRefresh(entry: AnnotationCacheEntry, input: WordLookupInput): void {
-    const cacheKey = `${entry.canonicalForm}:${entry.sentenceContextHash}`
+    const cacheKey = `${languageOf(input)}:${entry.canonicalForm}:${entry.sentenceContextHash}`
     if (this.refreshQueue.has(cacheKey)) {
       return
     }
@@ -123,7 +127,7 @@ export class AnnotationCacheService {
       ...entry,
       refreshState: 'refreshing',
     } satisfies AnnotationCacheEntry
-    this.options.repository.saveAnnotationCacheEntry(refreshingEntry)
+    this.options.repository.saveAnnotationCacheEntry(refreshingEntry, languageOf(input))
 
     const refreshPromise = this.refreshEntry(refreshingEntry, input).finally(() => {
       this.refreshQueue.delete(cacheKey)
@@ -135,6 +139,7 @@ export class AnnotationCacheService {
   private async refreshEntry(entry: AnnotationCacheEntry, input: WordLookupInput): Promise<void> {
     const { provider, repository } = this.options
     const request = {
+      language: languageOf(input),
       token: input.token,
       sentenceContext: input.sentenceContext,
       canonicalForm: entry.canonicalForm,
@@ -156,7 +161,7 @@ export class AnnotationCacheService {
     // The learner can ask for the grammar while this waits. That newer answer stays.
     const current = this.findSaved(input, entry.canonicalForm)
     if (current && current.refreshedAt === entry.refreshedAt) {
-      repository.saveAnnotationCacheEntry(renewed)
+      repository.saveAnnotationCacheEntry(renewed, languageOf(input))
     }
   }
 
@@ -192,6 +197,9 @@ export class AnnotationCacheService {
     return entry.staleAfter <= timestamp || entry.modelId !== this.options.provider.modelId
   }
 }
+
+/** The answer is asked, saved and made again only in the language of the page. */
+const languageOf = ({ language }: WordLookupInput): MeaningLanguage => language ?? 'en'
 
 export function hashSentenceContext(sentenceContext: string): string {
   return createHash('sha256').update(sentenceContext.trim().replace(/\s+/g, ' ')).digest('hex')

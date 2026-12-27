@@ -84,7 +84,7 @@ export class ReviewCardService {
     });
 
     // Every new card waits first, so it never starts before an older one.
-    this.options.repository.saveReviewCard(reviewCard);
+    this.options.repository.cardTexts.add(reviewCard, input.language ?? "en");
     if (place) {
       this.options.repository.setLessonCard(place, reviewCard.id);
     }

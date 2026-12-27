@@ -1,6 +1,7 @@
 import type { ReadingPreferences } from '../settings/study-preferences.js'
 import type { LessonCards } from './card-lesson.js'
 import type { ContentBlock } from './content-block.js'
+import type { MeaningLanguage } from './meaning-language.js'
 
 export type ReadingPlaybackState = 'idle' | 'buffering' | 'playing' | 'paused' | 'ended'
 
@@ -17,8 +18,8 @@ export interface ReadingBlock
   tokens: ReadingToken[]
   /** The words of this sentence that belong to a card of the lesson, with their endings. */
   cardWords?: string[]
-  /** The saved English of this line. It stays hidden until the learner wants to see it. */
-  english?: string
+  /** The saved translation of this line, in the language of the lesson. It stays hidden until the learner wants to see it. */
+  translation?: string
 }
 
 export interface ReadingSessionProgress {
@@ -40,6 +41,8 @@ export interface SaveReadingProgressInput {
 }
 
 export interface ReadingLesson {
+  /** Of the translations. The lesson keeps it while it is open. */
+  language: MeaningLanguage
   contentItemId: string
   itemTitle: string
   provenanceLabel: string

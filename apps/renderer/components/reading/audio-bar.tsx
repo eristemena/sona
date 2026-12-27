@@ -7,7 +7,7 @@ import { useFreeWidth } from '../../lib/use-free-width'
 import type { LessonPlayer } from '../../lib/use-lesson-player'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
-import { ENGLISH_OF_LINE } from './word-note'
+import { MEANING_OF_LINE } from './word-note'
 
 const AFTER_LINE_ICONS = [ArrowRight, ArrowRightToLine, Repeat1]
 const FOCUS = 'focus-visible:outline-(--bar-text)'
@@ -17,9 +17,9 @@ const MIN_SQUARE_WIDTH = 4
 
 interface AudioBarProps {
   blockIds: string[]
-  englishButtonRef: Ref<HTMLButtonElement>
-  isEnglishOpen: boolean
-  onToggleEnglish: () => void
+  meaningButtonRef: Ref<HTMLButtonElement>
+  isMeaningOpen: boolean
+  onToggleMeaning: () => void
   /** How high the word note stands on the bar. 0 when it stands beside the text. */
   noteHeight: number
   /** "7 of 30", "Loading..." or "finished". */
@@ -31,11 +31,11 @@ interface AudioBarProps {
 
 export function AudioBar({
   blockIds,
-  englishButtonRef,
-  isEnglishOpen,
+  meaningButtonRef,
+  isMeaningOpen,
   isLongWait,
   noteHeight,
-  onToggleEnglish,
+  onToggleMeaning,
   placeText,
   player,
 }: AudioBarProps) {
@@ -113,19 +113,19 @@ export function AudioBar({
         </p>
 
         <button
-          aria-label={ENGLISH_OF_LINE}
-          aria-pressed={isEnglishOpen}
+          aria-label={MEANING_OF_LINE}
+          aria-pressed={isMeaningOpen}
           className={cn(
             'h-11 w-[84px] shrink-0 rounded-[3px] border-(--bar-line) font-semibold disabled:opacity-45 tablet:w-[88px] tablet:border desktop:mr-2 desktop:w-24 desktop:text-[16px]',
             FOCUS,
-            isEnglishOpen && 'border-(--bar-text) bg-(--bar-text) text-(--on-hl)',
+            isMeaningOpen && 'border-(--bar-text) bg-(--bar-text) text-(--on-hl)',
           )}
           disabled={!isOn}
-          onClick={onToggleEnglish}
-          ref={englishButtonRef}
+          onClick={onToggleMeaning}
+          ref={meaningButtonRef}
           type="button"
         >
-          English
+          Meaning
         </button>
         <div aria-label="Speed" className="ml-1 hidden shrink-0 rounded-[3px] border border-(--bar-line) desktop:flex" role="group">
           {SPEED_OPTIONS.map((option) => (

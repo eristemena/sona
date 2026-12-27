@@ -1,5 +1,7 @@
 import { Rating, State, createEmptyCard } from "ts-fsrs";
 
+import type { MeaningLanguage } from "./meaning-language.js";
+
 export type AddToDeckDisposition = "created" | "duplicate-blocked" | "deferred";
 export type ReviewCardActivationState =
   | "active"
@@ -23,6 +25,8 @@ export interface ReviewCardFront {
 }
 
 export interface ReviewCardBack {
+  /** Of all its texts. Not the one of the queue when the card has no meaning there. */
+  language: MeaningLanguage;
   meaning: string | null;
   grammarPattern: string | null;
   grammarDetails: string | null;
@@ -42,6 +46,8 @@ export interface ReviewQueueCard {
 
 export interface ReviewQueueSnapshot {
   generatedAt: number;
+  /** The one that was asked. */
+  language: MeaningLanguage;
   dueCount: number;
   /** How many cards a round has. */
   roundSize: number;
@@ -74,6 +80,8 @@ export interface UpdateReviewCardDetailsInput {
   meaning: string | null;
   grammarPattern: string | null;
   grammarDetails: string | null;
+  /** Of these texts. Without it: a page from before Indonesian, so English. */
+  language?: MeaningLanguage;
 }
 
 export interface UpdateReviewCardDetailsResult {
@@ -128,6 +136,8 @@ export interface AddToDeckInput {
   grammarDetails?: string | null;
   romanization?: string | null;
   sentenceTranslation?: string | null;
+  /** Of these texts. Without it: a page from before Indonesian, so English. */
+  language?: MeaningLanguage;
 }
 
 export interface AddToDeckResult {

@@ -77,7 +77,7 @@ export function createEnglish(options: Partial<CreateServicesOptions> = {}) {
     return { id, blockIds };
   }
 
-  const ensure = (blockId: string) => services.lineEnglishService.ensure(blockId);
+  const ensure = (blockId: string) => services.lineTextService.ensure(blockId);
 
   return {
     ...services,
@@ -96,7 +96,7 @@ export function createEnglish(options: Partial<CreateServicesOptions> = {}) {
         .all() as Array<{ korean: string; english: string }>,
     /** The English that Reading gets for each line. */
     shown: (contentItemId: string) =>
-      services.readingSessionService.getReadingSession(contentItemId).blocks.map(({ english }) => english ?? null),
+      services.readingSessionService.getReadingSession(contentItemId).blocks.map(({ translation }) => translation ?? null),
   };
 }
 

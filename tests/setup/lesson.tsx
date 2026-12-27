@@ -3,15 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
-import type { LessonCards, LineEnglish, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { LessonCards, LineText, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
+import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
 
 export const SENTENCES = ["첫 문장, 좋아요.", "둘째 문장이에요.", "셋째 문장이에요."];
 
-export const writtenEnglish = (sentences: string[]): LineEnglish[] =>
-  sentences.map((korean, index) => ({ blockId: `s${index + 1}`, korean, english: `English ${index + 1}.` }));
+export const writtenEnglish = (sentences: string[]): LineText[] =>
+  sentences.map((korean, index) => ({ blockId: `s${index + 1}`, korean, text: `English ${index + 1}.` }));
 
 interface LessonOptions {
   sentences?: string[];
@@ -42,6 +43,7 @@ export async function openLesson(options: LessonOptions = {}) {
   const reading = {
     getReadingSession: vi.fn(async () => ({
       contentItemId: "lesson",
+      language: "en" as MeaningLanguage,
       itemTitle: "The lesson",
       provenanceLabel: "",
       provenanceDetail: "",
@@ -54,7 +56,7 @@ export async function openLesson(options: LessonOptions = {}) {
         sentenceOrdinal: index + 1,
         tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
         ...(cardWords[index] && { cardWords: cardWords[index] }),
-        ...(english[index] && { english: english[index] }),
+        ...(english[index] && { translation: english[index] }),
       })),
       ...(cards && { cards }),
       progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
@@ -71,7 +73,7 @@ export async function openLesson(options: LessonOptions = {}) {
         : Promise.resolve(clipOf(blockId));
     }),
     /** Writes "English 1." for the first sentence, and so on. */
-    ensureLineEnglish: vi.fn(async (_blockId: string): Promise<LineEnglish[]> => writtenEnglish(sentences)),
+    ensureLineText: vi.fn(async (_blockId: string): Promise<LineText[]> => writtenEnglish(sentences)),
     ensureWordAudio: vi.fn(async ({ blockId, tokenIndex }: { blockId: string; tokenIndex: number }): Promise<unknown> => ({
       ...clipOf(blockId), audioUrl: `/audio/${blockId}-word-${tokenIndex}.mp3`,
     })),

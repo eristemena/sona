@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
+import type { AskedLanguage } from "@sona/domain/content/meaning-language";
+
 export type Schema = Record<string, unknown>;
 
 export const text = (maxLength = 10_000): Schema => ({
@@ -30,6 +32,25 @@ export const object = (
   properties,
   required: Object.keys(properties).filter((key) => !optional.includes(key)),
 });
+
+/** The language of a page. A page from before Indonesian does not say it, so it is always optional there. */
+export const meaningLanguage = oneOf("en", "id");
+export const askedLanguage = oneOf("en", "id", "chosen");
+
+/** A method with only the language. A page from before Indonesian leaves it out. */
+export function rpcWithLanguage(
+  app: FastifyInstance,
+  method: string,
+  handler: (language: AskedLanguage | undefined) => unknown,
+) {
+  app.post(
+    `/api/${method}`,
+    { schema: { body: object({ input: object({ language: askedLanguage }) }, ["input"]) } },
+    async (request) => ({
+      result: await handler((request.body as { input?: { language: AskedLanguage } }).input?.language),
+    }),
+  );
+}
 
 /**
  * One POST route per `WindowSona` method: `{ input }` in, `{ result }` out.

@@ -10,10 +10,10 @@ import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
 import { createSqliteConnection } from "../packages/data/src/sqlite/connection.js";
-import { SqliteLineEnglishRepository } from "../packages/data/src/sqlite/line-english-repository.js";
+import { SqliteLineTextRepository } from "../packages/data/src/sqlite/line-text-repository.js";
 import { runShellMigrations } from "../packages/data/src/sqlite/migrations/run-migrations.js";
 import { TEXT_MODEL } from "../packages/domain/src/content/generation-request.js";
-import { LineEnglishService } from "../packages/services/src/content/line-english-service.js";
+import { LineTextService } from "../packages/services/src/content/line-text-service.js";
 import { ClaudeText } from "../packages/services/src/providers/claude-text.js";
 import { Claude } from "../packages/services/src/providers/claude.js";
 
@@ -145,8 +145,8 @@ async function main() {
   // In memory, with the real rules for what is saved.
   const database = createSqliteConnection({ databasePath: ":memory:" });
   runShellMigrations(database);
-  const service = new LineEnglishService({
-    repository: new SqliteLineEnglishRepository(database),
+  const service = new LineTextService({
+    repository: new SqliteLineTextRepository(database),
     text: new ClaudeText(claude, TEXT_MODEL),
   });
   const insert = database.prepare(
@@ -185,7 +185,7 @@ async function main() {
   database.prepare("UPDATE content_blocks SET korean = ? WHERE id = ?").run(CHANGED.korean, changed);
   const lines = await tap("One changed line", changed);
   const line = lines.find(({ blockId }) => blockId === changed);
-  console.log(`  ${CHANGED.korean}  ${line?.english ?? "NOT SAVED"}`);
+  console.log(`  ${CHANGED.korean}  ${line?.text ?? "NOT SAVED"}`);
   database.close();
   console.log(values.pretend ? "\nNothing was paid." : `\nPaid: about $${dollars.toFixed(3)}, ${requests} requests`);
 

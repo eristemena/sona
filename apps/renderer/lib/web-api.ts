@@ -100,7 +100,7 @@ export function createWebSonaApi(): WindowSona {
         const state = await call<ShellBootstrapState>('shell/getBootstrapState')
         return createShellBootstrapState({ ...state, systemTheme: getSystemTheme() })
       },
-      getHomeDashboard: () => call('shell/getHomeDashboard'),
+      getHomeDashboard: (language) => call('shell/getHomeDashboard', { language }),
     },
     settings: {
       getThemePreference: () => call('settings/getThemePreference'),
@@ -113,6 +113,7 @@ export function createWebSonaApi(): WindowSona {
       getStudyPreferences: () => call('settings/getStudyPreferences'),
       saveStudyPreferences: (input) => call('settings/saveStudyPreferences', input),
       saveReadingPreferences: (input) => save('settings/saveReadingPreferences', input),
+      setMeaningLanguage: (language) => save('settings/setMeaningLanguage', language),
       validateTextKey: () => call('settings/validateTextKey'),
       validateVoiceKey: () => call('settings/validateVoiceKey'),
       previewVoice: () => call('settings/previewVoice'),
@@ -141,7 +142,7 @@ export function createWebSonaApi(): WindowSona {
       createArticleFromPaste: (input) => call('content/createArticleFromPaste', input),
       createArticleFromUrl: (input) => call('content/createArticleFromUrl', input),
       generatePracticeSentences: (input) => call('content/generatePracticeSentences', input),
-      getCardWords: () => call('content/getCardWords'),
+      getCardWords: (language) => call('content/getCardWords', { language }),
       startCardLesson: (input) => call('content/startCardLesson', input),
       getCardLesson: () => call('content/getCardLesson'),
       closeCardLesson: () => call('content/closeCardLesson'),
@@ -149,10 +150,10 @@ export function createWebSonaApi(): WindowSona {
       updateContent: (input) => call('content/updateContent', input),
     },
     reading: {
-      getReadingSession: (contentItemId) => call<Awaited<ReturnType<Reading['getReadingSession']>>>('reading/getReadingSession', contentItemId),
+      getReadingSession: (contentItemId, language) => call<Awaited<ReturnType<Reading['getReadingSession']>>>('reading/getReadingSession', { contentItemId, language }),
       ensureBlockAudio: (blockId, speed) => call('reading/ensureBlockAudio', { blockId, speed }),
       ensureWordAudio: (input) => call('reading/ensureWordAudio', input),
-      ensureLineEnglish: (blockId) => call('reading/ensureLineEnglish', blockId),
+      ensureLineText: (blockId, language) => call('reading/ensureLineText', { blockId, language }),
       lookupWord: (input) => call('reading/lookupWord', input),
       explainGrammar: (input) => call('reading/explainGrammar', input),
       addToDeck: (input) => call('reading/addToDeck', input),
@@ -161,10 +162,13 @@ export function createWebSonaApi(): WindowSona {
       flushExposureLog: (input) => save('reading/flushExposureLog', input),
     },
     review: {
-      getQueue: (limit) => call<Awaited<ReturnType<Review['getQueue']>>>('review/getQueue', limit),
+      getQueue: (language, limit) => call<Awaited<ReturnType<Review['getQueue']>>>('review/getQueue', { limit, language }),
       ensureSentenceAudio: (input) => call('review/ensureSentenceAudio', input),
       submitRating: (input) => call('review/submitRating', input),
       updateCardDetails: (input) => call('review/updateCardDetails', input),
+      getCardTexts: () => call('review/getCardTexts'),
+      startCardTexts: (language) => call('review/startCardTexts', language),
+      closeCardTexts: () => call('review/closeCardTexts'),
       getKnownWordOnboardingStatus: () => call('review/getKnownWordOnboardingStatus'),
       completeKnownWordOnboarding: (input) => call('review/completeKnownWordOnboarding', input),
       markKnownWord: (input) => call('review/markKnownWord', input),

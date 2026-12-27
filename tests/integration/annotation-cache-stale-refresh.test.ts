@@ -54,11 +54,12 @@ function save(grammarExplanation: string | null, modelId = OLD_MODEL, staleAfter
     staleAfter,
     lastServedAt: NOW - DAY,
     refreshState: "fresh",
-  });
+  }, "en");
 }
 
 const saved = () =>
   repository.findAnnotationForLookup({
+    language: "en",
     surface: "먹어요",
     canonicalForm: "먹다",
     sentenceContextHash: hashSentenceContext(SENTENCE),

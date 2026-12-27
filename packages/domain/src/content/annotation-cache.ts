@@ -1,3 +1,5 @@
+import type { MeaningLanguage } from './meaning-language.js'
+
 export type AnnotationCacheState = 'fresh' | 'stale' | 'refreshing' | 'miss'
 
 export interface WordLookupInput {
@@ -5,6 +7,8 @@ export interface WordLookupInput {
   token: string
   tokenIndex: number
   sentenceContext: string
+  /** Of the answer. Without it: a page from before Indonesian, so English. */
+  language?: MeaningLanguage
 }
 
 export interface WordLookupResult {

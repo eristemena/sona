@@ -77,7 +77,7 @@ export function useCanMakeCardLesson(isWanted: boolean) {
 
     let isOpen = true
     const answer = (value: boolean) => isOpen && setCanMake(value)
-    void (async () => (await window.sona.content.getCardWords()).words.length >= FEWEST_CARD_WORDS)().then(answer, () =>
+    void (async () => (await window.sona.content.getCardWords('chosen')).words.length >= FEWEST_CARD_WORDS)().then(answer, () =>
       answer(false),
     )
     return () => {

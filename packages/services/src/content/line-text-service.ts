@@ -1,6 +1,7 @@
-import type { LessonLine, SqliteLineEnglishRepository } from "@sona/data/sqlite/line-english-repository";
+import type { LessonLine, SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
 import { hasKorean } from "@sona/domain/content/korean-text";
-import type { LineEnglish, LineEnglishRequest } from "@sona/domain/content/line-english";
+import type { LineText, LineTextRequest } from "@sona/domain/content/line-text";
+import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
 
 import { ClaudeError } from "../providers/claude-error.js";
 import type { ClaudeText } from "../providers/claude-text.js";
@@ -13,41 +14,42 @@ const MOST_PARTS = 3;
 const NEIGHBOURS = 10;
 const LETTERS_OF_NEIGHBOUR = 200;
 
-interface LineEnglishServiceOptions {
-  repository: SqliteLineEnglishRepository;
-  text: Pick<ClaudeText, "modelId" | "writeLineEnglish">;
+interface LineTextServiceOptions {
+  repository: SqliteLineTextRepository;
+  text: Pick<ClaudeText, "modelId" | "writeLineTexts">;
 }
 
-/** Makes the English of the lines of a lesson, at the first time that the learner wants to see it. */
-export class LineEnglishService {
-  /** The lines that Claude writes now. Another tap waits for the same request, so nothing is paid twice. */
+/** Makes the translation of the lines of a lesson, at the first time that the learner wants to see it. */
+export class LineTextService {
+  /** The lines that Claude writes now, each with its language. Another tap waits for the same request, so nothing is paid twice. */
   private readonly writing = new Map<string, Promise<void>>();
 
-  constructor(private readonly options: LineEnglishServiceOptions) {}
+  constructor(private readonly options: LineTextServiceOptions) {}
 
   /**
-   * All English of the lesson, with the one of this line. Without it, asks Claude for the lines that have none. The
+   * All translations of the lesson, with the one of this line. Without it, asks Claude for the lines that have none. The
    * answer comes when this line is ready, and the others follow.
    */
-  async ensure(blockId: string): Promise<LineEnglish[]> {
-    const lines = this.options.repository.listLessonLines(blockId);
+  async ensure(blockId: string, language: MeaningLanguage = "en"): Promise<LineText[]> {
+    const lines = this.options.repository.listLessonLines(blockId, language);
     const line = findLine(lines, blockId);
-    if (line.english !== null || !hasKorean(line.korean)) {
-      return withEnglish(lines);
+    if (line.text !== null || !hasKorean(line.korean)) {
+      return withText(lines);
     }
 
-    if (!this.writing.has(nameOf(line))) {
-      this.write(lines, line);
+    const name = nameOf(line, language);
+    if (!this.writing.has(name)) {
+      this.write(lines, line, language);
     }
-    await this.writing.get(nameOf(line));
+    await this.writing.get(name);
 
-    const now = this.options.repository.listLessonLines(blockId);
-    const { english, korean } = findLine(now, blockId);
+    const now = this.options.repository.listLessonLines(blockId, language);
+    const { korean, text } = findLine(now, blockId);
     // After an edit in the meantime, there is nothing wrong with the answer of Claude.
-    if (english === null && korean === line.korean) {
+    if (text === null && korean === line.korean) {
       throw new ClaudeError("failed");
     }
-    return withEnglish(now);
+    return withText(now);
   }
 
   /** Only for tests: every request has its answer. */
@@ -55,35 +57,35 @@ export class LineEnglishService {
     await Promise.allSettled(this.writing.values());
   }
 
-  private write(lines: LessonLine[], current: LessonLine) {
+  private write(lines: LessonLine[], current: LessonLine, language: MeaningLanguage) {
     const parts = cutIntoParts(
-      lines.filter((line) => line.english === null && hasKorean(line.korean) && !this.writing.has(nameOf(line))),
+      lines.filter((line) => line.text === null && hasKorean(line.korean) && !this.writing.has(nameOf(line, language))),
     );
     const first = parts.findIndex((part) => part.includes(current));
 
     // At the same time. One after the other could need more time than the page waits.
     for (const part of [...parts.slice(first), ...parts.slice(0, first)].slice(0, MOST_PARTS)) {
-      const names = part.map(nameOf);
-      const written = this.writePart(lines, part).finally(() => names.forEach((name) => this.writing.delete(name)));
+      const names = part.map((line) => nameOf(line, language));
+      const written = this.writePart(lines, part, language).finally(() => names.forEach((name) => this.writing.delete(name)));
       names.forEach((name) => this.writing.set(name, written));
       // Only who waits for this part hears why it failed. The next tap on one of its lines asks again.
       written.catch(() => undefined);
     }
   }
 
-  private async writePart(lines: LessonLine[], part: LessonLine[]): Promise<void> {
+  private async writePart(lines: LessonLine[], part: LessonLine[], language: MeaningLanguage): Promise<void> {
     const { repository, text } = this.options;
-    const english = await text.writeLineEnglish(createRequest(lines, part));
+    const texts = await text.writeLineTexts(createRequest(lines, part), language);
     const good = part.flatMap(({ blockId, korean }, index) => {
-      const written = english[index];
-      return written ? [{ blockId, korean, english: written }] : [];
+      const written = texts[index];
+      return written ? [{ blockId, korean, text: written }] : [];
     });
-    repository.save(good, text.modelId);
+    repository.save(good, language, text.modelId);
   }
 }
 
 /** With the Korean: an edited line is another line. */
-const nameOf = ({ blockId, korean }: LessonLine) => `${blockId} ${korean}`;
+const nameOf = ({ blockId, korean }: LessonLine, language: MeaningLanguage) => `${language} ${blockId} ${korean}`;
 
 function findLine(lines: LessonLine[], blockId: string): LessonLine {
   const line = lines.find((one) => one.blockId === blockId);
@@ -93,8 +95,8 @@ function findLine(lines: LessonLine[], blockId: string): LessonLine {
   return line;
 }
 
-const withEnglish = (lines: LessonLine[]): LineEnglish[] =>
-  lines.flatMap(({ blockId, english, korean }) => (english === null ? [] : [{ blockId, korean, english }]));
+const withText = (lines: LessonLine[]): LineText[] =>
+  lines.flatMap(({ blockId, korean, text }) => (text === null ? [] : [{ blockId, korean, text }]));
 
 const countLetters = (text: string) => text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
 
@@ -117,7 +119,7 @@ function cutIntoParts(lines: LessonLine[]): LessonLine[][] {
 }
 
 /** The lines of this part, with their neighbours only to read. */
-function createRequest(lines: LessonLine[], part: LessonLine[]): LineEnglishRequest {
+function createRequest(lines: LessonLine[], part: LessonLine[]): LineTextRequest {
   const korean = lines.filter((line) => hasKorean(line.korean));
   const places = part.map((line) => korean.indexOf(line));
 

@@ -1,5 +1,7 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
 import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
+import type { CardTextsSnapshot } from '../content/card-texts.js'
+import type { AskedLanguage, MeaningLanguage } from '../content/meaning-language.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
 import type { ReadingPreferences, SpeechSpeed } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
@@ -27,7 +29,7 @@ import type {
   ReadingAudioAsset,
   ReadingSessionSnapshot,
   SaveReadingProgressInput,
-  LineEnglish,
+  LineText,
   WordAudioInput,
   WordLookupInput,
   WordLookupResult,
@@ -51,7 +53,10 @@ import type {
   WordStudyStatusInput,
 } from "./content-review.js";
 
-export type { NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
+/** The page always says it. Only a page from before Indonesian does not. */
+type InLanguage<Input> = Input & { language: MeaningLanguage };
+
+export type { AskedLanguage, CardTextsSnapshot, MeaningLanguage, NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
 
 export interface ThemeUpdateResult {
   themePreference: ThemePreferenceMode
@@ -85,6 +90,7 @@ export interface StudyPreferencesSnapshot extends ReadingPreferences {
   roundSize: number;
   koreanLevel: string;
   annotationCacheDays: number;
+  meaningLanguage: MeaningLanguage;
 }
 
 export interface SaveStudyPreferencesInput {
@@ -116,7 +122,7 @@ export interface ClearAnnotationCacheResult {
 export interface WindowSona {
   shell: {
     getBootstrapState(): Promise<ShellBootstrapState>;
-    getHomeDashboard(): Promise<HomeDashboardSnapshot>;
+    getHomeDashboard(language: AskedLanguage): Promise<HomeDashboardSnapshot>;
   };
   settings: {
     getThemePreference(): Promise<ThemePreferenceMode>;
@@ -128,10 +134,12 @@ export interface WindowSona {
     ): Promise<SaveStudyPreferencesResult>;
     /** Saves only what is given. */
     saveReadingPreferences(input: Partial<ReadingPreferences>): Promise<ReadingPreferences>;
+    /** Only the switch. It asks for no text and changes none. */
+    setMeaningLanguage(language: MeaningLanguage): Promise<MeaningLanguage>;
     validateTextKey(): Promise<ValidateTextKeyResult>;
     /** At the saved speed. */
     previewVoice(): Promise<PreviewVoiceResult>;
-    /** The saved word answers, and the English of the lines. */
+    /** The saved word answers and the translations of the lines, in both languages. */
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;
     subscribeThemeChanges(
       listener: (update: ThemeUpdateResult) => void,
@@ -153,9 +161,9 @@ export interface WindowSona {
       input: GeneratePracticeSentencesInput,
     ): Promise<SaveContentResult>;
     /** The words that a lesson from cards would have now. */
-    getCardWords(): Promise<CardWordChoice>;
+    getCardWords(language: AskedLanguage): Promise<CardWordChoice>;
     /** Answers at once. The lesson is made after that. */
-    startCardLesson(input: StartCardLessonInput): Promise<CardLessonState>;
+    startCardLesson(input: InLanguage<StartCardLessonInput>): Promise<CardLessonState>;
     getCardLesson(): Promise<CardLessonState>;
     /** The learner read why it failed. */
     closeCardLesson(): Promise<CardLessonState>;
@@ -163,21 +171,21 @@ export interface WindowSona {
     updateContent(input: UpdateContentInput): Promise<UpdateContentResult>;
   };
   reading: {
-    getReadingSession(contentItemId: string): Promise<ReadingSessionSnapshot>;
+    getReadingSession(contentItemId: string, language: AskedLanguage): Promise<ReadingSessionSnapshot>;
     ensureBlockAudio(blockId: string, speed: SpeechSpeed): Promise<ReadingAudioAsset>;
     /** Only this word, always slow. */
     ensureWordAudio(input: WordAudioInput): Promise<ReadingAudioAsset>;
-    /** The English of the lesson of this line. The first time, Claude writes it. */
-    ensureLineEnglish(blockId: string): Promise<LineEnglish[]>;
-    lookupWord(input: WordLookupInput): Promise<WordLookupResult>;
-    explainGrammar(input: GrammarExplanationInput): Promise<WordLookupResult>;
-    addToDeck(input: AddToDeckInput): Promise<AddToDeckResult>;
+    /** The translations of the lesson of this line. The first time, Claude writes them. */
+    ensureLineText(blockId: string, language: MeaningLanguage): Promise<LineText[]>;
+    lookupWord(input: InLanguage<WordLookupInput>): Promise<WordLookupResult>;
+    explainGrammar(input: InLanguage<GrammarExplanationInput>): Promise<WordLookupResult>;
+    addToDeck(input: InLanguage<AddToDeckInput>): Promise<AddToDeckResult>;
     getWordStudyStatus(input: WordStudyStatusInput): Promise<WordStudyStatus>;
     saveReadingProgress(input: SaveReadingProgressInput): Promise<void>;
     flushExposureLog(input: ExposureLogInput): Promise<ExposureLogResult>;
   };
   review: {
-    getQueue(limit?: number): Promise<ReviewQueueSnapshot>;
+    getQueue(language: AskedLanguage, limit?: number): Promise<ReviewQueueSnapshot>;
     ensureSentenceAudio(
       input: EnsureReviewSentenceAudioInput,
     ): Promise<ReviewSentenceAudioAsset>;
@@ -185,8 +193,14 @@ export interface WindowSona {
       input: SubmitReviewRatingInput,
     ): Promise<SubmitReviewRatingResult>;
     updateCardDetails(
-      input: UpdateReviewCardDetailsInput,
+      input: InLanguage<UpdateReviewCardDetailsInput>,
     ): Promise<UpdateReviewCardDetailsResult>;
+    /** How many cards miss a language, and what Claude writes now. */
+    getCardTexts(): Promise<CardTextsSnapshot>;
+    /** Answers at once. Claude writes the missing cards after that. */
+    startCardTexts(language: MeaningLanguage): Promise<CardTextsSnapshot>;
+    /** The learner read why it stopped. */
+    closeCardTexts(): Promise<CardTextsSnapshot>;
     getKnownWordOnboardingStatus(): Promise<KnownWordOnboardingStatus>;
     completeKnownWordOnboarding(
       input: CompleteKnownWordOnboardingInput,
@@ -196,7 +210,7 @@ export interface WindowSona {
   };
   listen: {
     /** Up to five lines that the voice already said. It saves nothing. */
-    getRound(input: BuildRoundInput): Promise<BuildRound>;
+    getRound(input: BuildRoundInput & { language: AskedLanguage }): Promise<BuildRound>;
     /** The clip of the text on the page, never of a text that was edited in the meantime. */
     ensureClip(input: BuildClipInput): Promise<ReadingAudioAsset>;
   };

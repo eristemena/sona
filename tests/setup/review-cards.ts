@@ -6,6 +6,7 @@ import type { ReviewQueueCard } from "../../packages/domain/src/content/review-c
 export const reviewCard = (id: string, surface: string, meaning: string): ReviewQueueCard => ({
   front: { id, surface, canonicalForm: surface, dueAt: 1, fsrsState: "Review" },
   back: {
+    language: "en",
     meaning,
     grammarPattern: null,
     grammarDetails: null,
@@ -59,6 +60,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
         generatedAt: ++loaded,
         dueCount: due.length,
         roundSize,
+        language: "en",
         cards: due,
       }),
       "shell/getHomeDashboard": (): HomeDashboardSnapshot => ({

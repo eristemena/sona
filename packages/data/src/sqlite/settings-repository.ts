@@ -1,5 +1,11 @@
 import type Database from "better-sqlite3";
 
+import type { CardTextsWork } from "@sona/domain/content/card-texts";
+import {
+  isMeaningLanguage,
+  type AskedLanguage,
+  type MeaningLanguage,
+} from "@sona/domain/content/meaning-language";
 import {
   normalizeThemePreferenceRecord,
   resolveThemePreference,
@@ -14,6 +20,7 @@ import {
   isSpeechSpeed,
   KEEP_PLAYING_SETTING_KEY,
   MAX_ROUND_SIZE,
+  MEANING_LANGUAGE_SETTING_KEY,
   normalizeStudyKoreanLevelRecord,
   ROUND_SIZE_SETTING_KEY,
   SQUARES_SETTING_KEY,
@@ -26,6 +33,7 @@ import {
   type StudyKoreanLevel,
 } from "@sona/domain/settings/study-preferences";
 
+const CARD_TEXTS_WORK_SETTING_KEY = "cards.texts";
 export const KNOWN_WORD_ONBOARDING_SETTING_KEY =
   "study.knownWords.onboardingComplete";
 
@@ -90,6 +98,31 @@ export class SqliteSettingsRepository {
     if (speed !== undefined) {
       this.setJsonSetting(SPEED_SETTING_KEY, { value: speed, updatedAt: Date.now() });
     }
+  }
+
+  getMeaningLanguage(): MeaningLanguage {
+    const value = this.getValue(MEANING_LANGUAGE_SETTING_KEY);
+    return isMeaningLanguage(value) ? value : "en";
+  }
+
+  setMeaningLanguage(language: MeaningLanguage) {
+    this.setJsonSetting(MEANING_LANGUAGE_SETTING_KEY, { value: language, updatedAt: Date.now() });
+  }
+
+  getCardTextsWork(): { work: CardTextsWork; savedAt: number } {
+    const existing = this.getSetting(CARD_TEXTS_WORK_SETTING_KEY);
+    return existing
+      ? (JSON.parse(existing.value_json) as { work: CardTextsWork; savedAt: number })
+      : { work: { status: "none" }, savedAt: 0 };
+  }
+
+  saveCardTextsWork(work: CardTextsWork, savedAt: number) {
+    this.setJsonSetting(CARD_TEXTS_WORK_SETTING_KEY, { work, savedAt });
+  }
+
+  /** A page that says no language is from before Indonesian, and knows only English. */
+  findLanguage(asked: AskedLanguage | undefined): MeaningLanguage {
+    return asked === "chosen" ? this.getMeaningLanguage() : (asked ?? "en");
   }
 
   getStudyKoreanLevel(): StudyKoreanLevel {

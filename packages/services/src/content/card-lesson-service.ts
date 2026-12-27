@@ -5,6 +5,8 @@ import {
   chooseCardWords,
   FEWEST_CARD_WORDS,
   fewestWordsInLesson,
+  pickCardTexts,
+  type AskedLanguage,
   type CardLessonRequest,
   type CardLessonState,
   type CardSentences,
@@ -12,6 +14,7 @@ import {
   type CardWordChoice,
   type RefusedSentences,
   type RequiredDifficultyLevel,
+  type ReviewedCard,
 } from "@sona/domain/content";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
 import type { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
@@ -31,8 +34,8 @@ const EASY_WORDS = 100;
 
 interface CardLessonServiceOptions {
   repository: SqliteCardLessonRepository;
-  contentRepository: Pick<SqliteContentLibraryRepository, "countDueReviewCards">;
-  settingsRepository: Pick<SqliteSettingsRepository, "getRoundSize" | "getStudyKoreanLevel">;
+  contentRepository: Pick<SqliteContentLibraryRepository, "cardTexts" | "countDueReviewCards">;
+  settingsRepository: Pick<SqliteSettingsRepository, "findLanguage" | "getRoundSize" | "getStudyKoreanLevel">;
   drafts: Pick<GeneratedContentService, "createFromCards">;
   text: Pick<ClaudeText, "writeCardSentences" | "checkCardSentences">;
   now?: () => number;
@@ -66,11 +69,12 @@ export class CardLessonService {
     this.now = options.now ?? (() => Date.now());
   }
 
-  getCardWords(): CardWordChoice {
+  getCardWords(language?: AskedLanguage): CardWordChoice {
     const { contentRepository, repository, settingsRepository } = this.options;
     return {
-      words: chooseCardWords(repository.listReviewedCards(), repository.getLastRoundStart()),
+      words: chooseCardWords(this.listCards(language), repository.getLastRoundStart()),
       nextRoundSize: Math.min(contentRepository.countDueReviewCards(this.now()), settingsRepository.getRoundSize()),
+      language: settingsRepository.findLanguage(language),
     };
   }
 
@@ -82,13 +86,13 @@ export class CardLessonService {
   }
 
   /** Answers at once. A second start while a lesson is made changes nothing. */
-  start(reviewCardIds: string[]): CardLessonState {
+  start(reviewCardIds: string[], language?: AskedLanguage): CardLessonState {
     const state = this.getState();
     if (state.status === "making") {
       return state;
     }
 
-    const cards = this.options.repository.listReviewedCards();
+    const cards = this.listCards(language);
     const words = [...new Set(reviewCardIds)].flatMap((id) => cards.find(({ reviewCardId }) => reviewCardId === id) ?? []);
     if (words.length < FEWEST_CARD_WORDS) {
       throw new CardWordsChangedError();
@@ -98,6 +102,18 @@ export class CardLessonService {
     this.options.repository.saveState(making);
     this.work = this.finish(words);
     return making;
+  }
+
+  /** With the meanings in this language, or in the other one. */
+  private listCards(asked: AskedLanguage | undefined): ReviewedCard[] {
+    const { contentRepository, repository, settingsRepository } = this.options;
+    const cards = repository.listReviewedCards();
+    const sides = contentRepository.cardTexts.find(cards.map(({ reviewCardId }) => reviewCardId));
+    const wanted = asked ? settingsRepository.findLanguage(asked) : null;
+    return cards.map((card) => {
+      const { language, meaning } = pickCardTexts(sides.get(card.reviewCardId)!, wanted);
+      return { ...card, meaning, language };
+    });
   }
 
   close(): CardLessonState {

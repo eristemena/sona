@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openLesson, SENTENCES, writtenEnglish } from "../setup/lesson";
+import { says } from "../setup/text";
 
 afterEach(() => {
   cleanup();
@@ -11,7 +12,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const NAME = "English of this line";
+const NAME = "Meaning of this line";
 const SAVED = ["It is good.", "The second one.", "The third one."];
 const button = () => screen.getByRole("button", { name: NAME });
 const note = () => screen.queryByRole("complementary", { name: NAME });
@@ -23,7 +24,7 @@ const key = (init: KeyboardEventInit, target: Element = document.body) =>
 function slowEnglish(reading: Awaited<ReturnType<typeof openLesson>>["reading"]) {
   let finish!: (value: ReturnType<typeof writtenEnglish>) => void;
   let stop!: (error: Error) => void;
-  reading.ensureLineEnglish.mockImplementation(
+  reading.ensureLineText.mockImplementation(
     () => new Promise((resolve, reject) => void ((finish = resolve), (stop = reject))),
   );
   return {
@@ -43,14 +44,14 @@ describe("the button and the key", () => {
     await press(NAME);
     expect(note()).toBeNull();
     expect(wordNote()).toHaveTextContent("Click a word to see what it means.");
-    expect(wordNote()).toHaveTextContent("Press E to see the line in English.");
-    expect(reading.ensureLineEnglish).not.toHaveBeenCalled();
+    expect(wordNote()).toHaveTextContent("Press E to see what the line means.");
+    expect(reading.ensureLineText).not.toHaveBeenCalled();
   });
 
   it("closes with X and with Esc, and the focus goes to the button only when it was in the note", async () => {
     const { press, user } = await openLesson({ english: SAVED });
     await press(NAME);
-    await press("Close the English");
+    await press("Close the meaning");
     expect(note()).toBeNull();
     expect(button()).toHaveFocus();
 
@@ -97,14 +98,14 @@ describe("the word note and the English", () => {
   it("replace each other", async () => {
     const { press, user } = await openLesson({ english: SAVED });
     await press("첫");
-    await screen.findByText("meaning of 첫");
+    await screen.findByText(says("meaning of 첫"));
     await press(NAME);
     expect(note()).toHaveTextContent("It is good.");
-    expect(screen.queryByText("meaning of 첫")).toBeNull();
+    expect(screen.queryByText(says("meaning of 첫"))).toBeNull();
     await press("문장");
     expect(note()).toBeNull();
     expect(button()).toHaveAttribute("aria-pressed", "false");
-    expect(await screen.findByText("meaning of 문장")).toBeVisible();
+    expect(await screen.findByText(says("meaning of 문장"))).toBeVisible();
 
     // The focus was in the note that goes away.
     screen.getByRole("button", { name: "Add to deck" }).focus();
@@ -122,7 +123,7 @@ describe("the word note and the English", () => {
   it("closes when another line becomes the current one, and does not come back with the old one", async () => {
     const { press } = await openLesson({ english: SAVED });
     await press(NAME);
-    screen.getByRole("button", { name: "Close the English" }).focus();
+    screen.getByRole("button", { name: "Close the meaning" }).focus();
     await act(async () => void fireEvent.click(document.querySelector('[data-block-id="s2"]')!));
     expect(note()).toBeNull();
     expect(button()).toHaveFocus();
@@ -165,10 +166,10 @@ describe("the first time in a lesson", () => {
     const claude = slowEnglish(reading);
     vi.useFakeTimers();
     await key({ key: "e" });
-    expect(reading.ensureLineEnglish).toHaveBeenCalledWith("s1");
+    expect(reading.ensureLineText).toHaveBeenCalledWith("s1", "en");
     expect(note()).not.toHaveTextContent("Claude writes");
     await act(async () => void vi.advanceTimersByTime(600));
-    expect(note()).toHaveTextContent("Claude writes the English of this lesson.");
+    expect(note()).toHaveTextContent("Claude writes the meaning of each line.");
     expect(note()).toHaveTextContent("This takes some seconds, only the first time.");
     await claude.finish();
     expect(note()).toHaveTextContent("English 1.");
@@ -177,7 +178,7 @@ describe("the first time in a lesson", () => {
     await press("Next sentence");
     await press(NAME);
     expect(note()).toHaveTextContent("English 2.");
-    expect(reading.ensureLineEnglish).toHaveBeenCalledTimes(1);
+    expect(reading.ensureLineText).toHaveBeenCalledTimes(1);
   });
 
   it("goes on when the note is closed, and asks once", async () => {
@@ -187,17 +188,17 @@ describe("the first time in a lesson", () => {
     await press(NAME);
     await press(NAME);
     await press(NAME);
-    expect(reading.ensureLineEnglish).toHaveBeenCalledTimes(1);
+    expect(reading.ensureLineText).toHaveBeenCalledTimes(1);
     await claude.finish();
     expect(note()).toBeNull();
     await press(NAME);
     expect(note()).toHaveTextContent("English 1.");
-    expect(reading.ensureLineEnglish).toHaveBeenCalledTimes(1);
+    expect(reading.ensureLineText).toHaveBeenCalledTimes(1);
   });
 
   it("does not show the English of another Korean text", async () => {
     const { press, reading } = await openLesson();
-    reading.ensureLineEnglish.mockResolvedValue([{ blockId: "s1", korean: "다른 문장.", english: "Another one." }]);
+    reading.ensureLineText.mockResolvedValue([{ blockId: "s1", korean: "다른 문장.", text: "Another one." }]);
     await press(NAME);
     expect(await within(note()!).findByRole("alert")).toHaveTextContent("This line was changed. Reload the page.");
     expect(note()).not.toHaveTextContent("Another one.");
@@ -207,16 +208,16 @@ describe("the first time in a lesson", () => {
     await press(NAME);
     await press(NAME);
     expect(note()).toHaveTextContent("This line was changed. Reload the page.");
-    expect(reading.ensureLineEnglish).toHaveBeenCalledTimes(1);
+    expect(reading.ensureLineText).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("no English", () => {
   it("gives the reason, and Try again asks again", async () => {
     const { press, reading } = await openLesson();
-    reading.ensureLineEnglish.mockRejectedValueOnce(new Error("secret"));
+    reading.ensureLineText.mockRejectedValueOnce(new Error("secret"));
     await press(NAME);
-    expect(await within(note()!).findByRole("alert")).toHaveTextContent("The English could not be made.");
+    expect(await within(note()!).findByRole("alert")).toHaveTextContent("The meaning could not be made.");
     expect(note()).toHaveTextContent("The lesson and the voice still work.");
     await press("Try again");
     expect(note()).toHaveTextContent("English 1.");
@@ -227,20 +228,20 @@ describe("no English", () => {
 
   it("keeps a reason with its own line, and asks again after closing", async () => {
     const { press, reading } = await openLesson();
-    reading.ensureLineEnglish.mockRejectedValueOnce(new Error("x"));
+    reading.ensureLineText.mockRejectedValueOnce(new Error("x"));
     await press(NAME);
     await within(note()!).findByRole("alert");
     await press("Next sentence");
     await press(NAME);
     expect(note()).toHaveTextContent("English 2.");
-    expect(reading.ensureLineEnglish).toHaveBeenLastCalledWith("s2");
+    expect(reading.ensureLineText).toHaveBeenLastCalledWith("s2", "en");
   });
 
   it("says that a line has no Korean, and asks nothing", async () => {
     const { press, reading } = await openLesson({ sentences: ["Oh, what a day!", "비가 와요."] });
     await press(NAME);
     expect(note()).toHaveTextContent("This line has no Korean.");
-    expect(reading.ensureLineEnglish).not.toHaveBeenCalled();
+    expect(reading.ensureLineText).not.toHaveBeenCalled();
   });
 });
 
