@@ -253,6 +253,13 @@ describe("breaking down a line", () => {
     expect(requests).toHaveLength(1);
   });
 
+  it("knows which name of a fact was refused", async () => {
+    const wrong = changed(dinner, ({ words }) => (words[1]!.pieces[2]!.fact = "past"));
+    const { text } = setup(() => claudeAnswer(wrong.answer));
+    const error = await text.writeBreakdown(line, "id").catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ failedCheck: 9, refusedFact: "past" });
+  });
+
   it("does not use an answer that was cut", async () => {
     const { requests, text } = setup(() => claudeAnswer(dinner.answer, "max_tokens"));
     const error = await text.writeBreakdown(line, "id").catch((reason: unknown) => reason);

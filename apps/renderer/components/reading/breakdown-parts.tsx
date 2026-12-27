@@ -8,8 +8,10 @@ import {
   type KoreanPart,
   type Piece,
 } from '@sona/domain/content/breakdown'
+import { hasKorean } from '@sona/domain/content/korean-text'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 
+import { squareStyle, toSquares } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
 import { MeaningText } from '../ui/meaning-text'
 
@@ -74,6 +76,9 @@ export function BreakdownRows({ language, rows }: { language: MeaningLanguage; r
   )
 }
 
+/** An English word in a line is not said as Korean. */
+const languageOf = (text: string) => (hasKorean(text) ? 'ko' : undefined)
+
 /** One word in squares. A particle and an ending have a tint. A screen reader hears whole pieces, not squares. */
 function KoreanSquares({ part }: { part: KoreanPart }) {
   return (
@@ -81,7 +86,7 @@ function KoreanSquares({ part }: { part: KoreanPart }) {
       <span className="sr-only">
         {part.pieces.map(({ kind, text }, index) => (
           <span key={index}>
-            <span lang="ko">{text}</span>
+            <span lang={languageOf(text)}>{text}</span>
             {kind === 'word' ? ' ' : ` ${kind} `}
           </span>
         ))}
@@ -96,16 +101,17 @@ function KoreanSquares({ part }: { part: KoreanPart }) {
 
 function Squares({ kind, text }: Piece) {
   return (
-    <span aria-hidden="true" className="inline-flex flex-wrap pr-px" data-piece={kind} lang="ko">
-      {[...text].map((letter, index) => (
+    <span aria-hidden="true" className="inline-flex flex-wrap pr-px" data-piece={kind} lang={languageOf(text)}>
+      {toSquares(text).map((square, index) => (
         <span
           className={cn(
-            '-mr-px grid size-[30px] place-items-center border border-(--grid) font-ko text-[20px] font-bold leading-none',
+            '-mr-px whitespace-pre border border-(--grid) text-center font-ko font-bold',
             kind !== 'word' && 'bg-(--gridlo)',
           )}
           key={index}
+          style={squareStyle(square, 30, 2 / 3)}
         >
-          {letter}
+          {square.text}
         </span>
       ))}
     </span>

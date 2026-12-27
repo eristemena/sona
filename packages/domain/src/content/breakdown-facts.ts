@@ -14,6 +14,9 @@ const ending = (forms: string, text: string): Fact => ({ kind: 'ending', forms: 
 /**
  * What the common particles and endings do. Claude chooses the one that fits the line. The names are saved with each
  * breakdown: when a fact turns out to be wrong, Sona can find where it was used. So never give an old name a new sense.
+ *
+ * The list is not complete, and need not be: a form that is not here only loses its name. But a form that is here can have
+ * no other name than the ones here. So a form with more senses, such as 지 or 니, stays out until each sense has a fact.
  */
 export const FACTS = {
   topic: particle('은 는', 'Marks what the sentence is about, or sets it against something else.'),
@@ -25,7 +28,10 @@ export const FACTS = {
   goal: particle('에', 'Where the way goes to.'),
   per: particle('에', 'For each, as in 하루에 세 번, three times a day.'),
   'place-of-action': particle('에서', 'The place where somebody does something. Also: from there.'),
-  person: particle('에게 한테', 'The person or animal that gets something. Also the one that it comes from.'),
+  person: particle(
+    '에게 한테 께 에게서 한테서',
+    'The person or animal that gets something. Also the one that it comes from: 에게서 and 한테서 only this. 께 shows respect.',
+  ),
   direction: particle('로 으로', 'The direction, or the thing or way that is used.'),
   as: particle('로 으로', '"As": the job or the role that somebody has.'),
   with: particle('와 과 하고 랑 이랑', '"With" a person, or "and" between two nouns.'),
@@ -37,7 +43,10 @@ export const FACTS = {
   than: particle('보다', '"Than", when two things are compared.'),
 
   polite: ending('아요 어요 여요 요', 'Polite. The same form says, asks, asks for something or proposes.'),
-  casual: ending('아 어 여', 'Casual, not polite. The same form says, asks, tells somebody to do it or proposes.'),
+  casual: ending(
+    '아 어 여 야 이야',
+    'Casual, not polite. The same form says, asks, tells somebody to do it or proposes. After a noun, 야/이야 is "is" or "are".',
+  ),
   'polite-is': ending('이에요 예요 에요', 'Polite, after a noun: "is" or "are". Also in 아니에요. Says or asks.'),
   formal: ending('ㅂ니다 습니다 니다 ㅂ니까 습니까 니까', 'Very polite and formal.'),
   past: ending('았 었 였', 'The past, or something that is finished.'),
@@ -52,8 +61,8 @@ export const FACTS = {
   respect: ending('시 으시', 'Shows respect for the person who does it.'),
   'polite-respect': ending('세요 으세요', 'Polite and with respect: says, asks or asks for something.'),
   and: ending('고', '"And", and after a verb also "and then".'),
-  'then-because': ending('아서 어서 여서 서', '"And then", or the reason.'),
-  if: ending('면 으면', '"If", "when".'),
+  'then-because': ending('아서 어서 여서 서 라서 이라서', '"And then", or the reason. After a noun, (이)라서 is only the reason.'),
+  if: ending('면 으면 다면 ㄴ다면 는다면 라면 이라면', '"If", "when".'),
   but: ending('지만', '"But".'),
   situation: ending('는데 은데 ㄴ데 데', 'First says the situation, before the main thing comes.'),
   because: ending('니까 으니까', 'The reason.'),
@@ -62,16 +71,20 @@ export const FACTS = {
     'Describes the noun after it. With a verb: 는 for now, (으)ㄴ for the past. With an adjective: (으)ㄴ, for how it is.',
   ),
   'shall-we': ending(
-    'ㄹ까요 을까요 까요 ㄹ래요 을래요 래요',
-    '(으)ㄹ까요 asks for a guess or proposes. (으)ㄹ래요 asks or says what somebody wants.',
+    'ㄹ까요 을까요 까요 ㄹ까 을까 까 ㄹ래요 을래요 래요 ㄹ래 을래 래',
+    '(으)ㄹ까요 asks for a guess or proposes. (으)ㄹ래요 asks or says what somebody wants. Without 요 it is casual.',
   ),
-  'just-noticed': ending('네요', 'The speaker just noticed it.'),
+  'just-noticed': ending('네요 네 구나 는구나', 'The speaker just noticed it.'),
   'you-know-it': ending('지요 죠', 'The speaker thinks that the other person knows it too.'),
 } satisfies Record<string, Fact>
 
 export type FactName = keyof typeof FACTS
 
 export const FACT_NAMES = Object.keys(FACTS) as FactName[]
+
+/** If the list has this way to write a particle or an ending, under any name. */
+export const isKnownForm = (kind: PieceKind, text: string): boolean =>
+  Object.values(FACTS).some((fact) => fact.kind === kind && fact.forms.includes(text))
 
 export const isFactName = (value: unknown): value is FactName => typeof value === 'string' && Object.hasOwn(FACTS, value)
 

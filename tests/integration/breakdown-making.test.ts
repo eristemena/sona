@@ -328,6 +328,17 @@ describe("an answer that is not good", () => {
       expect(JSON.parse(written[0]!)).toMatchObject({ failedCheck: 1, msg: "A breakdown did not pass a check." });
       expect(written[0]).not.toMatch(/[가-힣]|kalimat|Error/);
 
+      logging.answerWith((one) => {
+        const answer = goodAnswer(one) as ReturnType<typeof goodBreakdown>;
+        const pieces = [
+          { text: "비", kind: "word", fact: "none" },
+          { text: "가", kind: "particle", fact: "past" },
+        ];
+        return { ...answer, words: [{ text: "비가", pieces }, ...answer.words.slice(1)] };
+      });
+      await tap();
+      expect(JSON.parse(written.pop()!)).toMatchObject({ failedCheck: 9, refusedFact: "past" });
+
       logging.answerWith(goodAnswer);
       expect((await tap()).json().result.kind).toBe("breakdown");
       expect(written).toHaveLength(1);

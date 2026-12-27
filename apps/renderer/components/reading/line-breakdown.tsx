@@ -14,7 +14,7 @@ import { GreyLines } from './note-parts'
 const NOTHING = {
   nothing: {
     title: 'There is nothing to break down here.',
-    help: 'The line is too short, or it is not a whole sentence.',
+    help: 'Claude found nothing in it to explain.',
   },
   'too-long': { title: 'This line is too long to break down.', help: 'Make two lines of it in Edit lesson.' },
 }

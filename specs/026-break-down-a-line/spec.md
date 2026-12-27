@@ -1,6 +1,6 @@
 # Feature Specification: Break Down a Line
 
-**Created**: 2026-12-27 | **Status**: The owner accepted this spec and the advice for all three choices on 2026-12-27. Built, and tested with a pretend Claude. Two paid test runs, $0.46 together. Not live yet.
+**Created**: 2026-12-27 | **Status**: The owner accepted this spec and the advice for all three choices on 2026-12-27. Built, and tested with a pretend Claude. Three paid test runs, $0.76 together. Live since 2026-12-27. The owner tried lines of a song, and the task and the list changed after that: see [The paid test](#the-paid-test).
 
 **Input**: Phase 17. In Reading, the note "Meaning" gets a button "Break it down". It shows how the Korean line is built: each word of the meaning, what it is in Korean, and why.
 
@@ -138,7 +138,9 @@ Sona checks each answer. When a check fails, nothing is saved and the note says 
 1. **Given** the answer cuts 가을 (autumn) into 가 and 을, **When** it comes, **Then** nothing is saved, and the note says "Claude could not give a good answer. Try again." with "Try again".
 2. **Given** a line with 갔어요 and 따뜻한, **When** a good answer comes, **Then** it passes, with 았 alone in a row and 따뜻한 as one piece.
 3. **Given** an answer in the wrong language, **When** it comes, **Then** nothing is saved.
-4. **Given** a half sentence, slang or only a sound, **When** Claude says that it is not good for a breakdown, **Then** this is saved, and the note says "There is nothing to break down here."
+4. **Given** slang, a saying or only a sound, **When** Claude says that it is not good for a breakdown, **Then** this is saved, and the note says "There is nothing to break down here."
+5. **Given** a line of a song that is only a part of a sentence, also without a verb or half in English, **When** the learner taps the button, **Then** it gets a breakdown.
+6. **Given** a good answer with a name for 으론, which is not in the list, **When** it comes, **Then** Sona leaves the name out and keeps the answer.
 
 ---
 
@@ -247,7 +249,7 @@ On the Mac, B opens the meaning and the breakdown in one step.
 
 - **FR-025**: Claude MUST be asked for the parts in [What Claude gives](#what-claude-gives), with the list of facts and the rules for the language from 024.
 - **FR-026**: Sona MUST do all checks of [The checks](#the-checks-of-sona). When one fails, nothing is saved, and the note says "Claude could not give a good answer. Try again."
-- **FR-027**: Sona MUST NOT repair an answer, and MUST NOT ask again by itself.
+- **FR-027**: Sona MUST NOT repair an answer, and MUST NOT ask again by itself. One exception (the owner, 2026-12-27): the name of a fact on a form that is not in the list is left out. No screen shows this name.
 
 ## What Claude gives
 
@@ -288,7 +290,7 @@ So the answers to the points from the drawings are:
 | 6 | Each word of the line stands in a row or in the steps. A particle behind a noun stands in a row too, beside its word or alone. Both is allowed too, once each: it is double, not wrong, and a refused answer is paid and shows nothing. Claude is still asked for one place (the owner, 2026-12-27) | A Korean word or a particle that nobody explains, or a particle that is there twice |
 | 7 | The words of the meaning: the ones with "yes", put together in their order, give exactly the saved meaning. A word with "no" must not be one of them | A lost or changed word, another order, wrong brackets |
 | 8 | Each row has a reason, and either Korean or one of "left out" and "not there" | An empty or double row |
-| 9 | The name of a fact fits the piece: the fact "을/를" only for 을 or 를. The first half of a form of two words can have it too: the fact "고 싶다" for 고 when 싶 comes right after it (found in the paid test) | A reason that belongs to another particle. No name is allowed too: then no fact fits |
+| 9 | The name of a fact fits the piece: the fact "을/를" only for 을 or 를. The first half of a form of two words can have it too: the fact "고 싶다" for 고 when 싶 comes right after it (found in the paid test). So can the last part of a form that is one word: 예요 of 거예요 | A reason that belongs to another particle. No name is allowed too: then no fact fits. A form that the list does not have at all, such as 으론, only loses its name (the owner, 2026-12-27): a list is never complete, and a refused answer is paid. A form of the list with a name of other forms is still refused |
 | 10 | The language, with the check of 024: each reason, the note, and all of them together as one text. In both languages, also in English. A meaning has at least one Latin letter or a number | The wrong language |
 
 **Check 5, exactly.** The step ends with the ending: 먹 → 먹**었**. Or the ending melts. Then everything after its first syllable is the same, and the syllable where it melts has the same final consonant: 갔 and 았 both have ㅆ,
@@ -325,7 +327,7 @@ not copied: they have a Creative Commons licence with rules (name the source, sh
 | 에: goal | Where the way goes to |
 | 에: per | For each: 하루에 세 번, three times a day |
 | 에서 | The place where somebody does something. Also: from there |
-| 에게/한테 | The person or animal that gets something. Also the one that it comes from: 친구한테 들었어요 |
+| 에게/한테, 께, 에게서/한테서 | The person or animal that gets something. Also the one that it comes from: 친구한테 들었어요. 에게서/한테서 only this. 께 shows respect |
 | (으)로 | The direction, or the thing or way that is used |
 | (으)로: as | "As": the job or the role that somebody has. Added after the first run |
 | 와/과, 하고, (이)랑 | "With" a person, or "and" between two nouns |
@@ -345,14 +347,14 @@ not copied: they have a Creative Commons licence with rules (name the source, sh
 | (으)시 | Shows respect for the person who does it |
 | (으)세요 | Polite and with respect: says, asks or asks for something |
 | 고 | "And", and after a verb also "and then" |
-| 아서/어서 | "And then", or the reason |
-| (으)면 | "If", "when" |
+| 아서/어서, (이)라서 | "And then", or the reason. (이)라서 after a noun is only the reason |
+| (으)면, 다면/ㄴ다면/는다면, (이)라면 | "If", "when" |
 | 지만 | "But" |
 | 는데 | First says the situation, before the main thing comes |
 | (으)니까 | The reason |
 | 는, (으)ㄴ before a noun | Describes the noun, as "yang". With a verb: 는 for now, (으)ㄴ for the past. With an adjective: (으)ㄴ, for how it is |
-| (으)ㄹ까요, (으)ㄹ래요 | Asks for a guess or proposes; asks or says what somebody wants |
-| 네요 | The speaker just noticed it |
+| (으)ㄹ까(요), (으)ㄹ래(요) | Asks for a guess or proposes; asks or says what somebody wants. Without 요 it is casual |
+| 네(요), 구나/는구나 | The speaker just noticed it |
 | 지요 | The speaker thinks that the other person knows it too |
 
 **The next six** come from the Standard Korean Language Dictionary of the same institute (`https://stdict.korean.go.kr`), also on 2026-12-27. The Korean-Indonesian one did not answer any more after about 60 quick questions.
@@ -360,13 +362,15 @@ not copied: they have a Creative Commons licence with rules (name the source, sh
 | Form | Fact |
 |---|---|
 | 께서 (particle) | Marks who does it, with respect for this person |
-| 아/어/여 at the end | Casual, not polite. The same form says, asks, tells somebody to do it or proposes. Added after the first run |
+| 아/어/여 at the end, 야/이야 after a noun | Casual, not polite. The same form says, asks, tells somebody to do it or proposes. After a noun: "is" or "are". Added after the first run |
 | 이에요/예요 | Polite, after a noun: "is" or "are". Also in 아니에요. Says or asks |
 | (으)ㄹ 거예요 | What will be, as the speaker sees it: a plan, a guess, or what they are sure of. **The word "plan" is not in the dictionary**: it says an outlook, a guess or a firm view |
 | 고 싶다 | What somebody wants to do |
 | 지 않다 | "Not": somebody does not do it, or it is not like that |
 
-A longer or changed list changes the task, so all 16 lines must run again.
+**The casual and short forms** in these rows were added on 2026-12-27, after the owner tried lines of a song. 지, 니 and 다 have more than one sense in the dictionary, so they stay out: a form of the list can have only the names of the list.
+
+A longer or changed list changes the task, so all lines of the paid test must run again.
 
 ## What is saved, and where
 
@@ -466,9 +470,11 @@ An answer that fails a check costs the same as a good one.
 
 ## The paid test
 
-It needs its own yes. **All runs together cost at most $0.50.** Both runs were on 2026-12-27, each with all 16 lines: $0.229 and $0.227, so $0.456 together. **Nothing more can be paid without a new yes.**
+It needs its own yes. **The first two runs together cost at most $0.50.** Both were on 2026-12-27, each with all 16 lines: $0.229 and $0.227. The third one had its own yes on the same day, at most $0.45: 22 lines, $0.308. So all three cost $0.764. **Nothing more can be paid without a new yes.**
 
-**After a change of the task or the list, all 16 lines run again.** With other words in the task, a line that was good can become bad, and nobody would see it. Two full runs are about $0.46. The rest is too little for a third one.
+**After the live version**, the owner tried lines of a song: two were refused by check 9, and one half-English line had "nothing to break down". So the task and the list changed, line 11 is good now, and lines 17 to 22 are new. In the third run, no line was refused, and no reason for a particle or an ending was wrong. For the forms that are not in the list, Claude gave no name by itself.
+
+**After a change of the task or the list, all lines run again.** With other words in the task, a line that was good can become bad, and nobody would see it. Two full runs are about $0.46. The rest is too little for a third one.
 When the first run costs more than about $0.24, a second full run does not fit. Then the session says so, and the owner decides, before anything more is paid.
 
 The script is like `scripts/try-indonesian.ts`. Without `--paid` it is free. It uses the real task and the real checks, and it looks before each request if the most that this request can cost still fits. **All lines and meanings are
@@ -486,12 +492,18 @@ invented**, and the meanings stand in the script, so they cost nothing. Nothing 
 | 8 | 난 그걸 몰랐어. | Short forms, casual |
 | 9 | 가을에 제주도로 갈 거예요. | 가을 is one word, 에 for a time, the future in two words, 로 |
 | 10 | 이거 제가 만든 케이크예요. | A verb before a noun, 이다 |
-| 11 | 그러니까 내가 어제... | A half sentence: nothing to break down |
+| 11 | 그러니까 내가 어제... | A half sentence: it is broken down too |
 | 12 | 헐, 대박! | Slang: nothing to break down |
 | 13 | 저는 물만 마셔요. | "Saya hanya minum air": **만 stands alone in its row** |
 | 14 | 물이 없어서 커피를 못 마셨어요. *in English* | A reason, 마셨 |
 | 15 | 비가 오면 집에 있고 싶어요. *in English* | "If", two words for one verb |
 | 16 | 갔어요. *in English* | One word that can be broken down |
+| 17 | 오늘은 그냥 집에 있을래. | A casual ending |
+| 18 | 그 길론 이제 안 갈 거야. | 론 for 로는, which is not in the list |
+| 19 | 강가에 우리 둘만 | No verb |
+| 20 | 촛불처럼 흔들리던 저녁 | No whole sentence; 처럼 and 던 are not in the list |
+| 21 | Hello my rainbow, 어디 있니? | Half in English; 니 is not in the list |
+| 22 | 울지 마, 내가 갈게. | 지 마 and ㄹ게 are not in the list |
 
 **The result is one file**, outside of the repo. For each line it has the breakdown as the note would show it, the cost, the time, and which check failed. Next to each particle and ending stands what the dictionary says, and next to each
 basic form if it is a verb or an adjective there. The session writes this part by hand and slowly: after about 60 quick questions the dictionary stopped answering.

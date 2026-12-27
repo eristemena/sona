@@ -144,11 +144,14 @@ All texts in tests are invented. All tests use a pretend Claude and a pretend vo
 - [x] T065 Read all changes again. Search them for keys, names of servers, private paths, real sentences and texts of the dictionary. Check the constitution again *0 of 275 real lines are in the files*
 - [x] T066 The owner sees what is ready: pictures, the list of files, what was not tested
 - [x] T067 **[YES]** The commit: only the files of this phase, the owner's own git name, one line
-- [ ] T068 `git status` is clean, and no work of another session is in the folder
-- [ ] T069 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T070 The live site without a login: the new request answers 401
-- [ ] T071 The owner's test on the phone and the Mac, the steps in the spec. It is paid, about $0.05, and only the owner does it. Write the results in `spec.md`
-- [ ] T072 The changed screens to the designer session, also the price above "about $0.03", and a hand-over note in the shared notes folder
+- [x] T068 `git status` is clean, and no work of another session is in the folder
+- [x] T069 **[YES]** Show the exact change, then `npm run deploy`
+- [x] T070 The live site without a login: the new request answers 401
+- [ ] T071 The owner's test on the phone and the Mac, the steps in the spec. It is paid, about $0.05, and only the owner does it. Write the results in `spec.md`. Started on 2026-12-27: it works on the Mac and the phone. Two lines of a song were refused, and a half-English line had "nothing to break down", see T073
+- [x] T072 The changed screens to the designer session, also the price above "about $0.03", and a hand-over note in the shared notes folder
+- [x] T073 The fix after T071, tests first: casual and short forms in the list, a form outside of the list only loses its name, a part of a sentence is good, English words whole in one box, the refused name in the log, 6 new lines for the paid test
+- [x] T074 **[YES]** The paid test again with all 22 lines: $0.308, no line refused
+- [ ] T075 **[YES]** The commit, and then the deploy, each with its own yes
 
 ## Order
 

@@ -142,7 +142,7 @@ describe("each check finds its mistake", () => {
     [9, "the fact of another particle", after("wentHome", ({ words }) => (words[0]!.pieces[1]!.fact = "object"))],
     [9, "the fact of another ending in a step", after("dinner", ({ verbs }) => (verbs[0]!.steps[2]!.fact = "polite"))],
     [9, "the fact of 고 싶다 at a 고 without 싶", after("english", ({ words }) => (words[1]!.pieces[1]!.fact = "wish"))],
-    [9, "a fact on the word itself", after("dinner", ({ words }) => (words[0]!.pieces[0]!.fact = "topic"))],
+    [9, "the fact of a particle on an ending of the list", after("dinner", ({ words }) => (words[1]!.pieces[2]!.fact = "topic"))],
     [10, "one reason is English", after("dinner", ({ rows }) => (rows[3]!.reason = "The verb is at the end."))],
     [10, "the note is English", after("dinner", (answer) => (answer.note = "It is not said in speech."))],
     [10, "short English reasons, only seen together", after("dinner", (answer) => {
@@ -254,6 +254,14 @@ describe("the hard places", () => {
     expect(checkBreakdown(line, answer)).toMatchObject({ isGood: true });
   });
 
+  it("the last part of a form can have its fact: 예요 after 거, but not 예요 after a noun", () => {
+    const named = changed(GOOD_BREAKDOWNS.willDo, ({ words }) => (words.at(-1)!.pieces[1]!.fact = "future"));
+    const result = check(named);
+    expect(result).toMatchObject({ isGood: true });
+    expect("breakdown" in result && result.breakdown.words.at(-1)!.pieces[1]).toMatchObject({ text: "예요", fact: "future" });
+    expect(after("student", ({ words }) => (words[1]!.pieces[1]!.fact = "future"))).toBe(9);
+  });
+
   it("a particle beside its word and also alone is only double, not wrong", () => {
     expect(after("onlyWater", ({ rows }) => (rows[4]!.korean[0]!.text = "우유만"))).toBeNull();
   });
@@ -270,6 +278,48 @@ describe("the hard places", () => {
       ],
     });
     expect(check(teacher)).toMatchObject({ isGood: true });
+  });
+
+  it.each<[string, BreakdownCase]>([
+    ["자", breakdownCase("내일도 만나자.", "Besok ketemu lagi.", {
+      words: "내일|도/p:also 만나|자/e:shall-we",
+      verbs: ["만나다>만나>만나자/자:shall-we"],
+      rows: [
+        ["Besok", "word:내일", "Waktu ada di awal."],
+        ["ketemu", "basic:만나다", "자 dipakai untuk mengajak."],
+        ["lagi", "particle:도", "Menempel pada 내일: 내일도."],
+      ],
+    })],
+    ["처럼", breakdownCase("눈처럼 와요.", "Datang seperti salju.", {
+      words: "눈|처럼/p:also 와요",
+      verbs: ["오다>오>와요/아요:polite"],
+      rows: [
+        ["Datang", "basic:오다", "Kata kerja ada di akhir."],
+        ["seperti", "particle:처럼", "Menempel pada 눈: 눈처럼."],
+        ["salju", "word:눈", "Kata benda ada di depan."],
+      ],
+    })],
+    ["전", changed(GOOD_BREAKDOWNS.shortForm, ({ words }) => (words[0]!.pieces[0]!.fact = "topic"))],
+  ])("a form that no fact has loses only the name: %s", (form, one) => {
+    const result = check(one);
+    if (!("breakdown" in result)) {
+      throw new Error("It must be good.");
+    }
+    const { rows, verbs, words } = result.breakdown;
+    const parts = [
+      ...words.flatMap(({ pieces }) => pieces),
+      ...verbs.flatMap(({ steps }) => steps.map(({ ending, fact }) => ({ text: ending, fact }))),
+    ].filter(({ text }) => text === form);
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every(({ fact }) => fact === null)).toBe(true);
+    expect(rows.map(({ reason }) => reason)).toEqual(one.answer.rows.map(({ reason }) => reason));
+  });
+
+  it("a refused name goes along with the number, and never a text", () => {
+    expect(check(changed(GOOD_BREAKDOWNS.wentHome, ({ words }) => (words[0]!.pieces[1]!.fact = "object")))).toEqual({
+      failedCheck: 9,
+      refusedFact: "object",
+    });
   });
 
   it("no name of a fact is allowed", () => {

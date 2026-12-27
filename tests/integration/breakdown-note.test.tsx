@@ -80,6 +80,13 @@ describe("the rows", () => {
     await open(GOOD.warmRoom);
     expect(squaresOf(cellsOf(rowNamed("yang hangat"))[1]!)).toEqual(["따|뜻|한"]);
   });
+
+  it("an English word stands whole in one square, as in the lesson, and is not said as Korean", async () => {
+    await open(GOOD.halfEnglish);
+    const cell = cellsOf(rowNamed("under the moon"))[1]!;
+    expect(squaresOf(cell)).toEqual(["under", "the", "moon"]);
+    expect(cell.querySelectorAll("[lang=ko]")).toHaveLength(0);
+  });
 });
 
 describe("the steps", () => {
@@ -220,7 +227,7 @@ describe("the states", () => {
   it("nothing to break down stands there without a tap, and can be made again", async () => {
     const page = await openCase(GOOD.dinner, { breakdowns: ["nothing"] });
     await page.press(MEANING);
-    expect(note()).toHaveTextContent("There is nothing to break down here.The line is too short, or it is not a whole sentence.");
+    expect(note()).toHaveTextContent("There is nothing to break down here.Claude found nothing in it to explain.");
     expect(within(note()!).queryByRole("button", { name: BREAK })).toBeNull();
     expect(note()).toHaveTextContent("Claude wrote this. It can be wrong.");
     await page.tap("Make it again");

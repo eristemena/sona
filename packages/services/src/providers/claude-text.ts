@@ -223,7 +223,7 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
     });
     const result = checkBreakdown({ ...line, language }, answer);
     if ("failedCheck" in result) {
-      throw new ClaudeError("failed", result.failedCheck);
+      throw new ClaudeError("failed", result.failedCheck, result.refusedFact);
     }
     return result;
   }

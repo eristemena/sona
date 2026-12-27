@@ -1,5 +1,6 @@
 import {
   wordsOfLine,
+  type Breakdown,
   type BreakdownResult,
   type BreakdownRow,
   type BreakdownVerb,
@@ -10,16 +11,22 @@ import {
   type Piece,
   type PieceKind,
 } from './breakdown.js'
-import { FACTS, isFactName, type FactName } from './breakdown-facts.js'
+import { FACTS, isFactName, isKnownForm, type FactName } from './breakdown-facts.js'
 import { isWrongLanguage, type MeaningLanguage } from './meaning-language.js'
 
 type CheckedLine = Pick<LineToBreakDown, 'korean' | 'meaning'> & { language: MeaningLanguage }
+
+export interface RefusedBreakdown {
+  failedCheck: number
+  /** Only check 9: the name that belongs to other forms. A name of the list, never a text of the line. */
+  refusedFact?: FactName
+}
 
 /**
  * Looks at an answer of Claude. One mistake, and nothing of it is used: a wrong explanation would stay saved and teach
  * something wrong. The numbers are the ones of the spec. 0 is an answer in another form.
  */
-export function checkBreakdown(line: CheckedLine, answer: unknown): BreakdownResult | { failedCheck: number } {
+export function checkBreakdown(line: CheckedLine, answer: unknown): BreakdownResult | RefusedBreakdown {
   try {
     const written = readAnswer(answer)
     if (!written) {
@@ -32,14 +39,17 @@ export function checkBreakdown(line: CheckedLine, answer: unknown): BreakdownRes
     }
   } catch (error) {
     if (error instanceof FailedCheck) {
-      return { failedCheck: error.number }
+      return { failedCheck: error.number, ...(error.fact && { refusedFact: error.fact }) }
     }
     throw error
   }
 }
 
 class FailedCheck extends Error {
-  constructor(readonly number: number) {
+  constructor(
+    readonly number: number,
+    readonly fact?: FactName,
+  ) {
     super(`Check ${number} failed.`)
   }
 }
@@ -64,12 +74,11 @@ function check({ korean, language, meaning }: CheckedLine, written: WrittenBreak
   written.rows.forEach(({ korean, missing, reason }) =>
     must(reason !== '' && (korean.length > 0) === (missing === null), 8),
   )
-  checkFacts(words, verbs)
+  const named = checkFacts(words, verbs)
   checkLanguage(written, language)
 
   return {
-    words,
-    verbs: verbs.map(({ kind, steps }) => ({ kind, steps })),
+    ...named,
     rows: written.rows.map(
       ({ inMeaning, meaning, missing, reason }, index): BreakdownRow => ({
         meaning,
@@ -312,27 +321,47 @@ function checkMeaning(meaning: string, rows: WrittenBreakdown['rows']) {
   must(rows.every((row) => row.inMeaning || !spaced(meaning).includes(spaced(row.meaning))), 7)
 }
 
-/** Check 9: a fact stands only at a piece that can have it. No fact is allowed. */
-function checkFacts(words: BreakdownWord[], verbs: CheckedVerb[]) {
-  const fits = (fact: FactName | null, kind: PieceKind, text: string) =>
-    fact === null || (FACTS[fact].kind === kind && FACTS[fact].forms.some((form) => bare(form) === bare(text)))
-  // A form such as 고 싶 has two words, and the cut has only its first half as a piece: 있고, with 싶어요 behind it.
-  const isFirstHalf = ({ fact, kind, text }: FactPiece, next: BreakdownWord | undefined) =>
-    fact !== null &&
-    FACTS[fact].kind === kind &&
-    next !== undefined &&
-    FACTS[fact].forms.some((form) => form.includes(' ') && `${bare(text)} ${bare(next.text)}`.startsWith(form))
-  must(
-    words.every(({ pieces }, place) =>
-      pieces.every(
-        (piece, index) =>
-          fits(piece.fact, piece.kind, piece.text) ||
-          (index === pieces.length - 1 && isFirstHalf(piece, words[place + 1])),
-      ),
-    ),
-    9,
-  )
-  must(verbs.every(({ steps }) => steps.every(({ ending, fact }) => fits(fact, 'ending', ending ?? ''))), 9)
+/**
+ * Check 9: a form of the list has only the names of the list. Another one means that the reason can be wrong too. A form
+ * that is not in the list, such as 으론 or 자, loses its name: Claude found one that is near, and there is none.
+ */
+function checkFacts(words: BreakdownWord[], verbs: CheckedVerb[]): Pick<Breakdown, 'words' | 'verbs'> {
+  const nameOf = ({ fact, kind, text }: FactPiece, before = '', next?: BreakdownWord): FactName | null => {
+    const form = bareWords(text)
+    if (fact === null) {
+      return null
+    }
+    const forms: readonly string[] = FACTS[fact].kind === kind ? FACTS[fact].forms : []
+    // A form such as 고 싶 has two words, and the cut has only its first half as a piece: 있고, with 싶어요 behind it.
+    const isFirstHalf = next && forms.some((one) => one.includes(' ') && `${form} ${bare(next.text)}`.startsWith(one))
+    // And 거예요 is one form, but its word is cut into 거 + 예요.
+    const isLastPart = before !== '' && forms.includes(bare(before) + form)
+    if (forms.includes(form) || isFirstHalf || isLastPart) {
+      return fact
+    }
+    if (isKnownForm(kind, form)) {
+      throw new FailedCheck(9, fact)
+    }
+    return null
+  }
+
+  return {
+    words: words.map(({ pieces, text }, place) => ({
+      text,
+      pieces: pieces.map((piece, index) => ({
+        ...piece,
+        fact: nameOf(
+          piece,
+          pieces.slice(0, index).map((one) => one.text).join(''),
+          index === pieces.length - 1 ? words[place + 1] : undefined,
+        ),
+      })),
+    })),
+    verbs: verbs.map(({ kind, steps }) => ({
+      kind,
+      steps: steps.map((step) => ({ ...step, fact: nameOf({ fact: step.fact, kind: 'ending', text: step.ending ?? '' }) })),
+    })),
+  }
 }
 
 /** Check 10. */

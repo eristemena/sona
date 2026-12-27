@@ -83,6 +83,12 @@ describe("what Claude gets to break down a line", () => {
     expect(schema.properties.words.items.properties.pieces.items.properties.fact.enum).toEqual(["none", ...FACT_NAMES]);
   });
 
+  it("says that a part of a sentence is good, such as a line of a song", async () => {
+    const { system } = await ask();
+    expect(system).toContain("A part of a sentence is good too");
+    expect(system).not.toContain("stops in the middle");
+  });
+
   it("asks in the chosen language", async () => {
     const indonesian = await ask();
     expect(indonesian.system).toContain("The reasons and the note are in Indonesian");

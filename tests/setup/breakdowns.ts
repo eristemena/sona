@@ -192,6 +192,27 @@ export const GOOD_BREAKDOWNS = {
       ["pergi", "basic:가다", "Kata kerja kedua ada di akhir."],
     ],
   }),
+  /** Casual, and short: 을래 without 요, and 론 for 로는. */
+  casual: breakdownCase("이 버스론 같이 갈래?", "Mau pergi bareng dengan bus ini?", {
+    words: "이 버스|론/p:direction 같이 갈래",
+    verbs: ["가다>가>갈래/ㄹ래:shall-we"],
+    rows: [
+      ["Mau", "ending:ㄹ래", "ㄹ래 menanyakan keinginan teman."],
+      ["pergi", "basic:가다", "Kata kerja ada di akhir."],
+      ["bareng", "word:같이", "Artinya bersama."],
+      ["dengan bus", "word:버스론", "론 adalah bentuk pendek dari 로는."],
+      ["ini", "word:이", "Ada sebelum kata benda."],
+    ],
+  }),
+  /** No verb, and half of it is English. */
+  halfEnglish: breakdownCase("언덕 너머 under the moon", "Di balik bukit, under the moon", {
+    words: "언덕 너머 under the moon",
+    rows: [
+      ["Di balik", "word:너머", "Ada setelah kata benda."],
+      ["bukit", "word:언덕", "Tempatnya disebut dulu."],
+      ["under the moon", "word:under + word:the + word:moon", "Bagian ini memang bahasa Inggris."],
+    ],
+  }),
   english: breakdownCase(
     "문을 닫고 나왔어요.",
     "I closed the door and came out.",

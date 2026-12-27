@@ -21,8 +21,10 @@ const MESSAGES: Record<ClaudeFailure, string> = {
 export class ClaudeError extends Error {
   constructor(
     readonly reason: ClaudeFailure,
-    /** Which check of a breakdown failed. Only this number may come into the log, never a text. */
+    /** Which check of a breakdown failed. Only this and the next one may come into the log, never a text. */
     readonly failedCheck?: number,
+    /** A name of the list of facts. */
+    readonly refusedFact?: string,
   ) {
     super(MESSAGES[reason]);
   }

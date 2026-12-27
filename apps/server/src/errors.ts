@@ -30,8 +30,9 @@ export function registerErrorHandler(app: FastifyInstance) {
 
     if (error instanceof ClaudeError) {
       if (error.failedCheck !== undefined) {
-        // Only the number. The line and the answer are the learner's own.
-        request.log.warn({ failedCheck: error.failedCheck }, "A breakdown did not pass a check.");
+        // Only the number and a name of Sona's own list. The line and the answer are the learner's own.
+        const { failedCheck, refusedFact } = error;
+        request.log.warn({ failedCheck, refusedFact }, "A breakdown did not pass a check.");
       }
       return send(424, error.message);
     }

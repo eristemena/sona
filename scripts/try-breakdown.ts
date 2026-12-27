@@ -1,4 +1,4 @@
-// Breaks down 16 invented lines with the real task and the real checks of Sona, and writes them so that a person can
+// Breaks down 22 invented lines with the real task and the real checks of Sona, and writes them so that a person can
 // read if they are right, clear and natural.
 //
 //   npm run try-breakdown                                          says what it would do. Free
@@ -24,7 +24,7 @@ import { Claude, type ClaudeQuestion } from "../packages/services/src/providers/
 
 /** Dollars for one million tokens of claude-sonnet-5-6. Checked on 2026-12-27 at platform.claude.com. */
 const PRICE = { input: 2, write: 2.5, read: 0.1, output: 10 };
-/** For all paid runs together. */
+/** For one paid run. Each run needs its own yes of the owner. */
 const NEVER_MORE = 0.5;
 
 /** The line, its meaning, and if there is something to break down. The longest one is the first. */
@@ -45,12 +45,18 @@ const LINES: Line[] = [
   ["난 그걸 몰랐어.", "Aku nggak tahu itu.", true, "id"],
   ["가을에 제주도로 갈 거예요.", "Musim gugur nanti saya akan pergi ke Pulau Jeju.", true, "id"],
   ["이거 제가 만든 케이크예요.", "Ini kue yang saya buat.", true, "id"],
-  ["그러니까 내가 어제...", "Jadi, kemarin aku...", false, "id"],
+  ["그러니까 내가 어제...", "Jadi, kemarin aku...", true, "id"],
   ["헐, 대박!", "Wah, keren banget!", false, "id"],
   ["저는 물만 마셔요.", "Saya hanya minum air.", true, "id"],
   ["물이 없어서 커피를 못 마셨어요.", "There was no water, so I couldn't drink coffee.", true, "en"],
   ["비가 오면 집에 있고 싶어요.", "If it rains, I want to stay at home.", true, "en"],
   ["갔어요.", "I went.", true, "en"],
+  ["오늘은 그냥 집에 있을래.", "Hari ini aku mau di rumah saja.", true, "id"],
+  ["그 길론 이제 안 갈 거야.", "Lewat jalan itu aku nggak akan pergi lagi.", true, "id"],
+  ["강가에 우리 둘만", "Di tepi sungai, hanya kita berdua", true, "id"],
+  ["촛불처럼 흔들리던 저녁", "Malam yang bergoyang seperti lilin", true, "id"],
+  ["Hello my rainbow, 어디 있니?", "Hello my rainbow, kamu di mana?", true, "id"],
+  ["울지 마, 내가 갈게.", "Jangan menangis, aku akan datang.", true, "id"],
 ];
 
 /** `write` and `read` are the task text, which Claude keeps for 5 minutes. */

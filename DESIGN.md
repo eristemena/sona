@@ -475,7 +475,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 | A line without Korean | "This line has no Korean." Claude is not asked, and the voice does not wait |
 
 - If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the meaning at once.
-- The text about the voice stands beside the button "Break it down", in 15 px, with room for two lines. Where it has less than 175 px, it stands under the button: at 320 px, and in the narrow note at 1200 px.
+- The text about the voice stands beside the button "Break it down", in 15 px, with room for two lines. Where it has less than 175 px, it stands under the button: on phones up to 370 px, and in the narrow note from 1200 to about 1350 px.
 - The word note shows the same translation for its line. Without one, it shows the text that came with the word.
 - On a phone and at 768 px, the current line moves above the sheet.
 - A page keeps its language until it loads again. The switch on another device does not change an open lesson or an open round, and "Add to deck" saves what the note shows.
@@ -483,7 +483,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 **Break it down.** A button under the meaning of a line, or the key B. It shows how the line is built, in the language of the meaning. "Listen and build" does not have it.
 
 - The button has an outline and is 48 px high. Its width is fixed, 172 px from 1200 px and 142 px below, so "Break it down", "Writing...", "Hide" and "Try again" stand in the same place. The key sign `B` shows from 1200 px. Nothing above the button moves when the breakdown opens.
-- **Rows**, one for each word of the meaning, in the order of the meaning, with a `--gridlo` line between two rows. The word is in red pen, 28 px. Its Korean stands in squares of 30 px. The reason is normal text, with Korean in Gowun Batang.
+- **Rows**, one for each word of the meaning, in the order of the meaning, with a `--gridlo` line between two rows. The word is in red pen, 28 px. Its Korean stands in squares of 30 px. An English word stands whole in one box, as in the lesson. The reason is normal text, with Korean in Gowun Batang.
 - The reason stands under the two others, over the full width. The left column is 146 px from 1200 px, 132 px on a phone, 104 px at 320 px. From 641 to 1199 px there are three columns: 150 px, 200 px and the rest.
 - A word is never cut and never smaller. When it is wider than its column, only this row changes, and the Korean goes to the next line when it does not fit.
 - **Brackets** are for a word that is not in the meaning above, such as "(kamu)". It is in `--soft`, not red.
@@ -498,7 +498,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 | Claude writes | "Writing...", and after 500 ms two grey lines, "Claude breaks down this line." and "This takes some seconds, only the first time." The meaning stays |
 | B, and the meaning is missing too | First "Claude writes the meaning of each line." and "After that, it breaks down this line." Then the meaning, with the second wait under it. If the first one fails, "Try again" does both |
 | No answer, a bad answer, or the limit | The reason in `--red`, "The meaning, the lesson and the voice still work.", and "Try again" |
-| Nothing to break down | In the place of the button: "There is nothing to break down here." and "The line is too short, or it is not a whole sentence." Not red. With the end |
+| Nothing to break down | In the place of the button: "There is nothing to break down here." and "Claude found nothing in it to explain." Not red. With the end |
 | More than 30 Korean words | In the place of the button: "This line is too long to break down." and "Make two lines of it in Edit lesson." Without the end, because Claude was not asked |
 | The line was changed on another page | "This line was changed. Reload the page." with "Reload" |
 | "Make it again" works | "Writing..." in its place. Then a red check and "Made again" for 4 seconds |
