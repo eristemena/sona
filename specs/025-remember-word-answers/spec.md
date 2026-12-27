@@ -1,6 +1,6 @@
 # Feature Specification: Remember Word Answers
 
-**Created**: 2026-12-27 | **Status**: The owner said yes to the spec on 2026-12-27, with the advice for A: the row goes away. The yes to the code came on the same day. Built, not live yet.
+**Created**: 2026-12-27 | **Status**: The owner said yes to the spec on 2026-12-27, with the advice for A: the row goes away. The yes to the code came on the same day. Live since 2026-12-27.
 
 **Input**: a problem that [Meanings in Indonesian](../024-meanings-in-indonesian/spec.md) found and left out. A small fix without a phase number, so there is
 only this file.
@@ -80,7 +80,7 @@ it works as it does today. No paid request in this work: all tests use a pretend
 1. **[YES]** This spec, with the choice A. *Yes on 2026-12-27: the row goes away*
 2. **[YES]** The code, with `DESIGN.md` in the same change. *Yes on 2026-12-27*
 3. **[YES]** The commit. *Yes on 2026-12-27*
-4. **[YES]** The deploy.
+4. **[YES]** The deploy. *Yes on 2026-12-27. Version 20261227-071628-ad1050d*
 
 ## Checked after the code
 
@@ -88,4 +88,4 @@ it works as it does today. No paid request in this work: all tests use a pretend
 - **Edge at 390, 768 and 1440 px, light and dark, with invented cards**: "AI use" has two rows, nothing goes out of the page, and another choice is saved.
 - A Settings page from before that is still open can save. From its code: it can show "undefined" in the place of the days, until it is loaded again.
 - The container test: 95 of 95.
-- Not checked: the owner's own phone.
+- The owner looked at it on the live site on 2026-12-27: it works.
