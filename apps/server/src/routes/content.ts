@@ -5,6 +5,7 @@ import type {
   CreateArticleFromUrlInput,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
+  SetSongInput,
   StartCardLessonInput,
   UpdateContentInput,
 } from "@sona/domain/contracts/content-library";
@@ -56,8 +57,8 @@ export function registerContentRoutes(
     app,
     "content/createArticleFromPaste",
     object(
-      { title, text: text(500_000), difficulty, confirmDuplicate: boolean },
-      ["title", "confirmDuplicate"],
+      { title, text: text(500_000), difficulty, confirmDuplicate: boolean, isSong: boolean },
+      ["title", "confirmDuplicate", "isSong"],
     ),
     (input) => contentActions.createArticleFromPaste(input),
   );
@@ -99,6 +100,9 @@ export function registerContentRoutes(
   rpc(app, "content/closeCardLesson", null, () => cardLessonService.close());
   rpc<string>(app, "content/deleteContent", id, (contentItemId) =>
     contentActions.deleteContent(contentItemId),
+  );
+  rpc<SetSongInput>(app, "content/setSong", object({ contentItemId: id, isSong: boolean }), (input) =>
+    contentActions.setSong(input),
   );
   rpc<UpdateContentInput>(
     app,

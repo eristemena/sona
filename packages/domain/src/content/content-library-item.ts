@@ -2,13 +2,16 @@ import type { RequiredDifficultyLevel, DifficultyBadge } from './difficulty.js'
 import type { ContentSourceType } from './content-block.js'
 
 export type OriginMode = 'file-import' | 'article-paste' | 'article-scrape' | 'generation-request'
-export type LibraryFilter = 'all' | 'article' | 'srt' | 'generated'
+export type LibraryFilter = 'all' | 'article' | 'srt' | 'generated' | 'song'
 export type ValidationOutcome = 'accepted' | 'relabeled' | 'rejected'
 
 export interface ContentLibraryItem {
   id: string
   title: string
+  /** Where it comes from. A song keeps it. */
   sourceType: ContentSourceType
+  /** The learner says so. */
+  isSong: boolean
   difficulty: RequiredDifficultyLevel
   difficultyLabel: DifficultyBadge
   provenanceLabel: string

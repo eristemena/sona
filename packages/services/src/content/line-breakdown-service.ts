@@ -2,6 +2,7 @@ import type { FoundLine, SqliteLineBreakdownRepository } from "@sona/data/sqlite
 import {
   isTooLongToBreakDown,
   type BreakdownAnswer,
+  type BreakdownResult,
   type LineToBreakDown,
   type ShownBreakdown,
 } from "@sona/domain/content/breakdown";
@@ -18,16 +19,22 @@ interface LineBreakdownServiceOptions {
   text: Pick<ClaudeText, "modelId" | "writeBreakdown">;
 }
 
-/** Shows how one line is built. Claude is asked only after a tap, and once for each line. */
+/** What Claude wrote, and if a line has it. */
+interface Written {
+  result: BreakdownResult;
+  isSaved: boolean;
+}
+
+/** Shows how one line is built. Claude is asked only after a tap, and once for all equal lines of a lesson. */
 export class LineBreakdownService {
   /** What Claude writes now. Another tap waits for the same answer, so nothing is paid twice. */
-  private readonly writing = new Map<string, Promise<BreakdownAnswer>>();
+  private readonly writing = new Map<string, Promise<Written>>();
 
   constructor(private readonly options: LineBreakdownServiceOptions) {}
 
   /** `again`: a new one takes the place of the saved one, when it is good. */
   async ensure(blockId: string, language: MeaningLanguage, again = false): Promise<BreakdownAnswer> {
-    const { lineTexts, repository } = this.options;
+    const { lineTexts, repository, text } = this.options;
     const asked = repository.find(blockId, language);
     if (!asked) {
       return { kind: "changed" };
@@ -62,24 +69,27 @@ export class LineBreakdownService {
       return toAnswer({ korean, meaning }, breakdown);
     }
 
-    // Nothing waits between this look and the new entry, so two taps can never both ask.
-    const name = `${language} ${blockId} ${korean}`;
-    let written = this.writing.get(name);
-    if (!written) {
-      written = this.write(blockId, { ...line, meaning }, language).finally(() => this.writing.delete(name));
-      this.writing.set(name, written);
+    // Nothing waits between this look and the new entry, so two taps can never both ask, also on two equal lines.
+    const name = JSON.stringify([language, line.contentItemId, korean, meaning]);
+    let writing = this.writing.get(name);
+    if (!writing) {
+      writing = this.write(blockId, { ...line, meaning }, language).finally(() => this.writing.delete(name));
+      this.writing.set(name, writing);
     }
-    return written;
+    const written = await writing;
+    if (repository.find(blockId, language)?.korean !== korean) {
+      return { kind: "changed" };
+    }
+    // The line that asked was changed in the meantime, and this equal one was not.
+    written.isSaved ||= repository.save(blockId, { korean, meaning }, language, written.result, text.modelId);
+    // With another meaning, or none after "Clear", nothing was saved, but the answer still fits its Korean.
+    return toAnswer({ korean, meaning }, written.result.isGood ? written.result.breakdown : "nothing");
   }
 
-  private async write(blockId: string, line: LineToBreakDown, language: MeaningLanguage): Promise<BreakdownAnswer> {
+  private async write(blockId: string, line: LineToBreakDown, language: MeaningLanguage): Promise<Written> {
     const { repository, text } = this.options;
     const result = await text.writeBreakdown(line, language);
-    repository.save(blockId, line, language, result, text.modelId);
-    // With another meaning, or none after "Clear", nothing was saved, but the answer still fits its Korean.
-    return repository.find(blockId, language)?.korean === line.korean
-      ? toAnswer(line, result.isGood ? result.breakdown : "nothing")
-      : { kind: "changed" };
+    return { result, isSaved: repository.save(blockId, line, language, result, text.modelId) };
   }
 }
 

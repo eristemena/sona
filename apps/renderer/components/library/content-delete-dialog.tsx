@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
-import { getSentenceCountLabel } from '../../lib/content-library-filters'
+import { getPartCountLabel, getPartName } from '../../lib/content-library-filters'
 import { Button } from '../ui/button'
 import { Dialog } from '../ui/dialog'
 import { ErrorMessage } from '../ui/error-message'
@@ -59,8 +59,8 @@ export function ContentDeleteDialog({ item, onClose, onDelete, onDeleted }: Cont
       yesLabel="Delete lesson"
     >
       {item.blockCount === 1
-        ? 'The lesson and its sentence go away.'
-        : `The lesson and its ${getSentenceCountLabel(item.blockCount)} go away.`}{' '}
+        ? `The lesson and its ${getPartName(item)} go away.`
+        : `The lesson and its ${getPartCountLabel(item, item.blockCount)} go away.`}{' '}
       You cannot undo this.
     </Question>
   )

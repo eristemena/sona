@@ -36,6 +36,7 @@ export const pretendLesson = {
   sentenceNumber: 7,
   sentenceCount: 30,
   isFinished: false,
+  isSong: false,
 };
 
 /** The answers of a server with these due cards. A rated or known card is not due any more. */

@@ -152,7 +152,7 @@ export async function createMeanings(directory?: string, options: TestServerOpti
   function lesson(lines: string[]) {
     const id = `l${(lessons += 1)}`;
     database
-      .prepare("INSERT INTO content_library_items VALUES (?, ?, 'article', 1, 'x', 'x', ?, 'x', 'x', 1)")
+      .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES (?, ?, 'article', 1, 'x', 'x', ?, 'x', 'x', 1)")
       .run(id, `Lesson ${id}`, id);
     const blockIds = lines.map((_, index) => `${id}-${index + 1}`);
     lines.forEach((korean, index) =>

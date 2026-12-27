@@ -11,6 +11,7 @@ import type {
 } from '@sona/domain/content/home-dashboard'
 import type { ReviewQueueCard } from '@sona/domain/content/review-card'
 
+import { getPartName } from '../../lib/content-library-filters'
 import { useFreeWidth } from '../../lib/use-free-width'
 import { useHomeDashboard } from '../../lib/use-home-dashboard'
 import { usePageTitle } from '../../lib/use-page-title'
@@ -114,7 +115,7 @@ export function HomeDashboardScreen({
                     {lesson.isFinished ? 'Read again' : 'Continue'}
                   </Button>
                   <span className="text-(--soft)">
-                    {lesson.isFinished ? 'finished' : `sentence ${lesson.sentenceNumber} of ${lesson.sentenceCount}`}
+                    {lesson.isFinished ? 'finished' : `${getPartName(lesson)} ${lesson.sentenceNumber} of ${lesson.sentenceCount}`}
                   </span>
                 </div>
               </section>

@@ -15,6 +15,7 @@ export interface RecentVocabularyItem {
 export interface LessonToContinue {
   contentItemId: string
   title: string
+  isSong: boolean
   /** Its last sentence was played or chosen. It then starts at the first one again. */
   isFinished: boolean
   sentence: string

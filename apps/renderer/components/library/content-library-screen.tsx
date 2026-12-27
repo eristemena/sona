@@ -19,10 +19,12 @@ import {
 } from '../../lib/address'
 import {
   CONTENT_LIBRARY_FILTER_OPTIONS,
+  fitsFilter,
   getAddedTexts,
   getNothingFoundText,
 } from '../../lib/content-library-filters'
 import { useContentLibrary } from '../../lib/use-content-library'
+import { useIsPhone } from '../../lib/use-is-phone'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useFreshNumbers } from '../../lib/use-return'
 import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
@@ -64,8 +66,17 @@ export function ContentLibraryScreen() {
   const filter = page.name === 'library' ? page.filter : 'all'
   const library = useContentLibrary(filter)
   const { errorMessage, isLoading, lessons, reload, save, search, setSearch, shownLessons, sort } = library
-  const [lastOpenId, setLastOpenId] = useState<string | null>(null)
-  const forgetLastOpen = useCallback(() => setLastOpenId(null), [])
+  const isPhone = useIsPhone()
+  /** The row that gets the focus. */
+  const [focus, setFocus] = useState<{ id: string; at: 'name' | 'menu' } | null>(null)
+  const forgetFocus = useCallback(() => setFocus(null), [])
+  const focusName = (id: string | undefined) => setFocus(id === undefined ? null : { id, at: 'name' })
+  /** The row that had the focus goes away, so the next one gets it. */
+  const focusNextTo = (lesson: LibraryLesson) => {
+    const rows = shownLessons.filter((one) => one.id === lesson.id || fitsFilter(one, filter))
+    const at = rows.findIndex(({ id }) => id === lesson.id)
+    focusName((rows[at + 1] ?? rows[at - 1])?.id)
+  }
   const [pendingDelete, setPendingDelete] = useState<LibraryLesson | null>(null)
   const addedTexts = useMemo(() => getAddedTexts(lessons ?? []), [lessons])
   /** The list as it was, with its filter. */
@@ -83,10 +94,11 @@ export function ContentLibraryScreen() {
   if (page !== lastPage) {
     setLastPage(page)
     setPendingDelete(null)
+    library.forgetMove()
     if (page.name === 'library') {
       setListAddress(libraryAddress(page.filter))
       if ('key' in lastPage) {
-        setLastOpenId(lessons?.find(({ id }) => lessonKey(id) === lastPage.key)?.id ?? null)
+        focusName(lessons?.find(({ id }) => lessonKey(id) === lastPage.key)?.id)
         // The place of the lesson is another one now.
         reload()
       }
@@ -170,6 +182,21 @@ export function ContentLibraryScreen() {
   }
 
   const add = () => go(addAddress())
+  const pasteSong = () => {
+    if (isPhone) {
+      // There, the ways are the page before it.
+      add()
+    }
+    go(addAddress('song'))
+  }
+  const move = async (lesson: LibraryLesson, undo = false) => {
+    const result = await library.moveLesson(lesson, !lesson.isSong, undo)
+    if (result === 'gone') {
+      focusNextTo(lesson)
+    } else if (undo && result === 'moved') {
+      setFocus({ id: lesson.id, at: 'menu' })
+    }
+  }
   const showCardLesson = (id: string) => {
     if (!lessons?.some((lesson) => lesson.id === id)) {
       library.refresh()
@@ -205,14 +232,17 @@ export function ContentLibraryScreen() {
         onOpenAddContent={add}
         onSearchChange={setSearch}
         onSortChange={library.setSort}
-        resultCount={shownLessons.length}
+        resultCount={library.resultCount}
         search={search}
         totalCount={lessons?.length || null}
       />
 
+      <p className="sr-only" data-move role="status">
+        {library.lastMove?.message}
+      </p>
       <CardLessonNotice
         // The button that had the focus is gone.
-        onClosed={() => setLastOpenId(shownLessons[0]?.id ?? null)}
+        onClosed={() => focusName(shownLessons[0]?.id)}
         onReady={showCardLesson}
       />
       {isLoading ? (
@@ -234,11 +264,14 @@ export function ContentLibraryScreen() {
           {shownLessons.length > 0 ? (
             <LessonList
               addedTexts={addedTexts}
-              lastOpenId={lastOpenId}
+              filter={filter}
+              focus={focus}
+              lastMove={library.lastMove}
               lessons={shownLessons}
               onDelete={setPendingDelete}
               onEdit={editLesson}
-              onFocused={forgetLastOpen}
+              onFocused={forgetFocus}
+              onMove={(lesson, undo) => void move(lesson, undo)}
               onOpen={openLesson}
             />
           ) : lessons?.length ? (
@@ -250,6 +283,15 @@ export function ContentLibraryScreen() {
                 <Button className="mt-5" onClick={() => setSearch('')}>
                   Clear search
                 </Button>
+              ) : filter === 'song' ? (
+                <>
+                  <p className="mt-1.5 text-(--soft) tablet:text-[17px]">
+                    Paste a song, or open the menu of a lesson and choose “Move to Songs”.
+                  </p>
+                  <Button className="mt-5 min-h-[46px] px-5" onClick={pasteSong}>
+                    Paste a song
+                  </Button>
+                </>
               ) : null}
             </div>
           ) : null}
@@ -262,9 +304,7 @@ export function ContentLibraryScreen() {
           onClose={() => setPendingDelete(null)}
           onDelete={library.deleteLesson}
           onDeleted={() => {
-            // The row that had the focus is gone, so the next one gets it.
-            const at = shownLessons.indexOf(pendingDelete)
-            setLastOpenId((shownLessons[at + 1] ?? shownLessons[at - 1])?.id ?? null)
+            focusNextTo(pendingDelete)
             setPendingDelete(null)
           }}
         />

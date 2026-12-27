@@ -174,7 +174,7 @@ async function main() {
   for (const [index, { lines, name }] of LESSONS.entries()) {
     const id = `l${index}`;
     database
-      .prepare("INSERT INTO content_library_items VALUES (?, ?, 'article', 1, 'x', 'x', ?, 'x', 'x', 1)")
+      .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES (?, ?, 'article', 1, 'x', 'x', ?, 'x', 'x', 1)")
       .run(id, name, id);
     lines.forEach((korean, place) => insert.run(`${id}-${place}`, id, place + 1, korean));
     await tap(name, `${id}-0`);

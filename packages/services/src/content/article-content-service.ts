@@ -5,8 +5,10 @@ import {
   createArticleDuplicateCheckText,
   createArticleSearchText,
   deriveArticleTitle,
+  deriveSongTitle,
   normalizeArticleText,
   splitKoreanArticleSentences,
+  splitSongLines,
   toDifficultyBadge,
 } from '@sona/domain/content'
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
@@ -48,6 +50,7 @@ export class ArticleContentService {
       originMode: 'article-paste',
       sessionId,
       url: null,
+      isSong: input.isSong ?? false,
       ...(input.title !== undefined ? { providedTitle: input.title } : {}),
       ...(input.confirmDuplicate !== undefined ? { confirmDuplicate: input.confirmDuplicate } : {}),
     })
@@ -67,26 +70,22 @@ export class ArticleContentService {
       originMode: 'article-scrape',
       sessionId: null,
       url: scrapedArticle.url,
+      isSong: false,
       ...(input.title !== undefined ? { providedTitle: input.title } : {}),
       ...(scrapedArticle.title !== null ? { scrapedTitle: scrapedArticle.title } : {}),
       ...(input.confirmDuplicate !== undefined ? { confirmDuplicate: input.confirmDuplicate } : {}),
     })
   }
 
-  private createDraft(input: {
-    text: string
-    providedTitle?: string
-    scrapedTitle?: string | null
-    difficulty: CreateArticleFromPasteInput['difficulty']
-    createdAt: number
-    sourceLocator: string
-    provenanceLabel: string
-    provenanceDetail: string
-    originMode: 'article-paste' | 'article-scrape'
-    sessionId: string | null
-    url: string | null
-    confirmDuplicate?: boolean
-  }): SaveContentDraft {
+  private readSong({ providedTitle, text }: { providedTitle?: string; text: string }) {
+    const sentences = splitSongLines(text)
+    if (sentences.length === 0) {
+      throw new Error('Write or paste a song first.')
+    }
+    return { sentences, title: deriveSongTitle(providedTitle, sentences[0]!) }
+  }
+
+  private readText(input: { providedTitle?: string; scrapedTitle?: string | null; text: string; url: string | null }) {
     const normalizedText = normalizeArticleText(input.text)
     if (!normalizedText) {
       throw new Error('Write or paste a Korean text first.')
@@ -103,6 +102,25 @@ export class ArticleContentService {
       ...(input.url !== null ? { url: input.url } : {}),
       text: normalizedText,
     })
+    return { sentences, title }
+  }
+
+  private createDraft(input: {
+    text: string
+    providedTitle?: string
+    scrapedTitle?: string | null
+    difficulty: CreateArticleFromPasteInput['difficulty']
+    createdAt: number
+    sourceLocator: string
+    provenanceLabel: string
+    provenanceDetail: string
+    originMode: 'article-paste' | 'article-scrape'
+    sessionId: string | null
+    url: string | null
+    isSong: boolean
+    confirmDuplicate?: boolean
+  }): SaveContentDraft {
+    const { sentences, title } = input.isSong ? this.readSong(input) : this.readText(input)
     const contentItemId = buildContentItemId({
       sourceType: 'article',
       sourceLocator: input.sourceLocator,
@@ -148,6 +166,7 @@ export class ArticleContentService {
         id: contentItemId,
         title,
         sourceType: 'article',
+        isSong: input.isSong,
         difficulty: input.difficulty,
         difficultyLabel: toDifficultyBadge(input.difficulty),
         provenanceLabel: input.provenanceLabel,

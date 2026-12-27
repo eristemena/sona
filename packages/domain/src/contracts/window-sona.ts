@@ -16,6 +16,7 @@ import type {
   ImportSrtInput,
   LibraryLesson,
   SaveContentSuccess,
+  SetSongInput,
   SaveContentResult,
   StartCardLessonInput,
   UpdateContentInput,
@@ -166,6 +167,8 @@ export interface WindowSona {
     /** The learner read why it failed. */
     closeCardLesson(): Promise<CardLessonState>;
     deleteContent(contentItemId: string): Promise<DeleteContentResult>;
+    /** Into Songs, or out of it. Only this mark changes. */
+    setSong(input: SetSongInput): Promise<void>;
     updateContent(input: UpdateContentInput): Promise<UpdateContentResult>;
   };
   reading: {

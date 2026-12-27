@@ -3,6 +3,7 @@ import { Play } from 'lucide-react'
 import type { LessonToContinue } from '@sona/domain/content/home-dashboard'
 import { hasKorean } from '@sona/domain/content/korean-text'
 
+import { getPartName } from '../../lib/content-library-filters'
 import { cn } from '../../lib/utils'
 import { Button, type ButtonProps } from '../ui/button'
 import { KoreanText } from '../ui/korean-text'
@@ -42,7 +43,7 @@ export function ReadButton({ className, lesson, ...props }: ButtonProps & { less
   return (
     <Button className={cn('max-tablet:w-full', className)} variant="primary" {...props}>
       <Play aria-hidden="true" className="size-[17px] fill-current" />
-      {lesson.isFinished ? 'Read again' : `Read from sentence ${lesson.sentenceNumber}`}
+      {lesson.isFinished ? 'Read again' : `Read from ${getPartName(lesson)} ${lesson.sentenceNumber}`}
     </Button>
   )
 }

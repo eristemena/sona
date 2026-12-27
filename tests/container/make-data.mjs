@@ -8,7 +8,7 @@ import { runShellMigrations } from "../../packages/data/dist/sqlite/migrations/r
 const database = createSqliteConnection({ databasePath: path.join(process.argv[2], "sona.db") });
 runShellMigrations(database, { web: true });
 database.exec(`
-  INSERT INTO content_library_items VALUES ('a', 'A', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
+  INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES ('a', 'A', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
   INSERT INTO content_source_records (content_item_id, origin_mode, url, display_source, captured_at)
     VALUES ('a', 'article-scrape', 'https://example.com', 'x', 1);
   INSERT INTO content_blocks (id, content_item_id, sentence_ordinal, korean, difficulty, source_type, created_at)

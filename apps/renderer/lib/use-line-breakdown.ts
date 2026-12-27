@@ -36,13 +36,17 @@ export interface RemakeState {
  * together with the meaning.
  */
 export function useLineBreakdown(
-  blocks: Array<Pick<ReadingBlock, 'id' | 'korean' | 'breakdown'>>,
+  blocks: Array<Pick<ReadingBlock, 'id' | 'korean' | 'translation' | 'breakdown'>>,
   currentBlockId: string | null,
   language: MeaningLanguage,
   meaning: ReturnType<typeof useLineMeaning>,
 ) {
+  /** By what they were made from, as on the server. So a new one shows at all equal lines. */
   const [saved, setSaved] = useState(
-    () => new Map<string, ShownBreakdown | 'too-long'>(blocks.flatMap(({ breakdown, id }) => (breakdown ? [[id, breakdown]] : []))),
+    () =>
+      new Map<string, ShownBreakdown | 'too-long'>(
+        blocks.flatMap(({ breakdown, korean, translation }) => (breakdown ? [[nameOf(korean, translation), breakdown]] : [])),
+      ),
   )
   /** The line that the learner wants to see broken down. */
   const [wantedId, setWantedId] = useState<string | null>(null)
@@ -82,7 +86,7 @@ export function useLineBreakdown(
   }, [madeAgainId])
 
   const block = blocks.find(({ id }) => id === currentBlockId)
-  const shown = block && (isTooLongToBreakDown(block.korean) ? 'too-long' : saved.get(block.id))
+  const shown = block && (isTooLongToBreakDown(block.korean) ? 'too-long' : saved.get(nameOf(block.korean, meaning.textOf(block.id))))
   const canBeBroken = shown !== 'nothing' && shown !== 'too-long'
   const isWanted = canBeBroken && wantedId !== null && wantedId === currentBlockId
   const message = failure !== null && failure.blockId === block?.id ? failure.message : null
@@ -124,8 +128,10 @@ export function useLineBreakdown(
       throw new Error(NOT_READY_MESSAGE)
     }
     const answer = await window.sona.reading.ensureBreakdown(blockId, language, again)
-    const shownAnswer = readAnswer(answer, blocks.find(({ id }) => id === blockId)?.korean)
-    setSaved((before) => new Map(before).set(blockId, shownAnswer))
+    const korean = blocks.find(({ id }) => id === blockId)?.korean
+    const shownAnswer = readAnswer(answer, korean)
+    const name = nameOf(korean, 'meaning' in answer ? answer.meaning : meaning.textOf(blockId))
+    setSaved((before) => new Map(before).set(name, shownAnswer))
     if ('meaning' in answer) {
       // The two always belong together.
       meaning.setText(blockId, answer.meaning)
@@ -137,7 +143,7 @@ export function useLineBreakdown(
     if (!blockId || remaking.has(blockId)) {
       return
     }
-    const wasNothing = saved.get(blockId) === 'nothing'
+    const wasNothing = shown === 'nothing'
     setRemaking((before) => new Set(before).add(blockId))
     setRemakeFailure(null)
     setMadeAgainId(null)
@@ -202,6 +208,8 @@ export function useLineBreakdown(
     makeAgain,
   }
 }
+
+const nameOf = (korean: string | undefined, meaning: string | null | undefined) => JSON.stringify([korean, meaning])
 
 function readAnswer(answer: BreakdownAnswer, korean: string | undefined): ShownBreakdown | 'too-long' {
   if (answer.kind === 'too-long') {

@@ -4,17 +4,25 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '../../lib/utils'
 import { KoreanText } from '../ui/korean-text'
 
-interface LessonMenuProps {
-  title: string
-  onDelete: () => void
-  onEdit: () => void
+export interface MenuOption {
+  label: string
+  isDanger?: boolean
+  onChoose: () => void
 }
 
-/** The height of the open menu, in pixels. */
-const MENU_HEIGHT = 100
+interface LessonMenuProps {
+  /** The learner took a move back. The row is new, and its button gets the focus. */
+  hasFocus: boolean
+  onFocused: () => void
+  options: MenuOption[]
+  title: string
+}
+
+/** The height of the open menu, in pixels: its options, the space around them and its border. */
+const getMenuHeight = (options: number) => options * 44 + 10
 
 /** The three dots of a row. */
-export function LessonMenu({ onDelete, onEdit, title }: LessonMenuProps) {
+export function LessonMenu({ hasFocus, onFocused, options, title }: LessonMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [opensUp, setOpensUp] = useState(false)
   const areaRef = useRef<HTMLDivElement | null>(null)
@@ -34,11 +42,21 @@ export function LessonMenu({ onDelete, onEdit, title }: LessonMenuProps) {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [isOpen])
 
+  useEffect(() => {
+    if (hasFocus) {
+      // Only when the learner does nothing else in the meantime.
+      if (document.activeElement === document.body) {
+        buttonRef.current?.focus()
+      }
+      onFocused()
+    }
+  }, [hasFocus, onFocused])
+
   function toggle() {
     // The last rows have no room below.
     const page = buttonRef.current?.closest('main')?.getBoundingClientRect()
     const button = buttonRef.current?.getBoundingClientRect()
-    setOpensUp(Boolean(page && button && button.bottom + MENU_HEIGHT > page.bottom))
+    setOpensUp(Boolean(page && button && button.bottom + getMenuHeight(options.length) > page.bottom))
     setIsOpen(!isOpen)
   }
 
@@ -52,10 +70,10 @@ export function LessonMenu({ onDelete, onEdit, title }: LessonMenuProps) {
       close()
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      const options = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]')]
+      const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]')]
       const step = event.key === 'ArrowDown' ? 1 : -1
-      const next = options.indexOf(document.activeElement as HTMLElement) + step
-      options.at(next % options.length)?.focus()
+      const next = items.indexOf(document.activeElement as HTMLElement) + step
+      items.at(next % items.length)?.focus()
     }
   }
 
@@ -83,21 +101,18 @@ export function LessonMenu({ onDelete, onEdit, title }: LessonMenuProps) {
         <div
           aria-label={`Options for ${title}`}
           className={cn(
-            'absolute right-0 min-w-40 border border-(--ink) bg-(--paper) p-1 font-semibold',
+            'absolute right-0 min-w-[168px] whitespace-nowrap border border-(--ink) bg-(--paper) p-1 font-semibold',
             opensUp ? 'bottom-full' : 'top-full',
           )}
           onKeyDown={onKeyDown}
           role="menu"
         >
-          {[
-            { label: 'Edit', className: '', onChoose: onEdit },
-            { label: 'Delete', className: 'text-(--red)', onChoose: onDelete },
-          ].map(({ className, label, onChoose }, index) => (
+          {options.map(({ isDanger, label, onChoose }, index) => (
             <button
               autoFocus={index === 0}
               className={cn(
                 'block min-h-11 w-full px-3 text-left hover:bg-(--gridlo) focus-visible:-outline-offset-2',
-                className,
+                isDanger && 'text-(--red)',
               )}
               key={label}
               onClick={() => {

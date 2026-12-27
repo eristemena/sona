@@ -204,7 +204,7 @@ On the Mac, B opens the meaning and the breakdown in one step.
 | The server starts again while Claude writes, for example at a deploy | This one request is lost, and it was paid. Nothing half is saved. The note says the reason, and "Try again" asks once more |
 | The limit of 100 in an hour or 300 in a day | The meaning stays, with the text of the limit and the time. When the meanings were made just before, they stay too |
 | No key, no credit, no connection | The reason of today. Saved breakdowns still open |
-| Two equal lines in a lesson | Each has its own breakdown, and each is paid |
+| Two equal lines in a lesson | Each has its own breakdown, and each is paid. **Changed by [028](../028-songs/spec.md):** with the same meaning they share one, and it is paid once |
 | An open page from before the deploy | It has no button, and works as before |
 | An open new page after `npm run deploy -- --back` | The tap gives an error. Nothing is asked and nothing is saved. A reload brings the old page |
 

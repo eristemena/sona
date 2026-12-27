@@ -8,6 +8,7 @@ export * from "./difficulty-policy.js";
 export * from "./generation-request.js";
 export * from "./article-source.js";
 export * from "./sentence-splitter.js";
+export * from "./song-lines.js";
 export * from "./reading-session.js";
 export * from "./reading-audio.js";
 export * from "./annotation-cache.js";

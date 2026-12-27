@@ -409,6 +409,64 @@ describe("make it again", () => {
   });
 });
 
+describe("a line that comes back", () => {
+  const { korean, meaning } = GOOD.dinner;
+  /** The first line and the last one are equal. */
+  const CHORUS = { sentences: [korean, "눈이 와요.", korean], english: [meaning, "Salju turun.", meaning] };
+  const NEW: BreakdownCase = { ...GOOD.dinner, answer: { ...GOOD.dinner.answer, note: "Ini catatan yang baru." } };
+  const goOn = async (page: Awaited<ReturnType<typeof openCase>>, name = "Next sentence") => {
+    await page.press(name);
+    await page.press(name);
+    await page.press(MEANING);
+  };
+
+  it("shows the new one without a request, and only after a tap", async () => {
+    const page = await openCase(GOOD.dinner, CHORUS);
+    await page.openAll();
+    await page.finish();
+    expect(table()).not.toBeNull();
+    await goOn(page);
+    expect(table()).toBeNull();
+    expect(mainButton()).toHaveTextContent("Break it down");
+    await page.tap(BREAK);
+    expect(table()).not.toBeNull();
+    expect(page.asks).toHaveLength(1);
+  });
+
+  it("has the one that was made again at the other line", async () => {
+    const saved = breakdownOf(GOOD.dinner);
+    const page = await openCase(GOOD.dinner, { ...CHORUS, breakdowns: [saved, null, saved] });
+    await goOn(page);
+    await page.tap(BREAK);
+    await page.tap("Make it again");
+    await page.finish(answerOf(NEW));
+    await goOn(page, "Previous sentence");
+    await page.tap(BREAK);
+    expect(note()).toHaveTextContent("Ini catatan yang baru.");
+    expect(note()).not.toHaveTextContent("Made again");
+    expect(page.asks).toHaveLength(1);
+  });
+
+  it("with another meaning asks for its own", async () => {
+    const page = await openCase(GOOD.dinner, { ...CHORUS, english: [meaning, "Salju turun.", "Arti lain."] });
+    await page.openAll();
+    await page.finish();
+    await goOn(page);
+    await page.tap(BREAK);
+    expect(table()).toBeNull();
+    expect(page.asks.map(({ blockId }) => blockId)).toEqual(["s1", "s3"]);
+  });
+
+  it("a tap that failed at one line says nothing at the other one", async () => {
+    const page = await openCase(GOOD.dinner, CHORUS);
+    await page.openAll();
+    await page.stop(await reason(424, "Claude does not answer. Try again later."));
+    await goOn(page);
+    expect(within(note()!).queryByRole("alert")).toBeNull();
+    expect(mainButton()).toHaveTextContent("Break it down");
+  });
+});
+
 describe("a screen reader", () => {
   it("gets a table with titles, the language of each part, and the kind of a piece", async () => {
     await open(GOOD.wentHome);

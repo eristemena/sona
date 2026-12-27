@@ -87,7 +87,7 @@ describe("the update of old data", () => {
     database.exec(`
       DROP TABLE line_english;
       DELETE FROM schema_migrations WHERE version = 15;
-      INSERT INTO content_library_items VALUES ('l1', 'Lesson', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
+      INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES ('l1', 'Lesson', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
       INSERT INTO content_blocks (id, content_item_id, sentence_ordinal, korean, difficulty, source_type, created_at)
         VALUES ('b1', 'l1', 1, '비가 와요.', 1, 'article', 1);
     `);

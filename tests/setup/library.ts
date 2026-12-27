@@ -9,6 +9,7 @@ export const libraryLesson = (id: string, title: string, change: Partial<Library
   id,
   title,
   sourceType: "article",
+  isSong: false,
   difficulty: 1,
   difficultyBadge: "초급",
   provenanceLabel: "Article paste",

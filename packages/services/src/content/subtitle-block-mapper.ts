@@ -90,6 +90,7 @@ export function mapSubtitleImportToDraft(input: {
       id: contentItemId,
       title,
       sourceType: 'srt',
+      isSong: false,
       difficulty: input.importInput.difficulty,
       difficultyLabel: toDifficultyBadge(input.importInput.difficulty),
       provenanceLabel: 'Subtitle import',

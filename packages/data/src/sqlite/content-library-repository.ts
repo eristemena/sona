@@ -42,6 +42,7 @@ import type {
   SaveContentSuccess,
   UpdateContentBlockOp,
   UpdateContentFailure,
+  SetSongInput,
   UpdateContentInput,
   UpdateContentResult,
 } from "@sona/domain/contracts/content-library";
@@ -54,6 +55,7 @@ interface ContentLibraryItemRow {
   id: string;
   title: string;
   source_type: ContentLibraryItem["sourceType"];
+  is_song: 0 | 1;
   difficulty: RequiredDifficultyLevel;
   provenance_label: string;
   provenance_detail: string;
@@ -203,6 +205,7 @@ export class SqliteContentLibraryRepository {
             lessons.id,
             lessons.title,
             lessons.source_type,
+            lessons.is_song,
             lessons.difficulty,
             lessons.provenance_label,
             lessons.provenance_detail,
@@ -237,6 +240,7 @@ export class SqliteContentLibraryRepository {
       id: row.id,
       title: row.title,
       sourceType: row.source_type,
+      isSong: row.is_song === 1,
       difficulty: row.difficulty,
       difficultyBadge: toDifficultyBadge(row.difficulty),
       provenanceLabel: row.provenance_label,
@@ -290,6 +294,15 @@ export class SqliteContentLibraryRepository {
     return { deletedId: contentItemId };
   }
 
+  /** False when nothing was changed: the lesson is gone, or Sona made it. */
+  setSong({ contentItemId, isSong }: SetSongInput): boolean {
+    return (
+      this.database
+        .prepare("UPDATE content_library_items SET is_song = ? WHERE id = ? AND source_type != 'generated'")
+        .run(Number(isSong), contentItemId).changes > 0
+    );
+  }
+
   updateContent(input: {
     contentItemId: string
     title?: string
@@ -300,7 +313,7 @@ export class SqliteContentLibraryRepository {
   }): UpdateContentResult {
     const itemRow = this.database
       .prepare(
-        `SELECT id, title, source_type, difficulty, source_locator,
+        `SELECT id, title, source_type, is_song, difficulty, source_locator,
                 provenance_label, provenance_detail, search_text,
                 duplicate_check_text, created_at
          FROM content_library_items WHERE id = ?`,
@@ -367,7 +380,7 @@ export class SqliteContentLibraryRepository {
           reason: "block-has-review-cards",
           blockIds,
           reviewCardCount,
-          message: `${countReviewCards(reviewCardCount)} will be lost. ${reviewCardCount === 1 ? "It comes" : "They come"} from sentences that you changed or deleted.`,
+          message: `${countReviewCards(reviewCardCount)} will be lost. ${reviewCardCount === 1 ? "It comes" : "They come"} from ${itemRow.is_song ? "lines" : "sentences"} that you changed or deleted.`,
         };
       }
     }
@@ -576,7 +589,7 @@ export class SqliteContentLibraryRepository {
 
     const updatedItemRow = this.database
       .prepare(
-        `SELECT id, title, source_type, difficulty, provenance_label,
+        `SELECT id, title, source_type, is_song, difficulty, provenance_label,
                 provenance_detail, created_at,
                 (SELECT COUNT(*) FROM content_blocks WHERE content_item_id = content_library_items.id) AS block_count
          FROM content_library_items WHERE id = ?`,
@@ -591,6 +604,7 @@ export class SqliteContentLibraryRepository {
         id: updatedItemRow.id,
         title: updatedItemRow.title,
         sourceType: updatedItemRow.source_type,
+        isSong: updatedItemRow.is_song === 1,
         difficulty: updatedItemRow.difficulty,
         difficultyBadge: toDifficultyBadge(updatedItemRow.difficulty),
         provenanceLabel: updatedItemRow.provenance_label,
@@ -1304,6 +1318,7 @@ export class SqliteContentLibraryRepository {
           SELECT
             lessons.id AS contentItemId,
             lessons.title,
+            lessons.is_song AS isSong,
             COALESCE(place.is_finished, 0) AS isFinished,
             sentences.korean AS sentence,
             sentences.number AS sentenceNumber,
@@ -1327,9 +1342,9 @@ export class SqliteContentLibraryRepository {
           LIMIT 1
         `,
       )
-      .get() as (Omit<LessonToContinue, "isFinished"> & { isFinished: number }) | undefined;
+      .get() as (Omit<LessonToContinue, "isFinished" | "isSong"> & { isFinished: number; isSong: number }) | undefined;
 
-    return lesson ? { ...lesson, isFinished: lesson.isFinished === 1 } : null;
+    return lesson ? { ...lesson, isFinished: lesson.isFinished === 1, isSong: lesson.isSong === 1 } : null;
   }
 
   getStudyDays(now: number): StudyDays {
@@ -1656,6 +1671,7 @@ export class SqliteContentLibraryRepository {
           id,
           title,
           source_type,
+          is_song,
           difficulty,
           source_locator,
           provenance_label,
@@ -1667,6 +1683,7 @@ export class SqliteContentLibraryRepository {
           @id,
           @title,
           @source_type,
+          @is_song,
           @difficulty,
           @source_locator,
           @provenance_label,
@@ -1763,6 +1780,7 @@ export class SqliteContentLibraryRepository {
         id: input.item.id,
         title: input.item.title,
         source_type: input.item.sourceType,
+        is_song: input.item.isSong ? 1 : 0,
         difficulty: input.item.difficulty,
         source_locator: input.item.sourceLocator,
         provenance_label: input.item.provenanceLabel,
@@ -1822,6 +1840,7 @@ export class SqliteContentLibraryRepository {
         id: input.item.id,
         title: input.item.title,
         sourceType: input.item.sourceType,
+        isSong: input.item.isSong,
         difficulty: input.item.difficulty,
         difficultyBadge: input.item.difficultyLabel,
         provenanceLabel: input.item.provenanceLabel,

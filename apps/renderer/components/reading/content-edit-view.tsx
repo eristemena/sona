@@ -7,7 +7,7 @@ import { hasKorean } from '@sona/domain/content/korean-text'
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
-import type { ContentBlockSummary, getLessonSource } from '../../lib/content-library-filters'
+import { getPartCountLabel, getPartName, type ContentBlockSummary, type getLessonSource } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
@@ -32,6 +32,8 @@ interface ContentEditViewProps {
   initialTitle: string
   initialDifficulty: RequiredDifficultyLevel
   initialBlocks: ContentBlockSummary[]
+  /** A song has lines, and all other lessons have sentences. */
+  isSong?: boolean
   source: ReturnType<typeof getLessonSource>
   onSave: (input: UpdateContentInput) => Promise<UpdateContentResult>
   onDiscard: () => void
@@ -42,6 +44,7 @@ export function ContentEditView({
   initialTitle,
   initialDifficulty,
   initialBlocks,
+  isSong = false,
   source,
   onSave,
   onDiscard,
@@ -208,7 +211,9 @@ export function ContentEditView({
 
   const lastId = blocks[blocks.length - 1]?.tempId
   const addAfterId = blocks.some((block) => block.tempId === currentId) ? currentId : lastId
+  const partName = getPartName({ isSong })
   const changes = describeChanges({
+    isSong,
     changed: blocks.filter(isEdited).length,
     added: blocks.filter(({ isNew }) => isNew).length,
     deleted: deletedBlockIds.length,
@@ -223,7 +228,7 @@ export function ContentEditView({
         </Button>
         <h1 className="hidden font-ko text-[20px] font-bold tablet:block">Edit lesson</h1>
         <p className="justify-self-end px-2 text-(--soft)">
-          {blocks.length} {blocks.length === 1 ? 'sentence' : 'sentences'}
+          {getPartCountLabel({ isSong }, blocks.length)}
         </p>
       </header>
 
@@ -262,24 +267,26 @@ export function ContentEditView({
 
         <div className="px-5 pb-10 pt-6 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9 desktop:pt-4">
           {blocks.length === 0 ? (
-            <p className="py-3 text-(--soft)">Add at least one sentence. Then you can save.</p>
+            <p className="py-3 text-(--soft)">Add at least one {partName}. Then you can save.</p>
           ) : null}
           {blocks.length === 0 || blocks[0]?.tempId === currentId ? (
-            <AddBlockButton label="Add a sentence at the start" onClick={() => handleAddBlock(-1)} />
+            <AddBlockButton label={`Add a ${partName} at the start`} onClick={() => handleAddBlock(-1)} partName={partName} />
           ) : null}
           {blocks.map((block, index) => (
             <div key={block.tempId} onFocus={() => setCurrentId(block.tempId)}>
               <EditBlockRow
                 block={block}
                 index={index}
+                isSong={isSong}
                 onDelete={() => handleDeleteBlock(block.tempId)}
                 onTextChange={(value) => handleBlockTextChange(block.tempId, value)}
                 {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
               />
               {block.tempId === addAfterId ? (
                 <AddBlockButton
-                  label={`Add a sentence after sentence ${index + 1}`}
+                  label={`Add a ${partName} after ${partName} ${index + 1}`}
                   onClick={() => handleAddBlock(index)}
+                  partName={partName}
                 />
               ) : null}
             </div>
@@ -341,19 +348,27 @@ export function ContentEditView({
 const isEdited = (block: EditBlock) => !block.isNew && block.korean !== block.originalKorean
 
 /** "1 sentence changed, 1 new." */
-function describeChanges(counts: { changed: number; added: number; deleted: number }): string | null {
-  const { added, changed, deleted } = counts
-  const sentences = (count: number) => (count === 1 ? 'sentence' : 'sentences')
+function describeChanges({
+  added,
+  changed,
+  deleted,
+  isSong,
+}: {
+  added: number
+  changed: number
+  deleted: number
+  isSong: boolean
+}): string | null {
   const parts: string[] = []
 
   if (changed > 0) {
-    parts.push(`${changed} ${sentences(changed)} changed`)
+    parts.push(`${getPartCountLabel({ isSong }, changed)} changed`)
   }
   if (added > 0) {
-    parts.push(parts.length > 0 ? `${added} new` : `${added} new ${sentences(added)}`)
+    parts.push(parts.length > 0 ? `${added} new` : `${added} new ${getPartName({ isSong }, added)}`)
   }
   if (deleted > 0) {
-    parts.push(parts.length > 0 ? `${deleted} deleted` : `${deleted} ${sentences(deleted)} deleted`)
+    parts.push(parts.length > 0 ? `${deleted} deleted` : `${getPartCountLabel({ isSong }, deleted)} deleted`)
   }
 
   return parts.length > 0 ? `${parts.join(', ')}.` : null
@@ -362,12 +377,14 @@ function describeChanges(counts: { changed: number; added: number; deleted: numb
 function EditBlockRow({
   block,
   index,
+  isSong,
   onDelete,
   onTextChange,
   textareaRef,
 }: {
   block: EditBlock
   index: number
+  isSong: boolean
   onDelete: () => void
   onTextChange: (value: string) => void
   textareaRef?: (el: HTMLTextAreaElement | null) => void
@@ -386,11 +403,11 @@ function EditBlockRow({
         {index + 1}
       </span>
       <GrowingTextarea
-        aria-label={`Sentence ${index + 1}`}
+        aria-label={`${isSong ? 'Line' : 'Sentence'} ${index + 1}`}
         className="w-full bg-transparent py-2 font-ko text-[19px] leading-[1.7] outline-none tablet:py-4 tablet:text-[24px]"
         lang="ko"
         onChange={(e) => onTextChange(e.target.value)}
-        placeholder="Write a Korean sentence"
+        placeholder={isSong ? 'Write a line' : 'Write a Korean sentence'}
         value={block.korean}
         {...(textareaRef ? { ref: textareaRef } : {})}
       />
@@ -400,7 +417,7 @@ function EditBlockRow({
         </span>
       ) : null}
       <button
-        aria-label={`Delete sentence ${index + 1}`}
+        aria-label={`Delete ${getPartName({ isSong })} ${index + 1}`}
         className="mt-1 grid size-11 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink) max-tablet:col-start-3 max-tablet:row-start-1 tablet:col-start-4 tablet:mt-3.5"
         onClick={onDelete}
         type="button"
@@ -411,7 +428,7 @@ function EditBlockRow({
   )
 }
 
-function AddBlockButton({ label, onClick }: { label: string; onClick: () => void }) {
+function AddBlockButton({ label, onClick, partName }: { label: string; onClick: () => void; partName: string }) {
   return (
     <Button
       aria-label={label}
@@ -420,7 +437,7 @@ function AddBlockButton({ label, onClick }: { label: string; onClick: () => void
       variant="plain"
     >
       <Plus aria-hidden="true" className="size-[18px]" />
-      Add a sentence here
+      Add a {partName} here
     </Button>
   )
 }

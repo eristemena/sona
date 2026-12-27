@@ -15,7 +15,8 @@ The product direction is intentionally narrow:
 
 **Lessons**
 
-- **Add a lesson** in five ways: practice sentences about a topic, a lesson from the words you reviewed last, pasted text, a web page, or a subtitle file (`.srt`)
+- **Add a lesson** in six ways: practice sentences about a topic, a lesson from the words you reviewed last, pasted text, a song, a web page, or a subtitle file (`.srt`)
+- **Songs** have their own place in the Library, and each line of a song stays one line
 - **Read and listen**: the voice reads each line and marks the word it says. It can go on, stop, or repeat after each line, in slow or normal speed
 - **Tap a word** for its meaning and grammar, hear only this word, or add it to your cards
 - **Meaning**: one tap shows what the whole line means

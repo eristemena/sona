@@ -33,7 +33,7 @@ beforeEach(() => {
   live = createSqliteConnection({ databasePath: path.join(data, "sona.db") });
   runShellMigrations(live, { web: true });
   live.exec(`
-    INSERT INTO content_library_items VALUES ('a', 'A', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
+    INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES ('a', 'A', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
     INSERT INTO content_blocks (id, content_item_id, sentence_ordinal, korean, difficulty, source_type, created_at)
       VALUES ('a:1', 'a', 1, '안녕하세요', 1, 'article', 1);
     INSERT INTO block_audio_assets

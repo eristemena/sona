@@ -39,7 +39,7 @@ const isReading = () => screen.findByRole("region", { name: "Reading view" });
 const topic = () => screen.getByRole("textbox", { name: "What should it be about?" });
 
 describe("the page", () => {
-  it("is a full page with five ways, and only the fields of the chosen one", async () => {
+  it("is a full page with six ways, and only the fields of the chosen one", async () => {
     const { choose } = await openPage();
     expect(document.title).toBe("Add a lesson - Sona");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -48,7 +48,8 @@ describe("the page", () => {
     expect(ways.map(({ textContent }) => textContent)).toEqual([
       "Make practice sentencesYou choose a topic",
       "From your cardsThe words you reviewed last",
-      "Paste Korean textAn article, a post, song words",
+      "Paste Korean textAn article or a post",
+      "Paste a songEach line stays one line",
       "From a web pageGive the address of an article",
       "Subtitle fileA Korean .srt from a drama",
     ]);

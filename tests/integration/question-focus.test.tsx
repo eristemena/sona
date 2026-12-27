@@ -110,7 +110,7 @@ describe("after a question, the focus is on the button that opened it", () => {
     await screen.findByRole("button", { name: "Open The first" });
 
     const dots = () => button("More options for The first");
-    const chooseDelete = () => user.keyboard("{Enter}{ArrowDown}{Enter}");
+    const chooseDelete = () => user.keyboard("{Enter}{ArrowDown}{ArrowDown}{Enter}");
     await closesTo(user, "Delete The first?", "Keep it", dots, chooseDelete);
 
     const remove = answers["content/deleteContent"]!;

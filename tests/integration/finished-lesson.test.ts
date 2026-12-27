@@ -24,7 +24,7 @@ afterEach(() => database.close());
 /** A lesson with this many sentences. The first number is not always 1 in the real data. */
 function addLesson(id: string, sentences: number, first = 0) {
   database
-    .prepare("INSERT INTO content_library_items VALUES (?, ?, 'article', 1, ?, 'x', 'x', 'x', 'x', 1)")
+    .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES (?, ?, 'article', 1, ?, 'x', 'x', 'x', 'x', 1)")
     .run(id, `Lesson ${id}`, id);
   for (let number = 1; number <= sentences; number += 1) {
     database

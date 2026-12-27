@@ -6,6 +6,7 @@ import type {
   GeneratePracticeSentencesInput,
   ImportSrtInput,
   SaveContentResult,
+  SetSongInput,
   UpdateContentInput,
   UpdateContentResult,
 } from "@sona/domain/contracts/content-library";
@@ -28,6 +29,8 @@ interface ContentActionsOptions {
 
 /** A delete that is refused, with the reason for the learner. */
 export class ContentDeleteRefusedError extends Error {}
+/** The same for a move into Songs, or out of it. */
+export class SongRefusedError extends Error {}
 
 /** Turns an error into a message for the learner. Database details stay out. */
 function plainMessage(error: unknown, fallback: string): string {
@@ -130,6 +133,15 @@ export function createContentActions({
         }
 
         throw error;
+      }
+    },
+    setSong(input: SetSongInput): void {
+      if (!contentRepository.setSong(input)) {
+        throw new SongRefusedError(
+          contentRepository.getContentBlocks(input.contentItemId).length === 0
+            ? "This lesson was already deleted."
+            : "A lesson that Sona made cannot be a song.",
+        );
       }
     },
     updateContent(input: UpdateContentInput): UpdateContentResult {

@@ -1,7 +1,7 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 
 import { CardWordsChangedError } from "@sona/services/content/card-lesson-service";
-import { ContentDeleteRefusedError } from "@sona/services/content/content-actions";
+import { ContentDeleteRefusedError, SongRefusedError } from "@sona/services/content/content-actions";
 import { ReviewAlreadyRecordedError, ReviewCardGoneError } from "@sona/services/content/daily-review-service";
 import { PaidLimitError } from "@sona/services/limits/paid-limit";
 import { ClaudeError } from "@sona/services/providers/claude-error";
@@ -15,7 +15,8 @@ export function registerErrorHandler(app: FastifyInstance) {
     if (
       error instanceof CardWordsChangedError ||
       error instanceof ReviewAlreadyRecordedError ||
-      error instanceof ContentDeleteRefusedError
+      error instanceof ContentDeleteRefusedError ||
+      error instanceof SongRefusedError
     ) {
       return send(409, error.message);
     }

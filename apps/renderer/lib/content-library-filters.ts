@@ -9,6 +9,7 @@ export const CONTENT_LIBRARY_FILTER_OPTIONS: Array<{ id: LibraryFilter; label: s
   { id: "article", label: "Articles" },
   { id: "srt", label: "Subtitles" },
   { id: "generated", label: "Generated" },
+  { id: "song", label: "Songs" },
 ];
 
 export type LibrarySortOption =
@@ -37,10 +38,14 @@ const SOURCE_TYPE_LABELS: Record<LibraryLesson["sourceType"], string> = {
   srt: "Subtitle",
 };
 
-export function getSourceTypeLabel(
-  sourceType: LibraryLesson["sourceType"],
-): string {
-  return SOURCE_TYPE_LABELS[sourceType];
+/** The word in its row. A song is only a song there, and its kind comes back with "Take out of Songs". */
+export function getKindLabel(lesson: Pick<LibraryLesson, "isSong" | "sourceType">): string {
+  return lesson.isSong ? "Song" : SOURCE_TYPE_LABELS[lesson.sourceType];
+}
+
+/** A song is only under "All" and "Songs". */
+export function fitsFilter(lesson: Pick<LibraryLesson, "isSong" | "sourceType">, filter: LibraryFilter): boolean {
+  return filter === "all" || (lesson.isSong ? filter === "song" : filter === lesson.sourceType);
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -76,6 +81,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, "all">, string> = {
   article: "No articles yet.",
   srt: "No subtitles yet.",
   generated: "No generated lessons yet.",
+  song: "No songs yet.",
 };
 
 export function getNothingFoundText(filter: LibraryFilter, search: string): string {
@@ -87,8 +93,14 @@ export function getNothingFoundText(filter: LibraryFilter, search: string): stri
   return EMPTY_FILTER_TEXT[filter];
 }
 
-export function getSentenceCountLabel(blockCount: number): string {
-  return `${blockCount} ${blockCount === 1 ? "sentence" : "sentences"}`;
+/** A song has lines, and all other lessons have sentences. */
+export function getPartName({ isSong }: { isSong: boolean }, count = 1): string {
+  return `${isSong ? "line" : "sentence"}${count === 1 ? "" : "s"}`;
+}
+
+/** "30 sentences", or "38 lines" for a song. */
+export function getPartCountLabel(lesson: { isSong: boolean }, count: number): string {
+  return `${count} ${getPartName(lesson, count)}`;
 }
 
 /** "added 3 August", only for lessons that have the same name as another one. */
@@ -133,12 +145,14 @@ export function applyContentLibraryQuery(input: {
   filter: LibraryFilter;
   search: string;
   sort: LibrarySortOption;
+  /** It stays at its place, also when it does not fit the filter any more. */
+  keptId?: string | null;
 }) {
   const normalizedSearch = input.search.trim().toLocaleLowerCase();
 
   const filteredItems = input.items.filter((item) => {
     const matchesFilter =
-      input.filter === "all" || item.sourceType === input.filter;
+      item.id === input.keptId || fitsFilter(item, input.filter);
     const haystack =
       `${item.title} ${item.provenanceLabel} ${item.provenanceDetail}`.toLocaleLowerCase();
     const matchesSearch =

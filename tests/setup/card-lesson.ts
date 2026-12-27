@@ -58,7 +58,7 @@ export function createStudy(answers: Array<() => Response | Promise<Response>> =
   const database = createSqliteConnection({ databasePath: ":memory:" });
   runShellMigrations(database, { web: true });
   database
-    .prepare("INSERT INTO content_library_items VALUES ('l1', 'Lesson', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1)")
+    .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES ('l1', 'Lesson', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1)")
     .run();
   database
     .prepare(

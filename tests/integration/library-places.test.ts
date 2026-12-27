@@ -19,7 +19,7 @@ afterEach(() => database.close());
 /** The numbers of the sentences have holes, as in the real data. */
 function addLesson(id: string, sentences: number, createdAt = 1) {
   database
-    .prepare("INSERT INTO content_library_items VALUES (?, ?, 'article', 1, ?, 'x', 'x', 'x', 'x', ?)")
+    .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES (?, ?, 'article', 1, ?, 'x', 'x', 'x', 'x', ?)")
     .run(id, `Lesson ${id}`, id, createdAt);
   for (let number = 1; number <= sentences; number += 1) {
     database

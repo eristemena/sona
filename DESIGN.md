@@ -335,21 +335,51 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - **Finished lesson:** all squares are red, and "finished" stands in `--red`, weight 600, in the place of "7 of 30". **New lesson:** all squares are empty, and it says "30 sentences" in `--soft`. (NOT DRAWN)
 - **Two lessons with the same name:** each of them shows its date in small `--soft` text after the name: "added 3 August". Add the year if it is not this year. Other rows show no date.
 - **A click on the row opens the lesson at once.** There is no side panel. The source of the lesson, which is in the panel today, moves to Edit lesson.
-- The three dots hold Edit and Delete. Delete asks first.
+- The three dots hold Edit, Move to Songs and Delete, see [Songs](#songs). Delete asks first.
 - If the list cannot load, the title is "Lessons" without a number, and there is no "add your first lesson" text.
-- Tabs: All, Articles, Subtitles, Generated. Search and sort stay on the same line.
+- Tabs: All, Articles, Subtitles, Generated, Songs. **They always stand on one line**, and nothing scrolls to the side.
+
+| Width | The tabs | Search and sort |
+|---|---|---|
+| Up to 350 px | 14 px letters. The free room is shared between the words, about 12 px each | Behind the search button |
+| 351 to 640 px | 16 px letters. The free room is shared, 14 px or more | The same |
+| 641 to 767 px | 12 px between the words | On a line of their own under the tabs |
+| 768 to 1199 px | 12 px between the words | On the same line. The search field is 140 px wide |
+| 1200 to 1299 px | 22 px between the words | On the same line. The title and "Add a lesson" stand above |
+| From 1300 px | 22 px between the words | All on one row. The search field gets narrower when there is less room |
+
+- Each tab is a button 44 px high. On a phone its area reaches to the middle of the space beside it, and "All" and "Songs" reach to the edge of the screen.
 - Sort: Last read **(NEW)**, Newest first, Oldest first, Name A to Z, Name Z to A. It starts with "Last read".
 - No lessons: "No lessons yet", what a lesson can be, and "Add a lesson". Nothing found: "No lessons found for …" with "Clear search". The search box keeps its text. An empty tab says "No subtitles yet." (or articles, or generated lessons) and has no "Clear search".
 - Phone: name, "7 of 30" and the three dots on one line, progress squares below. "Add" is a plus button.
 - **A lesson from your cards** is a normal row. While Sona makes it, "Sona is making a lesson from your cards." is the first row of the list, in `--ink` and as high as a lesson, and the lesson then comes by itself. When it failed, the row is 92 px high: "The lesson from your cards was not saved." in `--red`, the reason in `--soft`, "Try again" and "Close" on the right, or under the text on a phone. It stays until one of them is clicked. After "Close", the focus goes to the first lesson.
 - These two rows show with every filter and search, and also above "No lessons yet". The number of lessons does not count them.
 
+#### Songs
+
+- A song shows only under All and Songs. Its row says "Song, 초급" and "38 lines", or "1 line". "12 of 38" and "finished" stay the same.
+- **For a song the app says "line"** in the place of "sentence": in the Library, at Delete, on Today ("Read from line 7", "line 7 of 38") and in Edit lesson.
+- **No songs:** "No songs yet.", then in `--soft` "Paste a song, or open the menu of a lesson and choose “Move to Songs”.", and the outline button "Paste a song".
+- **The menu:** Edit, Move to Songs, Delete. For a song: Edit, Take out of Songs, Delete. It is 142 px high and at least 168 px wide, and opens upward when there is no room below. A generated lesson has only Edit and Delete.
+- There is no question first: the move is easy to take back.
+
+| After the tap | What the learner sees |
+|---|---|
+| The row still fits the tab (All) | It stays in its place. The kind changes to "Song". A red tick and "Moved" stand in the place of "3 of 28" |
+| The row does not fit any more | The number in the title changes at once. In the place of the row, and as high: a red tick, "“Rain in my shoes” is in Songs now." or "“...” is not in Songs any more.", and "Undo" |
+| "Undo" | The row is there again, without "Moved" |
+| The move or "Undo" did not work | All stays as it was. In `--red`: "The lesson was not moved. Try again." |
+| The lesson was deleted on another device | The row goes away |
+
+- "Moved" and the line with "Undo" stay until another tab is chosen, another lesson is moved, or the page is left. No timer.
+- When the last row of a tab leaves, the line with "Undo" stays. The text for an empty tab comes the next time.
+
 ### Add a lesson
 
 **Main action:** the button at the bottom. Its text says what will happen, for example "Make 10 sentences".
 
 - This is a full page, not a dialog. The back link goes to the Library.
-- Left: the five ways, in this order: Make practice sentences, From your cards, Paste Korean text, From a web page, Subtitle file.
+- Left: the six ways, in this order: Make practice sentences, From your cards, Paste Korean text, Paste a song, From a web page, Subtitle file.
 - Right: only the fields for the chosen way.
 
 | Way | Fields (all but From your cards have Level and an optional Title) |
@@ -357,6 +387,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 | Make practice sentences | Topic, number of sentences (5 to 30, start at 10) |
 | From your cards | None. It shows the words |
 | Paste Korean text | Text area |
+| Paste a song | Text area. Each line stays one line |
 | From a web page | Address |
 | Subtitle file | File button, also accepts a dropped `.srt` file |
 
@@ -365,8 +396,15 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - If Sona cannot make the lesson, the reason stands above the main button, once.
 - If the same lesson exists already, say so above the main button, and change the button to "Save it again".
 - File problems: "The file is empty.", "The file is larger than 1 MB. Choose a smaller one.", "Sona could not read this file." The button is disabled until there is a good file.
-- Phone: first the five ways, then the fields on a second step.
-- 641 to 1199 px: the five ways stand in two columns above the fields.
+- Phone: first the six ways, then the fields on a second step.
+- 641 to 1199 px: the six ways stand in two columns above the fields.
+
+**Paste a song.** The text field has the size and the letters of "Korean text".
+
+- Under the text: "14 lines." in `--ink`, then in `--soft` "Each line stays one line, and empty lines do not count." With an empty field only the second part. A long line that goes over two rows in the field is still one line.
+- **Title:** the empty field says "Uses the first line". Under it stands "For example: Title - Singer".
+- Button "Save the song", then "Saving...". If it fails: "The song was not saved."
+- **The same text exists already,** and that lesson is not a song: under the red text comes in `--soft` "You can move that lesson: choose “Move to Songs” in its menu in the Library."
 
 **From your cards.** Sona writes 10 easy sentences with up to 6 words that were just reviewed. There is nothing to choose.
 
@@ -504,6 +542,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 | "Make it again" works | "Writing..." in its place. Then a red check and "Made again" for 4 seconds |
 | "Make it again" fails | The reason in `--red` and "This one stays." |
 
+- **Lines that come back**, as in the chorus of a song: a breakdown counts for all lines of the lesson with the same Korean and the same meaning. It does not open by itself there.
 - It closes together with the meaning, and is closed when you come back to the line. An answer that comes later is saved and does not open by itself.
 - From 1200 px only the note scrolls. On a sheet, the note is up to 60% of the screen high while the breakdown is open, and the row with the X stays at the top. After a tap on the button the note is at its top.
 
@@ -515,7 +554,7 @@ Edit opens [Edit lesson](#edit-lesson).
 
 - The same page as Reading, without squares and without the audio bar. Typing in squares is slow, so sentences are normal lines, 24 px.
 - Each sentence is an input with its number, and a bin to remove it. A changed sentence says "Edited", a new one says "New".
-- "Add a sentence here" shows under the sentence you are in.
+- "Add a sentence here" shows under the sentence you are in. For a song it is "Add a line here", see [Songs](#songs).
 - On the right: title, where the lesson comes from, level, what changed, and the two buttons.
 - **The source** stands under the title, in `--soft`:
 
@@ -871,6 +910,7 @@ Keep it small and short.
 | Breakdown of a line | B opens it, and the meaning too when that is closed. B on an open breakdown closes only the breakdown. On "Try again" it tries again. While Claude writes, or with nothing to break down, it does nothing. E, Esc and the X close all of it. It also works with a Korean keyboard (ㅠ). Focus stays on the button. |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
+| Move to Songs | Focus stays on the three dots. When the row is gone, it goes to "Undo", and after "Undo" back to the three dots. A screen reader hears the sentence of the move, not "Moved". |
 
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
 - After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
@@ -911,6 +951,7 @@ Sona could not do these before the redesign.
 | Word list at the end of Review | Review | Later |
 | Listen and build | Home, its own page | Yes, on 27 December 2026. Nothing is saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
+| Songs | Library, Add a lesson | Yes, on 27 December 2026. Each line stays one line |
 
 ## Changes that are not in the list above
 

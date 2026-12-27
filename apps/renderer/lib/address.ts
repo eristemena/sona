@@ -4,8 +4,8 @@ import type { LibraryFilter } from '@sona/domain/contracts/content-library'
 
 import { hasTextToLose } from './unsaved-text'
 
-/** The five ways to add a lesson. */
-export type Way = 'sentences' | 'cards' | 'text' | 'web' | 'file'
+/** The six ways to add a lesson. */
+export type Way = 'sentences' | 'cards' | 'text' | 'song' | 'web' | 'file'
 
 export type Page =
   | { name: 'today' }
@@ -24,6 +24,7 @@ const WAYS: Record<Way, string> = {
   sentences: 'practice',
   cards: 'cards',
   text: 'text',
+  song: 'song',
   web: 'web-page',
   file: 'subtitles',
 }
@@ -31,6 +32,7 @@ const FILTERS: Record<Exclude<LibraryFilter, 'all'>, string> = {
   article: 'articles',
   srt: 'subtitles',
   generated: 'generated',
+  song: 'songs',
 }
 
 const keyOf = <Key extends string>(names: Record<Key, string>, name: string | null) =>

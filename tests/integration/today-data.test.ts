@@ -26,7 +26,7 @@ afterEach(() => database.close());
 /** A lesson with this many sentences. Its number is also the time it was made. */
 function addLesson(id: number, sentences: number) {
   database
-    .prepare("INSERT INTO content_library_items VALUES (?, ?, 'article', 1, 'x', 'x', 'x', 'x', 'x', ?)")
+    .prepare("INSERT INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES (?, ?, 'article', 1, 'x', 'x', 'x', 'x', 'x', ?)")
     .run(`l${id}`, `Lesson ${id}`, id);
   for (let number = 1; number <= sentences; number += 1) {
     database

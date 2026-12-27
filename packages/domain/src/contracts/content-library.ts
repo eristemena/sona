@@ -38,6 +38,13 @@ export interface CreateArticleFromPasteInput {
   text: string
   difficulty: RequiredDifficultyLevel
   confirmDuplicate?: boolean
+  /** Then each line stays one line. */
+  isSong?: boolean
+}
+
+export interface SetSongInput {
+  contentItemId: string
+  isSong: boolean
 }
 
 export interface CreateArticleFromUrlInput {

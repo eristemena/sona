@@ -147,6 +147,7 @@ export function createWebSonaApi(): WindowSona {
       getCardLesson: () => call('content/getCardLesson'),
       closeCardLesson: () => call('content/closeCardLesson'),
       deleteContent: (contentItemId) => call('content/deleteContent', contentItemId),
+      setSong: (input) => call('content/setSong', input),
       updateContent: (input) => call('content/updateContent', input),
     },
     reading: {

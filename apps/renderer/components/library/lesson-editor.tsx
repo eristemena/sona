@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { LibraryLesson, UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
-import { getLessonSource, type ContentBlockSummary } from '../../lib/content-library-filters'
+import { getLessonSource, getPartName, type ContentBlockSummary } from '../../lib/content-library-filters'
 import { explainError } from '../../lib/web-api'
 import { ContentEditView } from '../reading/content-edit-view'
 import { LessonFrame } from './lesson-frame'
@@ -16,6 +16,7 @@ interface LessonEditorProps {
 
 /** Loads the sentences, and then opens Edit lesson. */
 export function LessonEditor({ lesson, onBackToLibrary, onClose, onSave }: LessonEditorProps) {
+  const { isSong } = lesson
   const [blocks, setBlocks] = useState<ContentBlockSummary[] | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [loadCount, setLoadCount] = useState(0)
@@ -25,12 +26,12 @@ export function LessonEditor({ lesson, onBackToLibrary, onClose, onSave }: Lesso
     setErrorMessage(null)
     window.sona.content.getContentBlocks(lesson.id).then(
       (loaded) => active && setBlocks(loaded),
-      (error: unknown) => active && setErrorMessage(explainError(error, 'The sentences could not be loaded.')),
+      (error: unknown) => active && setErrorMessage(explainError(error, `The ${getPartName({ isSong }, 2)} could not be loaded.`)),
     )
     return () => {
       active = false
     }
-  }, [lesson.id, loadCount])
+  }, [isSong, lesson.id, loadCount])
 
   if (blocks) {
     return (
@@ -39,6 +40,7 @@ export function LessonEditor({ lesson, onBackToLibrary, onClose, onSave }: Lesso
         initialBlocks={blocks}
         initialDifficulty={lesson.difficulty}
         initialTitle={lesson.title}
+        isSong={isSong}
         onDiscard={onClose}
         onSave={onSave}
         source={getLessonSource(lesson)}

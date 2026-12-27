@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
 import { splitKoreanArticleSentences } from '@sona/domain/content/sentence-splitter'
+import { splitSongLines } from '@sona/domain/content/song-lines'
 import type {
   LibraryLesson,
   RequiredDifficultyLevel,
@@ -12,7 +13,7 @@ import type {
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { addAddress, go, goBack, type Way } from '../../lib/address'
-import { getSentenceCountLabel } from '../../lib/content-library-filters'
+import { getPartCountLabel } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import type { SaveLesson } from '../../lib/use-content-library'
 import { useIsPhone } from '../../lib/use-is-phone'
@@ -30,7 +31,8 @@ import { SubtitleFile, type ReadFile } from './subtitle-file'
 export const WAYS: Array<{ id: Way; name: string; text: string }> = [
   { id: 'sentences', name: 'Make practice sentences', text: 'You choose a topic' },
   { id: 'cards', name: 'From your cards', text: 'The words you reviewed last' },
-  { id: 'text', name: 'Paste Korean text', text: 'An article, a post, song words' },
+  { id: 'text', name: 'Paste Korean text', text: 'An article or a post' },
+  { id: 'song', name: 'Paste a song', text: 'Each line stays one line' },
   { id: 'web', name: 'From a web page', text: 'Give the address of an article' },
   { id: 'file', name: 'Subtitle file', text: 'A Korean .srt from a drama' },
 ]
@@ -73,7 +75,7 @@ interface AddLessonPageProps {
   way: Way | null
 }
 
-/** Five ways to add a lesson, one at a time. On a phone, the ways come first and then the fields. */
+/** Six ways to add a lesson, one at a time. On a phone, the ways come first and then the fields. */
 export function AddLessonPage({
   lessons,
   onAdded,
@@ -92,7 +94,7 @@ export function AddLessonPage({
   const [difficulty, setDifficulty] = useState<RequiredDifficultyLevel>(1)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   /** Set when the same lesson exists already. The next click saves it again. */
-  const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null)
+  const [duplicate, setDuplicate] = useState<{ message: string; canMove: boolean } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
@@ -106,13 +108,18 @@ export function AddLessonPage({
   }, [])
 
   const deferredText = useDeferredValue(text)
-  const textCount = useMemo(() => splitKoreanArticleSentences(deferredText).length, [deferredText])
   // A subtitle file is still on the computer.
   const hasNewText = [text, address, topic, title].some((value) => value.trim() !== '')
   const isLoginEnded = useUnsavedText(hasNewText, isSaving)
 
   const isFirstStep = isPhone && chosenWay === null
   const way = chosenWay ?? 'sentences'
+  const isSong = way === 'song'
+  // As the server cuts it.
+  const textCount = useMemo(
+    () => (isSong ? splitSongLines(deferredText) : splitKoreanArticleSentences(deferredText)).length,
+    [deferredText, isSong],
+  )
 
   // The button that had the focus is gone on a phone.
   useEffect(() => {
@@ -125,7 +132,7 @@ export function AddLessonPage({
 
   const forgetMessages = useCallback(() => {
     setErrorMessage(null)
-    setDuplicateMessage(null)
+    setDuplicate(null)
   }, [])
   // Also after Back in the browser.
   useEffect(forgetMessages, [chosenWay, forgetMessages])
@@ -140,7 +147,7 @@ export function AddLessonPage({
 
   const shared = {
     difficulty,
-    confirmDuplicate: duplicateMessage !== null,
+    confirmDuplicate: duplicate !== null,
     ...(title.trim() ? { title: title.trim() } : {}),
   }
   const form: {
@@ -168,6 +175,15 @@ export function AddLessonPage({
       working: 'Saving...',
       failure: 'The text was not saved.',
       send: (contentApi: WindowSona['content']) => contentApi.createArticleFromPaste({ text, ...shared }),
+    },
+    song: {
+      isReady: splitSongLines(text).length > 0,
+      title: 'Uses the first line',
+      button: 'Save the song',
+      working: 'Saving...',
+      failure: 'The song was not saved.',
+      send: (contentApi: WindowSona['content']) =>
+        contentApi.createArticleFromPaste({ text, isSong: true, ...shared }),
     },
     web: {
       isReady: address.trim() !== '',
@@ -199,10 +215,15 @@ export function AddLessonPage({
     if (result.ok) {
       onAdded(result.item.id, isOpen.current)
     } else if (result.reason === 'duplicate-warning') {
-      const same = lessons.find(({ id }) => result.matchingItemIds.includes(id))
-      setDuplicateMessage(`You have this text already${same ? `, in the lesson “${same.title}”` : ''}.`)
+      const all = lessons.filter(({ id }) => result.matchingItemIds.includes(id))
+      const canMove = (lesson: LibraryLesson) => lesson.sourceType !== 'generated'
+      const same = all.find((lesson) => lesson.isSong) ?? all.find(canMove) ?? all[0]
+      setDuplicate({
+        message: `You have this text already${same ? `, in the lesson “${same.title}”` : ''}.`,
+        canMove: isSong && same !== undefined && !same.isSong && canMove(same),
+      })
     } else {
-      setDuplicateMessage(null)
+      setDuplicate(null)
       // A login that ended has its own message.
       setErrorMessage(hasLoginEnded() ? null : result.message)
     }
@@ -318,9 +339,9 @@ export function AddLessonPage({
                 </div>
                 <SentenceCount onChange={change(setCount)} value={count} />
               </>
-            ) : way === 'text' ? (
+            ) : way === 'text' || isSong ? (
               <div>
-                <Field label={<span className="text-[17px]">Korean text</span>}>
+                <Field label={<span className="text-[17px]">{isSong ? 'Song text' : 'Korean text'}</span>}>
                   <textarea
                     className={cn(
                       mainFieldClassName,
@@ -332,7 +353,18 @@ export function AddLessonPage({
                   />
                 </Field>
                 <p className="mt-2.5 min-h-6 text-(--soft)">
-                  {textCount > 0 ? getSentenceCountLabel(textCount) : null}
+                  {isSong ? (
+                    <>
+                      {textCount > 0 ? (
+                        <>
+                          <span className="text-(--ink)">{getPartCountLabel({ isSong }, textCount)}.</span>{' '}
+                        </>
+                      ) : null}
+                      Each line stays one line, and empty lines do not count.
+                    </>
+                  ) : textCount > 0 ? (
+                    getPartCountLabel({ isSong }, textCount)
+                  ) : null}
                 </p>
               </div>
             ) : way === 'web' ? (
@@ -362,27 +394,44 @@ export function AddLessonPage({
               />
             </div>
 
-            <Field
-              label={
-                <span className="text-[17px]">
-                  Title <span className="font-normal text-(--soft)">(optional)</span>
-                </span>
-              }
-            >
-              <input
-                className={cn(fieldClassName, 'text-[18px]')}
-                maxLength={300}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={form.title}
-                type="text"
-                value={title}
-              />
-            </Field>
+            <div>
+              <Field
+                label={
+                  <span className="text-[17px]">
+                    Title <span className="font-normal text-(--soft)">(optional)</span>
+                  </span>
+                }
+              >
+                <input
+                  aria-describedby={isSong ? 'song-title-help' : undefined}
+                  className={cn(fieldClassName, 'text-[18px]')}
+                  maxLength={300}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder={form.title}
+                  type="text"
+                  value={title}
+                />
+              </Field>
+              {isSong ? (
+                <p className="mt-2 text-(--soft)" id="song-title-help">
+                  For example: Title - Singer
+                </p>
+              ) : null}
+            </div>
 
             <div className="space-y-4 max-tablet:mt-auto">
-              {duplicateMessage ? (
-                <ErrorMessage className="text-[17px]">
-                  <KoreanText>{duplicateMessage}</KoreanText>
+              {duplicate ? (
+                <ErrorMessage
+                  className="text-[17px]"
+                  help={
+                    duplicate.canMove ? (
+                      <span className="text-[16px]">
+                        You can move that lesson: choose “Move to Songs” in its menu in the Library.
+                      </span>
+                    ) : null
+                  }
+                >
+                  <KoreanText>{duplicate.message}</KoreanText>
                 </ErrorMessage>
               ) : null}
               {way === 'web' ? null : error}
@@ -394,7 +443,7 @@ export function AddLessonPage({
                   variant="primary"
                   working={isSaving && form.working}
                 >
-                  {duplicateMessage ? 'Save it again' : form.button}
+                  {duplicate ? 'Save it again' : form.button}
                 </Button>
                 {way === 'sentences' && !error ? (
                   <p className="text-(--soft) max-tablet:hidden">

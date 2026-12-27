@@ -13,9 +13,10 @@ import { LINE_TEXTS } from "./line-text-repository.js";
 
 /** A line as it is now. */
 export interface FoundLine extends Omit<LineToBreakDown, "meaning"> {
+  contentItemId: string;
   /** The saved one of this Korean, or null. */
   meaning: string | null;
-  /** Null when there is none, or when it was made from another Korean or another meaning. */
+  /** The newest one that was made in this lesson from this Korean and this meaning, or null. */
   breakdown: ShownBreakdown | null;
 }
 
@@ -31,7 +32,10 @@ interface FoundRow {
 const LINES_BEFORE = 2;
 const LINES_AFTER = 1;
 
-/** The lines of a lesson, each with its meaning and with the breakdown that still belongs to both. */
+/**
+ * The lines of a lesson, each with its meaning and with the breakdown that belongs to both. Equal lines share it, so the
+ * chorus of a song is paid once. It counts by what it was made from, not by what its own line says now.
+ */
 function listLines(
   database: Database.Database,
   contentItemId: string,
@@ -41,13 +45,22 @@ function listLines(
   return database
     .prepare(
       `
+        WITH saved AS (
+          SELECT rows.korean, rows.meaning, rows.is_good, rows.content,
+            -- Two in the same millisecond: the last one that was written has the highest rowid.
+            ROW_NUMBER() OVER (
+              PARTITION BY rows.korean, rows.meaning ORDER BY rows.created_at DESC, rows.rowid DESC
+            ) AS place
+          FROM line_breakdowns AS rows
+          JOIN content_blocks AS owners ON owners.id = rows.block_id
+          WHERE owners.content_item_id = @contentItemId AND rows.language = @language AND rows.form = @form
+        )
         SELECT blocks.id, blocks.korean, texts.${text} AS meaning, saved.is_good AS isGood, saved.content
         FROM content_blocks AS blocks
         LEFT JOIN ${table} AS texts
           ON texts.block_id = blocks.id AND texts.korean = blocks.korean
-        LEFT JOIN line_breakdowns AS saved
-          ON saved.block_id = blocks.id AND saved.language = @language AND saved.form = @form
-          AND saved.korean = blocks.korean AND saved.meaning = texts.${text}
+        LEFT JOIN saved
+          ON saved.place = 1 AND saved.korean = blocks.korean AND saved.meaning = texts.${text}
         WHERE blocks.content_item_id = @contentItemId
         ORDER BY blocks.sentence_ordinal
       `,
@@ -79,7 +92,10 @@ export class SqliteLineBreakdownRepository {
       .prepare("SELECT content_item_id FROM content_blocks WHERE id = ?")
       .pluck()
       .get(blockId) as string | undefined;
-    const lines = contentItemId === undefined ? [] : listLines(this.database, contentItemId, language);
+    if (contentItemId === undefined) {
+      return null;
+    }
+    const lines = listLines(this.database, contentItemId, language);
     const place = lines.findIndex(({ id }) => id === blockId);
     const line = lines[place];
     if (!line) {
@@ -87,6 +103,7 @@ export class SqliteLineBreakdownRepository {
     }
     const koreanOf = (from: number, to: number) => lines.slice(Math.max(0, from), to).map(({ korean }) => korean);
     return {
+      contentItemId,
       korean: line.korean,
       meaning: line.meaning,
       before: koreanOf(place - LINES_BEFORE, place),
@@ -105,16 +122,16 @@ export class SqliteLineBreakdownRepository {
     );
   }
 
-  /** Writes only when the line still has this Korean and this meaning. All in one step, so nothing can change in between. */
+  /** Writes only when the line still has this Korean and this meaning, and says if it did. All in one step, so nothing can change in between. */
   save(
     blockId: string,
     { korean, meaning }: Pick<LineToBreakDown, "korean" | "meaning">,
     language: MeaningLanguage,
     result: BreakdownResult,
     modelId: string,
-  ): void {
+  ): boolean {
     const { table, text } = LINE_TEXTS[language];
-    this.database
+    const { changes } = this.database
       .prepare(
         `
           INSERT OR REPLACE INTO line_breakdowns
@@ -137,5 +154,6 @@ export class SqliteLineBreakdownRepository {
         modelId,
         createdAt: Date.now(),
       });
+    return changes > 0;
   }
 }

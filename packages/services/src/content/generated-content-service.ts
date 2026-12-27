@@ -192,6 +192,7 @@ export class GeneratedContentService {
         id: contentItemId,
         title,
         sourceType: "generated",
+        isSong: false,
         difficulty: input.validatedDifficulty,
         difficultyLabel: toDifficultyBadge(input.validatedDifficulty),
         provenanceLabel: "Generation request",

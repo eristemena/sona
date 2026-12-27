@@ -34,7 +34,7 @@ function toVersionBefore() {
 
 function addCards(...ids: string[]) {
   database.exec(`
-    INSERT OR IGNORE INTO content_library_items VALUES ('l', 'L', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
+    INSERT OR IGNORE INTO content_library_items (id, title, source_type, difficulty, source_locator, provenance_label, provenance_detail, search_text, duplicate_check_text, created_at) VALUES ('l', 'L', 'article', 1, 'x', 'x', 'x', 'x', 'x', 1);
     INSERT OR IGNORE INTO content_blocks (id, content_item_id, sentence_ordinal, korean, difficulty, source_type, created_at)
       VALUES ('l:1', 'l', 1, '안녕하세요', 1, 'article', 1);
   `);

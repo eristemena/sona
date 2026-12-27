@@ -121,13 +121,17 @@ export function extractArticleSource(html: string): { title: string | null; text
   }
 }
 
-function deriveTitleFromText(text: string): string {
-  const firstSentence = splitKoreanArticleSentences(text)[0] ?? normalizeArticleText(text)
-  if (!firstSentence) {
-    return 'Imported article'
-  }
+/** The first sentence of a text, or the first line of a song. */
+function shortenTitle(first: string): string {
+  return first.length > 48 ? `${first.slice(0, 45).trimEnd()}...` : first
+}
 
-  return firstSentence.length > 48 ? `${firstSentence.slice(0, 45).trimEnd()}...` : firstSentence
+function deriveTitleFromText(text: string): string {
+  return shortenTitle(splitKoreanArticleSentences(text)[0] ?? normalizeArticleText(text)) || 'Imported article'
+}
+
+export function deriveSongTitle(providedTitle: string | undefined, firstLine: string): string {
+  return providedTitle?.trim() || shortenTitle(firstLine)
 }
 
 function deriveTitleFromUrl(url: string): string | null {

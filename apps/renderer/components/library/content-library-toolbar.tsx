@@ -26,7 +26,7 @@ interface ContentLibraryToolbarProps {
   onSortChange: (sort: LibrarySortOption) => void
 }
 
-/** The top of the sheet: one line on a computer, two on a tablet. On a phone, search and sort are behind a button. */
+/** The top of the sheet: one line from 1300 px, two from 768 px and three from 641 px. On a phone, search and sort are behind a button. */
 export function ContentLibraryToolbar({
   activeFilter,
   activeSort,
@@ -50,10 +50,11 @@ export function ContentLibraryToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 tablet:gap-x-7 tablet:gap-y-3 tablet:pb-3 desktop:flex-nowrap desktop:pb-5 min-[1440px]:gap-x-8">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 tablet:gap-x-7 tablet:gap-y-3 tablet:pb-3 min-[1300px]:flex-nowrap min-[1300px]:pb-5 min-[1440px]:gap-x-8">
+      {/* On a tablet it is so wide that only "Add a lesson" fits beside it. The filters start a new line. */}
       <h1
         aria-live="polite"
-        className="mr-auto whitespace-nowrap font-ko text-[28px] font-bold leading-[1.25] tablet:text-[32px] desktop:mr-0"
+        className="mr-auto whitespace-nowrap font-ko text-[28px] font-bold leading-[1.25] tablet:text-[32px] tablet:max-[1300px]:basis-[calc(100%-220px)] min-[1300px]:mr-0"
       >
         {totalCount === null
           ? 'Lessons'
@@ -72,7 +73,7 @@ export function ContentLibraryToolbar({
         <Search aria-hidden="true" className="size-[23px]" />
       </Button>
       <Button
-        className="min-h-[46px] px-[18px] text-[16px] max-tablet:size-11 max-tablet:min-h-0 max-tablet:px-0 desktop:order-last"
+        className="min-h-[46px] px-[18px] text-[16px] max-tablet:size-11 max-tablet:min-h-0 max-tablet:px-0 min-[1300px]:order-last"
         onClick={onOpenAddContent}
         variant="primary"
       >
@@ -82,7 +83,8 @@ export function ContentLibraryToolbar({
 
       <div
         aria-label="Kind of lesson"
-        className="-ml-1.5 flex shrink-0 max-tablet:order-last max-tablet:shrink max-tablet:w-full max-desktop:mr-auto tablet:gap-x-2.5"
+        // The buttons have no gap between them, and the outer ones reach to the edge of a phone.
+        className="flex max-tablet:order-last max-tablet:-mx-5 max-tablet:w-[calc(100%+40px)] max-tablet:max-[351px]:text-[14px] tablet:-ml-5 tablet:mr-auto tablet:max-[768px]:w-full tablet:shrink-0 min-[1300px]:mr-0"
         role="group"
       >
         {CONTENT_LIBRARY_FILTER_OPTIONS.map((option) => {
@@ -92,9 +94,11 @@ export function ContentLibraryToolbar({
             <button
               aria-pressed={isActive}
               className={cn(
-                'min-h-11 min-w-11 whitespace-nowrap px-1.5 max-tablet:px-2',
-                // The first word stands above the names of the lessons. Its button stays wide enough for a finger.
-                'max-desktop:first:text-left max-tablet:first:pl-1.5',
+                'min-h-11 whitespace-nowrap tablet:px-1.5 desktop:px-[11px]',
+                // The first word stands above the names of the lessons, and its button is wide enough for a finger.
+                'first:pl-5 tablet:first:pl-5',
+                // On a phone all spaces between the words are equal. A button has half of the space on each side.
+                'max-tablet:flex-[2_0_auto] max-tablet:first:flex-[1_0_auto] max-tablet:first:text-left max-tablet:last:flex-[1_0_auto] max-tablet:last:pr-5 max-tablet:last:text-right',
                 isActive ? 'font-semibold text-(--ink)' : 'font-medium text-(--soft) hover:text-(--ink)',
               )}
               key={option.id}
@@ -109,11 +113,11 @@ export function ContentLibraryToolbar({
 
       <div
         className={cn(
-          'flex min-w-0 items-center gap-x-5 max-tablet:w-full desktop:ml-auto desktop:flex-1 desktop:justify-end',
+          'flex min-w-0 items-center gap-x-5 max-[768px]:w-full min-[1300px]:ml-auto min-[1300px]:flex-1 min-[1300px]:justify-end',
           !isSearchOpen && !search && 'max-tablet:hidden',
         )}
       >
-        <span className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 border-b-[1.5px] border-(--ink) text-(--soft) tablet:w-[160px] desktop:max-w-[210px]">
+        <span className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 border-b-[1.5px] border-(--ink) text-(--soft) min-[768px]:w-[140px] desktop:w-[210px] min-[1300px]:max-w-[210px]">
           <Search aria-hidden="true" className="size-[18px] shrink-0" />
           <input
             aria-label="Search library"

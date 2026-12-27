@@ -182,15 +182,6 @@ describe("one tap", () => {
     expect(rows().map(({ language }) => language).sort()).toEqual(["en", "id"]);
   });
 
-  it("two equal lines each have their own", async () => {
-    const { blockIds } = await withMeanings(["비가 와요.", "비가 와요."]);
-    await breakDown(blockIds[0]!);
-    expect(rows()).toHaveLength(1);
-    await breakDown(blockIds[1]!);
-    expect(rows()).toHaveLength(2);
-    expect(breakdownsAsked()).toHaveLength(2);
-  });
-
   it("a line without Korean asks nothing", async () => {
     const [first] = server.lesson(["Hello there."]).blockIds;
     expect((await server.post("reading/ensureBreakdown", { blockId: first, language: "id", again: false })).statusCode).not.toBe(200);
@@ -407,6 +398,218 @@ describe("make it again", () => {
     server.answerWith(goodAnswer);
     expect((await breakDown(first, "id", true)).kind).toBe("breakdown");
     expect(rows()[0]).toMatchObject({ is_good: 1 });
+  });
+});
+
+describe("lines that come back in a lesson", () => {
+  const CHORUS = ["비가 와요.", "우산이 있어요.", "비가 와요."];
+  const RAIN = "Hujan turun.";
+  const reasonOf = (answer: any) => answer.breakdown.rows[0].reason;
+  const shownReasons = async (id: string, language: MeaningLanguage = "id") =>
+    (await open(id, language)).map(({ breakdown }) => (breakdown === "nothing" ? breakdown : breakdown?.rows[0].reason));
+  const setMeaning = (blockId: string, meaning: string) =>
+    server.database.prepare("UPDATE line_indonesian SET indonesian = ? WHERE block_id = ?").run(meaning, blockId);
+  /** The first line and the last one are equal, also in their meaning. */
+  async function withChorus(lines = CHORUS) {
+    const lesson = await withMeanings(lines);
+    const last = lesson.blockIds.at(-1)!;
+    setMeaning(lesson.first, RAIN);
+    setMeaning(last, RAIN);
+    return { ...lesson, last };
+  }
+
+  it("share one breakdown, and it is paid once and saved once", async () => {
+    const { first, id, last } = await withChorus();
+    const answer = await breakDown(first);
+    expect(await breakDown(last)).toEqual(answer);
+    expect(breakdownsAsked()).toHaveLength(1);
+    expect(rows().map(({ block_id }) => block_id)).toEqual([first]);
+    expect((await open(id)).map(({ breakdown }) => breakdown)).toEqual([answer.breakdown, undefined, answer.breakdown]);
+  });
+
+  it("one from before counts too, also from a later line and from another model", async () => {
+    const { first, last } = await withChorus();
+    await breakDown(last);
+    server.database.exec(`UPDATE ${TABLE} SET created_at = 1, model_id = 'old'`);
+    expect((await breakDown(first)).kind).toBe("breakdown");
+    expect(breakdownsAsked()).toHaveLength(1);
+  });
+
+  it.each<[string, string[], (lesson: { first: string; last: string }) => unknown]>([
+    ["another sign", ["비가 와요.", "우산이 있어요.", "비가 와요!"], () => {}],
+    ["another meaning", CHORUS, ({ last }) => setMeaning(last, "Hujan.")],
+    ["an old form", CHORUS, () => server.database.exec(`UPDATE ${TABLE} SET form = form + 1`)],
+  ])("with %s, each line has its own", async (_name, lines, change) => {
+    const { first, id, last } = await withChorus(lines);
+    await breakDown(first);
+    change({ first, last });
+    expect((await open(id))[2]).not.toHaveProperty("breakdown");
+    await breakDown(last);
+    expect(breakdownsAsked()).toHaveLength(2);
+    expect(rows()).toHaveLength(2);
+  });
+
+  it("each language and each lesson has its own", async () => {
+    const { first, id, last } = await withChorus();
+    await breakDown(first);
+    await server.api("reading/ensureLineText", { blockId: first, language: "en" });
+    server.database.exec(`UPDATE line_english SET english = '${RAIN}'`);
+    expect(await shownReasons(id, "en")).toEqual([undefined, undefined, undefined]);
+    await breakDown(last, "en");
+    expect(breakdownsAsked()).toHaveLength(2);
+
+    server.answerWith(goodAnswer);
+    const other = server.lesson(CHORUS);
+    await server.api("reading/ensureLineText", { blockId: other.blockIds[0], language: "id" });
+    setMeaning(other.blockIds[0]!, RAIN);
+    expect((await open(other.id))[0]).not.toHaveProperty("breakdown");
+    await breakDown(other.blockIds[0]!);
+    expect(breakdownsAsked()).toHaveLength(3);
+  });
+
+  it("the newest one counts for both, also in the same millisecond", async () => {
+    const { first, id, last } = await withChorus();
+    await breakDown(first);
+    for (const [line, reason] of [[last, "Alasan kedua."], [first, "Alasan ketiga."], [last, "Alasan keempat."]] as const) {
+      answerWithReason(reason);
+      await breakDown(line, "id", true);
+      server.database.exec(`UPDATE ${TABLE} SET created_at = 5`);
+      expect(await shownReasons(id)).toEqual([reason, undefined, reason]);
+      expect([reasonOf(await breakDown(first)), reasonOf(await breakDown(last))]).toEqual([reason, reason]);
+    }
+    expect(rows()).toHaveLength(2);
+
+    // The older one counts again when the line of the newest one goes away.
+    await server.api("content/updateContent", { contentItemId: id, blockOps: [{ op: "delete", blockId: last }] });
+    expect(await shownReasons(id)).toEqual(["Alasan ketiga.", undefined]);
+  });
+
+  it("a newer \"nothing to break down\" counts too, and a newer breakdown after it", async () => {
+    const { first, id, last } = await withChorus();
+    await breakDown(first);
+    server.answerWith(() => ({ good: false, words: [], verbs: [], rows: [], note: "", exercise: false }));
+    await breakDown(last, "id", true);
+    expect(await shownReasons(id)).toEqual(["nothing", undefined, "nothing"]);
+    answerWithReason("Alasan baru.");
+    await breakDown(first, "id", true);
+    expect(await shownReasons(id)).toEqual(["Alasan baru.", undefined, "Alasan baru."]);
+  });
+
+  it("an edit of the first line leaves the breakdown to the other one", async () => {
+    const { first, id, last } = await withChorus();
+    await breakDown(first);
+    await edit(id, first, "눈이 와요.");
+    expect(await shownReasons(id)).toEqual([undefined, undefined, expect.any(String)]);
+    expect((await breakDown(last)).kind).toBe("breakdown");
+    expect(breakdownsAsked()).toHaveLength(1);
+  });
+
+  it("without the line that has it, the other one asks once more, and \"Clear\" empties both", async () => {
+    const { first, id, last } = await withChorus();
+    await breakDown(first);
+    await server.api("content/updateContent", { contentItemId: id, blockOps: [{ op: "delete", blockId: first }] });
+    expect(await shownReasons(id)).toEqual([undefined, undefined]);
+    await breakDown(last);
+    expect(breakdownsAsked()).toHaveLength(2);
+    await server.api("settings/clearAnnotationCache");
+    expect(await shownReasons(id)).toEqual([undefined, undefined]);
+  });
+
+  it.each([false, true])("two taps at the same time are one request, with \"Make it again\": %s", async (again) => {
+    const { first, last } = await withChorus();
+    if (again) {
+      await breakDown(first);
+    }
+    const before = breakdownsAsked().length;
+    const release = holdBreakdown((one) =>
+      goodBreakdown(lineOf(one.question), meaningOfLine(one.question), one.language, "Alasan bersama."),
+    );
+    const both = Promise.all([breakDown(first, "id", again), breakDown(last, "id", again)]);
+    await untilAsked(before + 1);
+    release();
+    expect((await both).map(reasonOf)).toEqual(["Alasan bersama.", "Alasan bersama."]);
+    expect(breakdownsAsked()).toHaveLength(before + 1);
+    expect(rows().map(({ block_id }) => block_id)).toEqual([first]);
+  });
+
+  it("two taps at the same time with another meaning, or in another lesson, are two requests", async () => {
+    const { first, last } = await withChorus();
+    setMeaning(last, "Hujan.");
+    const other = await withChorus();
+    const release = holdBreakdown();
+    const all = Promise.all([first, last, other.first].map((blockId) => breakDown(blockId)));
+    // All three wait already.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    expect((await all).map(({ kind, meaning }) => [kind, meaning])).toEqual([
+      ["breakdown", RAIN],
+      ["breakdown", "Hujan."],
+      ["breakdown", RAIN],
+    ]);
+    expect(breakdownsAsked()).toHaveLength(3);
+    expect(rows().map(({ block_id }) => block_id).sort()).toEqual([first, last, other.first].sort());
+  });
+
+  it("two taps before there is a meaning are one request for the meanings and one for the breakdown", async () => {
+    const { blockIds } = server.lesson(CHORUS);
+    server.answerWith((one) =>
+      one.kind === "lines"
+        ? { lines: one.items.map(({ korean, number }) => ({ number, firstWord: korean.split(" ")[0], indonesian: RAIN })) }
+        : goodAnswer(one),
+    );
+    const [one, two] = await Promise.all([breakDown(blockIds[0]!), breakDown(blockIds[2]!)]);
+    expect(one).toEqual(two);
+    expect(asked()).toEqual(["lines id", "breakdown id"]);
+  });
+
+  it.each([
+    ["edited", false],
+    ["deleted", false],
+    ["edited", true],
+    ["deleted", true],
+  ])("the first line is %s while Claude writes: the other one gets it, and it is saved there. Again: %s", async (change, again) => {
+    const { first, id, last } = await withChorus();
+    if (again) {
+      await breakDown(last);
+    }
+    const before = breakdownsAsked().length;
+    const release = holdBreakdown((one) =>
+      goodBreakdown(lineOf(one.question), meaningOfLine(one.question), one.language, "Alasan bersama."),
+    );
+    const one = breakDown(first, "id", again);
+    await untilAsked(before + 1);
+    const two = breakDown(last, "id", again);
+    // The second tap waits already.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await (change === "edited"
+      ? edit(id, first, "눈이 와요.")
+      : server.api("content/updateContent", { contentItemId: id, blockOps: [{ op: "delete", blockId: first }] }));
+    release();
+    expect(await one).toEqual({ kind: "changed" });
+    expect(reasonOf(await two)).toBe("Alasan bersama.");
+    expect(breakdownsAsked()).toHaveLength(before + 1);
+    expect(rows().map(({ block_id }) => block_id)).toEqual([last]);
+    expect((await shownReasons(id)).at(-1)).toBe("Alasan bersama.");
+  });
+
+  it("\"Clear\" while both wait: both get the answer, and nothing is saved", async () => {
+    const { first, last } = await withChorus();
+    const release = holdBreakdown();
+    const both = Promise.all([breakDown(first), breakDown(last)]);
+    await untilAsked();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await server.api("settings/clearAnnotationCache");
+    release();
+    expect((await both).map(({ kind }) => kind)).toEqual(["breakdown", "breakdown"]);
+    expect(rows()).toEqual([]);
+  });
+
+  it("a request that fails fails for both, and the next tap asks again", async () => {
+    const { first, last } = await withChorus();
+    server.answerWith(() => claudeFailure(529));
+    expect(await Promise.all([refusal(first), refusal(last)])).toEqual(Array(2).fill("Claude does not answer. Try again later."));
+    server.answerWith(goodAnswer);
+    expect((await breakDown(last)).kind).toBe("breakdown");
   });
 });
 
