@@ -1,27 +1,38 @@
 # Sona
 
-Sona is a private Korean study web app. The repository is a TypeScript monorepo containing a small Fastify server with a Next.js static-export renderer, local SQLite persistence, Azure Speech for the Korean voice, and the Claude API for new lessons, words and grammar.
+Sona is a private web app to learn Korean by reading and listening. One learner uses it, on a computer and on a phone, and it runs on the learner's own server.
+
+It is a TypeScript monorepo: a small Fastify server, a Next.js static export for the pages, and SQLite for the data. Azure Speech gives the Korean voice. The Claude API writes practice lessons, word notes and meanings.
 
 The product direction is intentionally narrow:
 
 - The learner owns the server and the data
-- Learner-owned source material and provenance
-- No telemetry or third-party cloud storage; API keys stay on the server
-- Study screens for a computer and a phone, with calm, durable UI
+- Each lesson keeps its source
+- No telemetry and no third-party cloud storage. API keys stay on the server
+- Study screens for a computer and a phone, with a calm design that looks like Korean manuscript paper
 
 ## Features
 
-- **Content library** with article paste, subtitle (SRT) import, and LLM-generated practice content
-- **Reading interface** with synchronized TTS audio playback, word-level highlighting, and inline annotations
-- **Spaced-repetition review** using FSRS scheduling with daily vocabulary cards, recall ratings, and sentence audio
-- **Listen and build**: hear a line of a lesson without its text, then put its words in the order of the voice. It uses the lines and the clips that are there already
-- **Unified audio cache** so reading, review, and listen and build share a single content-addressed TTS cache
-- **Meanings in English or Indonesian**: one switch in Settings for cards, tapped words and lines. The app itself is in English. Claude writes the cards that miss the language after one tap, with the price beside it. `npm run try-indonesian` writes the Indonesian of invented texts to a file, so a person can read it first
-- **Known word tracking** with onboarding seed packs and manual marking
-- **Home dashboard** with daily review summary and resume-reading entry points
-- **Settings** for theme preference, a test of the API keys and a sample of the voice
-- **Login** with one password, with a limit on wrong passwords and on paid requests
-- Saved lessons and old audio work without API keys
+**Lessons**
+
+- **Add a lesson** in five ways: practice sentences about a topic, a lesson from the words you reviewed last, pasted text, a web page, or a subtitle file (`.srt`)
+- **Read and listen**: the voice reads each line and marks the word it says. It can go on, stop, or repeat after each line, in slow or normal speed
+- **Tap a word** for its meaning and grammar, hear only this word, or add it to your cards
+- **Meaning**: one tap shows what the whole line means
+- **Listen and build**: hear a line without its text, then put its words in the order of the voice
+
+**Review**
+
+- **Cards** with FSRS scheduling, in small rounds, each with its sentence and the voice
+- **Known words**: Sona can start with the basic words of your level, so you do not study them again
+
+**Everywhere**
+
+- **Meanings in English or Indonesian**: one switch in Settings for cards, tapped words and lines. The app itself is in English
+- **On a phone**: Sona opens from its own icon, without the address bar
+- **Light and dark**, and each page has its own address
+- **Login** with one password. There is a limit on wrong passwords, and on paid requests: 100 in an hour and 300 in a day
+- **Saved once**: audio, meanings and word notes are saved, so they are not paid again. Saved lessons and audio work without API keys
 
 ## Prerequisites
 
@@ -69,7 +80,10 @@ To change the password or a key, run `npm run web:setup` again and restart Sona.
 
 To open Sona from the Internet, put a web proxy with https in front of it and add its address to the file, for example `SONA_PUBLIC_URL="https://sona.example.com"`. The proxy must run on the same computer, keep `Host` as it is, and always set `X-Real-IP` to the visitor's address.
 
-To have Sona on an iPhone with its own icon and without the address bar: log in in Safari, tap Share, then "Add to Home Screen". The screen stays on while a lesson plays, from iOS 18.4. The page needs https for this. On Android: log in in Chrome, open the menu, then "Add to Home screen" and "Install".
+To open Sona on a phone from its own icon and without the address bar, the page needs https:
+
+- **Android**: log in in Chrome, open the menu, then "Add to Home screen" and "Install".
+- **iPhone**: log in in Safari, tap Share, then "Add to Home Screen". The screen stays on while a lesson plays, from iOS 18.4.
 
 Renderer-only development:
 
@@ -139,6 +153,17 @@ To put it on the server: `npm run deploy -- --data ~/Desktop/sona-restored --rep
 - `npm run server:claude-key` sends the Claude key to the server
 - `npm run backup:restore` opens and checks a backup
 - `npm run dev:renderer` starts the renderer dev server
+- `npm run build:server` builds the server and its packages, without the pages
+
+These send invented texts to Claude with the real prompts, so a person can read the answers first. Without `-- --paid` they are free:
+
+- `npm run try-card-lesson` makes lessons from card words
+- `npm run try-line-english` makes the English of lines
+- `npm run try-indonesian` makes the Indonesian of cards, lines and words
+- `npm run compare-models` compares two Claude models on one page
+
+The first experiments, from before the app:
+
 - `npm run spike:tokenizer` runs the tokenizer spike
 - `npm run spike:llm-fallback` runs the fallback-spec generator
 - `npm run spike:sqlite-concurrency` runs the SQLite concurrency spike
@@ -151,12 +176,14 @@ apps/
   server/      Fastify web server
 
 packages/
-  data/        SQLite access, migrations, repository, workloads
+  data/        SQLite access, migrations and repositories
   domain/      Shared contracts, content models, review logic, settings
-  integrations/ LLM and TTS provider adapters
-  services/    Study logic of the server
+  integrations/ Types for the text and voice services
+  services/    Study logic of the server, Azure Speech and the Claude API
 
-spikes/
+scripts/       Deploy, the backup job of the Mac, and the tests of the prompts
+
+spikes/        The first experiments
   tokenizer/
   llm-fallback/
   sqlite-concurrency/
@@ -169,24 +196,14 @@ tests/
   integration/ Feature integration coverage
   benchmark/   Spike benchmark coverage
 
-specs/
-  001-feasibility-spike-foundation/
-  002-desktop-app-shell/
-  003-add-content-library/
-  004-sync-reading-audio/
-  005-daily-vocabulary-review/
-  006-home-library-settings/
-  007-web-server/
-  008-login-and-safety/
-  009-go-live/
-  010-voice-and-ai/
-  011-redesign/
-  012-slower-voice/
+specs/         One folder for each feature or fix, with a number
 ```
 
 ## Specifications
 
-The repo uses Spec Kit artifacts as the planning source of truth. Each spec directory documents a feature phase from analysis through implementation.
+The repo uses Spec Kit. Each folder in `specs/` describes one feature or fix. A feature normally has a `spec.md`, a `plan.md` and a `tasks.md`. A small fix has only a `spec.md`.
+
+The folders 001 to 006 are from the time when Sona was a desktop app. They are kept as history, and parts of them are not true any more.
 
 Useful documents:
 
@@ -197,9 +214,9 @@ Useful documents:
 
 - Only the server reads SQLite
 - The renderer uses one typed contract, `window.sona`, over HTTP
-- TTS audio is content-addressed on disk so reading and review share cached files
-- Review scheduling uses the FSRS algorithm with per-card difficulty and stability tracking
-- Background workloads handle annotation refresh, reading-exposure logging, and SRS harvesting
+- A clip is saved under its text, voice and speed, so lessons, review and "Listen and build" share the same files
+- FSRS plans the reviews, with a difficulty and a stability for each card
+- English and Indonesian texts are saved side by side, so changing the language never replaces a text
 
 ## Product Principles
 
