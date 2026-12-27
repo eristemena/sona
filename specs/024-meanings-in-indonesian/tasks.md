@@ -180,11 +180,11 @@ All texts in tests are invented. All tests use a pretend Claude and a pretend vo
 - [x] T069 Read all changes again. Search them for keys, names of servers, private paths and real sentences. Check the constitution again *Nothing found*
 - [x] T070 The owner sees what is ready: pictures, the list of files, what was not tested *Seen on 2026-12-27*
 - [x] T071 **[YES]** The commit: only the files of this phase, the owner's own git name, one line *Yes on 2026-12-27*
-- [ ] T072 `git status` is clean, and no work of another session is in the folder
-- [ ] T073 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T074 The live site without a login: the new requests answer 401
-- [ ] T075 The owner's test on the phone and the Mac, the steps in the spec. The tap for the 52 cards is paid, and only the owner does it. Compare the real price with the offer (SC-001, SC-002, SC-008). Write the results in `spec.md`
-- [ ] T076 The changed screens to the designer session, and a hand-over note in the shared notes folder
+- [x] T072 `git status` is clean, and no work of another session is in the folder *2026-12-27*
+- [x] T073 **[YES]** Show the exact change, then `npm run deploy` *Yes on 2026-12-27. Version 20261227-062903-b04cae2*
+- [x] T074 The live site without a login: the new requests answer 401 *2026-12-27, 13:29*
+- [x] T075 The owner's test on the phone and the Mac, the steps in the spec. The tap for the 52 cards is paid, and only the owner does it. Compare the real price with the offer (SC-001, SC-002, SC-008). Write the results in `spec.md` *2026-12-27: it all works. The real price was not told*
+- [x] T076 The changed screens to the designer session, and a hand-over note in the shared notes folder *2026-12-27*
 
 **After this phase**, with its own `spec.md`, its own commit and its own yes: "Remember word answers" does nothing today.
 

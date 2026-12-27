@@ -1,6 +1,6 @@
 # Feature Specification: Meanings in Indonesian
 
-**Created**: 2026-12-27 | **Status**: The owner accepted this spec, the drawings, and the start of the code on 2026-12-27. The task texts for Claude and the check of the language are ready. Three paid tests ran on the same day, for about $0.232 together. The owner said that the Indonesian is good, and the screens are built now.
+**Created**: 2026-12-27 | **Status**: The owner accepted this spec, the drawings, and the start of the code on 2026-12-27. The task texts for Claude and the check of the language are ready. Three paid tests ran on the same day, for about $0.232 together. The owner said that the Indonesian is good, and the screens are built. Live since 2026-12-27. The owner tested it on the same day.
 
 **Input**: Phase 16. A switch in Settings, English or Bahasa Indonesia, for the meanings on cards, the answers for tapped words and the translation of lines.
 
@@ -513,6 +513,8 @@ The owner said on 2026-12-27 that the Indonesian is good (SC-010).
 4. In one lesson, tap a word and "Meaning". This is paid, about $0.02.
 5. Look at the Mac: it has Indonesian too. Go back to English: the old meanings are there.
 6. After some days: does it help? And do the English buttons still disturb? Then comes the decision about the app itself in Indonesian.
+
+*Result on 2026-12-27: the owner says that it all works. The real price of the 52 cards was not told, so SC-008 is open. Step 6 needs some days.*
 
 **Nobody tests**: a real iPhone, and a real screen reader with an Indonesian voice, unless the owner asks for it.
 
