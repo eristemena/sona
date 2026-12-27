@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { away, endAway, MINUTE, openApp, wait } from "../setup/away.js";
+import { KOREAN, openListen, roundOf } from "../setup/listen-page.js";
 import { endPretendServer } from "../setup/pretend-server.js";
 
 let mark: HTMLMetaElement;
@@ -113,6 +114,39 @@ describe("a new version on the server", () => {
     await user.click(screen.getByRole("button", { name: "Done for today" }));
     await wait(50);
     expect(version.loads).toBe(1);
+  });
+
+  it("never stops a round of lines, and waits for the page after it", async () => {
+    const page = await openListen({ rounds: [roundOf(KOREAN.slice(0, 1))] });
+    await page.hearFirst();
+    page.version.current = "new";
+    await away(20 * 60 * MINUTE);
+    expect(page.tray()).toHaveLength(3);
+    await page.showAndGoOn(/^Finish/);
+    await screen.findByText("One line done.");
+    expect(page.version.loads).toBe(0);
+    await page.press("Back to Today");
+    await wait(50);
+    expect(page.version.loads).toBe(1);
+  });
+
+  it("does not load a round of lines again that opened while the place in a lesson was saved", async () => {
+    let saved = () => {};
+    const page = await openListen({
+      address: "/lessons/1",
+      change: { "reading/saveReadingProgress": () => new Promise((resolve) => (saved = () => resolve(null))) },
+    });
+    page.version.current = "new";
+    await away(20 * 60 * MINUTE);
+    await page.press("Next sentence");
+    act(() => window.history.pushState(null, "", "/listen"));
+    act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    await wait(500);
+    expect(screen.getByRole("button", { name: /^Play the line/ })).toBeVisible();
+    saved();
+    await wait(50);
+    expect(page.version.loads).toBe(0);
+    expect(screen.getByRole("button", { name: /^Play the line/ })).toBeVisible();
   });
 });
 

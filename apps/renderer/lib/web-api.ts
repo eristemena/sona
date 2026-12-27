@@ -170,6 +170,10 @@ export function createWebSonaApi(): WindowSona {
       markKnownWord: (input) => call('review/markKnownWord', input),
       clearKnownWord: (input) => call('review/clearKnownWord', input),
     },
+    listen: {
+      getRound: (input) => call('listen/getRound', input),
+      ensureClip: (input) => call('listen/ensureClip', input),
+    },
     account: {
       async logOut() {
         // Lets the open lesson save its last changes while the login still works.

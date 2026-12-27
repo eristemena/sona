@@ -95,8 +95,8 @@ describe("the code of the pages", () => {
 
   it("has no round sheet, no gradient and no label in capitals", () => {
     expect(filesWith(/rounded-(2?xl|3xl|lg|\[[\d.]+rem\])/)).toEqual([]);
-    // Only the play button is a circle.
-    expect(filesWith(/rounded-full/)).toEqual(["components/reading/audio-bar.tsx"]);
+    // Only a play button is a circle.
+    expect(filesWith(/rounded-full/)).toEqual(["components/listen/line-voice.tsx", "components/reading/audio-bar.tsx"]);
     expect(filesWith(/gradient|\buppercase\b/)).toEqual([]);
   });
 

@@ -38,4 +38,6 @@ export interface HomeDashboardSnapshot {
   recentVocabulary: RecentVocabularyItem[]
   lesson: LessonToContinue | null
   studyDays: StudyDays
+  /** At least one line for "Listen and build". */
+  hasLinesToBuild: boolean
 }

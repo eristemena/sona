@@ -13,7 +13,7 @@ interface ResolvedKaraokeState {
   timingMode: KaraokeTimingMode
 }
 
-export function useKaraokeSync(block: ReadingBlock | null, audioAsset: ReadingAudioAsset | null, currentTimeMs: number): ResolvedKaraokeState {
+export function useKaraokeSync(block: Pick<ReadingBlock, 'tokens'> | null, audioAsset: ReadingAudioAsset | null, currentTimeMs: number): ResolvedKaraokeState {
   const resolved = useMemo(() => resolveKaraokeTimings(block, audioAsset), [audioAsset, block])
 
   const highlightedTokenIndex = useMemo(() => {
@@ -40,7 +40,7 @@ export function useKaraokeSync(block: ReadingBlock | null, audioAsset: ReadingAu
   }
 }
 
-export function resolveKaraokeTimings(block: ReadingBlock | null, audioAsset: ReadingAudioAsset | null): {
+export function resolveKaraokeTimings(block: Pick<ReadingBlock, 'tokens'> | null, audioAsset: ReadingAudioAsset | null): {
   timings: WordTiming[]
   timingMode: KaraokeTimingMode
 } {

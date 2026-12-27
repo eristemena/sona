@@ -14,13 +14,15 @@ export type LineEnglishNote =
   | { kind: 'writing' }
   /** The answer can come in a moment, so the note is still empty. */
   | { kind: 'soon' }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string; isChanged: boolean }
   | { kind: 'no-korean' }
 
-const CHANGED_MESSAGE = 'This line was changed. Reload the page.'
-
 /** The English of the lines. It is hidden until the learner wants to see it, and hides again at the next line. */
-export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | null) {
+export function useLineEnglish(
+  blocks: Array<Pick<ReadingBlock, 'id' | 'korean' | 'english'>>,
+  currentBlockId: string | null,
+  changedMessage = 'This line was changed. Reload the page.',
+) {
   const [texts, setTexts] = useState(() => new Map(blocks.flatMap(({ english, id }) => (english ? [[id, english]] : []))))
   const [openBlockId, setOpenBlockId] = useState<string | null>(null)
   const [failure, setFailure] = useState<{ blockId: string; message: string } | null>(null)
@@ -33,7 +35,8 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
 
   const block = blocks.find(({ id }) => id === openBlockId && id === currentBlockId)
   const text = block && texts.get(block.id)
-  const message = block && changedIds.has(block.id) ? CHANGED_MESSAGE : failure?.blockId === block?.id ? failure?.message : undefined
+  const isChanged = Boolean(block && changedIds.has(block.id))
+  const message = isChanged ? changedMessage : failure?.blockId === block?.id ? failure?.message : undefined
   const isWriting = Boolean(block && !text && hasKorean(block.korean) && !message)
   const wait = useWait(isWriting)
 
@@ -79,7 +82,7 @@ export function useLineEnglish(blocks: ReadingBlock[], currentBlockId: string | 
       : !hasKorean(block.korean)
         ? { kind: 'no-korean' }
         : message
-          ? { kind: 'failed', message }
+          ? { kind: 'failed', message, isChanged }
           : { kind: wait === 'none' ? 'soon' : 'writing' }
   }
 

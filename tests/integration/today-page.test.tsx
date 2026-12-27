@@ -168,6 +168,43 @@ describe("Today without cards", () => {
   });
 });
 
+describe("Listen and build", () => {
+  const part = () => screen.queryByRole("heading", { name: "Listen and build" });
+  const recentVocabulary = WORDS.slice(0, 5).map((surface, index) => ({
+    reviewCardId: `v${index}`,
+    surface,
+    meaning: `meaning ${index + 1}`,
+    createdAt: index,
+    sourceContentItemId: "lesson:1",
+  }));
+
+  it.each([
+    ["with cards", 2, {}],
+    ["without cards", 0, {}],
+    ["without a lesson", 0, { lesson: null }],
+  ])("is on Today %s, without a number, and opens the page", async (_, count, change) => {
+    const { answers, user } = await openToday(count, { ...change, hasLinesToBuild: true });
+    answers["listen/getRound"] = () => ({ speed: "slow", lines: [], more: 0 });
+    const sheet = part()!.closest("section")!;
+    expect(sheet).toHaveTextContent("Hear a line, then put its words in order.");
+    expect(sheet.textContent).not.toMatch(/\d/);
+    await user.click(within(sheet).getByRole("button", { name: "Start" }));
+    expect(window.location.pathname).toBe("/listen");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it.each([0, 2])("is not there when no line was heard (%i cards)", async (count) => {
+    await openToday(count, { recentVocabulary });
+    expect(part()).toBeNull();
+    expect(document.querySelectorAll('[class*="nth-[n+4]"]')).toHaveLength(0);
+  });
+
+  it("takes the place of two words on a wide window", async () => {
+    await openToday(2, { hasLinesToBuild: true, recentVocabulary });
+    expect(document.querySelectorAll('[class*="nth-[n+4]:hidden"]')).toHaveLength(5);
+  });
+});
+
 it("the calendar shows today and the study days", async () => {
   await openToday(1, days("2026-12-24", "2026-12-02", "2026-12-24"));
 

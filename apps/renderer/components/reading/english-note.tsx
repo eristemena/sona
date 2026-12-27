@@ -9,11 +9,13 @@ import { GreyLines, getPenSize } from './note-parts'
 
 /** The English of the current line, in the place of the word note. */
 export function EnglishNote({
+  help = 'The lesson and the voice still work.',
   note,
   onRemove,
   onRetry,
   voiceText,
 }: {
+  help?: string
   note: LineEnglishNote
   /** Just before it goes away, while the focus can still be in it. */
   onRemove: () => void
@@ -42,8 +44,8 @@ export function EnglishNote({
     case 'failed':
       return (
         <div className="mt-1 desktop:mt-3">
-          <ErrorMessage help="The lesson and the voice still work.">{note.message}</ErrorMessage>
-          {asksForReload(note.message) ? null : (
+          <ErrorMessage help={help}>{note.message}</ErrorMessage>
+          {note.isChanged || asksForReload(note.message) ? null : (
             <Button className="mt-4 min-h-12" onClick={onRetry}>
               Try again
             </Button>

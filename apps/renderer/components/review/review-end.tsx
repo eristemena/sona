@@ -10,6 +10,7 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
+import { RoundDone } from '../ui/round-done'
 import { TextSquares } from '../ui/text-squares'
 import { LessonPlace, LessonSquares, ReadButton } from './lesson-place'
 
@@ -96,22 +97,7 @@ export function ReviewEnd({
     <section aria-label="Review" className="sheet flex min-h-[calc(100dvh-61px-var(--bar-row)-var(--edge-bottom))] tablet:min-h-[calc(100dvh-112px-var(--edge-bottom))] flex-col">
       <div className="grid flex-1 content-center items-center gap-x-[72px] gap-y-[26px] px-5 pb-6 pt-[34px] tablet:gap-y-9 tablet:px-16 tablet:py-10 desktop:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div>
-          <div aria-hidden="true" className={cn('flex max-w-[640px] items-start gap-px', cardsDone > 7 && 'flex-wrap')}>
-            {Array.from({ length: cardsDone }, (_, index) => (
-              <i
-                className="aspect-square min-w-0 bg-(--red)"
-                key={index}
-                style={{ width: squareSize(cardsDone) }}
-              />
-            ))}
-          </div>
-          <h1
-            className="mt-6 font-ko text-[32px] font-bold leading-[1.2] outline-none tablet:mt-10 tablet:text-[46px]"
-            ref={titleRef}
-            tabIndex={-1}
-          >
-            {cardsDone === 1 ? 'One word done.' : `${NUMBER_WORDS[cardsDone - 1] ?? cardsDone} words done.`}
-          </h1>
+          <RoundDone count={cardsDone} titleRef={titleRef} unit="word" />
           <p className="mt-2 min-h-7 text-(--soft) tablet:text-[19px]">
             {snapshot ? (
               <KoreanText>{describeStudyDay(snapshot.studyDays.today, snapshot.studyDays.total)}</KoreanText>
@@ -175,11 +161,6 @@ export function ReviewEnd({
     </section>
   )
 }
-
-const NUMBER_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
-
-/** Five squares fill a phone. More get smaller, so they need only some rows. */
-const squareSize = (count: number) => (count <= 7 ? 'min(88px, 15vw)' : count <= 20 ? 'min(56px, 11vw)' : '32px')
 
 function describeStudyDay(today: string, total: number): string {
   const [, month, day] = today.split('-').map(Number)

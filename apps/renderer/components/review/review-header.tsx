@@ -8,10 +8,13 @@ interface ReviewHeaderProps {
   cardsDone: number
   cardsInRound: number
   /** Edit card has its own page on a phone, with its own way back. */
-  isEditing: boolean
-  onCancelEdit: () => void
+  isEditing?: boolean
+  /** The voice needs longer. A phone has no other place to say that. */
+  isLoading?: boolean
+  onCancelEdit?: () => void
   onStop: () => void
-  actions: React.ReactNode
+  actions?: React.ReactNode
+  unit?: 'card' | 'line'
 }
 
 /** In the place of the menu, and as high. */
@@ -19,9 +22,11 @@ export function ReviewHeader({
   actions,
   cardsDone,
   cardsInRound,
-  isEditing,
+  isEditing = false,
+  isLoading = false,
   onCancelEdit,
   onStop,
+  unit = 'card',
 }: ReviewHeaderProps) {
   const card = cardsDone + 1
 
@@ -50,11 +55,11 @@ export function ReviewHeader({
             <div className="flex min-w-0 items-center gap-[18px]">
               <CardSquares className="flex-1" done={cardsDone} total={cardsInRound} />
               <span className="shrink-0 max-tablet:hidden">
-                card {card} of {cardsInRound}
+                {unit} {card} of {cardsInRound}
               </span>
             </div>
             <span className="justify-self-end whitespace-nowrap text-(--soft) tablet:hidden">
-              {card} of {cardsInRound}
+              {isLoading ? 'Loading...' : `${card} of ${cardsInRound}`}
             </span>
             <div className="flex justify-self-end whitespace-nowrap max-tablet:hidden">{actions}</div>
           </>

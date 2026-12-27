@@ -35,6 +35,8 @@ import { StudyCalendar } from './study-calendar'
 
 interface HomeDashboardScreenProps {
   onAddLesson: () => void
+  /** Opens "Listen and build". */
+  onBuild: () => void
   onDueCountChange: (dueCount: number | null) => void
   onRead: (contentItemId: string) => void
   /** Opens Review with the answer of this card. */
@@ -44,6 +46,7 @@ interface HomeDashboardScreenProps {
 /** One thing to start with. All other things are smaller. */
 export function HomeDashboardScreen({
   onAddLesson,
+  onBuild,
   onDueCountChange,
   onRead,
   onShowMeaning,
@@ -78,8 +81,8 @@ export function HomeDashboardScreen({
     )
   }
 
-  const { firstCard, lesson, recentVocabulary, studyDays } = snapshot
-  const hasSideSheets = Boolean(!lesson || firstCard || recentVocabulary.length > 0)
+  const { firstCard, hasLinesToBuild, lesson, recentVocabulary, studyDays } = snapshot
+  const hasSideSheets = Boolean(!lesson || firstCard || hasLinesToBuild || recentVocabulary.length > 0)
 
   return (
     <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px-var(--edge-bottom))]">
@@ -116,7 +119,8 @@ export function HomeDashboardScreen({
               </section>
             ) : null}
             {!firstCard && !lesson ? <BasicWords /> : null}
-            {recentVocabulary.length > 0 ? <LastWords words={recentVocabulary} /> : null}
+            {hasLinesToBuild ? <ListenAndBuild onStart={onBuild} /> : null}
+            {recentVocabulary.length > 0 ? <LastWords isShort={hasLinesToBuild} words={recentVocabulary} /> : null}
           </div>
         ) : null}
       </div>
@@ -260,14 +264,33 @@ function FirstUse({ onAddLesson }: { onAddLesson: () => void }) {
   )
 }
 
-function LastWords({ words }: { words: RecentVocabularyItem[] }) {
+/** It never says how many lines wait, because none of them does. */
+function ListenAndBuild({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="sheet px-5 pb-[18px] pt-4 tablet:px-8 tablet:pb-6 tablet:pt-[22px]">
+      <h2 className="font-ko text-[22px] font-bold leading-[1.3] tablet:text-[24px]">Listen and build</h2>
+      <div className="mt-1 flex items-center justify-between gap-[18px] tablet:mt-2">
+        <p className="text-(--soft)">Hear a line, then put its words in order.</p>
+        <Button className="min-h-[46px] px-[22px]" onClick={onStart}>
+          Start
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+/** With `isShort`, a wide window has only three of them, so the sheets still fit. */
+function LastWords({ isShort, words }: { isShort: boolean; words: RecentVocabularyItem[] }) {
   return (
     <section className="sheet px-5 py-6 max-tablet:hidden tablet:px-8 tablet:py-7 desktop:flex-1">
       <h2 className="mb-1.5 text-(--soft)">Words you saved last</h2>
       <ul>
         {words.map(({ meaning, reviewCardId, surface }) => (
           <li
-            className="flex items-baseline justify-between gap-6 border-b border-(--gridlo) py-2.5"
+            className={cn(
+              'flex items-baseline justify-between gap-6 border-b border-(--gridlo) py-2.5',
+              isShort && 'desktop:nth-[n+4]:hidden',
+            )}
             key={reviewCardId}
           >
             <span className="shrink-0 font-ko text-[20px] font-bold" lang="ko">

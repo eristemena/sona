@@ -19,7 +19,7 @@ const EMPTY: Square = { text: '', start: -1, kind: 'empty' }
 const PARTS = /[.…]{2,}|…|[\p{Ll}\p{Nd}]{1,2}|[^]/gu
 const letters = new Intl.Segmenter('ko', { granularity: 'grapheme' })
 
-function toSquares(word: string, wordStart: number): Square[] {
+export function toSquares(word: string, wordStart = 0): Square[] {
   const squares: Square[] = []
 
   for (const { segment, index } of letters.segment(word)) {

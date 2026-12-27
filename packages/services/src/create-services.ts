@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 
 import { TEXT_MODEL } from "@sona/domain/content";
+import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-repository";
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
 import { SqliteLineEnglishRepository } from "@sona/data/sqlite/line-english-repository";
@@ -11,6 +12,7 @@ import { createContentActions } from "./content/content-actions.js";
 import { AnnotationCacheService } from "./content/annotation-cache-service.js";
 import { ArticleContentService } from "./content/article-content-service.js";
 import { AudioCacheService } from "./content/audio-cache-service.js";
+import { BuildLineService } from "./content/build-line-service.js";
 import { CardLessonService } from "./content/card-lesson-service.js";
 import { DailyReviewService } from "./content/daily-review-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
@@ -82,6 +84,12 @@ export function createServices({
     repository: contentRepository,
     clips,
   });
+  const buildLineService = new BuildLineService({
+    repository: new SqliteBuildLineRepository(database),
+    contentRepository,
+    clips,
+    getSpeed,
+  });
   const readingProgressService = new ReadingProgressService(contentRepository);
   const knownWordService = new KnownWordService({
     repository: contentRepository,
@@ -103,6 +111,7 @@ export function createServices({
     contentRepository,
     readingProgressService,
     audioCacheService,
+    buildLineService,
     knownWordService,
     articleContentService,
     srtImportService,
@@ -127,6 +136,7 @@ export function createServices({
     dailyReviewService: new DailyReviewService({
       repository: contentRepository,
       settingsRepository,
+      hasLinesToBuild: () => buildLineService.hasLines(),
     }),
     knownWordOnboardingService: new KnownWordOnboardingService({
       repository: contentRepository,

@@ -25,6 +25,8 @@ interface DailyReviewServiceOptions {
   settingsRepository: SqliteSettingsRepository
   now?: () => number
   activeNewCardLimit?: number
+  /** For the part "Listen and build" on Today. */
+  hasLinesToBuild?: () => boolean
 }
 
 const DEFAULT_QUEUE_LIMIT = 50
@@ -81,6 +83,7 @@ export class DailyReviewService {
       recentVocabulary: repository.listRecentVocabulary(5),
       lesson: repository.getLessonToContinue(),
       studyDays: repository.getStudyDays(generatedAt),
+      hasLinesToBuild: this.options.hasLinesToBuild?.() ?? false,
     }
   }
 

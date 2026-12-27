@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { away, comeBack, dueCards, endAway, goAway, MINUTE, openApp, wait } from "../setup/away.js";
 import { libraryLesson } from "../setup/library.js";
+import { KOREAN, openListen, roundOf } from "../setup/listen-page.js";
 import { endPretendServer, loginEnded } from "../setup/pretend-server.js";
 
 afterEach(() => {
@@ -205,6 +206,29 @@ describe("what the learner is doing stays", () => {
     expect(asked("review/getQueue")).toHaveLength(loads);
     expect(screen.getByText("card 2 of 3")).toBeVisible();
     expect(screen.getByText("meaning 1")).toBeVisible();
+  });
+
+  it("a round of lines is at the same line, with its words on the paper", async () => {
+    const page = await openListen();
+    await page.hearFirst();
+    await page.press("Next word");
+    await page.user.click(page.tray()[0]!);
+    const placed = page.placed();
+    await away(NIGHT);
+    expect(page.asked("listen/getRound")).toHaveLength(1);
+    expect(page.placed()).toEqual(placed);
+    expect(screen.getByText("line 1 of 5")).toBeInTheDocument();
+  });
+
+  it("the end of a round of lines stays, with a fresh number after Review", async () => {
+    const page = await openListen({ rounds: [roundOf(KOREAN.slice(0, 1))] });
+    await page.hearFirst();
+    await page.showAndGoOn(/^Finish/);
+    expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent("Review1");
+    page.review.take("c0");
+    await away(10 * MINUTE);
+    expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent(/^Review$/);
+    expect(screen.getByText("One line done.")).toBeVisible();
   });
 
   it("a lesson is at the same line", async () => {

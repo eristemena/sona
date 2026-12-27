@@ -12,6 +12,7 @@ import { registerPages } from "./pages.js";
 import { passwordId } from "./password.js";
 import { registerAudioRoute } from "./routes/audio.js";
 import { registerContentRoutes } from "./routes/content.js";
+import { registerListenRoutes } from "./routes/listen.js";
 import { registerReadingRoutes } from "./routes/reading.js";
 import { registerReviewRoutes } from "./routes/review.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
@@ -72,6 +73,7 @@ export async function buildApp(options: BuildAppOptions) {
   registerContentRoutes(app, options.services);
   registerReadingRoutes(app, options.services);
   registerReviewRoutes(app, options.services);
+  registerListenRoutes(app, options.services);
   registerAudioRoute(app, options.audioDirectory);
 
   return app;

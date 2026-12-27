@@ -176,7 +176,7 @@ Rules for laying out a sentence:
 
 ### 3. Progress squares (counting)
 
-One square is one sentence or one card.
+One square is one sentence or one card. In [Listen and build](#listen-and-build) it is one line of the round.
 
 | State | Look |
 |---|---|
@@ -268,9 +268,9 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 
 ## Parts used on many screens
 
-**Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Review, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. The number of due cards stands after Review in small red text. Hide it when it is 0. The menu is not shown in Reading, Add a lesson, or during a review.
+**Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Review, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. The number of due cards stands after Review in small red text. Hide it when it is 0. The menu is not shown in Reading, Add a lesson, or during a round.
 
-**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a review. From its own icon, it is 98 px high.
+**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a round. From its own icon, it is 98 px high.
 
 **Logo.** The mark, 32 px high. See [Logo and icons](#logo-and-icons).
 
@@ -309,9 +309,10 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - Beside the button: "5 cards, about 2 minutes. The other 22 can wait." **(NEW)**
 - "Show the meaning", or the space key, opens the Review screen with the answer of this card already open.
 - Right, top: "Or keep reading", the lesson name, the current sentence, progress squares, and Continue. Continue opens the lesson at that sentence. A finished lesson is not shown here: take the last lesson that is not finished. If all are finished, show the last one with "Read again", without a sentence number. (NOT DRAWN)
-- Right, bottom: the last five saved words.
+- Right, below that: "Listen and build", with "Hear a line, then put its words in order." and the outline button "Start". Only when there is a line to use, and never with a number. It opens [Listen and build](#listen-and-build).
+- Right, bottom: the last five saved words. From 1200 px only three, when "Listen and build" is there.
 - Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
-- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card and "Or keep reading" only.
+- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and "Listen and build" only.
 
 | Case | What Home shows |
 |---|---|
@@ -552,6 +553,53 @@ A list of the words with their marks can come here **(LATER)**.
 
 **Nothing is due:** "No words to review now." and the lesson to continue.
 
+### Listen and build
+
+The learner hears a line without its text, then puts its words in the order of the voice. A round has 5 lines. Nothing of it is saved: no score, no study day, no number of hints.
+
+**Main action:** the large button at the bottom. It is always the same button: "Play the line", "Check", "Next line", and "Finish" on the last line.
+
+The header is the one of Review, with "line 2 of 5" and without other buttons. The menus are hidden in a round. "Stop for now" and Back leave without a question.
+
+| Step | In the sheet | At the bottom |
+|---|---|---|
+| Line 1, before the voice | "First you only listen. The words come after the voice." and empty paper | One button: yellow Play and "Play the line" |
+| The voice speaks the first time | "Listen. The words come after the voice." | The voice, and "Check" at 45% |
+| Build | "Put the words in the order of the voice.", the paper, the words, "Next word", "Show the line" | The voice, and "Check". It is at 45% until all words are placed |
+| Not the order | "Not the order of the voice yet." Then in `--soft`: "The first 2 words stay. Hear it again, then go on." For one word: "The first word stays." For none, only the last part | The same |
+| The line | "This is the line.", the line with its signs, the English in red pen, "from A day at the sea" as a link | The voice, and "Next line" |
+| No clip after a tap | In `--red`: "The voice does not play." or the reason of the server. Then in `--soft`: "Press Play to try again, or go on with the next line." On the last line: "or finish." | The voice, and "Next line" |
+
+On a phone the texts are shorter, so that each fits on one row: "The first 2 words stay. Hear it again.", "Hear it again.", "Press Play, or go on with the next line."
+
+**The answer is nowhere on the page before the line is there:** not in a name for a screen reader, not in the title, and not in the paper. Nothing says "right", "good" or "correct".
+
+**The voice.**
+
+- Only the first line of a round waits for "Play the line". After "Next line" the voice starts by itself, over the empty paper.
+- If the browser does not let it start, or it needs longer than 3 seconds, "Play the line" stands there again. That is no error, so nothing is red.
+- "Loading..." comes 500 ms after a tap: in the large button, later in the place of "Hear it again", and on a phone in the place of "2 of 5". The yellow button shows Pause, and a tap stops the wait.
+- When the voice stops working later, the words stay, and "Check" stays the filled button.
+- With the line, the voice says it once more, with the yellow word. Before that, nothing is yellow except Play.
+
+**The paper** is always the same, so it never shows how long the line is. It has 20 columns of 60 px on a wide screen, 46 px squares below that, and 8 or 9 columns on a phone. It has 3 rows, on a phone 4. With more than 7 words it has one more, but not on a wide screen. It grows only when the placed words need it.
+
+- **A placed word** has a 2 px frame in `--edge`: tap it, and it goes back. **A word that stays** has no frame: it is written now.
+- **A free place** after a word was taken back is a dashed frame of 2 squares, whatever word comes there. The next word fills the first free place.
+- A red line shows where the next word comes.
+
+**The words** are buttons in Gowun Batang with a 1.5 px `--edge` frame, without signs. 62 px high on desktop, 56 px on a tablet, 46 px on a phone. Each word keeps its place and its key: after a tap a thin dashed frame stays there. On a phone they stand low in the sheet, near the thumb.
+
+**The voice at the bottom:** yellow Play, "Hear it again" or "Pause", and Slow or Normal. On a phone: yellow Play, and under it one button with the speed. In a phone window lower than 760 px, both stand side by side in a row of 72 px. Then 10 words fit on 390 × 680 px. In a smaller window the sheet scrolls, and the buttons stay.
+
+**"Next word"** writes the right word in the first place that is not right. **"Show the line"** goes to the same page as the right order. "Next line" works after half a second, because "Check" stood in the same place.
+
+**English.** Saved English shows at once. Else the outline button "English" stands in its place, with the states of [Reading](#reading). A line that was changed says "This line was changed.", without "Reload": it would end the round.
+
+**The end:** the same as in Review, with "Five lines done." and "Stop here, or hear some more." Then "5 more lines" (filled) and "Back to Today". The button says the real number. With no more lines, only "Back to Today" is there, and it is filled. The menus are back, with "Today" marked.
+
+**No line to use:** "No lines to build yet.", "Play a lesson first. Its lines come here." and "Back to Today".
+
 ### Settings
 
 Changes are saved at once. There is no Save button, and no main action.
@@ -754,6 +802,7 @@ Keep it small and short.
 | Everywhere | Tab goes through the controls in reading order. The first stop is "Go to the content", which shows only when it has focus. |
 | Today | Space opens the first card. |
 | Review | Space shows the meaning. 1 to 4 rate the card. |
+| Listen and build | 1 to 9 and 0 place a word. Backspace takes the last placed word back. H is the voice button, also with a Korean keyboard (ㅗ). Enter is always the large button, also from a word and from the voice button. Space presses the button with the focus. |
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
 | English of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "English of this line". |
@@ -762,6 +811,7 @@ Keep it small and short.
 
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
 - After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
+- In Listen and build, the focus goes with the step: to the voice while the line is heard first, to the next word after a word is placed, to "Check" after the last one, and to the large button when the line is there. A screen reader gets "모래, place 2 of 6" for a placed word, and "place 3 of 6, free". The text above the paper is read when it changes, but not "Listen. The words come after the voice.": the voice speaks then.
 - Messages such as "빵 comes back in 3 days." and all errors are read by the screen reader without moving the focus (`aria-live`).
 
 ---
@@ -794,6 +844,7 @@ Sona could not do these before the redesign.
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
+| Listen and build | Home, its own page | Yes, on 27 December 2026. Nothing is saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
 
 ## Changes that are not in the list above

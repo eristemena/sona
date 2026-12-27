@@ -1,4 +1,5 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
+import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
 import type { ReadingPreferences, SpeechSpeed } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
@@ -192,6 +193,12 @@ export interface WindowSona {
     ): Promise<CompleteKnownWordOnboardingResult>;
     markKnownWord(input: MarkKnownWordInput): Promise<MarkKnownWordResult>;
     clearKnownWord(input: ClearKnownWordInput): Promise<ClearKnownWordResult>;
+  };
+  listen: {
+    /** Up to five lines that the voice already said. It saves nothing. */
+    getRound(input: BuildRoundInput): Promise<BuildRound>;
+    /** The clip of the text on the page, never of a text that was edited in the meantime. */
+    ensureClip(input: BuildClipInput): Promise<ReadingAudioAsset>;
   };
   account: {
     logOut(): Promise<void>;

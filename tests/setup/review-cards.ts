@@ -68,6 +68,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
         firstCard: due[0] ?? null,
         recentVocabulary: [],
         lesson: pretendLesson,
+        hasLinesToBuild: false,
         studyDays: { today: "2026-12-25", thisMonth: ["2026-12-25"], last: "2026-08-29", total: 14 },
       }),
       "review/getKnownWordOnboardingStatus": () => ({ shouldOnboard: false, availableSeedPacks: [] }),

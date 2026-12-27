@@ -15,6 +15,7 @@ export type Page =
   | { name: 'lesson'; key: string }
   | { name: 'edit'; key: string }
   | { name: 'review' }
+  | { name: 'listen' }
   | { name: 'settings' }
   | { name: 'unknown' }
 
@@ -36,6 +37,7 @@ const keyOf = <Key extends string>(names: Record<Key, string>, name: string | nu
   (Object.keys(names) as Key[]).find((key) => names[key] === name)
 
 export const TODAY = '/'
+export const LISTEN = '/listen'
 export const libraryAddress = (filter: LibraryFilter = 'all') =>
   filter === 'all' ? '/library' : `/library?show=${FILTERS[filter]}`
 export const addAddress = (way: Way | null = null) => `/library/add${way ? `/${WAYS[way]}` : ''}`
@@ -71,7 +73,7 @@ export function readPage(address: string): Page {
   }
   return first === '' || first === 'index.html'
     ? { name: 'today' }
-    : first === 'review' || first === 'settings'
+    : first === 'review' || first === 'listen' || first === 'settings'
       ? { name: first }
       : unknown
 }
@@ -154,12 +156,14 @@ export function goBack(instead: string, { losesText = false } = {}) {
 const lessonIds = new Map<string, string>()
 export const knownLessonId = (key: string) => lessonIds.get(key)
 
+export const lessonAddress = (id: string) => `/lessons/${lessonKey(id)}`
+
 export function openLesson(id: string, options?: { replace?: boolean }) {
   lessonIds.set(lessonKey(id), id)
-  go(`/lessons/${lessonKey(id)}`, options)
+  go(lessonAddress(id), options)
 }
 
-export const editLesson = (id: string) => go(`/lessons/${lessonKey(id)}/edit`)
+export const editLesson = (id: string) => go(`${lessonAddress(id)}/edit`)
 
 export const currentAddress = () => address
 

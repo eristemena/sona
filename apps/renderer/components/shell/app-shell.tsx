@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { addAddress, go, libraryAddress, openLesson, TODAY, usePage, type Page } from '../../lib/address'
+import { addAddress, go, libraryAddress, LISTEN, openLesson, TODAY, usePage, type Page } from '../../lib/address'
 import { useFreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
 import { useTopColour } from '../../lib/use-top-colour'
 import { cn } from '../../lib/utils'
 import { ContentLibraryScreen } from '../library/content-library-screen'
+import { ListenScreen } from '../listen/listen-screen'
 import { HomeDashboardScreen } from '../review/home-dashboard-screen'
 import { ReviewScreen } from '../review/review-screen'
 import { ThemeSettings } from '../settings/theme-settings'
@@ -33,6 +34,8 @@ const DESTINATIONS: Record<Page['name'], NavigationDestinationId | null> = {
   lesson: 'library',
   edit: 'library',
   review: 'review',
+  // It starts on Today, and the menu shows only when the round is over.
+  listen: 'dashboard',
   settings: 'settings',
   unknown: null,
 }
@@ -52,7 +55,9 @@ export function AppShell() {
   /** The card that Today showed. Its answer is open at once. */
   const [openCardId, setOpenCardId] = useState<string | null>(null)
   const [isRoundOpen, setIsRoundOpen] = useState(true)
-  const isInRound = page?.name === 'review' && isRoundOpen
+  const [isListenOpen, setIsListenOpen] = useState(true)
+  const isListen = page?.name === 'listen'
+  const isInRound = (page?.name === 'review' && isRoundOpen) || (isListen && isListenOpen)
   const isLesson = page?.name === 'lesson' || page?.name === 'edit'
   const isAdd = page?.name === 'add'
   const mainRef = useRef<HTMLElement | null>(null)
@@ -75,7 +80,8 @@ export function AppShell() {
   }, [page?.name])
 
   // Today and Review know the number themselves, and it changes there.
-  const needsDueCount = ready && (activeDestination === 'library' || activeDestination === 'settings')
+  const needsDueCount =
+    ready && (activeDestination === 'library' || activeDestination === 'settings' || (isListen && !isListenOpen))
   useEffect(() => {
     if (!needsDueCount || typeof window.sona?.review === 'undefined') {
       return
@@ -105,7 +111,7 @@ export function AppShell() {
       >
         Go to the content
       </a>
-      {/* A lesson, Add a lesson and a round of cards have their own way back. */}
+      {/* A lesson, Add a lesson and a round have their own way back. */}
       {page === null || isLesson || isAdd || isInRound ? null : (
         <MainMenu
           activeDestination={activeDestination}
@@ -118,7 +124,7 @@ export function AppShell() {
         className="relative min-h-0 min-w-0 flex-1 overflow-y-auto"
         id="main-content"
         // A new page starts at its top.
-        key={activeDestination}
+        key={isListen ? 'listen' : activeDestination}
         ref={mainRef}
         tabIndex={-1}
       >
@@ -140,9 +146,12 @@ export function AppShell() {
         >
           {!ready || page === null ? (
             <div className="sheet after-a-moment h-[60vh]" />
+          ) : isListen ? (
+            <ListenScreen onRead={openLesson} onRoundOpenChange={setIsListenOpen} onStop={() => go(TODAY)} />
           ) : activeDestination === 'dashboard' ? (
             <HomeDashboardScreen
               onAddLesson={addLesson}
+              onBuild={() => go(LISTEN)}
               onDueCountChange={setReviewDueCount}
               onRead={openLesson}
               onShowMeaning={(cardId) => {

@@ -35,7 +35,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       type="button"
       {...props}
-      aria-disabled={working ? true : undefined}
+      aria-disabled={working ? true : props['aria-disabled']}
       className={cn(buttonVariants({ variant }), className)}
       onClick={working ? undefined : onClick}
       ref={ref}

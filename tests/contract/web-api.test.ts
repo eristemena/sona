@@ -443,6 +443,20 @@ describe("web API: every other screen action", () => {
     ).rejects.toThrow("Sona has no key for Claude yet.");
   });
 
+  it("gets a round of lines to build, and a clip in the other speed", async () => {
+    const api = createWebSonaApi();
+    const { blockId } = await saveLesson(api);
+    await api.reading.ensureBlockAudio(blockId, "slow");
+    await api.reading.flushExposureLog({ entries: [{ blockId, token: "날씨가", seenAt: 1 }] });
+
+    const round = await api.listen.getRound({ without: [] });
+    expect(round).toMatchObject({ speed: "slow", more: 0, lines: [{ blockId, korean: SENTENCE, english: null }] });
+    const clip = await api.listen.ensureClip({ blockId, korean: SENTENCE, speed: "normal" });
+    expect(clip).toMatchObject({ state: "ready", audioUrl: expect.stringMatching(/^\/audio\//) });
+    expect(clip.audioUrl).not.toBe(round.lines[0]!.clip.audioUrl);
+    expect((await api.listen.getRound({ without: [blockId] })).lines).toEqual([]);
+  });
+
   it("edits a card, marks and clears a known word, and seeds words", async () => {
     const card = await addCard();
     const api = createWebSonaApi();

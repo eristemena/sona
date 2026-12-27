@@ -17,4 +17,5 @@ export * from "./review-pacing.js";
 export * from "./known-word.js";
 export * from "./korean-text.js";
 export * from "./line-english.js";
+export * from "./build-line.js";
 export * from "./known-word-seeds.js";

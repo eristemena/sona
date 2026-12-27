@@ -14,7 +14,8 @@ The product direction is intentionally narrow:
 - **Content library** with article paste, subtitle (SRT) import, and LLM-generated practice content
 - **Reading interface** with synchronized TTS audio playback, word-level highlighting, and inline annotations
 - **Spaced-repetition review** using FSRS scheduling with daily vocabulary cards, recall ratings, and sentence audio
-- **Unified audio cache** so reading and review share a single content-addressed TTS cache
+- **Listen and build**: hear a line of a lesson without its text, then put its words in the order of the voice. It uses the lines and the clips that are there already
+- **Unified audio cache** so reading, review, and listen and build share a single content-addressed TTS cache
 - **Known word tracking** with onboarding seed packs and manual marking
 - **Home dashboard** with daily review summary and resume-reading entry points
 - **Settings** for theme preference, a test of the API keys and a sample of the voice

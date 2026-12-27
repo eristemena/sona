@@ -116,8 +116,8 @@ export function useNewVersion(page: Page | null) {
       return
     }
     lastId.current = pageId
-    // While the place in a lesson is being saved, a round of cards could start.
-    if (isFirst || !hasNewVersion() || (page?.name === 'review' && isSavingPlace())) {
+    // While the place in a lesson is being saved, a round could start.
+    if (isFirst || !hasNewVersion() || ((page?.name === 'review' || page?.name === 'listen') && isSavingPlace())) {
       return
     }
 
