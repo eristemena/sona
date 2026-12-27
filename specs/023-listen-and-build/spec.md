@@ -1,6 +1,6 @@
 # Feature Specification: Listen and Build
 
-**Created**: 2026-12-27 | **Status**: The owner said yes to this spec on 2026-12-27, with the advice for A to D, and to the code on the same day. Built, not live yet.
+**Created**: 2026-12-27 | **Status**: The owner said yes to this spec on 2026-12-27, with the advice for A to D, and to the code on the same day. Live since 2026-12-27. The owner tested it on the same day.
 
 **Input**: Phase 15. The owner hears a line without text, then taps its words in the order of the voice. A round has 5 lines.
 
@@ -414,6 +414,8 @@ Sizes, colours and places are in the design guide, "Planned, not built: Listen a
 3. On the phone: lock it in the middle of a line, unlock it, and go on.
 4. On the Mac: one round with only the keys, once with the Korean keyboard. H and the numbers must work.
 5. After some days: is it useful for the ear, too easy or too hard? No test can say that.
+
+*Result on 2026-12-27: the owner says that steps 1 to 4 all work. Step 5 needs some days.*
 
 **Nobody tests**: a real iPhone, and a real screen reader, unless the owner asks for it.
 

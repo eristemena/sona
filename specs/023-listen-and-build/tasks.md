@@ -133,11 +133,11 @@ All lines in tests are invented. All tests use a pretend Claude and a pretend vo
 - [x] T043 Read all changes again. Search them for keys, names of servers, private paths and real sentences. Check the constitution again. *Nothing found*
 - [x] T044 The owner sees what is ready: pictures, the list of files, what was not tested
 - [x] T045 **[YES]** The commit: only the files of this phase, the owner's own git name, one line. *Yes on 2026-12-27*
-- [ ] T046 `git status` is clean, and no work of another session is in the folder
-- [ ] T047 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T048 The live site without a login: `/listen` asks for the login, and both requests answer 401
-- [ ] T049 The owner's test on the phone and the Mac, 4 steps in the spec (SC-001, SC-002). Write the results in `spec.md`
-- [ ] T050 The changed screens to the designer session, and a hand-over note in the shared notes folder
+- [x] T046 `git status` is clean, and no work of another session is in the folder
+- [x] T047 **[YES]** Show the exact change, then `npm run deploy`. *Yes on 2026-12-27. Version 20261227-000810-36bced6*
+- [x] T048 The live site without a login: `/listen` asks for the login, and both requests answer 401. *2026-12-27, 07:08*
+- [x] T049 The owner's test on the phone and the Mac, 4 steps in the spec (SC-001, SC-002). Write the results in `spec.md`. *2026-12-27: all 4 steps work*
+- [x] T050 The changed screens to the designer session, and a hand-over note in the shared notes folder. *2026-12-27*
 
 ## Order
 
