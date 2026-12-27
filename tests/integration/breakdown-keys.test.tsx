@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { key, mainButton, MEANING, note, openCase, table } from "../setup/breakdown-page";
@@ -23,7 +23,7 @@ describe("the key B", () => {
     expect(table()).not.toBeNull();
     await key("e");
     await page.press("저녁");
-    expect(wordNote()).toHaveTextContent("meaning of 저녁");
+    await waitFor(() => expect(wordNote()).toHaveTextContent("meaning of 저녁"));
     await key("b");
     expect(table()).not.toBeNull();
     expect(page.reading.ensureBreakdown).not.toHaveBeenCalled();

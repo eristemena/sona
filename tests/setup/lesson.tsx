@@ -105,8 +105,11 @@ export async function openLesson(options: LessonOptions = {}) {
 
   const user = userEvent.setup();
   const onEdit = vi.fn();
-  const page = render(<ReadingView contentItemId="lesson" onBack={vi.fn()} onEdit={onEdit} />);
+  const view = <ReadingView contentItemId="lesson" onBack={vi.fn()} onEdit={onEdit} />;
+  const page = render(view);
   await findPlay();
+  // The button can be there a moment before the page hears keys. This finishes the effects of React first.
+  page.rerender(view);
 
   return {
     ...page,
