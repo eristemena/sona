@@ -38,6 +38,26 @@ describe("the time of each word", () => {
     expect(time("서울역", ["서울역"], [word("서울", 0, 200), word("역", 200, 300)]).timings).toMatchObject([{ startMs: 0, endMs: 300 }]);
   });
 
+  it("is the time between its neighbours, when the service forgets one word before another voice", () => {
+    const { timings, missing } = time("바람이 불면, 좋아, baby", ["바람이", "불면", "좋아", "baby"], [
+      word("바람이", 50, 900), word("불면", 900, 1800), sign(",", 1800), word("baby", 2700, 3200),
+    ]);
+    expect(missing).toBe(0);
+    expect(timings[2]).toEqual({ tokenIndex: 2, surface: "좋아", startMs: 1800, endMs: 2700 });
+    expect(timings.map(({ tokenIndex }) => tokenIndex)).toEqual([0, 1, 2, 3]);
+  });
+
+  it.each([
+    ["the first word", [word("둘", 500, 900), word("셋", 900, 1300), word("넷", 1300, 1700)], 1],
+    ["the last word", [word("하나", 0, 500), word("둘", 500, 900), word("셋", 900, 1300)], 1],
+    ["two words together", [word("하나", 0, 500), word("넷", 1300, 1700)], 2],
+    ["a word without room for it", [word("하나", 0, 500), word("셋", 550, 900), word("넷", 900, 1300)], 1],
+  ])("is not guessed for %s", (_, events, count) => {
+    const { timings, missing } = time("하나 둘 셋 넷", ["하나", "둘", "셋", "넷"], events);
+    expect(missing).toBe(count);
+    expect(timings).toHaveLength(4 - count);
+  });
+
   it("counts a word without a time, and does not guess one", () => {
     const { timings, missing } = time("하나 둘 셋", ["하나", "둘", "셋"], [word("하나", 0, 100), word("셋", 200, 300)]);
     expect(timings.map(({ surface }) => surface)).toEqual(["하나", "셋"]);

@@ -17,6 +17,8 @@ export interface SpokenRange {
 }
 
 const LETTER = /[\p{L}\p{N}]/u
+/** A word cannot be spoken in less time than this. */
+const SHORTEST_LETTER_MS = 120
 
 /** The same sentence with other spaces is the same speech. */
 export function normalizeSpeechText(text: string): string {
@@ -55,8 +57,8 @@ function decodeEntities(text: string): string {
 }
 
 /**
- * The time of each word of a sentence. `missing` counts the words with letters that have
- * no time: these are never guessed here.
+ * The time of each word of a sentence. Sometimes the service speaks a word but says no time for it. When both
+ * neighbours have a time, the word is between them. `missing` counts the others, which are never guessed here.
  */
 export function timeWords(
   sentence: string,
@@ -64,8 +66,7 @@ export function timeWords(
   ranges: SpokenRange[],
 ): { timings: WordTiming[]; missing: number } {
   const text = normalizeSpeechText(sentence)
-  const timings: WordTiming[] = []
-  let missing = 0
+  const words: Array<Omit<WordTiming, 'startMs' | 'endMs'> & { time: { startMs: number; endMs: number } | null }> = []
   let cursor = 0
 
   for (const token of tokens) {
@@ -77,18 +78,32 @@ export function timeWords(
     }
 
     if (parts.length > 0) {
-      timings.push({
-        tokenIndex: token.index,
-        surface: token.surface,
+      const time = {
         startMs: Math.min(...parts.map((part) => part.startMs)),
         endMs: Math.max(...parts.map((part) => part.endMs)),
-      })
+      }
+      words.push({ tokenIndex: token.index, surface: token.surface, time })
     } else if (LETTER.test(surface)) {
-      missing += 1
+      words.push({ tokenIndex: token.index, surface: token.surface, time: null })
     }
   }
 
-  return { timings, missing }
+  const timings = words.flatMap(({ time, ...word }, index) => {
+    const found = time ?? timeBetween(words[index - 1]?.time, words[index + 1]?.time, word.surface)
+    return found ? [{ ...word, ...found }] : []
+  })
+  return { timings, missing: words.length - timings.length }
+}
+
+function timeBetween(
+  before: { endMs: number } | null | undefined,
+  after: { startMs: number } | null | undefined,
+  surface: string,
+): { startMs: number; endMs: number } | null {
+  const shortest = Array.from(surface).length * SHORTEST_LETTER_MS
+  return before && after && after.startMs - before.endMs >= shortest
+    ? { startMs: before.endMs, endMs: after.startMs }
+    : null
 }
 
 /** The time of the letters of a range that are in this word, divided by the number of letters. */

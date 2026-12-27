@@ -1,6 +1,6 @@
 # Feature Specification: Natural English Voice
 
-**Created**: 2026-12-27 | **Status**: Built and tested on the Mac on 2026-12-27. Not live yet
+**Created**: 2026-12-27 | **Status**: Live since 2026-12-27, 19:19. The owner still has to listen
 
 **Input**: the owner played an English line and wrote: "ok when play it, it sounds weird, it should just speak a natural English". Then, about lines with Korean and
 English: "This also a problem, both in putting in the box and pronounce them". A small fix without a phase number, so there is only this file.
@@ -33,6 +33,7 @@ Sona sends each line to `ko-KR-HyunsuNeural`. This voice knows only Korean, so i
 **Measured** with 68 clips of invented lines:
 
 - The multilingual voice works in the region `southeastasia` and gives a time for every word.
+  *Later, with the real lines: 2 of the first 18 clips had one word without a time, see "After the deploy".*
 - A change of voice adds a pause of about 0.6 s. Without the silence of the service it is 0.2 to 0.35 s at Normal.
 - The yellow word is right with the code of today: each sound after a pause starts at the start of a word.
 - **Not known**: whether this voice counts in the free 500,000 characters a month. The docs do not say it. A key of the free tier cannot make a bill.
@@ -115,6 +116,13 @@ In a line with Korean, small English letters stand two in one square, so a word 
 - **"coffee를" and "K-pop" are one word each in a new lesson**, as "빵을" is. Before, the word list had "coffee" and "를". So one tap, one yellow and one circle are for
   the whole word. No saved line has such a word (0 of 382), so no saved list changes.
 - **"Listen and build" takes a line with English only when its new clip is there.** So these lines are away after the deploy until `renew-clips` has run.
+
+## After the deploy
+
+- **`renew-clips` made 17 clips, not 50.** It takes only sentences that had a clip before. The other lines with English get their clips at the first play.
+- **In 2 slow clips the service said no time for one word**: the last Korean word before the English, with a comma after it. The word is spoken: there is 0.7 s of sound
+  between its neighbours. Now a word without a time gets the time between its neighbours, when both have one and there are at least 0.12 s for each letter. No new
+  clip is needed, because the times of the words are read again at each play.
 
 ## Not in this fix
 
