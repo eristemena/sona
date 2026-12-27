@@ -1,6 +1,6 @@
 # Feature Specification: Songs
 
-**Created**: 2026-12-27 | **Status**: The owner accepted this spec on 2026-12-27, with the advice for the open choice. The code is written and tested. It is not live yet
+**Created**: 2026-12-27 | **Status**: The owner accepted this spec on 2026-12-27, with the advice for the open choice. Live since 2026-12-28. The owner tested it on the phone and the Mac on the same day: all works, see [Who tests what](#who-tests-what)
 
 **Input**: Phase 18. The owner wrote: "i love learning Korean by singing a song i like" and "i think we should have a separate category for lyrics".
 
@@ -310,6 +310,8 @@ No old table is built again, and no old row changes. The kind of the source stay
 2. On the Mac: move the other old songs.
 3. Paste a new song, and compare the number of lines.
 4. In this song: "Meaning" and then "Break it down" at the first chorus, about $0.05 together. Then open the second chorus: the table is there at once.
+
+*Done on 2026-12-28, after the deploy. The owner's answer: "All works".*
 
 **Nobody tests**: a real iPhone and a real screen reader.
 

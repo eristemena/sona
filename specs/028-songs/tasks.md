@@ -105,14 +105,14 @@ All texts in tests are invented. All tests use a pretend Claude and a pretend vo
 - [x] T045 A copy of a backup: the migration, all old rows before and after. Then songs in it, and the version before on the same copy: it opens, reads, edits, adds and deletes. Then the new version again: the songs are back (SC-006). Only numbers are read out. Delete the copy *4012 rows in 24 tables: no old value changed. The version before opened, read, edited, added and deleted. The songs were back after it*
 - [x] T046 A page of the new version with the old server: "Save the song" and "Move to Songs" give an error, and nothing is saved. A page of the old version with the new server works as before *New page with the old server: 400 and 404, and nothing was saved. The other way round, a request without the mark works as before*
 - [x] T047 Read all changes again. Search them for keys, names of servers, private paths, study data and song texts (FR-028). Check the constitution again
-- [ ] T048 The owner sees what is ready: pictures, the list of files, what was not tested. The designer hears about each difference from the drawings
-- [ ] T049 **[YES]** The commit: only the files of this phase, the owner's own git name, one line. Then the search and the push
-- [ ] T050 `git status` is clean, and no work of another session is in the folder
-- [ ] T051 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T052 The live site without a login: the new request answers 401
-- [ ] T053 The owner's test on the phone and the Mac, the steps in the spec. About $0.05, and only the owner does it. Write the results in `spec.md`
-- [ ] T054 The designer hears that it is live, and a hand-over note goes in the shared notes folder
-- [ ] T055 **[YES]** The commit with the results in the spec
+- [x] T048 The owner sees what is ready: pictures, the list of files, what was not tested. The designer hears about each difference from the drawings *The gap between the filters is 11.8 px at 351 px. At 320 px the "+" button goes under a long title. The designer knows both*
+- [x] T049 **[YES]** The commit: only the files of this phase, the owner's own git name, one line. Then the search and the push *`4a72054`, 70 files. Nothing found in the search*
+- [x] T050 `git status` is clean, and no work of another session is in the folder
+- [x] T051 **[YES]** Show the exact change, then `npm run deploy` *Live since 2026-12-28, 06:02. The server tried the new version and the one before on a copy of the data: 21 lessons*
+- [x] T052 The live site without a login: the new request answers 401 *401. The site answers 401 to every unknown request too, so the proof that it is live is the name of the version on the server*
+- [x] T053 The owner's test on the phone and the Mac, the steps in the spec. About $0.05, and only the owner does it. Write the results in `spec.md` *2026-12-28: "All works"*
+- [x] T054 The designer hears that it is live, and a hand-over note goes in the shared notes folder
+- [x] T055 **[YES]** The commit with the results in the spec
 
 ## Order
 

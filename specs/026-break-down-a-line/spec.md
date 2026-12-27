@@ -1,6 +1,6 @@
 # Feature Specification: Break Down a Line
 
-**Created**: 2026-12-27 | **Status**: The owner accepted this spec and the advice for all three choices on 2026-12-27. Built, and tested with a pretend Claude. Three paid test runs, $0.76 together. Live since 2026-12-27. The owner tried lines of a song, and the task and the list changed after that: see [The paid test](#the-paid-test).
+**Created**: 2026-12-27 | **Status**: The owner accepted this spec and the advice for all three choices on 2026-12-27. Built, and tested with a pretend Claude. Three paid test runs, $0.76 together. Live since 2026-12-27. The owner tried lines of a song, and the task and the list changed after that: see [The paid test](#the-paid-test). After the change, the owner tried again on the same day, and the lines work.
 
 **Input**: Phase 17. In Reading, the note "Meaning" gets a button "Break it down". It shows how the Korean line is built: each word of the meaning, what it is in Korean, and why.
 

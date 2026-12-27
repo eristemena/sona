@@ -147,11 +147,11 @@ All texts in tests are invented. All tests use a pretend Claude and a pretend vo
 - [x] T068 `git status` is clean, and no work of another session is in the folder
 - [x] T069 **[YES]** Show the exact change, then `npm run deploy`
 - [x] T070 The live site without a login: the new request answers 401
-- [ ] T071 The owner's test on the phone and the Mac, the steps in the spec. It is paid, about $0.05, and only the owner does it. Write the results in `spec.md`. Started on 2026-12-27: it works on the Mac and the phone. Two lines of a song were refused, and a half-English line had "nothing to break down", see T073
+- [x] T071 The owner's test on the phone and the Mac, the steps in the spec. It is paid, about $0.05, and only the owner does it. Write the results in `spec.md`. Started on 2026-12-27: it works on the Mac and the phone. Two lines of a song were refused, and a half-English line had "nothing to break down", see T073. After the fix, the owner's answer on the same day: the lines work
 - [x] T072 The changed screens to the designer session, also the price above "about $0.03", and a hand-over note in the shared notes folder
 - [x] T073 The fix after T071, tests first: casual and short forms in the list, a form outside of the list only loses its name, a part of a sentence is good, English words whole in one box, the refused name in the log, 6 new lines for the paid test
 - [x] T074 **[YES]** The paid test again with all 22 lines: $0.308, no line refused
-- [ ] T075 **[YES]** The commit, and then the deploy, each with its own yes
+- [x] T075 **[YES]** The commit, and then the deploy, each with its own yes *`fa9f1e2`, live since 2026-12-27*
 
 ## Order
 
