@@ -1,4 +1,5 @@
 import type { ReadingPreferences } from '../settings/study-preferences.js'
+import type { ShownBreakdown } from './breakdown.js'
 import type { LessonCards } from './card-lesson.js'
 import type { ContentBlock } from './content-block.js'
 import type { MeaningLanguage } from './meaning-language.js'
@@ -20,6 +21,8 @@ export interface ReadingBlock
   cardWords?: string[]
   /** The saved translation of this line, in the language of the lesson. It stays hidden until the learner wants to see it. */
   translation?: string
+  /** How this line is built, when the learner asked for it before. It belongs to the Korean and the translation above. */
+  breakdown?: ShownBreakdown
 }
 
 export interface ReadingSessionProgress {

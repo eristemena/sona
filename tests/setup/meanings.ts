@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
+import { wordsOfLine } from "../../packages/domain/src/content/breakdown.js";
 import type { CardTexts } from "../../packages/domain/src/content/card-texts.js";
 import { CLAUDE_KEY, claudeAnswer } from "./claude.js";
 import { createTestServer, type TestServerOptions } from "./web-server.js";
@@ -27,7 +28,7 @@ export interface AskedItem {
 
 /** One request to the pretend Claude. */
 export interface Asked {
-  kind: "cards" | "lines" | "word" | "other";
+  kind: "cards" | "lines" | "word" | "breakdown" | "other";
   language: MeaningLanguage;
   items: AskedItem[];
   question: string;
@@ -40,6 +41,22 @@ const NOTES: Record<MeaningLanguage, string> = { en: "It is about the ending.", 
 const POLITE: Record<MeaningLanguage, string> = { en: "polite", id: "sopan" };
 export const meaningOf = (korean: string, language: MeaningLanguage) => `${language === "en" ? "meaning" : "arti"} ${korean}`;
 const firstWord = (korean: string) => korean.match(/[\p{L}\p{N}]+/u)?.[0] ?? "";
+
+export const lineOf = (question: string) => question.match(/^the line: (.+)$/m)![1]!;
+export const meaningOfLine = (question: string) => question.match(/^Its meaning in \w+: (.+)$/m)![1]!;
+
+/** The smallest breakdown that passes the checks, for each line: one row with all words. */
+export function goodBreakdown(korean: string, meaning: string, language: MeaningLanguage, reason = NOTES[language]) {
+  const words = wordsOfLine(korean);
+  return {
+    good: true,
+    words: words.map((text) => ({ text, pieces: [{ text, kind: "word", fact: "none" }] })),
+    verbs: [],
+    rows: [{ meaning, inMeaning: true, korean: words.map((text) => ({ kind: "word", text })), missing: "no", reason }],
+    note: "",
+    exercise: false,
+  };
+}
 
 /** What a good Claude writes for one card. */
 export const goodCard = ({ korean, number }: AskedItem, language: MeaningLanguage) => ({
@@ -65,6 +82,9 @@ export function goodAnswer({ items, kind, language, question }: Asked): object {
       })),
     };
   }
+  if (kind === "breakdown") {
+    return goodBreakdown(lineOf(question), meaningOfLine(question), language);
+  }
   const token = question.match(/Tapped token: (.+)/)![1]!;
   return {
     surface: token,
@@ -78,7 +98,8 @@ export function goodAnswer({ items, kind, language, question }: Asked): object {
 }
 
 function read(body: any): Asked {
-  const system: string = body.system;
+  // Only the breakdown sends it in parts.
+  const system: string = typeof body.system === "string" ? body.system : body.system.map(({ text }: any) => text).join("");
   const question: string = body.messages[0].content;
   const kind = system.includes("side of Korean flashcards")
     ? "cards"
@@ -86,8 +107,10 @@ function read(body: any): Asked {
       ? "lines"
       : system.includes("tapped word")
         ? "word"
-        : "other";
-  const language = /the Indonesian side|Write the Indonesian of each|The learner is Indonesian/.test(system) ? "id" : "en";
+        : system.includes("how one Korean line is built")
+          ? "breakdown"
+          : "other";
+  const language = /the Indonesian side|Write the Indonesian of each|The learner is Indonesian|The learner speaks Indonesian/.test(system) ? "id" : "en";
   const items = [...question.matchAll(/^(\d+)\. (.+)$/gm)].map(([, number, korean]) => ({ number: Number(number), korean: korean! }));
   return { kind, language, items, question };
 }

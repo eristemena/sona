@@ -8,6 +8,7 @@ import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 import { isPageKey } from '../../lib/page-key'
 import { useCoveredHeight } from '../../lib/use-covered-height'
 import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
+import { useLineBreakdown } from '../../lib/use-line-breakdown'
 import { useLineMeaning } from '../../lib/use-line-meaning'
 import { useReadingSession } from '../../lib/use-reading-session'
 import { useWait } from '../../lib/use-wait'
@@ -17,6 +18,7 @@ import { LoadError } from '../ui/error-message'
 import { KoreanText } from '../ui/korean-text'
 import { PenLine } from '../ui/pen-line'
 import { AudioBar } from './audio-bar'
+import { LineBreakdown } from './line-breakdown'
 import { MeaningNote } from './meaning-note'
 import { LessonText } from './lesson-text'
 import { ReadingHeader } from './reading-header'
@@ -102,6 +104,7 @@ function LessonPage({
   const lineMeaning = useLineMeaning(blocks, currentBlockId, language)
   const meaning = lineMeaning.note
   const isMeaningOpen = meaning !== null
+  const breakdown = useLineBreakdown(blocks, currentBlockId, language, lineMeaning)
   const wordLookup = useWordLookup(language, lineMeaning.textOf)
   const wordSound = useWordSound(wordLookup.target)
   const noteRef = useRef<HTMLElement | null>(null)
@@ -155,11 +158,31 @@ function LessonPage({
     lineMeaning.open()
   }
 
+  /** The button of the breakdown, and the key B, also while no meaning is open. */
+  function toggleBreakdown() {
+    const kind = breakdown.view?.kind
+    if (kind === 'writing' || kind === 'nothing' || kind === 'too-long') {
+      return
+    }
+    noteRef.current?.scrollTo?.({ top: 0 })
+    if (kind === 'open') {
+      breakdown.close()
+      return
+    }
+    breakdown.open()
+    if (!isMeaningOpen) {
+      toggleMeaning()
+    } else if (meaning.kind === 'failed') {
+      retryMeaning()
+    }
+  }
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (isMeaningKey(event) && isPageKey(event) && currentBlockId) {
+      const press = isMeaningKey(event) ? toggleMeaning : isBreakdownKey(event) ? toggleBreakdown : null
+      if (press && isPageKey(event) && currentBlockId) {
         event.preventDefault()
-        toggleMeaning()
+        press()
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -173,6 +196,7 @@ function LessonPage({
     void wordSound.play()
   }
 
+  const currentBlock = blocks.find(({ id }) => id === currentBlockId)
   const isFinished = player?.status === 'finished'
   const place = (separator: string) =>
     wait !== 'none' ? 'Loading...' : isFinished ? 'finished' : player && blocks.length > 0 ? `${player.index + 1}${separator}${blocks.length}` : ''
@@ -212,9 +236,28 @@ function LessonPage({
           ) : null}
         </LessonText>
         <WordNote
+          breakdown={
+            breakdown.view && currentBlock ? (
+              <LineBreakdown
+                isJustThere={breakdown.isJustThere}
+                // Another line has nothing of this one, also not its focus.
+                key={currentBlock.id}
+                korean={currentBlock.korean}
+                language={language}
+                onMakeAgain={() => void breakdown.makeAgain()}
+                onRemove={saveFocus}
+                onToggle={toggleBreakdown}
+                remake={breakdown.remake}
+                view={breakdown.view}
+                voiceText={voiceText}
+              />
+            ) : null
+          }
+          isTall={breakdown.isWanted}
           meaning={
             meaning && (
               <MeaningNote
+                isBreakdownNext={breakdown.isWanted}
                 language={language}
                 note={meaning}
                 onRemove={saveFocus}
@@ -250,6 +293,8 @@ function LessonPage({
 /** With a Korean keyboard, the same key gives ㄷ, or only its place. */
 const isMeaningKey = ({ code, key }: KeyboardEvent) =>
   ['e', 'ㄷ', 'ㄸ'].includes(key.toLowerCase()) || (key === 'Process' && code === 'KeyE')
+const isBreakdownKey = ({ code, key }: KeyboardEvent) =>
+  ['b', 'ㅠ'].includes(key.toLowerCase()) || (key === 'Process' && code === 'KeyB')
 
 /** What the red lines are, and which words did not fit. */
 function CardsLine({ cards: { missing, wordCount } }: { cards: LessonCards }) {

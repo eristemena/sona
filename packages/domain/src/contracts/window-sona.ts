@@ -1,5 +1,6 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
 import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
+import type { BreakdownAnswer } from '../content/breakdown.js'
 import type { CardTextsSnapshot } from '../content/card-texts.js'
 import type { AskedLanguage, MeaningLanguage } from '../content/meaning-language.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
@@ -136,7 +137,7 @@ export interface WindowSona {
     validateTextKey(): Promise<ValidateTextKeyResult>;
     /** At the saved speed. */
     previewVoice(): Promise<PreviewVoiceResult>;
-    /** The saved word answers and the translations of the lines, in both languages. */
+    /** The saved word answers, the translations of the lines and their breakdowns, in both languages. */
     clearAnnotationCache(): Promise<ClearAnnotationCacheResult>;
     subscribeThemeChanges(
       listener: (update: ThemeUpdateResult) => void,
@@ -174,6 +175,8 @@ export interface WindowSona {
     ensureWordAudio(input: WordAudioInput): Promise<ReadingAudioAsset>;
     /** The translations of the lesson of this line. The first time, Claude writes them. */
     ensureLineText(blockId: string, language: MeaningLanguage): Promise<LineText[]>;
+    /** How one line is built. The first time, or with `again`, Claude writes it. */
+    ensureBreakdown(blockId: string, language: MeaningLanguage, again: boolean): Promise<BreakdownAnswer>;
     lookupWord(input: InLanguage<WordLookupInput>): Promise<WordLookupResult>;
     explainGrammar(input: InLanguage<GrammarExplanationInput>): Promise<WordLookupResult>;
     addToDeck(input: InLanguage<AddToDeckInput>): Promise<AddToDeckResult>;

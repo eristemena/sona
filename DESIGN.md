@@ -408,7 +408,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - **No answer for a word**: the reason from the server in `--red`, in the place of the meaning. Then "Words you looked up before still open.", the buttons "Try again" and "Add to deck", and "A card you add now has no meaning yet." Leave out the app's titles "No explanation right now" and "Lookup unavailable · No answer".
 - **No answer for the grammar:** the reason stands in the place of the explanation, with "Try again". The meaning stays. The reason is never saved on a card.
 - An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
-- With no word chosen: "Click a word to see what it means." and "Press E to see what the line means." in `--soft`. On a phone and at 768 px there is no note then.
+- With no word chosen: "Click a word to see what it means.", "Press E to see what the line means." and "Press B to break the line down." in `--soft`. On a phone and at 768 px there is no note then.
 
 **Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", [Meaning](#reading), and the speed: Slow, Normal.
 
@@ -471,9 +471,37 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 | A line without Korean | "This line has no Korean." Claude is not asked, and the voice does not wait |
 
 - If you close it or tap a word while Claude writes, Claude goes on. The next tap shows the meaning at once.
+- The text about the voice stands beside the button "Break it down", in 15 px, with room for two lines. Where it has less than 175 px, it stands under the button: at 320 px, and in the narrow note at 1200 px.
 - The word note shows the same translation for its line. Without one, it shows the text that came with the word.
 - On a phone and at 768 px, the current line moves above the sheet.
 - A page keeps its language until it loads again. The switch on another device does not change an open lesson or an open round, and "Add to deck" saves what the note shows.
+
+**Break it down.** A button under the meaning of a line, or the key B. It shows how the line is built, in the language of the meaning. "Listen and build" does not have it.
+
+- The button has an outline and is 48 px high. Its width is fixed, 172 px from 1200 px and 142 px below, so "Break it down", "Writing...", "Hide" and "Try again" stand in the same place. The key sign `B` shows from 1200 px. Nothing above the button moves when the breakdown opens.
+- **Rows**, one for each word of the meaning, in the order of the meaning, with a `--gridlo` line between two rows. The word is in red pen, 28 px. Its Korean stands in squares of 30 px. The reason is normal text, with Korean in Gowun Batang.
+- The reason stands under the two others, over the full width. The left column is 146 px from 1200 px, 132 px on a phone, 104 px at 320 px. From 641 to 1199 px there are three columns: 150 px, 200 px and the rest.
+- A word is never cut and never smaller. When it is wider than its column, only this row changes, and the Korean goes to the next line when it does not fit.
+- **Brackets** are for a word that is not in the meaning above, such as "(kamu)". It is in `--soft`, not red.
+- **No Korean word:** "left out" when Korean has a word but nobody says it here, "not there" when Korean has no word for it. Both in `--soft`.
+- **A tinted square** (`--gridlo`) is a particle or an ending. It comes 5 px after its word. Two words in one row have 18 px between them. An ending or a particle alone has no hyphen. An ending that melts into a syllable has no own square, such as 갔.
+- **Steps:** 먹다 → 먹 → 먹었 → 먹었어요, Gowun Batang 21 px, without squares. The new part has the tint. A step is never cut in two, also not at a space. The title is "How the verb is made", "How the verbs are made", "How the adjective is made", or "How the words are made" for both kinds. Without a verb and an adjective, this part is not there.
+- Then one short note, only when it helps.
+- **The end:** "Claude wrote this. It can be wrong." in `--soft`, and "Make it again" with its price, "about $0.03". It is a plain text button, underlined, 44 px high, with at least 20 px free under it. The price goes with the number of Korean words. There is no question before it: the old one stays until the new one is there.
+
+| State | What stands there |
+|---|---|
+| Claude writes | "Writing...", and after 500 ms two grey lines, "Claude breaks down this line." and "This takes some seconds, only the first time." The meaning stays |
+| B, and the meaning is missing too | First "Claude writes the meaning of each line." and "After that, it breaks down this line." Then the meaning, with the second wait under it. If the first one fails, "Try again" does both |
+| No answer, a bad answer, or the limit | The reason in `--red`, "The meaning, the lesson and the voice still work.", and "Try again" |
+| Nothing to break down | In the place of the button: "There is nothing to break down here." and "The line is too short, or it is not a whole sentence." Not red. With the end |
+| More than 30 Korean words | In the place of the button: "This line is too long to break down." and "Make two lines of it in Edit lesson." Without the end, because Claude was not asked |
+| The line was changed on another page | "This line was changed. Reload the page." with "Reload" |
+| "Make it again" works | "Writing..." in its place. Then a red check and "Made again" for 4 seconds |
+| "Make it again" fails | The reason in `--red` and "This one stays." |
+
+- It closes together with the meaning, and is closed when you come back to the line. An answer that comes later is saved and does not open by itself.
+- From 1200 px only the note scrolls. On a sheet, the note is up to 60% of the screen high while the breakdown is open, and the row with the X stays at the top. After a tap on the button the note is at its top.
 
 Edit opens [Edit lesson](#edit-lesson).
 
@@ -671,7 +699,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 
 **Removed:** "Max LLM calls per session" and "Daily goal". See [Other decisions](#other-decisions).
 
-- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them". Until then Sona keeps each answer. It has no number of days.
+- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers and the breakdowns in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them". Until then Sona keeps each answer. It has no number of days.
 - Phone: one column, in the order Reading, Study, AI use, Connections and login.
 
 ### Login
@@ -797,7 +825,7 @@ The message stands under the address, in `--red`. Every text ends with "You can 
 
 Check 375, 768, 1280 and 1440 px in the real app, in both themes. There must be no sideways scrolling.
 
-On a phone, the word note may cover the lower part of the text. Scroll the current sentence above it. The note is at most 45% of the screen height and scrolls inside.
+On a phone, the word note may cover the lower part of the text. Scroll the current sentence above it. The note is at most 45% of the screen height, or 60% with an [open breakdown](#reading), and scrolls inside.
 
 ---
 
@@ -818,6 +846,7 @@ Keep it small and short.
 - **A screen reader must read a word as one word.** Each word is one button with the full word as its name. The squares inside are hidden from the screen reader.
 - Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". A meaning in Indonesian has `lang="id"`, with `lang="ko"` on the Korean parts in it. The page itself has `lang="en"`. An `aria-label` can have only one language, so a name in two languages is hidden text with two parts.
 - **The browser must not translate the page.** Chrome puts an English word in every square. `translate="no"` on `<html>` stops "Translate" in its menu, and `<meta name="google" content="notranslate">` directly in `<head>` stops its question. The login page has both too.
+- **The breakdown is a table** with hidden titles: "Meaning", "Korean", "Why". The squares of one word are read as one word, and a particle or an ending is read after it, with "particle" or "ending". The table is never read by itself: after a wait, only "The breakdown is there." is said.
 - Copying a sentence from the squares must give normal text with normal spaces.
 - Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
 - Keyboard focus: a 2 px `--ink` line, 3 px outside the element. In the audio bar the line is white.
@@ -835,6 +864,7 @@ Keep it small and short.
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
 | Meaning of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "Meaning of this line". |
+| Breakdown of a line | B opens it, and the meaning too when that is closed. B on an open breakdown closes only the breakdown. On "Try again" it tries again. While Claude writes, or with nothing to break down, it does nothing. E, Esc and the X close all of it. It also works with a Korean keyboard (ㅠ). Focus stays on the button. |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
 
@@ -871,6 +901,7 @@ Sona could not do these before the redesign.
 | One speed, Slow or Normal | Reading, Settings, Review | Yes. Slow at first |
 | Meaning of a line | Reading | Yes, on 26 December 2026. Made at the first tap in a lesson, for the whole lesson |
 | Meanings in Indonesian | Settings, Reading, Review, Listen and build | Yes, on 27 December 2026. One switch for all meanings. The app itself stays in English |
+| Break it down | Reading | Yes, on 27 December 2026. One line after a tap, saved in both languages. "Make it again" for one line |
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |

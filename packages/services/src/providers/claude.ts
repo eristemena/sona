@@ -13,7 +13,13 @@ export interface ClaudeOptions {
   getKey: () => string | null;
   countPaidCall?: CountPaidCall | undefined;
   /** What a request used, for the comparison of models. */
-  onUsage?: (usage: { input_tokens: number; output_tokens: number }) => void;
+  onUsage?: (usage: {
+    /** Without the two below. */
+    input_tokens: number;
+    output_tokens: number;
+    cache_creation_input_tokens: number | null;
+    cache_read_input_tokens: number | null;
+  }) => void;
   /** Only for tests. */
   fetch?: typeof fetch;
   limitMs?: number;
@@ -26,6 +32,11 @@ export interface ClaudeQuestion {
   /** The form of the answer, as JSON Schema. */
   schema: Record<string, unknown>;
   maxTokens: number;
+  /**
+   * Claude keeps the system text for 5 minutes. The first request costs a quarter more for it, and each one after it
+   * nearly nothing. Only good for a long text that is the same each time.
+   */
+  keepSystem?: boolean;
   /** Stops the request earlier than its own time limit. */
   signal?: AbortSignal | undefined;
 }
@@ -38,7 +49,7 @@ export class Claude {
   }
 
   /** One request, never repeated by itself: each one costs money and counts for Sona's limit. */
-  async ask({ model, system, user, schema, maxTokens, signal }: ClaudeQuestion) {
+  async ask({ model, system, user, schema, maxTokens, keepSystem, signal }: ClaudeQuestion) {
     const client = this.client();
     const limit = AbortSignal.timeout(this.options.limitMs ?? REQUEST_LIMIT_MS);
     const stop = signal ? AbortSignal.any([signal, limit]) : limit;
@@ -53,7 +64,7 @@ export class Claude {
         {
           model,
           max_tokens: maxTokens,
-          system,
+          system: keepSystem ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system,
           messages: [{ role: "user", content: user }],
           output_config: { effort: "low", format: { type: "json_schema", schema } },
         },

@@ -329,8 +329,8 @@ export function ThemeSettings() {
         working={running === 'answers' && 'Clearing...'}
         yesLabel="Clear"
       >
-        This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need
-        them. Your cards and lessons stay as they are.
+        This deletes the answers and the breakdowns in both languages, and the meanings of all lines. Sona asks the AI
+        again when you need them. Your cards and lessons stay as they are.
       </Question>
     </section>
   )

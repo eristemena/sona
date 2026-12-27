@@ -7,10 +7,13 @@ import { Claude } from "../../packages/services/src/providers/claude.js";
 import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
 import { CLAUDE_KEY, claudeAnswer, pretendClaude } from "../setup/claude.js";
 
+const readRequests = (name: string) =>
+  JSON.parse(readFileSync(path.join(import.meta.dirname, "../fixtures", name), "utf8")) as Record<string, unknown>;
+
 /** The requests as they were before Sona knew Indonesian. Never made again from the code: then this test says nothing. */
-const BEFORE = JSON.parse(
-  readFileSync(path.join(import.meta.dirname, "../fixtures/english-requests.json"), "utf8"),
-) as Record<string, unknown>;
+const BEFORE = readRequests("english-requests.json");
+/** As they were before "Break it down". The same is so for them. */
+const INDONESIAN_BEFORE = readRequests("indonesian-requests.json");
 
 const word = { token: "봄이에요", sentenceContext: "오늘은 봄이에요.", canonicalForm: "봄", language: "en" as const };
 const cards = {
@@ -50,6 +53,24 @@ const JOBS: Record<string, (text: ClaudeText) => Promise<unknown>> = {
   "check of a lesson from cards": (text) => text.checkCardSentences(cards, written),
 };
 
+const indonesianWord = { ...word, language: "id" as const };
+const indonesianCards = { ...cards, words: [{ word: "우산", meaning: "payung", language: "id" as const }, cards.words[1]!] };
+const cardsToWrite = [
+  { word: "우산", sentence: "우산이 있어요.", otherMeaning: "umbrella", parts: { pattern: true, register: true, explanation: true } },
+  { word: "벌써", sentence: null, otherMeaning: null, parts: { pattern: false, register: false, explanation: false } },
+];
+
+const INDONESIAN_JOBS: Record<string, (text: ClaudeText) => Promise<unknown>> = {
+  word: (text) => text.lookupWord(indonesianWord),
+  "word with grammar": (text) => text.explainGrammar(indonesianWord),
+  lines: (text) =>
+    text.writeLineTexts({ lines: [{ korean: "비가 와요.", isAsked: false }, { korean: "집에 가요.", isAsked: true }] }, "id"),
+  cards: (text) => text.writeCardTexts(cardsToWrite, "id"),
+  "cards into English": (text) => text.writeCardTexts(cardsToWrite, "en"),
+  "lesson from cards": (text) => text.writeCardSentences(indonesianCards),
+  "check of a lesson from cards": (text) => text.checkCardSentences(indonesianCards, written),
+};
+
 /** What goes to Claude. The pretend answer is no good, and that does not matter here. */
 async function requestOf(job: (text: ClaudeText) => Promise<unknown>) {
   const { fetch, requests } = pretendClaude(() => claudeAnswer({}));
@@ -64,5 +85,15 @@ describe("the requests to Claude in the position English", () => {
 
   it.each(Object.entries(JOBS))("%s is letter for letter the same", async (name, job) => {
     expect(JSON.stringify(await requestOf(job), null, 1)).toBe(JSON.stringify(BEFORE[name], null, 1));
+  });
+});
+
+describe("the requests to Claude in the position Indonesian", () => {
+  it("covers each kind", () => {
+    expect(Object.keys(INDONESIAN_BEFORE)).toEqual(Object.keys(INDONESIAN_JOBS));
+  });
+
+  it.each(Object.entries(INDONESIAN_JOBS))("%s is letter for letter the same", async (name, job) => {
+    expect(JSON.stringify(await requestOf(job), null, 1)).toBe(JSON.stringify(INDONESIAN_BEFORE[name], null, 1));
   });
 });

@@ -211,7 +211,7 @@ describe("Clear", () => {
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(
       await screen.findByText(
-        "This deletes the answers in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are.",
+        "This deletes the answers and the breakdowns in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are.",
       ),
     ).toBeVisible();
   });

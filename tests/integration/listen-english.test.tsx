@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { endAway, wait } from "../setup/away.js";
@@ -31,6 +31,15 @@ describe("the English of the line", () => {
     expect(screen.getByText("It is windy.")).toBeVisible();
     expect(button()).toBeNull();
     expect(page.asked("reading/ensureLineText")).toHaveLength(0);
+  });
+
+  it("has no breakdown, also not with the key B", async () => {
+    const page = await openLine({ rounds: [roundOf([buildLine(KOREAN[0]!, { translation: "It is windy." })])] });
+    expect(screen.queryByRole("button", { name: /Break it down/ })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "b" });
+    await wait(0);
+    expect(page.asked("reading/ensureBreakdown")).toHaveLength(0);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("comes after a tap, also for the other lines of the lesson", async () => {

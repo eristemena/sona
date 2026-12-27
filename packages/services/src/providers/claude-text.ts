@@ -1,5 +1,8 @@
 import {
   assertGenerationTopic,
+  BREAKDOWN_ANSWER,
+  buildBreakdownSystemPrompt,
+  buildBreakdownUserPrompt,
   buildCardCheckSystemPrompt,
   buildCardCheckUserPrompt,
   buildCardSentencesSystemPrompt,
@@ -15,18 +18,22 @@ import {
   buildWordSystemPrompt,
   buildWordUserPrompt,
   CARD_LESSON_DIFFICULTY,
+  checkBreakdown,
   checkWrittenCards,
   checkWrittenLines,
   isWrongLanguage,
   LINE_FIELDS,
+  mostBreakdownTokens,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
+  type BreakdownResult,
   type CardLessonRequest,
   type CardSentences,
   type CardTexts,
   type CardToWrite,
   type DifficultyValidationResult,
   type LineTextRequest,
+  type LineToBreakDown,
   type MeaningLanguage,
   type RefusedSentences,
   type RequiredDifficultyLevel,
@@ -202,6 +209,23 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
       throw new ClaudeError("failed");
     }
     return lines;
+  }
+
+  /** How the line is built. An answer with one mistake is never used. */
+  async writeBreakdown(line: LineToBreakDown, language: MeaningLanguage): Promise<BreakdownResult> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildBreakdownSystemPrompt(language),
+      user: buildBreakdownUserPrompt(line, language),
+      schema: BREAKDOWN_ANSWER,
+      maxTokens: mostBreakdownTokens(line.korean),
+      keepSystem: true,
+    });
+    const result = checkBreakdown({ ...line, language }, answer);
+    if ("failedCheck" in result) {
+      throw new ClaudeError("failed", result.failedCheck);
+    }
+    return result;
   }
 
   /** The texts of these cards, in their order. Null for a card without a good answer. */

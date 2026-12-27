@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { GeneratedContentService } from "../../packages/services/src/content/generated-content-service.js";
 import { Claude } from "../../packages/services/src/providers/claude.js";
 import { ClaudeText } from "../../packages/services/src/providers/claude-text.js";
+import { changed, GOOD_BREAKDOWNS } from "../setup/breakdowns.js";
 import { CLAUDE_KEY, claudeAnswer, claudeFailure, pretendClaude } from "../setup/claude.js";
 
 const MODEL = "claude-sonnet-5-6";
@@ -223,5 +224,39 @@ describe("the four text jobs", () => {
         expect(system).not.toContain("Indonesian");
       }
     });
+  });
+});
+
+describe("breaking down a line", () => {
+  const { dinner } = GOOD_BREAKDOWNS;
+  const line = { korean: dinner.korean, meaning: dinner.meaning, before: [], after: [] };
+
+  it("gives a checked breakdown with one request", async () => {
+    const { requests, text } = setup(() => claudeAnswer(dinner.answer));
+    const result = await text.writeBreakdown(line, "id");
+    expect(result).toMatchObject({ isGood: true, isForExercise: true });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.body!.model).toBe(MODEL);
+    checkForm(requests[0]!.body!.output_config.format.schema);
+  });
+
+  it("says when there is nothing to break down", async () => {
+    const { text } = setup(() => claudeAnswer({ good: false, words: [], verbs: [], rows: [], note: "", exercise: false }));
+    expect(await text.writeBreakdown(line, "id")).toEqual({ isGood: false });
+  });
+
+  it("takes nothing of an answer with a mistake, knows which check failed, and never asks again", async () => {
+    const wrong = changed(dinner, ({ words }) => (words[0]!.pieces[0]!.text = "점심"));
+    const { requests, text } = setup(() => claudeAnswer(wrong.answer));
+    const error = await text.writeBreakdown(line, "id").catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ message: FAILED, reason: "failed", failedCheck: 1 });
+    expect(requests).toHaveLength(1);
+  });
+
+  it("does not use an answer that was cut", async () => {
+    const { requests, text } = setup(() => claudeAnswer(dinner.answer, "max_tokens"));
+    const error = await text.writeBreakdown(line, "id").catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ message: FAILED, failedCheck: undefined });
+    expect(requests).toHaveLength(1);
   });
 });

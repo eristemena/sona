@@ -19,7 +19,11 @@ const MESSAGES: Record<ClaudeFailure, string> = {
 
 /** Why there is no new text, in words for the learner. Never has text of the service in it. */
 export class ClaudeError extends Error {
-  constructor(readonly reason: ClaudeFailure) {
+  constructor(
+    readonly reason: ClaudeFailure,
+    /** Which check of a breakdown failed. Only this number may come into the log, never a text. */
+    readonly failedCheck?: number,
+  ) {
     super(MESSAGES[reason]);
   }
 }

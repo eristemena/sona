@@ -93,6 +93,8 @@ export function useLineMeaning(
     note,
     close: () => setOpenBlockId(null),
     open,
+    /** The server made this one together with another answer. */
+    setText: (blockId: string, text: string) => setTexts((before) => new Map(before).set(blockId, text)),
     textOf: (blockId: string) => texts.get(blockId),
   }
 }

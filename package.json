@@ -24,6 +24,7 @@
     "try-card-lesson": "npm run build:server && tsx scripts/try-card-lesson.ts",
     "try-line-english": "npm run build:server && tsx scripts/try-line-english.ts",
     "try-indonesian": "npm run build:server && tsx scripts/try-indonesian.ts",
+    "try-breakdown": "npm run build:server && tsx scripts/try-breakdown.ts",
     "backup:restore": "npm run build:server && node apps/server/dist/backup-command.js open"
   },
   "workspaces": [

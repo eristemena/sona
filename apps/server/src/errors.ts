@@ -29,6 +29,10 @@ export function registerErrorHandler(app: FastifyInstance) {
     }
 
     if (error instanceof ClaudeError) {
+      if (error.failedCheck !== undefined) {
+        // Only the number. The line and the answer are the learner's own.
+        request.log.warn({ failedCheck: error.failedCheck }, "A breakdown did not pass a check.");
+      }
       return send(424, error.message);
     }
 

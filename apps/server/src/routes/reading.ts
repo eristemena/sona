@@ -39,7 +39,7 @@ const lookup = {
 
 export function registerReadingRoutes(
   app: FastifyInstance,
-  { readingSessionService, knownWordService, lineTextService }: SonaServices,
+  { readingSessionService, knownWordService, lineBreakdownService, lineTextService }: SonaServices,
 ) {
   rpc<string | { contentItemId: string; language: AskedLanguage }>(
     app,
@@ -77,6 +77,12 @@ export function registerReadingRoutes(
     "reading/ensureLineText",
     object({ blockId: id, language: meaningLanguage }),
     ({ blockId, language }) => lineTextService.ensure(blockId, language),
+  );
+  rpc<{ blockId: string; language: MeaningLanguage; again: boolean }>(
+    app,
+    "reading/ensureBreakdown",
+    object({ blockId: id, language: meaningLanguage, again: { type: "boolean" } }),
+    ({ again, blockId, language }) => lineBreakdownService.ensure(blockId, language, again),
   );
   // The name from before Indonesian, for a page that is still open.
   rpc<string>(app, "reading/ensureLineEnglish", id, async (blockId) =>

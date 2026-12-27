@@ -4,6 +4,7 @@ import { TEXT_MODEL } from "@sona/domain/content";
 import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-repository";
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
+import { SqliteLineBreakdownRepository } from "@sona/data/sqlite/line-breakdown-repository";
 import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
 import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
 import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
@@ -19,6 +20,7 @@ import { DailyReviewService } from "./content/daily-review-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
 import { KnownWordOnboardingService } from "./content/known-word-onboarding-service.js";
 import { KnownWordService } from "./content/known-word-service.js";
+import { LineBreakdownService } from "./content/line-breakdown-service.js";
 import { LineTextService } from "./content/line-text-service.js";
 import { ReadingProgressService } from "./content/reading-progress-service.js";
 import { ReadingSessionService } from "./content/reading-session-service.js";
@@ -99,6 +101,10 @@ export function createServices({
 
   const articleContentService = new ArticleContentService();
   const srtImportService = new SrtImportService();
+  const lineTextService = new LineTextService({
+    repository: new SqliteLineTextRepository(database),
+    text,
+  });
   const generatedContentService = new GeneratedContentService(text);
 
   return {
@@ -130,8 +136,10 @@ export function createServices({
       settingsRepository,
       text,
     }),
-    lineTextService: new LineTextService({
-      repository: new SqliteLineTextRepository(database),
+    lineTextService,
+    lineBreakdownService: new LineBreakdownService({
+      repository: new SqliteLineBreakdownRepository(database),
+      lineTexts: lineTextService,
       text,
     }),
     textSettingsService: new TextSettingsService(claude, TEXT_MODEL),

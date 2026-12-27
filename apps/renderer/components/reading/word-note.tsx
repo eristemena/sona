@@ -28,6 +28,8 @@ const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
  * line stands in the same place.
  */
 export function WordNote({
+  breakdown,
+  isTall,
   language,
   lookup,
   meaning,
@@ -37,6 +39,10 @@ export function WordNote({
   ref,
   sound,
 }: {
+  /** Stands under the meaning, outside of the part that is read aloud. */
+  breakdown: ReactNode
+  /** The sheet gets more of the screen. */
+  isTall: boolean
   language: MeaningLanguage
   lookup: WordLookup
   /** Null while it is closed. */
@@ -76,9 +82,12 @@ export function WordNote({
     <aside
       aria-label={meaning ? MEANING_OF_LINE : 'Word note'}
       className={cn(
-        'overflow-y-auto border-(--grid) bg-(--paper)',
-        'max-desktop:absolute max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-20 max-desktop:max-h-[45dvh] max-desktop:border-t-[3px] max-desktop:border-double max-desktop:px-5 max-desktop:pb-5 max-desktop:pt-4 tablet:max-desktop:px-8',
-        'desktop:border-l-[5px] desktop:border-double desktop:px-7 desktop:pb-8 desktop:pt-7 min-[1440px]:pl-10 min-[1440px]:pr-12 min-[1440px]:pt-[34px]',
+        // The place of the scroll bar is always free, or the text moves when a breakdown opens.
+        'overflow-y-auto border-(--grid) [scrollbar-gutter:stable] bg-(--paper)',
+        'max-desktop:absolute max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-20 max-desktop:border-t-[3px] max-desktop:border-double max-desktop:px-5 max-desktop:pb-5 max-desktop:pt-4 tablet:max-desktop:px-8',
+        // "relative" keeps the hidden texts for a screen reader in the note, or they make the page longer.
+        'desktop:relative desktop:border-l-[5px] desktop:border-double desktop:px-7 desktop:pb-8 desktop:pt-7 min-[1440px]:pl-10 min-[1440px]:pr-12 min-[1440px]:pt-[34px]',
+        isTall ? 'max-desktop:max-h-[60dvh]' : 'max-desktop:max-h-[45dvh]',
         target || meaning ? 'max-desktop:slide-up' : 'max-desktop:hidden',
       )}
       ref={ref}
@@ -86,6 +95,7 @@ export function WordNote({
       {meaning ? <MeaningNoteTitle onClose={close} onRemove={onRemoveMeaning} /> : null}
       {/* Always there, or a screen reader does not say what comes into it. */}
       <div aria-live="polite">{meaning}</div>
+      {breakdown}
 
       {meaning ? null : target ? (
         <>
@@ -127,6 +137,7 @@ export function WordNote({
         <div className="space-y-1 pt-1 text-(--soft)">
           <p>Click a word to see what it means.</p>
           <p>Press E to see what the line means.</p>
+          <p>Press B to break the line down.</p>
         </div>
       )}
     </aside>

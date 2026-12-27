@@ -13,6 +13,7 @@ import { GreyLines, getPenSize } from './note-parts'
 /** The translation of the current line, in the place of the word note. */
 export function MeaningNote({
   help = 'The lesson and the voice still work.',
+  isBreakdownNext = false,
   language,
   note,
   onRemove,
@@ -20,6 +21,8 @@ export function MeaningNote({
   voiceText,
 }: {
   help?: string
+  /** After the meaning, Claude breaks down this line. */
+  isBreakdownNext?: boolean
   language: MeaningLanguage
   note: LineMeaningNote
   /** Just before it goes away, while the focus can still be in it. */
@@ -37,7 +40,8 @@ export function MeaningNote({
           <p className={cn('pen fade-in mt-1 desktop:mt-3', getPenSize(note.text))}>
             <MeaningText language={language}>{note.text}</MeaningText>
           </p>
-          {voiceText ? <p className="mt-4 text-(--soft) desktop:mt-6">{voiceText}</p> : null}
+          {/* It is seen beside the button of the breakdown. Here it is read aloud when it changes. */}
+          {voiceText ? <p className="sr-only">{voiceText}</p> : null}
         </>
       )
     case 'writing':
@@ -45,7 +49,9 @@ export function MeaningNote({
         <div className="mt-2 desktop:mt-3">
           <GreyLines />
           <p className="mt-3">Claude writes the meaning of each line.</p>
-          <p className="text-(--soft)">This takes some seconds, only the first time.</p>
+          <p className="text-(--soft)">
+            {isBreakdownNext ? 'After that, it breaks down this line.' : 'This takes some seconds, only the first time.'}
+          </p>
         </div>
       )
     case 'failed':
@@ -70,7 +76,8 @@ export function MeaningNoteTitle({ onClose, onRemove }: { onClose: () => void; o
   useLayoutEffect(() => onRemove, [onRemove])
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    // On a sheet it stays at the top when the note scrolls. The sheet has 16 px of padding, and sticky counts from there.
+    <div className="flex items-center justify-between gap-3 max-desktop:sticky max-desktop:-top-4 max-desktop:z-10 max-desktop:-mx-5 max-desktop:-mt-4 max-desktop:bg-(--paper) max-desktop:px-5 max-desktop:pt-4 tablet:max-desktop:-mx-8 tablet:max-desktop:px-8">
       <h2 className="font-semibold">Meaning</h2>
       <button
         aria-label="Close the meaning"

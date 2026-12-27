@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { ReadingView } from "../../apps/renderer/components/reading/reading-view";
+import type { BreakdownAnswer, ShownBreakdown } from "../../packages/domain/src/content/breakdown.js";
 import type { LessonCards, LineText, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
@@ -21,6 +22,9 @@ interface LessonOptions {
   cards?: LessonCards;
   /** The saved English of each sentence. */
   english?: Array<string | null>;
+  /** The saved breakdown of each sentence. */
+  breakdowns?: Array<ShownBreakdown | null>;
+  language?: MeaningLanguage;
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
   keepPlaying?: KeepPlaying;
@@ -33,7 +37,7 @@ interface LessonOptions {
 
 /** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
 export async function openLesson(options: LessonOptions = {}) {
-  const { cards, cardWords = [], english = [], failures = {}, isSlow = false, keepPlaying = true, progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
+  const { breakdowns = [], cards, cardWords = [], english = [], failures = {}, isSlow = false, keepPlaying = true, language = "en", progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
   const media = pretendMedia();
   const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
   const clipOf = (blockId: string) => ({
@@ -43,7 +47,7 @@ export async function openLesson(options: LessonOptions = {}) {
   const reading = {
     getReadingSession: vi.fn(async () => ({
       contentItemId: "lesson",
-      language: "en" as MeaningLanguage,
+      language,
       itemTitle: "The lesson",
       provenanceLabel: "",
       provenanceDetail: "",
@@ -57,6 +61,7 @@ export async function openLesson(options: LessonOptions = {}) {
         tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
         ...(cardWords[index] && { cardWords: cardWords[index] }),
         ...(english[index] && { translation: english[index] }),
+        ...(breakdowns[index] && { breakdown: breakdowns[index] }),
       })),
       ...(cards && { cards }),
       progress: { activeBlockId: "s1", playbackState: "idle", playbackRate: 1, currentTimeMs: 0, highlightedTokenIndex: null, ...progress },
@@ -74,6 +79,10 @@ export async function openLesson(options: LessonOptions = {}) {
     }),
     /** Writes "English 1." for the first sentence, and so on. */
     ensureLineText: vi.fn(async (_blockId: string): Promise<LineText[]> => writtenEnglish(sentences)),
+    /** A test says what Claude writes. */
+    ensureBreakdown: vi.fn(async (_blockId: string, _language: MeaningLanguage, _again: boolean): Promise<BreakdownAnswer> => {
+      throw new Error("No test breakdown.");
+    }),
     ensureWordAudio: vi.fn(async ({ blockId, tokenIndex }: { blockId: string; tokenIndex: number }): Promise<unknown> => ({
       ...clipOf(blockId), audioUrl: `/audio/${blockId}-word-${tokenIndex}.mp3`,
     })),

@@ -154,6 +154,7 @@ export function createWebSonaApi(): WindowSona {
       ensureBlockAudio: (blockId, speed) => call('reading/ensureBlockAudio', { blockId, speed }),
       ensureWordAudio: (input) => call('reading/ensureWordAudio', input),
       ensureLineText: (blockId, language) => call('reading/ensureLineText', { blockId, language }),
+      ensureBreakdown: (blockId, language, again) => call('reading/ensureBreakdown', { blockId, language, again }),
       lookupWord: (input) => call('reading/lookupWord', input),
       explainGrammar: (input) => call('reading/explainGrammar', input),
       addToDeck: (input) => call('reading/addToDeck', input),

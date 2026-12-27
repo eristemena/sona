@@ -10,6 +10,7 @@ import {
 } from "../../apps/renderer/lib/web-api.js";
 import { audioUrl } from "../../apps/server/src/routes/audio.js";
 import { MAX_ROUND_SIZE } from "../../packages/domain/src/settings/study-preferences.js";
+import { createMeanings, goodAnswer } from "../setup/meanings.js";
 import { createTestServer, HOST } from "../setup/web-server.js";
 
 const SENTENCE = "오늘은 날씨가 좋아요.";
@@ -505,6 +506,68 @@ describe("web API: every other screen action", () => {
     });
 
     expect(seeded.insertedCount).toBe(1);
+  });
+});
+
+describe("web API: how a line is built", () => {
+  let meanings: Awaited<ReturnType<typeof createMeanings>>;
+  beforeEach(async () => {
+    meanings = await createMeanings();
+    vi.stubGlobal("fetch", meanings.fetch);
+  });
+  afterEach(() => meanings.close());
+
+  it("gives a breakdown, and the lesson has it the next time, only in its language", async () => {
+    const api = createWebSonaApi();
+    const { blockIds, id } = meanings.lesson(["비가 와요."]);
+    const answer = await api.reading.ensureBreakdown(blockIds[0]!, "id", false);
+    expect(answer).toMatchObject({ kind: "breakdown", korean: "비가 와요.", breakdown: { rows: expect.any(Array) } });
+    const { breakdown } = answer as Extract<typeof answer, { kind: "breakdown" }>;
+    expect((await api.reading.getReadingSession(id, "id")).blocks[0]!.breakdown).toEqual(breakdown);
+    expect((await api.reading.getReadingSession(id, "en")).blocks[0]!.breakdown).toBeUndefined();
+  });
+
+  it("says when there is nothing to break down, too much, or no such line", async () => {
+    meanings.answerWith((asked) =>
+      asked.kind === "breakdown" ? { good: false, words: [], verbs: [], rows: [], note: "", exercise: false } : goodAnswer(asked),
+    );
+    const api = createWebSonaApi();
+    const long = Array.from({ length: 31 }, (_, index) => `낱말${index}`).join(" ");
+    const { blockIds, id } = meanings.lesson(["음, 그러니까...", long]);
+    expect(await api.reading.ensureBreakdown(blockIds[0]!, "id", false)).toMatchObject({ kind: "nothing" });
+    expect((await api.reading.getReadingSession(id, "id")).blocks[0]!.breakdown).toBe("nothing");
+    expect(await api.reading.ensureBreakdown(blockIds[1]!, "id", false)).toEqual({ kind: "too-long" });
+    expect(await api.reading.ensureBreakdown("gone", "id", false)).toEqual({ kind: "changed" });
+  });
+
+  it("refuses a missing or a wrong field, and asks for the login", async () => {
+    const good = { blockId: meanings.lesson(["비가 와요."]).blockIds[0]!, language: "id", again: false };
+    for (const wrong of [
+      undefined,
+      good.blockId,
+      { ...good, blockId: undefined },
+      { ...good, language: undefined },
+      { ...good, again: undefined },
+      { ...good, blockId: 1 },
+      { ...good, language: "ko" },
+      { ...good, again: "yes" },
+    ]) {
+      expect((await meanings.post("reading/ensureBreakdown", wrong)).statusCode, JSON.stringify(wrong)).toBe(400);
+    }
+    meanings.database.prepare("DELETE FROM web_sessions").run();
+    expect((await meanings.post("reading/ensureBreakdown", good)).statusCode).toBe(401);
+    expect(meanings.requests).toEqual([]);
+  });
+
+  it("\"Listen and build\" gets none of it", async () => {
+    const api = createWebSonaApi();
+    const { blockIds } = meanings.lesson([SENTENCE]);
+    await api.reading.ensureBreakdown(blockIds[0]!, "en", false);
+    await api.reading.ensureBlockAudio(blockIds[0]!, "slow");
+    await api.reading.flushExposureLog({ entries: [{ blockId: blockIds[0]!, token: "날씨가", seenAt: 1 }] });
+    const { lines } = await api.listen.getRound({ without: [] });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toHaveProperty("breakdown");
   });
 });
 

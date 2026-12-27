@@ -19,6 +19,7 @@ The product direction is intentionally narrow:
 - **Read and listen**: the voice reads each line and marks the word it says. It can go on, stop, or repeat after each line, in slow or normal speed
 - **Tap a word** for its meaning and grammar, hear only this word, or add it to your cards
 - **Meaning**: one tap shows what the whole line means
+- **Break it down**: how a line is built, with the Korean for each word of the meaning, why it stands there, and the steps of the verb
 - **Listen and build**: hear a line without its text, then put its words in the order of the voice
 
 **Review**
@@ -160,6 +161,7 @@ These send invented texts to Claude with the real prompts, so a person can read 
 - `npm run try-card-lesson` makes lessons from card words
 - `npm run try-line-english` makes the English of lines
 - `npm run try-indonesian` makes the Indonesian of cards, lines and words
+- `npm run try-breakdown` breaks down invented lines
 - `npm run compare-models` compares two Claude models on one page
 
 The first experiments, from before the app:

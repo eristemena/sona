@@ -47,6 +47,7 @@ import type {
 } from "@sona/domain/contracts/content-library";
 
 import { SqliteCardTextRepository } from "./card-text-repository.js";
+import { SqliteLineBreakdownRepository } from "./line-breakdown-repository.js";
 import { LINE_TEXTS } from "./line-text-repository.js";
 
 interface ContentLibraryItemRow {
@@ -186,9 +187,11 @@ function countReviewCards(count: number): string {
 export class SqliteContentLibraryRepository {
   /** The texts that cards show. Apart from the saved cards, so no text gets into the wrong language. */
   readonly cardTexts: SqliteCardTextRepository;
+  private readonly lineBreakdowns: SqliteLineBreakdownRepository;
 
   constructor(private readonly database: Database.Database) {
     this.cardTexts = new SqliteCardTextRepository(database, this);
+    this.lineBreakdowns = new SqliteLineBreakdownRepository(database);
   }
 
   /** Each lesson with its place. Reading opens it there. */
@@ -645,6 +648,8 @@ export class SqliteContentLibraryRepository {
       )
       .all(contentItemId) as ContentBlockRow[];
 
+    const breakdowns = this.lineBreakdowns.listOfLesson(contentItemId, language);
+
     const progress = this.database
       .prepare(
         `
@@ -669,7 +674,13 @@ export class SqliteContentLibraryRepository {
       itemTitle: item.title,
       provenanceLabel: item.provenance_label,
       provenanceDetail: item.provenance_detail,
-      ...this.markCardWords(contentItemId, blocks.map(mapReadingBlockRow)),
+      ...this.markCardWords(
+        contentItemId,
+        blocks.map((row) => {
+          const breakdown = breakdowns.get(row.id);
+          return { ...mapReadingBlockRow(row), ...(breakdown && { breakdown }) };
+        }),
+      ),
       progress: progress
         ? {
             activeBlockId: progress.active_block_id,
@@ -958,9 +969,9 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  /** The saved answers for words and the translations of the lines, in both languages. */
+  /** The saved answers for words, the translations of the lines and their breakdowns, in both languages. */
   clearAnnotationCache(): number {
-    const tables = [...Object.values(ANNOTATIONS), ...Object.values(LINE_TEXTS)].map(({ table }) => table);
+    const tables = [...Object.values(ANNOTATIONS), ...Object.values(LINE_TEXTS)].map(({ table }) => table).concat("line_breakdowns");
     return this.database.transaction(() =>
       tables.reduce((count, table) => count + this.database.prepare(`DELETE FROM ${table}`).run().changes, 0),
     )();
