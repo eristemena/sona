@@ -77,7 +77,7 @@ export async function renewClips(options: RenewClipsOptions): Promise<RenewClips
       const tokens = blockId ? lessons.getReadingBlock(blockId)!.tokens : [];
       return timeWords(text, tokens, words).missing === 0;
     };
-    const old = [...sentences.keys()].filter((text) => hadClip.has(text) || clips.findHd(text) || clips.findOld(text));
+    const old = [...sentences.keys()].filter((text) => hadClip.has(text) || clips.hasOlder(text));
     const all = SPEEDS.flatMap((speed) => old.map((text) => ({ text, speed })));
     const todo = all.filter(({ text, speed }) => !clips.find(text, speed));
     const result = { total: all.length, before: all.length - todo.length, made: 0, failed: 0, withoutTime: 0 };
@@ -86,7 +86,7 @@ export async function renewClips(options: RenewClipsOptions): Promise<RenewClips
     let failures = 0;
     for (const [index, { text, speed }] of todo.entries()) {
       try {
-        await clips.ensure(text, speed);
+        await clips.ensureBest(text, speed);
         result.made += 1;
         failures = 0;
       } catch (error) {

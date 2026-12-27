@@ -16,10 +16,14 @@ export interface TtsProviderResponse {
 
 export interface TtsProviderAdapter {
   id: string;
-  /** The voice together with its speed. A clip is saved under this name. */
-  voiceAt(speed: SpeechSpeed): string;
+  /**
+   * The names under which a clip of this text is saved: the voices together with their speed. The best one comes
+   * first. Another one is only for when the best one does not work.
+   */
+  voicesAt(text: string, speed: SpeechSpeed): string[];
   isConfigured(): boolean;
-  synthesize(text: string, speed: SpeechSpeed): Promise<TtsProviderResponse>;
+  /** `voice` is one of `voicesAt`. Without it: the best one. */
+  synthesize(text: string, speed: SpeechSpeed, voice?: string): Promise<TtsProviderResponse>;
   /** Asks whether the key works. Makes no audio. Throws the reason when it does not. */
   checkKey(): Promise<void>;
 }

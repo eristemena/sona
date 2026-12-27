@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { hasKorean } from '@sona/domain/content/korean-text'
 
 import { copySentences } from '../../lib/copy-sentences'
-import { fitSquares, splitRow, type Square } from '../../lib/text-squares'
+import { fitSquares, splitRow, squaresIn, squareStyle, type Square } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
 import { RedCircle } from './red-circle'
 
@@ -24,7 +24,7 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
     return <p className={cn('font-ko text-[22px] leading-[1.6] tablet:text-[27px]', className)}>{sentence}</p>
   }
 
-  const columns = rows[0]?.length ?? 0
+  const columns = squaresIn(rows[0] ?? [])
   const wordStart = word ? sentence.indexOf(word) : -1
   const gap = size < 41 ? 8 : 11
 
@@ -60,19 +60,14 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
   )
 
   // They stand in one line of text, so a copy has no new lines and no lost spaces.
-  function renderSquare({ kind, start, text }: Square, key: string | number, marginBottom: number) {
+  function renderSquare(square: Square, key: string | number, marginBottom: number) {
+    const { start, text } = square
     return (
       <span
         className="-mr-px inline-block whitespace-pre border border-(--grid) text-center align-top font-ko font-bold"
         data-start={start === -1 ? undefined : start}
         key={key}
-        style={{
-          width: size,
-          height: size,
-          marginBottom,
-          fontSize: size * (kind === 'half' ? 0.5 : 0.66),
-          lineHeight: `${size - 2}px`,
-        }}
+        style={{ ...squareStyle(square, size), marginBottom }}
       >
         {text}
       </span>

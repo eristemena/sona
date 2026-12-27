@@ -86,13 +86,53 @@ describe("the voice service", () => {
   it("speaks slowly itself, and gets every sign of a sentence as text", () => {
     const text = `<b>"나 & 너"</b> it's\u0000\u000b\ud800 끝`;
     for (const speed of ["slow", "normal"] as const) {
-      const ssml = toSsml(text, speed);
+      const ssml = toSsml(text, speed, false);
       const page = new JSDOM(ssml, { contentType: "text/xml" }).window.document;
       expect(page.querySelector("voice")!.getAttribute("name")).toBe("ko-KR-HyunsuNeural");
       expect(page.querySelector("prosody")?.getAttribute("rate")).toBe(speed === "slow" ? "-25%" : undefined);
       expect(page.querySelector("voice")!.querySelector("b")).toBeNull();
       expect(page.documentElement.textContent!.replace(/ +/g, " ")).toBe(`<b>"나 & 너"</b> it's 끝`);
     }
+  });
+
+  it("sends a Korean line letter for letter as before", () => {
+    const start = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="ko-KR-HyunsuNeural">';
+    expect(toSsml("TV 보자.", "normal")).toBe(`${start}TV 보자.</voice></speak>`);
+    expect(toSsml("TV 보자.", "slow")).toBe(`${start}<prosody rate="-25%">TV 보자.</prosody></voice></speak>`);
+  });
+
+  it("gives the English parts to the English voice, at both speeds and without a long pause", () => {
+    const text = `우리 "you & <me>"는 good`;
+    for (const speed of ["slow", "normal"] as const) {
+      const page = new JSDOM(toSsml(text, speed), { contentType: "text/xml" }).window.document;
+      const voices = [...page.querySelectorAll("voice")];
+      expect(voices.map((voice) => [voice.getAttribute("name"), voice.textContent])).toEqual([
+        ["ko-KR-HyunsuNeural", "우리 "],
+        ["ko-KR-HyunsuMultilingualNeural", '"you & <me>"'],
+        ["ko-KR-HyunsuNeural", "는 "],
+        ["ko-KR-HyunsuMultilingualNeural", "good"],
+      ]);
+      expect(voices.map((voice) => voice.querySelector("lang")?.getAttribute("xml:lang"))).toEqual([undefined, "en-US", undefined, "en-US"]);
+      expect(voices.map((voice) => voice.querySelector("prosody")?.getAttribute("rate"))).toEqual(Array(4).fill(speed === "slow" ? "-25%" : undefined));
+      // The silence is off only where the voice changes.
+      expect(voices.map((voice) => [...voice.getElementsByTagName("mstts:silence")].map((one) => `${one.getAttribute("type")} ${one.getAttribute("value")}`))).toEqual([
+        ["Tailing-exact 0ms"],
+        ["Leading-exact 0ms", "Tailing-exact 0ms"],
+        ["Leading-exact 0ms", "Tailing-exact 0ms"],
+        ["Leading-exact 0ms"],
+      ]);
+    }
+  });
+
+  it("can still speak a line with English in the voice from before", () => {
+    expect(toSsml("우리 party", "normal", false)).toContain('<voice name="ko-KR-HyunsuNeural">우리 party</voice>');
+  });
+
+  it("saves a line with English under another name, and a Korean line under the one from before", () => {
+    expect(provider().voicesAt("안녕 TV", "slow")).toEqual(["ko-KR-HyunsuNeural rate-25%"]);
+    expect(provider().voicesAt("안녕 TV", "normal")).toEqual(["ko-KR-HyunsuNeural"]);
+    expect(provider().voicesAt("안녕 baby", "slow")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural rate-25%", "ko-KR-HyunsuNeural rate-25%"]);
+    expect(provider().voicesAt("baby", "normal")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural", "ko-KR-HyunsuNeural"]);
   });
 
   it("sends nothing without a key", async () => {

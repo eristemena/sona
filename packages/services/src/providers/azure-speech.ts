@@ -4,12 +4,15 @@ import type {
   TtsSpokenEvent,
 } from "@sona/integrations/tts/provider-adapter";
 
+import { hasEnglish, splitLanguages } from "@sona/domain/content/english-parts";
 import { SLOW_RATE, type SpeechSpeed } from "@sona/domain/settings/study-preferences";
 
 import type { SpeechPace } from "../limits/speech-pace.js";
 import { SpeechError } from "./speech-error.js";
 
 export const SPEECH_VOICE = "ko-KR-HyunsuNeural";
+/** For the English in a line. The Korean voice reads it with Korean sounds. */
+const ENGLISH_VOICE = "ko-KR-HyunsuMultilingualNeural";
 /** The voice from before. It has one speed, and its clips play until there are new ones. */
 export const HD_VOICE = "ko-KR-Hyunsu:DragonHDLatestNeural";
 export const SPEECH_VOICE_NAME = "Hyunsu";
@@ -35,7 +38,14 @@ export interface AzureSpeechOptions {
   pace: Pick<SpeechPace, "take" | "tryTake">;
   /** Only for tests. */
   fetch?: typeof fetch;
-  speak?: (text: string, speed: SpeechSpeed, key: string, region: string, limitMs: number) => Promise<SpeechAnswer>;
+  speak?: (
+    text: string,
+    speed: SpeechSpeed,
+    key: string,
+    region: string,
+    limitMs: number,
+    hasEnglishVoice: boolean,
+  ) => Promise<SpeechAnswer>;
 }
 
 export class AzureSpeechProvider implements TtsProviderAdapter {
@@ -46,8 +56,9 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
     this.region = options.region ?? DEFAULT_SPEECH_REGION;
   }
 
-  voiceAt(speed: SpeechSpeed): string {
-    return speed === "slow" ? `${SPEECH_VOICE} rate${SLOW}` : SPEECH_VOICE;
+  voicesAt(text: string, speed: SpeechSpeed): string[] {
+    const voices = hasEnglish(text) ? [`${SPEECH_VOICE}+${ENGLISH_VOICE}`, SPEECH_VOICE] : [SPEECH_VOICE];
+    return speed === "slow" ? voices.map((voice) => `${voice} rate${SLOW}`) : voices;
   }
 
   isConfigured(): boolean {
@@ -55,7 +66,8 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
   }
 
   /** One request. Ends in at most 19 seconds: 5 for a free place, 10 for the clip, 4 for the reason. */
-  async synthesize(text: string, speed: SpeechSpeed): Promise<TtsProviderResponse> {
+  async synthesize(text: string, speed: SpeechSpeed, voice?: string): Promise<TtsProviderResponse> {
+    const [best] = this.voicesAt(text, speed);
     const key = this.key();
     await this.options.pace.take();
     const answer = await (this.options.speak ?? speakWithAzure)(
@@ -64,6 +76,7 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
       key,
       this.region,
       SPEECH_LIMIT_MS,
+      hasEnglish(text) && (voice ?? best) === best,
     );
 
     if ("clip" in answer) {
@@ -127,14 +140,32 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
 }
 
 /** The request for one clip. The service speaks slowly itself: a slowed clip sounds fuzzy. */
-export function toSsml(text: string, speed: SpeechSpeed): string {
+export function toSsml(text: string, speed: SpeechSpeed, hasEnglishVoice = hasEnglish(text)): string {
+  const start = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"';
+  if (!hasEnglishVoice) {
+    return `${start} xml:lang="ko-KR"><voice name="${SPEECH_VOICE}">${toSpoken(text, speed)}</voice></speak>`;
+  }
+
+  const voices = splitLanguages(text).map((part, index, parts) => {
+    // Without this, each change of the voice is a pause of more than half a second.
+    const quiet = [index > 0 && "Leading", index < parts.length - 1 && "Tailing"]
+      .map((place) => (place ? `<mstts:silence type="${place}-exact" value="0ms"/>` : ""))
+      .join("");
+    const spoken = toSpoken(part.text, speed);
+    return part.isEnglish
+      ? `<voice name="${ENGLISH_VOICE}">${quiet}<lang xml:lang="en-US">${spoken}</lang></voice>`
+      : `<voice name="${SPEECH_VOICE}">${quiet}${spoken}</voice>`;
+  });
+  return `${start} xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="ko-KR">${voices.join("")}</speak>`;
+}
+
+function toSpoken(text: string, speed: SpeechSpeed): string {
   const characters: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
   const safe = text
     // XML knows no signs like these, also not as a code.
     .replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu, " ")
     .replace(/[&<>"']/g, (character) => characters[character]!);
-  const spoken = speed === "slow" ? `<prosody rate="${SLOW}">${safe}</prosody>` : safe;
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="${SPEECH_VOICE}">${spoken}</voice></speak>`;
+  return speed === "slow" ? `<prosody rate="${SLOW}">${safe}</prosody>` : safe;
 }
 
 /** Never throws, and never gives a text of the service back: it could have a part of the key in it. */
@@ -144,6 +175,7 @@ async function speakWithAzure(
   key: string,
   region: string,
   limitMs: number,
+  hasEnglishVoice: boolean,
 ): Promise<SpeechAnswer> {
   // Loaded at the first new clip, so Sona starts fast and small.
   const sdk = await import("microsoft-cognitiveservices-speech-sdk");
@@ -181,7 +213,7 @@ async function speakWithAzure(
         resolve(explain(details.ErrorCode, String(details.errorDetails)));
       };
       synthesizer.speakSsmlAsync(
-        toSsml(text, speed),
+        toSsml(text, speed, hasEnglishVoice),
         (result) => {
           const done = result.reason === sdk.ResultReason.SynthesizingAudioCompleted;
           if (done && result.audioData.byteLength > 0) {

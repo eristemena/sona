@@ -4,7 +4,7 @@ import type { BuildLine, LineWord } from '@sona/domain/content/build-line'
 
 import type { Words } from '../../lib/build-words'
 import { copySentences } from '../../lib/copy-sentences'
-import { layOutSquares, splitRow, toSquares, type Square } from '../../lib/text-squares'
+import { layOutSquares, splitRow, squaresIn, squareStyle, toSquares, type Square } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
 
 /** A free place looks the same for each word. */
@@ -21,7 +21,7 @@ export interface Paper {
 export function fitPaper(width: number, shown: string[], { isLow, isPhone }: { isLow: boolean; isPhone: boolean }): Paper {
   const wanted = isPhone ? 38 : width < 900 ? 46 : 60
   const fitting = Math.min(20, Math.max(isPhone ? 8 : 10, Math.floor((width - 1) / (wanted - 1))))
-  const columns = Math.max(fitting, ...shown.map((word) => toSquares(word).length))
+  const columns = Math.max(fitting, ...shown.map((word) => squaresIn(toSquares(word))))
   const size = isPhone || columns > fitting ? (width - 1) / columns + 1 : wanted
   const isLarge = shown.length > 7 && width < 900
   return {
@@ -127,7 +127,7 @@ function layOutWords(words: Words | null, columns: number): Row[] {
       number === null
         ? { kind: 'free', place, hasCaret: place === firstFree }
         : { kind: 'word', place, number, squares: toSquares(tray[number]!) }
-    const length = part.kind === 'word' ? part.squares.length : FREE_SQUARES
+    const length = part.kind === 'word' ? squaresIn(part.squares) : FREE_SQUARES
     let row = rows.at(-1)!
     if (row.used > 0 && row.used + 1 + length > columns) {
       row = { parts: [], used: 0, caretAt: null }
@@ -233,7 +233,8 @@ const EmptySquares = ({ count, size }: { count: number; size: number }) =>
     />
   ))
 
-function LetterSquare({ isSpoken = false, size, square: { kind, start, text } }: { isSpoken?: boolean; size: number; square: Square }) {
+function LetterSquare({ isSpoken = false, size, square }: { isSpoken?: boolean; size: number; square: Square }) {
+  const { kind, start, text } = square
   return (
     <span
       aria-hidden="true"
@@ -247,7 +248,7 @@ function LetterSquare({ isSpoken = false, size, square: { kind, start, text } }:
       )}
       data-spoken={isSpoken || undefined}
       data-start={start === -1 ? undefined : start}
-      style={{ width: size, height: size, fontSize: size * (kind === 'half' ? 0.5 : 0.64), lineHeight: `${size - 2}px` }}
+      style={squareStyle(square, size, 0.64)}
     >
       {text}
     </span>

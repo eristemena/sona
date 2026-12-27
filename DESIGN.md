@@ -162,7 +162,7 @@ On a review card and on Today the squares can be larger: 61 or 49 px, when the s
 
 Rules for laying out a sentence:
 
-- One syllable in each square. A space is one empty square.
+- One syllable in each square. A space is one empty square, also between two English words.
 - Break the row **between words**. The empty squares at the end of the row stay visible.
 - A new row never starts with an empty square.
 - **Every sign has its own square** and stays with its word: comma, full stop, quotes, brackets, dash, %, and any other sign, also an emoji. Never leave a sign out.
@@ -170,7 +170,11 @@ Rules for laying out a sentence:
 - A row never ends with an opening quote or bracket, and never starts with a closing sign. This works by itself, because a sign moves with its word.
 - The yellow and the red circle go from the first to the last **letter** of a word. Signs before and after stay outside. A click on a sign opens its word.
 - Only a word that is longer than a full row breaks inside the word.
-- English capital letters: one in each square. Small English letters and digits: two in each square at 50% of the square, as on real Korean paper.
+- **An English word with a small letter stands whole in one box**: "coffee", "K-pop", "5km". The box has the line of the squares and no lines inside. The letters are 62% of the square and stand in the middle.
+- The box is as wide as a full number of squares: the width of the word and 24% of a square, up to the next whole square. "coffee" needs 2, "strawberry" needs 4. It is the same number on a phone.
+- The Korean ending and the signs of an English word have their own squares: "coffee | 를", "beautiful | !". The yellow, the red circle and the pen line cover the box and the ending.
+- Only capitals and digits: one capital in each square, and two digits in each square at 50%, as on real Korean paper. A digit alone in its square is as large as a capital.
+- An English word that is longer than a full row has two letters in each square at 50%.
 - **A sentence without any Korean has no squares.** It is a normal line. Song lyrics have many of these. The words still open the word note.
 - Neighbour squares share one 1 px border (`margin-right: -1px`).
 

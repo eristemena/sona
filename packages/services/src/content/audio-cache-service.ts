@@ -27,12 +27,21 @@ export class AudioCacheService {
       return createUnavailableAsset(blockId, SENTENCE_GONE)
     }
 
-    const saved = this.findSaved(block, speed)
-    if (saved) {
-      return saved
-    }
-
-    return orReason(blockId, async () => toAudioAsset(block, await this.options.clips.ensure(block.korean, speed)))
+    return orReason(blockId, async () => {
+      const clip = await this.options.clips.ensureSentence(block.korean, speed, block.id)
+      return 'words' in clip
+        ? toAudioAsset(block, clip)
+        : {
+            blockId,
+            state: 'ready',
+            audioFilePath: clip.audioFile,
+            durationMs: clip.durationMs,
+            modelId: clip.modelId,
+            voice: clip.voice,
+            timings: clip.timings,
+            fromCache: true,
+          }
+    })
   }
 
   /** One word of a sentence, spoken alone. It is always slow: the learner wants to hear each sound. */
@@ -55,28 +64,6 @@ export class AudioCacheService {
         fromCache: clip.fromCache,
       }
     })
-  }
-
-  private findSaved(block: ReadingBlock, speed: SpeechSpeed): ReadingAudioAsset | null {
-    const { clips } = this.options
-    const clip = clips.findSaved(block.korean, speed)
-    if (clip) {
-      return toAudioAsset(block, clip)
-    }
-
-    const old = clips.findOld(block.korean, block.id)
-    return old
-      ? {
-          blockId: block.id,
-          state: 'ready',
-          audioFilePath: old.audioFile,
-          durationMs: old.durationMs,
-          modelId: old.modelId,
-          voice: old.voice,
-          timings: old.timings,
-          fromCache: true,
-        }
-      : null
   }
 }
 

@@ -7,6 +7,7 @@ import type { BreakdownAnswer, ShownBreakdown } from "../../packages/domain/src/
 import type { LessonCards, LineText, ReadingSessionSnapshot } from "../../packages/domain/src/content/index.js";
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import type { KeepPlaying, SpeechSpeed } from "../../packages/domain/src/settings/study-preferences.js";
+import { localJsSegmenter } from "../../packages/domain/src/tokenizer/local-js-segmenter.js";
 import type { WindowSona } from "../../packages/domain/src/contracts/window-sona.js";
 import { findPlay, pretendMedia } from "./media";
 
@@ -58,7 +59,7 @@ export async function openLesson(options: LessonOptions = {}) {
         romanization: null,
         audioOffset: null,
         sentenceOrdinal: index + 1,
-        tokens: [...korean.matchAll(/[\p{L}\p{N}]+/gu)].map(([surface], tokenIndex) => ({ index: tokenIndex, surface })),
+        tokens: localJsSegmenter.tokenize(korean).map((surface, tokenIndex) => ({ index: tokenIndex, surface })),
         ...(cardWords[index] && { cardWords: cardWords[index] }),
         ...(english[index] && { translation: english[index] }),
         ...(breakdowns[index] && { breakdown: breakdowns[index] }),

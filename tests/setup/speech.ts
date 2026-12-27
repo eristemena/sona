@@ -3,12 +3,12 @@ import type { AzureSpeechOptions, SpeechAnswer } from "../../packages/services/s
 type Speak = NonNullable<AzureSpeechOptions["speak"]>;
 
 /** Pretends to be the voice service: half a second for each word, and longer when slow. No test calls the real one. */
-export const pretendSpeak: Speak = async (text, speed): Promise<SpeechAnswer> => {
+export const pretendSpeak: Speak = async (text, speed, _key, _region, _limitMs, hasEnglishVoice): Promise<SpeechAnswer> => {
   const words = text.split(" ");
   const wordMs = speed === "slow" ? 700 : 500;
   return {
     clip: {
-      audioData: new TextEncoder().encode(`${speed === "slow" ? "slow " : ""}sound of ${text}`),
+      audioData: new TextEncoder().encode(`${speed === "slow" ? "slow " : ""}sound of ${text}${hasEnglishVoice ? " in two voices" : ""}`),
       durationMs: words.length * wordMs,
       events: words.map((word, index) => ({
         text: word,

@@ -31,10 +31,7 @@ export class ReviewAudioService {
     }
 
     try {
-      const speed = getSpeed()
-      const saved = clips.findSaved(sentence, speed)
-      const old = saved ? null : clips.findOld(sentence)
-      const clip = saved ?? (old ? { ...old, fromCache: true } : await clips.ensure(sentence, speed))
+      const clip = await clips.ensureSentence(sentence, getSpeed())
       return {
         reviewCardId: card.id,
         state: 'ready',
@@ -42,7 +39,7 @@ export class ReviewAudioService {
         modelId: clip.modelId,
         voice: clip.voice,
         ...('playbackRate' in clip && clip.playbackRate ? { playbackRate: clip.playbackRate } : {}),
-        fromCache: clip.fromCache,
+        fromCache: 'fromCache' in clip ? clip.fromCache : true,
       }
     } catch (error) {
       if (error instanceof SpeechError) {

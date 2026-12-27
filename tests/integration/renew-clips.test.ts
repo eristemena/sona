@@ -116,6 +116,26 @@ describe("the old clips in the new voice", () => {
     expect(said.join()).toContain("1 sentences have an old clip");
   });
 
+  it("are made for a line with English that has only a clip of the Korean voice, and not for a Korean line", async () => {
+    database.exec("DELETE FROM block_audio_assets");
+    database.prepare("UPDATE content_blocks SET korean = '우리 party 가요.' WHERE id = 'a:1'").run();
+    const save = database.prepare(
+      `INSERT INTO speech_clips (text_hash, provider, voice, audio_file, words_json, duration_ms, created_at)
+       VALUES (?, 'azure', 'ko-KR-HyunsuNeural rate-25%', 'old-0.mp3', '[]', 500, 1)`,
+    );
+    for (const text of ["우리 party 가요.", SENTENCES[0]!]) save.run(sha256(text));
+    expect(await run()).toMatchObject({ total: 2, made: 2, failed: 0 });
+    expect(speak.mock.calls.map(([text, speed]) => [text, speed])).toEqual([["우리 party 가요.", "slow"], ["우리 party 가요.", "normal"]]);
+    expect(await run()).toMatchObject({ total: 2, before: 2, made: 0 });
+  });
+
+  it("count a line with English as missing when only the Korean voice works", async () => {
+    database.prepare("UPDATE content_blocks SET korean = '우리 party 가요.' WHERE id = 'a:1'").run();
+    speak.mockImplementation(async (...input) => (input[5] ? { failure: "unknown" } : pretendSpeak(...input)));
+    expect(await run()).toMatchObject({ total: 10, made: 8, failed: 2 });
+    expect(speak.mock.calls.filter(([text, , , , , hasEnglishVoice]) => text.includes("party") && !hasEnglishVoice)).toEqual([]);
+  });
+
   it("tell when a word has no time", async () => {
     speak.mockImplementationOnce(async (text, ...rest) => {
       const answer = await pretendSpeak(text, ...rest);

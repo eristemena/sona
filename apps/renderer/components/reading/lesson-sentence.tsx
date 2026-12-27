@@ -5,7 +5,7 @@ import type { ReadingBlock } from '@sona/domain/content'
 import { hasKorean } from '@sona/domain/content/korean-text'
 
 import { findWords, splitRowIntoWords, splitSentence, type LessonWord } from '../../lib/lesson-words'
-import { layOutSquares, type Square } from '../../lib/text-squares'
+import { layOutSquares, squareStyle, type Square } from '../../lib/text-squares'
 import type { LookupTarget } from '../../lib/use-word-lookup'
 import { cn } from '../../lib/utils'
 import { PenLine } from '../ui/pen-line'
@@ -125,7 +125,8 @@ function SquareText(props: TextProps) {
   )
 
   // They stand in one line of text, so they can be marked like text.
-  function renderSquare({ kind, start, text }: Square, index: number, isSpoken: boolean) {
+  function renderSquare(square: Square, index: number, isSpoken: boolean) {
+    const { start, text } = square
     return (
       <span
         aria-hidden="true"
@@ -139,13 +140,7 @@ function SquareText(props: TextProps) {
         )}
         data-start={start === -1 ? undefined : start}
         key={index}
-        style={{
-          width: size,
-          height: size,
-          marginBottom: gap,
-          fontSize: size * (kind === 'half' ? 0.5 : 0.66),
-          lineHeight: `${size - 2}px`,
-        }}
+        style={{ ...squareStyle(square, size), marginBottom: gap }}
       >
         {text}
       </span>
