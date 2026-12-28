@@ -1,6 +1,7 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
 import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
 import type { BreakdownAnswer } from '../content/breakdown.js'
+import type { CardKindsSnapshot } from '../content/card-kinds.js'
 import type { CardTextsSnapshot } from '../content/card-texts.js'
 import type { AskedLanguage, MeaningLanguage } from '../content/meaning-language.js'
 import type { WordType } from '../content/word-type.js'
@@ -59,7 +60,7 @@ import type {
 /** The page always says it. Only a page from before Indonesian does not. */
 type InLanguage<Input> = Input & { language: MeaningLanguage };
 
-export type { AskedLanguage, CardTextsSnapshot, MeaningLanguage, NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
+export type { AskedLanguage, CardKindsSnapshot, CardTextsSnapshot, MeaningLanguage, NavigationDestinationId, ReadingPreferences, ResolvedTheme, SpeechSpeed, ThemePreferenceMode }
 
 export interface ThemeUpdateResult {
   themePreference: ThemePreferenceMode
@@ -207,6 +208,10 @@ export interface WindowSona {
     startCardTexts(language: MeaningLanguage): Promise<CardTextsSnapshot>;
     /** The learner read why it stopped. */
     closeCardTexts(): Promise<CardTextsSnapshot>;
+    /** The same three for the kinds of the words. They have no language. */
+    getCardKinds(): Promise<CardKindsSnapshot>;
+    startCardKinds(): Promise<CardKindsSnapshot>;
+    closeCardKinds(): Promise<CardKindsSnapshot>;
     getKnownWordOnboardingStatus(): Promise<KnownWordOnboardingStatus>;
     completeKnownWordOnboarding(
       input: CompleteKnownWordOnboardingInput,

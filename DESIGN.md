@@ -592,7 +592,7 @@ Edit opens [Edit lesson](#edit-lesson).
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
 - **Back:** the same word, the meaning in red pen, how to say it (with hyphens, as in the word note), the kind of the word, the sentence with its translation, and on the right the pattern and the lesson it came from.
-- **The kind of the word** is the same line as in the word note. It stands under the meaning and the Latin letters, 8 px below them, on a phone 4 px. It is in the language of the card's texts. An older card has no line, and looks as before.
+- **The kind of the word** is the same line as in the word note. It stands under the meaning and the Latin letters, 8 px below them, on a phone 4 px. It is in the language of the card's texts. An older card gets it with one tap in [Settings](#settings). Until then it has no line, and looks as before.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
 - **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning, or under the kind of the word. One sign for the whole card, in the free space there. On a card without the kind of the word, nothing moves from 641 px, and on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
@@ -719,6 +719,18 @@ Changes are saved at once. There is no Save button, and no main action.
 - The number and the price are for the cards that are left. Below one cent: "Less than $0.01, once." One card: "1 card is still in English". When a card has no text in any language: "52 cards have no Indonesian yet".
 - Claude goes on when you leave the page, and when you choose the other language. The next offer comes after it.
 - "Ready" stays until you leave Settings. Then the row is gone.
+
+**A second row, about the kind of the word (NEW).** It shows only when Sona never asked for the kind of the word on a card, so mostly for older cards. It stands under the row for the language, looks the same, and has its own work.
+
+| State | Title | Text under it | Button |
+|---|---|---|---|
+| Before the tap | 53 cards show no kind of word | Such as verb, and its basic form. About $0.08, once. | Write the kinds |
+| Claude writes | Claude writes the kinds of words | The squares and the number, as above | Writing... |
+| Ready | ✓ All 53 cards are done | When Claude was not sure, a card shows no kind. A new card gets it when you add it. | none |
+| Stopped | 23 cards show no kind of word | As above. Before the first card: "Your cards stay as they are until then." | As above |
+
+- It does not depend on the chosen language: one tap gives the meaning in the brackets in both.
+- There is no "You can do it later." in this row, so at 1200 px it stays 96 px high.
 
 **API keys.** Never show a key, and never have a field to type one. Each service has a status and a Test button. All states: Good texts are in `--soft`, problems in `--red`.
 

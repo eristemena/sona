@@ -1,3 +1,4 @@
+import type { CardWork } from './card-work.js'
 import {
   INDONESIAN_STYLE,
   keepRightLanguage,
@@ -170,24 +171,8 @@ export function checkWrittenCards(
 
 const toOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-/** So many cards are in one request. */
-export const CARDS_IN_REQUEST = 10
-
-/** Why the work stopped, when some answers could not be used. The page then says what became of the others. */
-export const NOT_GOOD_ANSWER = 'Claude could not give a good answer.'
-
-/** What Claude does with the missing cards. The numbers are the cards of this tap. */
-export type CardTextsWork =
-  | { status: 'none' }
-  | { status: 'writing'; language: MeaningLanguage; total: number; done: number }
-  | {
-      status: 'stopped'
-      language: MeaningLanguage
-      total: number
-      done: number
-      /** Null when Sona does not know it, or when it is too old to be true. */
-      reason: string | null
-    }
+/** What Claude does with the cards that miss a language. */
+export type CardTextsWork = CardWork<{ language: MeaningLanguage }>
 
 export interface CardTextsSnapshot {
   /** Always counted from the cards, never from the work. */
@@ -200,9 +185,3 @@ export interface CardTextsSnapshot {
 
 /** In dollars, from the paid test on 2026-12-27: 10 cards for $0.020 and $0.029. */
 export const PRICE_OF_CARD = 0.003
-
-/** Rounded up to a cent, so the real price is not higher. */
-export function describePrice(cards: number): string {
-  const cents = Math.ceil(cards * PRICE_OF_CARD * 100 - 1e-9)
-  return cards * PRICE_OF_CARD < 0.01 ? 'less than $0.01' : `about $${(cents / 100).toFixed(2)}`
-}

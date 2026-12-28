@@ -50,6 +50,9 @@ export interface WordType {
   meaning: string | null
 }
 
+/** As a card has it. The kind and the basic form are the same in both languages. */
+export type CardWordType = Omit<WordType, 'meaning'> & { meanings: Record<MeaningLanguage, string | null> }
+
 /** As Claude said it, not checked. It is saved like this, so a better check later needs no new request. */
 export interface WrittenWordType {
   wordKind: unknown
@@ -188,15 +191,25 @@ export function toWordTypeLine(
 
 const EXAMPLES: Record<MeaningLanguage, string> = { en: '"to eat" or "to be busy"', id: '"makan" or "sibuk"' }
 
-/** The rules for the three fields, the same in both questions to Claude. */
-export function buildWordTypeRules(language: MeaningLanguage): string {
+/** The rules for the kind and the basic form, the same in every question to Claude. */
+export function buildWordFormRules(): string {
   return [
     'wordKind, basicForm and basicMeaning are about the main word of the tapped token, without its particles and endings, as the dictionary of the National Institute of Korean Language has it.',
     'wordKind is its kind in this sentence: noun, name (only of a person or a group, a place is a noun), pronoun, number (also with its counter, such as 두시), verb, adjective, determiner, adverb, particle, exclamation, or unclear when you are not sure. An ending does not change the kind: 크게 is an adjective. A noun with 이다 or 요 is a noun. A helping word has the kind that the dictionary gives it: 싶다 is an adjective.',
     'basicForm is its dictionary form in Korean letters, with nothing else: a verb or an adjective ends in 다, and every other word stands without particles, 이다 or 요. Keep the word that the token has: 저 for 제가, 나 for 날, 이거 for 이건, 거 for 거예요, 두시 for 두시에. When the token has two words, take the first one: 하다 for 할거예요.',
-    `basicMeaning is the ${LANGUAGE_NAMES[language]} of basicForm itself, as in this sentence, at most 4 words and without brackets, such as ${EXAMPLES[language]}.`,
   ].join('\n')
 }
+
+/** The rules for the three fields. */
+export function buildWordTypeRules(language: MeaningLanguage): string {
+  return [
+    buildWordFormRules(),
+    buildBasicMeaningRule('basicMeaning', language),
+  ].join('\n')
+}
+
+export const buildBasicMeaningRule = (field: string, language: MeaningLanguage) =>
+  `${field} is the ${LANGUAGE_NAMES[language]} of basicForm itself, as in this sentence, at most 4 words and without brackets, such as ${EXAMPLES[language]}.`
 
 /** Only for a word that was explained before Sona asked for its kind. */
 export function buildWordTypeSystemPrompt(language: MeaningLanguage): string {

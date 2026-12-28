@@ -29,6 +29,7 @@ import {
 export function registerReviewRoutes(
   app: FastifyInstance,
   {
+    cardKindService,
     cardTextService,
     dailyReviewService,
     reviewAudioService,
@@ -96,6 +97,9 @@ export function registerReviewRoutes(
   rpc(app, "review/getCardTexts", null, () => cardTextService.getSnapshot());
   rpc<MeaningLanguage>(app, "review/startCardTexts", meaningLanguage, (language) => cardTextService.start(language));
   rpc(app, "review/closeCardTexts", null, () => cardTextService.close());
+  rpc(app, "review/getCardKinds", null, () => cardKindService.getSnapshot());
+  rpc(app, "review/startCardKinds", null, () => cardKindService.start());
+  rpc(app, "review/closeCardKinds", null, () => cardKindService.close());
   rpc(app, "review/getKnownWordOnboardingStatus", null, () =>
     knownWordOnboardingService.getStatus(),
   );

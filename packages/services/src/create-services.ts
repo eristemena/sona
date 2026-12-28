@@ -15,6 +15,7 @@ import { ArticleContentService } from "./content/article-content-service.js";
 import { AudioCacheService } from "./content/audio-cache-service.js";
 import { BuildLineService } from "./content/build-line-service.js";
 import { CardLessonService } from "./content/card-lesson-service.js";
+import { CardKindService } from "./content/card-kind-service.js";
 import { CardTextService } from "./content/card-text-service.js";
 import { DailyReviewService } from "./content/daily-review-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
@@ -133,6 +134,11 @@ export function createServices({
     }),
     cardTextService: new CardTextService({
       cardTexts: contentRepository.cardTexts,
+      settingsRepository,
+      text,
+    }),
+    cardKindService: new CardKindService({
+      cardWordTypes: contentRepository.cardWordTypes,
       settingsRepository,
       text,
     }),

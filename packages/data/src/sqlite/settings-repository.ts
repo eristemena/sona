@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 
 import type { CardTextsWork } from "@sona/domain/content/card-texts";
+import type { CardWork } from "@sona/domain/content/card-work";
 import {
   isMeaningLanguage,
   type AskedLanguage,
@@ -32,6 +33,7 @@ import {
 } from "@sona/domain/settings/study-preferences";
 
 const CARD_TEXTS_WORK_SETTING_KEY = "cards.texts";
+const CARD_KINDS_WORK_SETTING_KEY = "cards.kinds";
 export const KNOWN_WORD_ONBOARDING_SETTING_KEY =
   "study.knownWords.onboardingComplete";
 
@@ -94,14 +96,26 @@ export class SqliteSettingsRepository {
   }
 
   getCardTextsWork(): { work: CardTextsWork; savedAt: number } {
-    const existing = this.getSetting(CARD_TEXTS_WORK_SETTING_KEY);
-    return existing
-      ? (JSON.parse(existing.value_json) as { work: CardTextsWork; savedAt: number })
-      : { work: { status: "none" }, savedAt: 0 };
+    return this.getWork(CARD_TEXTS_WORK_SETTING_KEY);
   }
 
   saveCardTextsWork(work: CardTextsWork, savedAt: number) {
     this.setJsonSetting(CARD_TEXTS_WORK_SETTING_KEY, { work, savedAt });
+  }
+
+  getCardKindsWork(): { work: CardWork; savedAt: number } {
+    return this.getWork(CARD_KINDS_WORK_SETTING_KEY);
+  }
+
+  saveCardKindsWork(work: CardWork, savedAt: number) {
+    this.setJsonSetting(CARD_KINDS_WORK_SETTING_KEY, { work, savedAt });
+  }
+
+  private getWork<Job extends object>(key: string): { work: CardWork<Job>; savedAt: number } {
+    const existing = this.getSetting(key);
+    return existing
+      ? (JSON.parse(existing.value_json) as { work: CardWork<Job>; savedAt: number })
+      : { work: { status: "none" }, savedAt: 0 };
   }
 
   /** A page that says no language is from before Indonesian, and knows only English. */

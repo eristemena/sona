@@ -3,10 +3,12 @@
 import { Check } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
-import { describePrice, NOT_GOOD_ANSWER, type CardTextsSnapshot } from '@sona/domain/content/card-texts'
+import { PRICE_OF_KIND } from '@sona/domain/content/card-kinds'
+import { PRICE_OF_CARD, type CardTextsSnapshot } from '@sona/domain/content/card-texts'
+import { describePrice, NOT_GOOD_ANSWER, type StoppedWork } from '@sona/domain/content/card-work'
 import { LANGUAGE_NAMES, otherLanguage, type MeaningLanguage } from '@sona/domain/content/meaning-language'
 
-import { useCardTexts } from '../../lib/use-card-texts'
+import { useCardKinds, useCardTexts } from '../../lib/use-card-jobs'
 import { explainError } from '../../lib/web-api'
 import { Button } from '../ui/button'
 import { ChoiceButtons } from '../ui/choice-buttons'
@@ -21,7 +23,7 @@ const LANGUAGE_OPTIONS: Array<{ value: MeaningLanguage; label: string; lang?: st
 
 const cards = (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`
 
-/** The choice of the language, and under it the cards that miss it. */
+/** The choice of the language, and under it the cards that miss it or the kind of their word. */
 export function MeaningRows({ saved }: { saved: MeaningLanguage }) {
   const [language, setLanguage] = useState(saved)
   const [failure, setFailure] = useState<string | null>(null)
@@ -54,6 +56,7 @@ export function MeaningRows({ saved }: { saved: MeaningLanguage }) {
         />
       </Row>
       <CardTextsRow language={language} />
+      <CardKindsRow />
     </>
   )
 }
@@ -69,45 +72,65 @@ function CardTextsRow({ language }: { language: MeaningLanguage }) {
   const name = LANGUAGE_NAMES[language]
 
   if (work.status === 'writing') {
-    return (
-      <OfferRow button={<OfferButton working="Writing..." />} title={`Claude writes the ${LANGUAGE_NAMES[work.language]}`}>
-        <SentenceSquares className="my-1" done={work.done} isNew total={work.total} />
-        <p aria-live="polite" className="text-(--soft)">
-          {work.done} of {cards(work.total)}. You can leave this page.
-        </p>
-      </OfferRow>
-    )
+    return <WritingRow name="cards" title={`Claude writes the ${LANGUAGE_NAMES[work.language]}`} work={work} />
   }
 
   if (missing[language] === 0) {
     return isReady ? (
-      <OfferRow
-        title={
-          <span className="flex items-center gap-2.5">
-            <Check aria-hidden="true" className="size-[18px] shrink-0 text-(--red)" />
-            {all === 1 ? `Your card is in ${name}` : `All ${all} cards are in ${name}`}
-          </span>
-        }
-      >
-        <p className="text-(--soft)">A new card gets its {name} when you add it.</p>
-      </OfferRow>
+      <ReadyRow name="cards" title={all === 1 ? `Your card is in ${name}` : `All ${all} cards are in ${name}`}>
+        A new card gets its {name} when you add it.
+      </ReadyRow>
     ) : null
   }
 
-  const { button, problem: reason, text } = describeOffer(snapshot, language)
   return (
-    <OfferRow
-      button={
-        <OfferButton onClick={() => void start()} working={isStarting && 'Writing...'}>
-          {button}
-        </OfferButton>
-      }
+    <MissingRow
+      button={`Write ${name}`}
+      failure={failure}
+      isStarting={isStarting}
+      name="cards"
+      onStart={start}
+      price={describePrice(missing[language], PRICE_OF_CARD)}
+      stopped={work.status === 'stopped' && work.language === language ? work : null}
       title={describeMissing(snapshot, language)}
-    >
-      <p aria-live="polite" className="text-(--soft)">
-        {failure || reason ? <span className="font-medium text-(--red)">{failure ?? reason}</span> : null} {text}
-      </p>
-    </OfferRow>
+      untilThen={`Your cards show ${LANGUAGE_NAMES[otherLanguage(language)]} until then.`}
+    />
+  )
+}
+
+/** The cards from before Sona asked for the kind of a word. */
+function CardKindsRow() {
+  const { failure, isReady, isStarting, snapshot, start } = useCardKinds()
+  if (!snapshot) {
+    return null
+  }
+
+  const { all, missing, work } = snapshot
+  if (work.status === 'writing') {
+    return <WritingRow name="kinds" title="Claude writes the kinds of words" work={work} />
+  }
+
+  if (missing === 0) {
+    return isReady ? (
+      <ReadyRow name="kinds" title={all === 1 ? 'Your card is done' : `All ${all} cards are done`}>
+        When Claude was not sure, a card shows no kind. A new card gets it when you add it.
+      </ReadyRow>
+    ) : null
+  }
+
+  return (
+    <MissingRow
+      about="Such as verb, and its basic form."
+      button="Write the kinds"
+      failure={failure}
+      isStarting={isStarting}
+      name="kinds"
+      onStart={start}
+      price={describePrice(missing, PRICE_OF_KIND)}
+      stopped={work.status === 'stopped' ? work : null}
+      title={`${cards(missing)} ${missing === 1 ? 'shows' : 'show'} no kind of word`}
+      untilThen="Your cards stay as they are until then."
+    />
   )
 }
 
@@ -118,21 +141,79 @@ function describeMissing({ empty, missing }: CardTextsSnapshot, language: Meanin
     : `${cards(count)} ${count === 1 ? 'is' : 'are'} still in ${LANGUAGE_NAMES[otherLanguage(language)]}`
 }
 
-/** The normal offer, or why Claude stopped. The price is always for the cards that are left. */
-function describeOffer({ missing, work }: CardTextsSnapshot, language: MeaningLanguage) {
-  const price = describePrice(missing[language])
-  if (work.status !== 'stopped' || work.language !== language) {
-    return {
-      button: `Write ${LANGUAGE_NAMES[language]}`,
-      problem: null,
-      text: `${price[0]!.toUpperCase()}${price.slice(1)}, once. You can do it later.`,
-    }
-  }
+function WritingRow({ name, title, work }: { name: string; title: string; work: { done: number; total: number } }) {
+  return (
+    <OfferRow button={<OfferButton working="Writing..." />} name={name} title={title}>
+      <SentenceSquares className="my-1" done={work.done} isNew total={work.total} />
+      <p aria-live="polite" className="text-(--soft)">
+        {work.done} of {cards(work.total)}. You can leave this page.
+      </p>
+    </OfferRow>
+  )
+}
 
-  const { done, reason, total } = work
+function ReadyRow({ children, name, title }: { children: ReactNode; name: string; title: string }) {
+  return (
+    <OfferRow
+      name={name}
+      title={
+        <span className="flex items-center gap-2.5">
+          <Check aria-hidden="true" className="size-[18px] shrink-0 text-(--red)" />
+          {title}
+        </span>
+      }
+    >
+      <p className="text-(--soft)">{children}</p>
+    </OfferRow>
+  )
+}
+
+interface MissingRowProps {
+  /** What the cards miss, when the title does not say enough. Then there is no room for "You can do it later." */
+  about?: string
+  button: string
+  failure: string | null
+  isStarting: boolean
+  name: string
+  onStart: () => Promise<void>
+  /** Always for the cards that are left. */
+  price: string
+  stopped: StoppedWork | null
+  title: string
+  untilThen: string
+}
+
+/** The normal offer, or why Claude stopped. */
+function MissingRow({ about, button, failure, isStarting, name, onStart, price, stopped, title, untilThen }: MissingRowProps) {
+  const offer = stopped
+    ? describeStop(stopped, price, untilThen)
+    : {
+        button,
+        problem: null,
+        text: [about, `${price[0]!.toUpperCase()}${price.slice(1)}, once.`, !about && 'You can do it later.'].filter(Boolean).join(' '),
+      }
+  const problem = failure ?? offer.problem
+  return (
+    <OfferRow
+      button={
+        <OfferButton onClick={() => void onStart()} working={isStarting && 'Writing...'}>
+          {offer.button}
+        </OfferButton>
+      }
+      name={name}
+      title={title}
+    >
+      <p aria-live="polite" className="text-(--soft)">
+        {problem ? <span className="font-medium text-(--red)">{problem}</span> : null} {offer.text}
+      </p>
+    </OfferRow>
+  )
+}
+
+function describeStop({ done, reason, total }: StoppedWork, price: string, untilThen: string) {
   const problem = reason ?? `Sona stopped at ${done} of ${cards(total)}.`
   if (done === 0) {
-    return { button: 'Try again', problem, text: `Your cards show ${LANGUAGE_NAMES[otherLanguage(language)]} until then.` }
+    return { button: 'Try again', problem, text: untilThen }
   }
 
   const stay = done === 1 ? 'card stays' : 'cards stay'
@@ -149,11 +230,21 @@ function describeOffer({ missing, work }: CardTextsSnapshot, language: MeaningLa
 }
 
 /** From 641 px it has one height for all its texts, so nothing moves. */
-function OfferRow({ button, children, title }: { button?: ReactNode; children: ReactNode; title: ReactNode }) {
+function OfferRow({
+  button,
+  children,
+  name,
+  title,
+}: {
+  button?: ReactNode
+  children: ReactNode
+  name: string
+  title: ReactNode
+}) {
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-(--gridlo) py-3 tablet:min-h-24 tablet:flex-nowrap tablet:gap-x-8 tablet:py-1"
-      data-row="cards"
+      data-row={name}
     >
       <div className="min-w-0 flex-1 max-tablet:basis-full">
         <p className="text-[17px] font-semibold">{title}</p>

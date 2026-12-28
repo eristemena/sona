@@ -66,7 +66,7 @@ export class ReadingSessionService {
       canonicalCandidate: this.resolveCanonicalCandidate(input),
     });
     this.putOnCard(input, wordType);
-    return wordType;
+    return wordType ?? null;
   }
 
   async explainGrammar(
@@ -119,9 +119,15 @@ export class ReadingSessionService {
     { language = "en", sentenceContext, token }: Pick<WordLookupInput, "language" | "sentenceContext" | "token">,
     wordType: WordType | null | undefined,
   ): void {
+    if (wordType === undefined) {
+      return;
+    }
+    const { cardWordTypes } = this.options.repository;
+    const word = { surface: normalizeReviewToken(token), sentenceContextHash: hashSentenceContext(sentenceContext) };
     if (wordType) {
-      const word = { surface: normalizeReviewToken(token), sentenceContextHash: hashSentenceContext(sentenceContext) };
-      this.options.repository.cardWordTypes.fill(word, wordType, language, Date.now());
+      cardWordTypes.fill(word, wordType, language, Date.now());
+    } else {
+      cardWordTypes.markUnclear(word, Date.now());
     }
   }
 

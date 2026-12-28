@@ -4,12 +4,14 @@
 //   npm run try-word-type                               says what it would do. Free
 //   npm run try-word-type -- --pretend                  prints pretend answers. Free
 //   npm run try-word-type -- --paid --out <file.md>     asks Claude, costs about $0.24, and stops before $0.30
+//   Add --cards for the question about old cards: 20 words, 10 in one request. About $0.02, and it stops before $0.10
 //
 // All sentences are made up. Nothing comes from the study data, and nothing is saved in Sona.
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
+import { CARDS_IN_REQUEST } from "../packages/domain/src/content/card-work.js";
 import { TEXT_MODEL } from "../packages/domain/src/content/generation-request.js";
 import type { MeaningLanguage } from "../packages/domain/src/content/meaning-language.js";
 import {
@@ -17,6 +19,7 @@ import {
   toWordTypeLine,
   WORD_TYPE_ANSWER,
   type WordKind,
+  type WordType,
   type WrittenWordType,
 } from "../packages/domain/src/content/word-type.js";
 import { ClaudeText } from "../packages/services/src/providers/claude-text.js";
@@ -24,7 +27,7 @@ import { Claude, type ClaudeQuestion } from "../packages/services/src/providers/
 
 /** Dollars for one million tokens of claude-sonnet-5-6. Checked on 2026-12-26 at platform.claude.com. */
 const PRICE = { input: 2, output: 10 };
-const MOST_DOLLARS = 0.3;
+const MOST_DOLLARS = { words: 0.3, cards: 0.1 };
 const AT_ONCE = 6;
 const LANGUAGES: MeaningLanguage[] = ["id", "en"];
 
@@ -90,6 +93,15 @@ const SPECIAL = [
   word("싶어요", "바다에 가고 싶어요.", "ingin", "want to", "adjective", "싶다", true),
 ];
 
+/** For the question about old cards: all special ones, a common one, and more helping words. */
+const ON_CARDS = [
+  ...SPECIAL,
+  ...COMMON.filter(({ token }) => token === "빨리"),
+  word("주세요", "이 가방 좀 들어 주세요.", "tolong", "please", "verb", "주다"),
+  word("봤어요", "그 식당에서 먹어 봤어요.", "pernah mencoba", "have tried", "verb", "보다"),
+  word("않아요", "오늘은 춥지 않아요.", "tidak", "is not", "adjective", "않다"),
+];
+
 /** Never shown, and never in a command. */
 function keyFromKeychain(): string {
   const { status, stdout } = spawnSync(
@@ -110,7 +122,18 @@ const pretendFetch = (async (_url: string, init: RequestInit) => {
     messages: Array<{ content: string }>;
     output_config: { format: { schema: { properties: Record<string, unknown> } } };
   };
-  const token = /^Tapped token: (.+)$/m.exec(messages[0]!.content)![1]!;
+  const question = messages[0]!.content;
+  if ("cards" in output_config.format.schema.properties) {
+    const cards = [...question.matchAll(/^(\d+)\. (.+)$/gm)].map(([, number, word]) => ({
+      number: Number(number), word, wordKind: "noun", basicForm: word, basicMeaningEnglish: "pretend", basicMeaningIndonesian: "pretend",
+    }));
+    return Response.json({
+      content: [{ type: "text", text: JSON.stringify({ cards }) }],
+      stop_reason: "end_turn",
+      usage: { input_tokens: 1_700, output_tokens: 700 },
+    });
+  }
+  const token = /^Tapped token: (.+)$/m.exec(question)![1]!;
   const value = Object.fromEntries(
     Object.keys(output_config.format.schema.properties).map((name) => [name, name in WORD_TYPE_ANSWER ? token : "Pretend."]),
   );
@@ -127,17 +150,18 @@ const mostFor = ({ maxTokens, schema, system, user }: ClaudeQuestion) =>
 
 async function main() {
   const { values } = parseArgs({
-    options: { paid: { type: "boolean" }, pretend: { type: "boolean" }, out: { type: "string" } },
+    options: { cards: { type: "boolean" }, paid: { type: "boolean" }, pretend: { type: "boolean" }, out: { type: "string" } },
   });
   const words = [...COMMON, ...SPECIAL];
   // The large ones come first: a large one needs more room below the limit.
   const questions = [true, false].flatMap((isFull) =>
     words.filter((one) => !isFull || one.isFull).flatMap((one) => LANGUAGES.map((language) => ({ ...one, isFull, language }))),
   );
+  const mostDollars = MOST_DOLLARS[values.cards ? "cards" : "words"];
   if (values.paid === values.pretend) {
     console.log(
-      `${words.length} words, ${questions.length} questions, with ${TEXT_MODEL}. Nothing was sent.\n` +
-        `To ask Claude: npm run try-word-type -- --paid --out <file.md>. It stops before $${MOST_DOLLARS}.\n` +
+      `${values.cards ? `${ON_CARDS.length} words, ${Math.ceil(ON_CARDS.length / CARDS_IN_REQUEST)} questions` : `${words.length} words, ${questions.length} questions`}, with ${TEXT_MODEL}. Nothing was sent.\n` +
+        `To ask Claude: npm run try-word-type -- --paid${values.cards ? " --cards" : ""} --out <file.md>. It stops before $${mostDollars.toFixed(2)}.\n` +
         "To see pretend answers, free: npm run try-word-type -- --pretend",
     );
     return;
@@ -156,6 +180,8 @@ async function main() {
   let open = 0;
   let onTheirWay = 0;
   let sent = 0;
+  /** The last answer, before the checks of Sona. */
+  let raw: Record<string, unknown> = {};
 
   /** One Claude for each request, so the use of two at the same time never mixes. */
   const makeText = () => {
@@ -172,17 +198,18 @@ async function main() {
         ask: async (question) => {
           const most = mostFor(question);
           // The ones on their way nearly always cost less, so wait for them before it stops.
-          while (onTheirWay > 0 && paid + open + most > MOST_DOLLARS) {
+          while (onTheirWay > 0 && paid + open + most > mostDollars) {
             await new Promise((go) => setTimeout(go, 50));
           }
-          if (paid + most > MOST_DOLLARS) {
-            throw new Error(`Not sent, it could go over $${MOST_DOLLARS}.`);
+          if (paid + most > mostDollars) {
+            throw new Error(`Not sent, it could go over $${mostDollars.toFixed(2)}.`);
           }
           open += most;
           onTheirWay += 1;
           sent += 1;
           try {
-            return await claude.ask(question);
+            raw = await claude.ask(question);
+            return raw;
           } finally {
             open -= most;
             onTheirWay -= 1;
@@ -197,7 +224,40 @@ async function main() {
 
   const rows: string[] = [];
   const counts = { right: 0, wrong: 0, "no line": 0, "no answer": 0 };
-  async function askOne({ basicForms, isFull, kind, language, meaning, sentence, token }: (typeof questions)[number], index: number) {
+  const describe = (type: WordType, token: string, shown: string, language: MeaningLanguage) => {
+    const { from, kindName, meaning } = toWordTypeLine(type, { token, meaning: shown, language });
+    return `${shown}: ${kindName}${from ? `, ${from.word} ${from.basicForm}` : ""}${meaning ? ` (${meaning})` : ""}`;
+  };
+  const isRight = (type: WordType, { basicForms, kind }: Word) => type.kind === kind && basicForms.includes(type.basicForm);
+
+  /** One request for ten cards, as for the old cards in Settings. */
+  async function askCards(group: Word[], start: number) {
+    const row = (one: Word, index: number, result: keyof typeof counts, line: string, said: string) => {
+      counts[result] += 1;
+      rows[start + index] = `| ${result === "right" ? "" : `**${result}**`} | ${one.token} | ${one.sentence} | ${line} | ${said} | ${one.kind}, ${one.basicForms.join(" or ")} | cards |`;
+    };
+    try {
+      const named = await makeText().writeCardKinds(
+        group.map(({ meaning, sentence, token }) => ({ word: token, sentence, meanings: meaning })),
+      );
+      const written = raw.cards as Array<Record<string, unknown>>;
+      group.forEach((one, index) => {
+        const type = named[index];
+        if (!type || type === "unclear") {
+          row(one, index, type ? "no line" : "no answer", "", JSON.stringify(written.filter(({ number }) => number === index + 1)));
+          return;
+        }
+        const { basicForm, kind, meanings } = type;
+        const lines = LANGUAGES.map((language) => describe({ kind, basicForm, meaning: meanings[language] }, one.token, one.meaning[language], language));
+        row(one, index, isRight({ kind, basicForm, meaning: null }, one) ? "right" : "wrong", lines.join("<br>"), `${kind}, ${basicForm} (${meanings.id}; ${meanings.en})`);
+      });
+    } catch (error) {
+      group.forEach((one, index) => row(one, index, "no answer", "", error instanceof Error ? error.message : String(error)));
+    }
+  }
+
+  async function askOne(question: (typeof questions)[number], index: number) {
+    const { basicForms, isFull, kind, language, meaning, sentence, token } = question;
     const request = { token, sentenceContext: sentence, language };
     const row = (result: keyof typeof counts, line: string, said: string) => {
       counts[result] += 1;
@@ -219,9 +279,7 @@ async function main() {
         row("no line", "", said);
         return;
       }
-      const { from, kindName, meaning: inBrackets } = toWordTypeLine(type, { token, meaning: shown, language });
-      const line = `${kindName}${from ? `, ${from.word} ${from.basicForm}` : ""}${inBrackets ? ` (${inBrackets})` : ""}`;
-      row(type.kind === kind && basicForms.includes(type.basicForm) ? "right" : "wrong", `${shown}: ${line}`, said);
+      row(isRight(type, question) ? "right" : "wrong", describe(type, token, shown, language), said);
     } catch (error) {
       row("no answer", "", error instanceof Error ? error.message : String(error));
     }
@@ -243,11 +301,14 @@ async function main() {
       sumUp(),
     ].join("\n");
 
-  const waiting = questions.map((question, index) => ({ question, index }));
+  // The cards go one after the other, as in Sona.
+  const waiting = values.cards
+    ? ON_CARDS.flatMap((_, index) => (index % CARDS_IN_REQUEST ? [] : [() => askCards(ON_CARDS.slice(index, index + CARDS_IN_REQUEST), index)]))
+    : questions.map((question, index) => () => askOne(question, index));
   await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
+    Array.from({ length: values.cards ? 1 : AT_ONCE }, async () => {
       for (let next = waiting.shift(); next; next = waiting.shift()) {
-        await askOne(next.question, next.index);
+        await next();
         if (values.out) {
           // After each answer, so a stop in the middle loses nothing that was paid.
           writeFileSync(values.out, `${makePage()}\n`);

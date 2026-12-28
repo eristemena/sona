@@ -28,7 +28,7 @@ export interface AskedItem {
 
 /** One request to the pretend Claude. */
 export interface Asked {
-  kind: "cards" | "lines" | "word" | "type" | "breakdown" | "other";
+  kind: "cards" | "lines" | "word" | "type" | "kinds" | "breakdown" | "other";
   language: MeaningLanguage;
   items: AskedItem[];
   question: string;
@@ -58,6 +58,16 @@ export function goodBreakdown(korean: string, meaning: string, language: Meaning
   };
 }
 
+/** What a good Claude says about the word of one card: a noun that is already its basic form. */
+export const goodKind = ({ korean, number }: AskedItem) => ({
+  number,
+  word: korean,
+  wordKind: "noun",
+  basicForm: korean,
+  basicMeaningEnglish: "",
+  basicMeaningIndonesian: "",
+});
+
 /** What a good Claude writes for one card. */
 export const goodCard = ({ korean, number }: AskedItem, language: MeaningLanguage) => ({
   number,
@@ -81,6 +91,9 @@ export function goodAnswer({ items, kind, language, question }: Asked): object {
         [language === "en" ? "english" : "indonesian"]: `${SENTENCES[language]} (${number})`,
       })),
     };
+  }
+  if (kind === "kinds") {
+    return { cards: items.map(goodKind) };
   }
   if (kind === "breakdown") {
     return goodBreakdown(lineOf(question), meaningOfLine(question), language);
@@ -113,6 +126,8 @@ function read(body: any): Asked {
       ? "lines"
       : system.includes("tapped word")
         ? "word"
+        : system.includes("what kind of word each")
+          ? "kinds"
         : system.includes("what kind of word")
           ? "type"
         : system.includes("how one Korean line is built")
@@ -131,6 +146,10 @@ const TEXTS: CardTexts = {
 };
 /** Invented words, each another one. */
 export const wordsOf = (count: number) => Array.from({ length: count }, (_, index) => `낱말${index + 1}`);
+
+const SYLLABLES = [..."가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후"];
+/** Invented words of whole Korean syllables, so each can have a kind. */
+export const koreanWords = (count: number) => SYLLABLES.slice(0, count).map((syllable) => `낱말${syllable}`);
 
 /** The real server with a pretend Claude. It answers in the asked language, or as `answerWith` says. */
 export async function createMeanings(directory?: string, options: TestServerOptions = {}) {
@@ -152,7 +171,7 @@ export async function createMeanings(directory?: string, options: TestServerOpti
       ...options.services,
     },
   });
-  const { cardTextService, contentRepository, readingSessionService } = server.services;
+  const { cardKindService, cardTextService, contentRepository, readingSessionService } = server.services;
   const { database } = server;
 
   let lessons = database.prepare("SELECT COUNT(*) FROM content_library_items").pluck().get() as number;
@@ -224,6 +243,12 @@ export async function createMeanings(directory?: string, options: TestServerOpti
       cardTextService.start(language);
       await cardTextService.whenDone();
       return cardTextService.getSnapshot();
+    },
+    /** The same for the kinds of the words. */
+    async makeKinds() {
+      cardKindService.start();
+      await cardKindService.whenDone();
+      return cardKindService.getSnapshot();
     },
   };
 }

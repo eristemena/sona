@@ -12,6 +12,8 @@ import {
   buildCardTextsUserPrompt,
   buildGenerationSystemPrompt,
   buildGenerationUserPrompt,
+  buildKindsSystemPrompt,
+  buildKindsUserPrompt,
   buildLineTextSystemPrompt,
   buildLineTextUserPrompt,
   buildValidationSystemPrompt,
@@ -20,9 +22,11 @@ import {
   buildWordTypeSystemPrompt,
   buildWordTypeUserPrompt,
   buildWordUserPrompt,
+  CARD_KIND_ANSWER,
   CARD_LESSON_DIFFICULTY,
   checkBreakdown,
   checkWrittenCards,
+  checkWrittenKinds,
   checkWrittenLines,
   isWrongLanguage,
   LINE_FIELDS,
@@ -34,11 +38,13 @@ import {
   type CardLessonRequest,
   type CardSentences,
   type CardTexts,
+  type CardToName,
   type CardToWrite,
   type DifficultyValidationResult,
   type LineTextRequest,
   type LineToBreakDown,
   type MeaningLanguage,
+  type NamedCard,
   type RefusedSentences,
   type RequiredDifficultyLevel,
   type WrittenLine,
@@ -269,6 +275,23 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
 
   explainGrammar(request: ReadingGrammarExplanationRequest): Promise<ReadingAnnotationResponse> {
     return this.explain(request, true);
+  }
+
+  /** The kind and the basic form for these cards, in their order. Null for a card without a good answer. */
+  async writeCardKinds(cards: CardToName[]): Promise<Array<NamedCard | null>> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildKindsSystemPrompt(),
+      user: buildKindsUserPrompt(cards),
+      schema: objectOf({ cards: listOf(objectOf(CARD_KIND_ANSWER)) }),
+      maxTokens: LESSON_TOKENS,
+    });
+
+    const named = checkWrittenKinds(cards, objectsIn(answer.cards));
+    if (named.every((one) => one === null)) {
+      throw new ClaudeError("failed");
+    }
+    return named;
   }
 
   /** As Claude said it. Who shows it checks it. */

@@ -20,7 +20,7 @@ import type {
   DueReviewCard,
   SqliteContentLibraryRepository,
 } from '@sona/data/sqlite/content-library-repository'
-import type { CardWordType } from '@sona/data/sqlite/card-word-type-repository'
+import type { CardWordType } from '@sona/domain/content/word-type'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 
 interface DailyReviewServiceOptions {

@@ -77,13 +77,13 @@ export class AnnotationCacheService {
 
   /**
    * The kind and the basic form for a saved answer that never got them. The rest of the answer stays. Null when there is
-   * no clear one. Throws the reason when Claude cannot be asked, and then nothing is saved.
+   * no clear one, undefined when nobody can be asked. Throws the reason when Claude cannot be asked, and then nothing is saved.
    */
-  async ensureWordType(input: WordLookupInput, options: AnnotationLookupOptions = {}): Promise<WordType | null> {
+  async ensureWordType(input: WordLookupInput, options: AnnotationLookupOptions = {}): Promise<WordType | null | undefined> {
     const canonicalForm = canonicalOf(input, options)
     const cached = this.findSaved(input, canonicalForm)
     if (!cached || !canHaveWordType(input.token)) {
-      return null
+      return undefined
     }
     if (!readWrittenWordType(cached.responseJson)) {
       const key = queueKeyOf(cached, input)
@@ -93,10 +93,10 @@ export class AnnotationCacheService {
     return this.findWordType(input, canonicalForm)
   }
 
-  /** Only what is saved. */
-  findWordType(input: Omit<WordLookupInput, 'tokenIndex'>, canonicalForm: string): WordType | null {
+  /** Only what is saved. Undefined when nobody asked yet. */
+  findWordType(input: Omit<WordLookupInput, 'tokenIndex'>, canonicalForm: string): WordType | null | undefined {
     const saved = this.findSaved(input, normalizeLookupToken(canonicalForm))
-    return (saved && wordTypeOf(saved, input)) ?? null
+    return saved ? wordTypeOf(saved, input) : undefined
   }
 
   async drainRefreshQueue(): Promise<void> {

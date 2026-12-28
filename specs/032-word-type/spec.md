@@ -1,6 +1,6 @@
 # Feature Specification: The Kind of a Word, and Its Basic Form
 
-**Created**: 2026-12-28 | **Status**: Step 1 is live since 2026-12-28. Step 2, the old cards, is not built
+**Created**: 2026-12-28 | **Status**: Step 1 is live since 2026-12-28. Step 2, the old cards, is built, and its paid test is good. It waits for the deploy
 
 **Input**: the word note does not say what kind of word it is. The owner: "for word ending with 요, Sona doesn't explain the form of the word, is it noun, verb etc", and
 later: "Apparently not only those ending with 요. I think it's helpful for us to be able to tell which is noun, verb etc". So it is for every word. A small fix without a
@@ -132,6 +132,9 @@ With the old cards, this is too large for one small fix. So:
   the Indonesian texts.
 - **FR-019**: A card without a line MUST look as today, without a sign. "Unclear" counts as done.
 - **FR-020**: Only the line may change on a card. Its texts and its review dates MUST stay.
+- **FR-024**: One request MUST ask for the meaning in the brackets in both languages, so another choice in Settings needs no second tap.
+- **FR-025**: A card whose word the note already knows as "unclear" MUST NOT be offered. When Claude is sure at a later tap, the card gets the line.
+- **FR-026**: An answer that is missing, double or for another word is not saved, and the card stays in the offer. A clear answer with a form that cannot be right counts as "unclear".
 
 **Look**
 
@@ -151,6 +154,9 @@ With the old cards, this is too large for one small fix. So:
 - **"Verb", "adjective" and "basic form" mean the same as in "Break it down"**, with one difference: there, 이다 after a noun counts as a verb. Here 학생이에요 is a noun, because the owner tapped the
   word 학생.
 - **`DESIGN.md` says today**: "Do not change the text while the note is open". It gets one exception, this line.
+- **"Unclear" on a card is a row in the same table**, with `unclear` as its kind and no basic form. No new migration: the version before does not know that kind, and shows no line. It keeps no refused answer,
+  as the word answers do (FR-013), because a later tap on the word can still give the line.
+- **The work after one tap is shared** with the Indonesian texts (`card-work-runner.ts`). Each has its own saved state, so both can run at the same time.
 - **The way back is the version before.** Cards that it makes have no line, and get one later as in FR-016.
 
 ## Price (estimates)
@@ -159,7 +165,7 @@ With the old cards, this is too large for one small fix. So:
 |---|---|
 | A new word | About $0.005. The line is about $0.0015 of it (counted on 2026-12-28, the first estimate was less than $0.001) |
 | A word that was tapped before | About $0.002, once |
-| All 53 old cards, step 2 | Less than $0.10, once |
+| All 53 old cards, step 2 | About $0.06, once (the paid test: $0.0012 for one card). Settings says about $0.08, so the real price is not higher |
 
 ## Known limits
 
@@ -182,6 +188,7 @@ Colours for kinds, a list of all nouns or verbs, exercises with them, and the ki
 5. **The open note**: the line comes in, the buttons stay in their place, and a line that comes after another word was tapped does not show.
 6. **Cards**: the line from "Add to deck", also when it comes later, in both languages. A rating and "Edit card" do not lose it.
 7. **The data**: the version before opens the data after migration 019, rates a card and adds one.
+8. **Old cards**: one tap, groups of 10, a stop with its reason, only the rest at the next tap, "unclear" is not paid again, both languages, and nothing else on a card changes. The row in Settings in each state.
 
 ## The paid test
 
@@ -192,7 +199,9 @@ Only after the owner's own yes to its price. Invented sentences and common words
 - Each kind and each basic form is compared with the dictionary of the National Institute of Korean Language. Three differences are wanted: "name" is a noun there, 두 is a determiner, and 있다 is not always a verb (choice D). Each wrong one
   is reported.
 - *Result on 2026-12-28: 88 of 88 right, for $0.26.* The dictionary site did not answer that day, so the expected kinds were compared with the English Wiktionary.
-- Step 2 needs its own small test for 10 cards in one request, about $0.02, with its own yes.
+- Step 2 has its own small test: 20 words in 2 requests, each word with both languages. **About $0.02. It stops before $0.10**, because one answer could be long. It has its own yes.
+- *Result of step 2 on 2026-12-28: 19 of 20 right, none wrong, for $0.022.* 있어요 in "보고 있어요" came back without a line. So the question now says that a helping word stands for itself, and the test
+  has three more helping words. *The second run, with its own yes: 20 of 20 right, for $0.024.*
 
 ## Checks by hand
 
@@ -211,4 +220,8 @@ Only after the owner's own yes to its price. Invented sentences and common words
 3. **[YES]** The commit. The push follows it. *Yes on 2026-12-28*
 4. **[YES]** The deploy. *Yes on 2026-12-28*
 5. **[YES]** The owner's test and the last docs commit, asked in one question. The push follows it, so nothing stays open. *Yes on 2026-12-28*
-6. **[YES]** Step 2, the old cards. It ends in the same way
+6. **[YES]** Step 2, the old cards: the tests and the code. *Yes on 2026-12-28*
+7. **[YES]** Its paid test, about $0.02. *Yes on 2026-12-28, done, and a second run too*
+8. **[YES]** Its commit. The push follows it. *Yes on 2026-12-28*
+9. **[YES]** Its deploy
+10. **[YES]** The owner's test and the last docs commit. The push follows it
