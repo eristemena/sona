@@ -1,6 +1,6 @@
 # Feature Specification: The Kind of a Word, and Its Basic Form
 
-**Created**: 2026-12-28 | **Status**: The owner said yes on 2026-12-28, with the advice for A to D. Step 1 is in work
+**Created**: 2026-12-28 | **Status**: Step 1 is live since 2026-12-28. Step 2, the old cards, is not built
 
 **Input**: the word note does not say what kind of word it is. The owner: "for word ending with 요, Sona doesn't explain the form of the word, is it noun, verb etc", and
 later: "Apparently not only those ending with 요. I think it's helpful for us to be able to tell which is noun, verb etc". So it is for every word. A small fix without a
@@ -201,11 +201,14 @@ Only after the owner's own yes to its price. Invented sentences and common words
 - All tests, the type check, the builds, and the container test with the way back. `DESIGN.md` gets the line in the same change.
 - After the deploy, the owner tests it on the phone and the Mac.
 
+**Done on 2026-12-28**: 1,917 tests, the type check, the builds and 95 container checks pass. In Edge the buttons stay in their place when the line comes late, except at 320 px when it needs two rows.
+"Add to deck" is fully visible at 375 x 667 and 390 x 664. At 360 x 640 its lower edge is cut, and at 320 x 568 it needs a scroll. The owner tested it in the live app: it works.
+
 ## Steps with their own yes
 
 1. **[YES]** This spec, with choices A to D. Then the tests and the code of step 1. *Yes on 2026-12-28, with all advice*
 2. **[YES]** The paid test, about $0.24. *Yes on 2026-12-28, done*
 3. **[YES]** The commit. The push follows it. *Yes on 2026-12-28*
-4. **[YES]** The deploy
-5. **[YES]** The owner's test and the last docs commit, asked in one question. The push follows it, so nothing stays open
+4. **[YES]** The deploy. *Yes on 2026-12-28*
+5. **[YES]** The owner's test and the last docs commit, asked in one question. The push follows it, so nothing stays open. *Yes on 2026-12-28*
 6. **[YES]** Step 2, the old cards. It ends in the same way
