@@ -54,7 +54,7 @@ export function closePages() {
   delete (window as { sona?: unknown }).sona;
 }
 
-const INDONESIAN = /\b(arti|akhiran|ini|itu|tentang|kalimat|sopan|payung(nya)?|bahasa)\b/i;
+const INDONESIAN = /\b(arti|akhiran|ini|itu|tentang|kalimat|sopan|payung(nya)?|bahasa|kata|dari|sibuk)\b/i;
 
 /** Each text in the page and its language for a screen reader, where the two do not fit together. */
 export function wrongLanguages(root: Element = document.body): string[] {

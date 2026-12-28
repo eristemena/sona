@@ -20,6 +20,7 @@ import type {
   DueReviewCard,
   SqliteContentLibraryRepository,
 } from '@sona/data/sqlite/content-library-repository'
+import type { CardWordType } from '@sona/data/sqlite/card-word-type-repository'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 
 interface DailyReviewServiceOptions {
@@ -63,7 +64,10 @@ export class DailyReviewService {
     const dueCount = this.options.repository.countDueReviewCards(generatedAt)
     const due = this.options.repository.listDueReviewCards(generatedAt, clampReviewQueueLimit(limit))
     const sides = this.options.repository.cardTexts.find(due.map(({ id }) => id))
-    const cards = due.map((card) => toReviewQueueCard(card, sides.get(card.id)!, wantedOf(asked, language)))
+    const wordTypes = this.options.repository.cardWordTypes.find(due.map(({ id }) => id))
+    const cards = due.map((card) =>
+      toReviewQueueCard(card, sides.get(card.id)!, wordTypes.get(card.id), wantedOf(asked, language)),
+    )
 
     return {
       generatedAt,
@@ -204,7 +208,13 @@ function clampReviewQueueLimit(limit?: number): number {
 /** A page from before Indonesian gets no Indonesian at all: it has no sign for it. */
 const wantedOf = (asked: AskedLanguage | undefined, language: MeaningLanguage) => (asked === undefined ? null : language)
 
-function toReviewQueueCard(card: DueReviewCard, sides: CardSides, wanted: MeaningLanguage | null): ReviewQueueCard {
+function toReviewQueueCard(
+  card: DueReviewCard,
+  sides: CardSides,
+  wordType: CardWordType | undefined,
+  wanted: MeaningLanguage | null,
+): ReviewQueueCard {
+  const texts = pickCardTexts(sides, wanted)
   return {
     front: {
       id: card.id,
@@ -214,7 +224,10 @@ function toReviewQueueCard(card: DueReviewCard, sides: CardSides, wanted: Meanin
       fsrsState: card.fsrsState,
     },
     back: {
-      ...pickCardTexts(sides, wanted),
+      ...texts,
+      wordType: wordType
+        ? { kind: wordType.kind, basicForm: wordType.basicForm, meaning: wordType.meanings[texts.language] }
+        : null,
       romanization: card.romanization,
       sentenceContext: card.sentenceContext,
       provenance: {

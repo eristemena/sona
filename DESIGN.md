@@ -113,6 +113,7 @@ Fallbacks: `serif` for Gowun Batang, `sans-serif` for the other two. Use `font-d
 | Lesson text, no squares | Gowun Batang 400, current one 700 | 31 px, line height 1.75 | 22 px |
 | Main button | IBM Plex Sans KR 600 | 17 px | 17 px |
 | Normal text | IBM Plex Sans KR 400 | 16 px, line height 1.5 | 16 px |
+| Kind of the word, Review | IBM Plex Sans KR 400 | 18 px, line height 24 px | 16 px |
 | Smallest text | IBM Plex Sans KR 500 | 13 px | 13 px |
 
 - Titles in English also use Gowun Batang.
@@ -429,11 +430,17 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 1. The word with a Listen button, and how to say it in Latin letters, with a hyphen between the syllables: "tteo-ol-lil"
 2. The meaning in red pen
-3. The pattern, in one line
-4. The grammar explanation, after "Explain grammar"
-5. What the whole sentence means
-6. Add to deck, and Explain grammar or Hide grammar
+3. The kind of the word and its basic form: "kata kerja, dari 먹다 (makan)"
+4. The pattern, in one line
+5. The grammar explanation, after "Explain grammar"
+6. What the whole sentence means
+7. Add to deck, and Explain grammar or Hide grammar
 
+- **The kind of the word** is one line of normal text in `--ink`, not bold, in the language of the meaning. The basic form is in Gowun Batang 400 with `line-height: 1`, so the row stays 24 px high, and it is never divided.
+  - When the word is already its basic form, only the kind shows: "kata keterangan". The brackets do not show when they say the same as the meaning above.
+  - When Sona is not sure, there is no line and no sign for it.
+  - The space above and below it is 8 px and 14 px, on a phone 4 px and 8 px. Without the line, the meaning has 22 px under it, on a phone 12 px.
+  - For a word from before this line, it comes a moment later. Its place is free from the start, so the buttons do not move: two rows from 1200 px, one row below that. On a narrow phone it can need two rows. Then the note grows at the top, up to its most.
 - **The hyphens** follow the sound: 읽어요 is "il-geo-yo". A long word goes on in the next line only after a hyphen. When the letters do not fit the word, they stand there as they were saved.
 - **Listen** plays only this word, always slow. A new word needs about a second, because it is the cleanest of three clips. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
 - The note stays open when audio plays. Only the X, the Esc key or another word changes it.
@@ -450,7 +457,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 - **No answer for a word**: the reason from the server in `--red`, in the place of the meaning. Then "Words you looked up before still open.", the buttons "Try again" and "Add to deck", and "A card you add now has no meaning yet." Leave out the app's titles "No explanation right now" and "Lookup unavailable · No answer".
 - **No answer for the grammar:** the reason stands in the place of the explanation, with "Try again". The meaning stays. The reason is never saved on a card.
-- An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it.
+- An older answer opens at once, and Sona renews it for the next time. Do not change the text while the note is open, and do not show a sign for it. The only exception is the line with the kind of the word.
 - With no word chosen: "Click a word to see what it means.", "Press E to see what the line means." and "Press B to break the line down." in `--soft`. On a phone and at 768 px there is no note then.
 
 **Audio bar**, 88 px, always at the bottom: previous, Play, next, what happens after each line, one square for each sentence, "7 of 30", [Meaning](#reading), and the speed: Slow, Normal.
@@ -584,9 +591,10 @@ Edit opens [Edit lesson](#edit-lesson).
 - After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
-- **Back:** the same word, the meaning in red pen, how to say it (with hyphens, as in the word note), the sentence with its translation, and on the right the pattern and the lesson it came from.
+- **Back:** the same word, the meaning in red pen, how to say it (with hyphens, as in the word note), the kind of the word, the sentence with its translation, and on the right the pattern and the lesson it came from.
+- **The kind of the word** is the same line as in the word note. It stands under the meaning and the Latin letters, 8 px below them, on a phone 4 px. It is in the language of the card's texts. An older card has no line, and looks as before.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
-- **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning. One sign for the whole card, in the free space there: from 641 px nothing moves, on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
+- **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning, or under the kind of the word. One sign for the whole card, in the free space there. On a card without the kind of the word, nothing moves from 641 px, and on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
 - **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page. Below 1200 px the four ratings are hidden while the form is open, so "Save card" is not under them. Each field grows with its text: never cut the last line.
 - The form changes only the language that the card shows. 16 px above "Save card" it says in `--soft`: "Only the Indonesian text changes." or "Only the English text changes."

@@ -91,6 +91,9 @@ export function registerReadingRoutes(
   rpc<WordLookupInput>(app, "reading/lookupWord", object(lookup, ["language"]), (input) =>
     readingSessionService.lookupWord(input),
   );
+  rpc<WordLookupInput>(app, "reading/ensureWordType", object(lookup, ["language"]), (input) =>
+    readingSessionService.ensureWordType(input),
+  );
   rpc<GrammarExplanationInput>(
     app,
     "reading/explainGrammar",

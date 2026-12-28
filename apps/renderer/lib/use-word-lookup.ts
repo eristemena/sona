@@ -9,6 +9,7 @@ import {
   type WordLookupResult,
 } from "@sona/domain/content";
 import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
+import type { WordType } from "@sona/domain/content/word-type";
 import type { WordStudyStatus } from "@sona/domain/contracts/content-review";
 import type { WindowSona } from "@sona/domain/contracts/window-sona";
 
@@ -48,6 +49,10 @@ export function useWordLookup(
 ) {
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const [result, setResult] = useState<WordLookupResult | null>(null);
+  /** Null: the word has none. Undefined: it can still come, so its place stays free until the note closes. */
+  const [wordType, setWordType] = useState<WordType | null | undefined>(null);
+  /** The note opened without it. */
+  const [isWordTypeLate, setIsWordTypeLate] = useState(false);
   // Kept apart from the result, so a reason is never saved on a card.
   const [grammarFailure, setGrammarFailure] = useState<string | null>(null);
   const [isGrammarHidden, setIsGrammarHidden] = useState(false);
@@ -74,6 +79,7 @@ export function useWordLookup(
 
     setTarget(input);
     setResult(null);
+    setWordType(null);
     setStudyStatus(null);
     setAddToDeckResult(null);
     setGrammarFailure(null);
@@ -93,15 +99,16 @@ export function useWordLookup(
       return;
     }
 
+    const word = {
+      blockId: input.blockId,
+      token: input.token,
+      tokenIndex: input.tokenIndex,
+      sentenceContext: input.sentenceContext,
+      language,
+    };
     let lookupResult: WordLookupResult;
     try {
-      lookupResult = await readingApi.lookupWord({
-        blockId: input.blockId,
-        token: input.token,
-        tokenIndex: input.tokenIndex,
-        sentenceContext: input.sentenceContext,
-        language,
-      });
+      lookupResult = await readingApi.lookupWord(word);
     } catch (error) {
       const unavailable = createLookupUnavailableResult(input.token);
       lookupResult = {
@@ -113,6 +120,12 @@ export function useWordLookup(
       };
     }
 
+    // An answer from before has no line yet. Without one the note is still good, so a failure says nothing.
+    const lateWordType =
+      lookupResult.wordType === undefined
+        ? readingApi.ensureWordType(word).catch(() => null)
+        : null;
+
     // Also without an explanation the word can go to the deck.
     const nextStudyStatus = await readingApi
       .getWordStudyStatus({
@@ -122,10 +135,18 @@ export function useWordLookup(
       })
       .catch(() => null);
 
-    if (requestIdRef.current === requestId) {
-      setResult(withLineText(lookupResult));
-      setStudyStatus(nextStudyStatus);
-      setIsLoadingLookup(false);
+    if (requestIdRef.current !== requestId) {
+      return;
+    }
+    setResult(withLineText(lookupResult));
+    setWordType(lookupResult.wordType);
+    setIsWordTypeLate(lookupResult.wordType === undefined);
+    setStudyStatus(nextStudyStatus);
+    setIsLoadingLookup(false);
+
+    const found = await lateWordType;
+    if (found && requestIdRef.current === requestId) {
+      setWordType(found);
     }
   }
 
@@ -156,6 +177,8 @@ export function useWordLookup(
       });
       if (requestIdRef.current === requestId) {
         setResult(withLineText(grammarResult));
+        // Only into a place that is still free.
+        setWordType((current) => (current === undefined ? (grammarResult.wordType ?? undefined) : current));
       }
     } catch (error) {
       if (requestIdRef.current === requestId) {
@@ -302,6 +325,8 @@ export function useWordLookup(
   return {
     target,
     result,
+    wordType,
+    isWordTypeLate,
     /** Why there is no answer for this word. */
     lookupFailure:
       result && !result.modelId ? result.sentenceTranslation : null,

@@ -85,7 +85,7 @@ describe('offline content-library startup', () => {
       "review_cards",
       "study_sessions",
     ]);
-    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(appliedVersions.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 
     migratedDatabase.close()
   })

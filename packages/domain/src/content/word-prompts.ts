@@ -1,4 +1,5 @@
 import { INDONESIAN_STYLE, LANGUAGE_NAMES, type MeaningLanguage } from './meaning-language.js'
+import { buildWordTypeRules } from './word-type.js'
 
 export interface WordQuestion {
   token: string
@@ -29,10 +30,11 @@ export function buildWordUserPrompt(
     `Tapped token: ${token}`,
     canonicalForm ? `Known canonical form for internal caching only: ${canonicalForm}` : null,
     withGrammar
-      ? 'Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation, grammarExplanation. Keep grammarExplanation concise and specific to this sentence.'
-      : 'Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation.',
+      ? 'Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation, grammarExplanation, wordKind, basicForm, basicMeaning. Keep grammarExplanation concise and specific to this sentence.'
+      : 'Return JSON with: surface, romanization, meaning, pattern, register, sentence_translation, wordKind, basicForm, basicMeaning.',
     // These go on a small window and on review cards. Without this the model writes whole paragraphs.
     `Keep these short, as on a flashcard, with no explanation in them: meaning is the ${LANGUAGE_NAMES[language]} of the word in this sentence, at most 6 words. pattern is only the name of the pattern, at most 6 words. register is at most 3 words.`,
+    buildWordTypeRules(language),
   ]
     .filter(Boolean)
     .join('\n')

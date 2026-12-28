@@ -1,6 +1,7 @@
 import { Rating, State, createEmptyCard } from "ts-fsrs";
 
 import type { MeaningLanguage } from "./meaning-language.js";
+import type { WordType } from "./word-type.js";
 
 export type AddToDeckDisposition = "created" | "duplicate-blocked" | "deferred";
 export type ReviewCardActivationState =
@@ -30,6 +31,7 @@ export interface ReviewCardBack {
   meaning: string | null;
   grammarPattern: string | null;
   grammarDetails: string | null;
+  wordType: WordType | null;
   romanization: string | null;
   sentenceContext: string | null;
   sentenceTranslation: string | null;

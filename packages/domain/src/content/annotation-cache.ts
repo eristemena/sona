@@ -1,4 +1,5 @@
 import type { MeaningLanguage } from './meaning-language.js'
+import type { WordType } from './word-type.js'
 
 export type AnnotationCacheState = 'fresh' | 'stale' | 'refreshing' | 'miss'
 
@@ -20,6 +21,8 @@ export interface WordLookupResult {
   register: string
   sentenceTranslation: string
   grammarExplanation: string | null
+  /** Null: the word has none. Not there: nobody asked yet, and the page can ask with `ensureWordType`. */
+  wordType?: WordType | null
   cacheState: AnnotationCacheState
   modelId: string | null
 }
@@ -58,6 +61,7 @@ export function createLookupUnavailableResult(token: string): WordLookupResult {
     register: '',
     sentenceTranslation: 'Sona could not look up this word.',
     grammarExplanation: null,
+    wordType: null,
     cacheState: 'miss',
     modelId: null,
   }

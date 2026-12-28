@@ -13,6 +13,7 @@ import { KoreanText } from '../ui/korean-text'
 import { MeaningText } from '../ui/meaning-text'
 import { PenLine } from '../ui/pen-line'
 import { SoundButton } from '../ui/sound-button'
+import { WordTypeText } from '../ui/word-type-text'
 import { MeaningNoteTitle } from './meaning-note'
 import { getPenSize, GreyLines } from './note-parts'
 
@@ -166,8 +167,8 @@ function LessonCard({ cardWord, token }: { cardWord: string | undefined; token: 
 }
 
 function WordAnswer({ language, lookup }: { language: MeaningLanguage; lookup: WordLookup }) {
-  const { grammarFailure, isGrammarHidden, isLoadingGrammar, lookupFailure, result } = lookup
-  if (!result) {
+  const { grammarFailure, isGrammarHidden, isLoadingGrammar, isWordTypeLate, lookupFailure, result, target, wordType } = lookup
+  if (!result || !target) {
     return null
   }
 
@@ -193,9 +194,28 @@ function WordAnswer({ language, lookup }: { language: MeaningLanguage; lookup: W
 
   return (
     <>
-      <p className={cn('pen fade-in mb-3 mt-2 desktop:mb-[22px] desktop:mt-5', getPenSize(result.meaning))}>
+      {/* With the line, the space under the meaning is divided around it, so the note gets only one line higher. */}
+      <p
+        className={cn(
+          'pen fade-in mt-2 desktop:mt-5',
+          wordType === null ? 'mb-3 desktop:mb-[22px]' : 'mb-1 desktop:mb-2',
+          getPenSize(result.meaning),
+        )}
+      >
         <MeaningText language={language}>{result.meaning}</MeaningText>
       </p>
+      {/* A line that comes late finds its place free, so the buttons do not move. On a computer it
+          can need two lines. On a smaller screen the note grows to the top. */}
+      {wordType === null ? null : (
+        <p
+          className={cn('mb-2 min-h-[1lh] desktop:mb-3.5', isWordTypeLate && 'desktop:min-h-[2lh]')}
+          data-word-type
+        >
+          {wordType ? (
+            <WordTypeText language={language} meaning={result.meaning} token={target.token} wordType={wordType} />
+          ) : null}
+        </p>
+      )}
       <p className="text-(--soft)">
         <b className="font-semibold text-(--ink) desktop:block desktop:text-[18px]">
           <MeaningText language={language}>{result.pattern}</MeaningText>

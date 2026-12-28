@@ -1,4 +1,5 @@
 import {
+  addWrittenWordType,
   assertGenerationTopic,
   BREAKDOWN_ANSWER,
   buildBreakdownSystemPrompt,
@@ -16,6 +17,8 @@ import {
   buildValidationSystemPrompt,
   buildValidationUserPrompt,
   buildWordSystemPrompt,
+  buildWordTypeSystemPrompt,
+  buildWordTypeUserPrompt,
   buildWordUserPrompt,
   CARD_LESSON_DIFFICULTY,
   checkBreakdown,
@@ -26,6 +29,7 @@ import {
   mostBreakdownTokens,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
+  WORD_TYPE_ANSWER,
   type BreakdownResult,
   type CardLessonRequest,
   type CardSentences,
@@ -38,12 +42,14 @@ import {
   type RefusedSentences,
   type RequiredDifficultyLevel,
   type WrittenLine,
+  type WrittenWordType,
 } from "@sona/domain/content";
 import type {
   ReadingAnnotationLookupRequest,
   ReadingAnnotationProviderAdapter,
   ReadingAnnotationResponse,
   ReadingGrammarExplanationRequest,
+  ReadingWordTypeRequest,
 } from "@sona/integrations/llm/provider-adapter";
 
 import type { Claude } from "./claude.js";
@@ -265,6 +271,18 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
     return this.explain(request, true);
   }
 
+  /** As Claude said it. Who shows it checks it. */
+  async writeWordType(request: ReadingWordTypeRequest): Promise<WrittenWordType> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildWordTypeSystemPrompt(request.language),
+      user: buildWordTypeUserPrompt(request),
+      schema: objectOf(WORD_TYPE_ANSWER),
+      maxTokens: SHORT_ANSWER_TOKENS,
+    });
+    return readWordType(answer);
+  }
+
   private async askSentences(input: {
     topic: string;
     sentenceCount: number;
@@ -306,6 +324,7 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
         register: TEXT,
         sentence_translation: TEXT,
         ...(withGrammar && { grammarExplanation: TEXT }),
+        ...WORD_TYPE_ANSWER,
       }),
       maxTokens: SHORT_ANSWER_TOKENS,
     });
@@ -333,9 +352,16 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
     if (language !== "en" && texts.some((text) => text !== null && isWrongLanguage(text, language))) {
       throw new ClaudeError("failed");
     }
-    return { ...saved, modelId: this.modelId, responseJson: JSON.stringify(saved) };
+    return { ...saved, modelId: this.modelId, responseJson: addWrittenWordType(JSON.stringify(saved), readWordType(answer)) };
   }
 }
+
+/** A field that is missing counts as asked and not clear. */
+const readWordType = ({ basicForm = "", basicMeaning = "", wordKind = "" }: Record<string, unknown>): WrittenWordType => ({
+  wordKind,
+  basicForm,
+  basicMeaning,
+});
 
 /** Every field must be there, and nothing else. */
 function objectOf(properties: Record<string, unknown>) {

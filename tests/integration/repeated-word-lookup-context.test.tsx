@@ -23,6 +23,7 @@ describe('repeated word lookup context integration', () => {
       register: 'Neutral',
       sentenceTranslation: 'Today, today, and then today again.',
       grammarExplanation: null,
+      wordType: null,
       cacheState: 'fresh',
       modelId: 'openai/gpt-4o-mini',
     }))

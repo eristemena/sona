@@ -3,6 +3,7 @@ import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/bui
 import type { BreakdownAnswer } from '../content/breakdown.js'
 import type { CardTextsSnapshot } from '../content/card-texts.js'
 import type { AskedLanguage, MeaningLanguage } from '../content/meaning-language.js'
+import type { WordType } from '../content/word-type.js'
 import type { HomeDashboardSnapshot } from '../content/home-dashboard.js'
 import type { ReadingPreferences, SpeechSpeed } from '../settings/study-preferences.js'
 import type { ResolvedTheme, ThemePreferenceMode } from '../settings/theme-preference.js'
@@ -181,6 +182,8 @@ export interface WindowSona {
     /** How one line is built. The first time, or with `again`, Claude writes it. */
     ensureBreakdown(blockId: string, language: MeaningLanguage, again: boolean): Promise<BreakdownAnswer>;
     lookupWord(input: InLanguage<WordLookupInput>): Promise<WordLookupResult>;
+    /** Only the kind and the basic form, for an answer that has none yet. Null when it is not clear. */
+    ensureWordType(input: InLanguage<WordLookupInput>): Promise<WordType | null>;
     explainGrammar(input: InLanguage<GrammarExplanationInput>): Promise<WordLookupResult>;
     addToDeck(input: InLanguage<AddToDeckInput>): Promise<AddToDeckResult>;
     getWordStudyStatus(input: WordStudyStatusInput): Promise<WordStudyStatus>;

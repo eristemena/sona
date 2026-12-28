@@ -89,11 +89,11 @@ export async function openLesson(options: LessonOptions = {}) {
     })),
     lookupWord: vi.fn(async ({ token }: { token: string }) => ({
       canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
-      sentenceTranslation: "The sentence.", grammarExplanation: null as string | null, cacheState: "fresh", modelId: "m",
+      sentenceTranslation: "The sentence.", grammarExplanation: null as string | null, wordType: null, cacheState: "fresh", modelId: "m",
     })),
     explainGrammar: vi.fn(async ({ token }: { token: string }) => ({
       canonicalForm: token, surface: token, meaning: `meaning of ${token}`, romanization: "", pattern: "noun", register: "Polite",
-      sentenceTranslation: "The sentence.", grammarExplanation: "The grammar.", cacheState: "fresh", modelId: "m",
+      sentenceTranslation: "The sentence.", grammarExplanation: "The grammar.", wordType: null, cacheState: "fresh", modelId: "m",
     })),
     getWordStudyStatus: vi.fn(async (_word: unknown): Promise<unknown> => ({ eligibility: "eligible", reviewCardId: null })),
     addToDeck: vi.fn(),

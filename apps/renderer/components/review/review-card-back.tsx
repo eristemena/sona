@@ -14,6 +14,7 @@ import { MeaningText } from '../ui/meaning-text'
 import { PracticeSquares } from '../ui/practice-squares'
 import { SoundButton } from '../ui/sound-button'
 import { TextSquares } from '../ui/text-squares'
+import { WordTypeText } from '../ui/word-type-text'
 import { SentenceSoundText, type SentenceSound } from './sentence-sound-text'
 
 interface ReviewCardBackProps {
@@ -38,6 +39,7 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, isOtherLanguage,
     romanization,
     sentenceContext,
     sentenceTranslation,
+    wordType,
   } = card.back
   const [widthRef, width] = useFreeWidth<HTMLDivElement>()
 
@@ -70,9 +72,16 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, isOtherLanguage,
             <p className="text-(--soft) tablet:text-[18px]">{showSyllables(card.front.surface, romanization)}</p>
           ) : null}
         </div>
+        {wordType ? (
+          <p className="mt-1 tablet:mt-2 tablet:text-[18px] tablet:leading-6" data-word-type>
+            <WordTypeText language={language} meaning={meaning} token={card.front.surface} wordType={wordType} />
+          </p>
+        ) : null}
         {/* It stands in the free space there, so the card looks the same without it. */}
         {isOtherLanguage ? (
-          <p className="-mb-4 leading-5 text-(--soft) tablet:-mt-1.5 tablet:-mb-[18px] tablet:leading-6">Still in {LANGUAGE_NAMES[language]}</p>
+          <p className={cn('-mb-4 leading-5 text-(--soft) tablet:-mb-[18px] tablet:leading-6', !wordType && 'tablet:-mt-1.5')}>
+            Still in {LANGUAGE_NAMES[language]}
+          </p>
         ) : null}
 
         <div className="mt-6 tablet:mt-9" ref={widthRef}>

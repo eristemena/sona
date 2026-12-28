@@ -28,7 +28,7 @@ export interface AskedItem {
 
 /** One request to the pretend Claude. */
 export interface Asked {
-  kind: "cards" | "lines" | "word" | "breakdown" | "other";
+  kind: "cards" | "lines" | "word" | "type" | "breakdown" | "other";
   language: MeaningLanguage;
   items: AskedItem[];
   question: string;
@@ -86,6 +86,11 @@ export function goodAnswer({ items, kind, language, question }: Asked): object {
     return goodBreakdown(lineOf(question), meaningOfLine(question), language);
   }
   const token = question.match(/Tapped token: (.+)/)![1]!;
+  // The word is already its basic form, so the line is only the kind.
+  const type = { wordKind: "noun", basicForm: token, basicMeaning: "" };
+  if (kind === "type") {
+    return type;
+  }
   return {
     surface: token,
     meaning: meaningOf(token, language),
@@ -94,6 +99,7 @@ export function goodAnswer({ items, kind, language, question }: Asked): object {
     register: POLITE[language],
     sentence_translation: SENTENCES[language],
     ...(question.includes("grammarExplanation") && { grammarExplanation: NOTES[language] }),
+    ...type,
   };
 }
 
@@ -107,6 +113,8 @@ function read(body: any): Asked {
       ? "lines"
       : system.includes("tapped word")
         ? "word"
+        : system.includes("what kind of word")
+          ? "type"
         : system.includes("how one Korean line is built")
           ? "breakdown"
           : "other";

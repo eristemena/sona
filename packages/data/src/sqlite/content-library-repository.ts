@@ -48,6 +48,7 @@ import type {
 } from "@sona/domain/contracts/content-library";
 
 import { SqliteCardTextRepository } from "./card-text-repository.js";
+import { SqliteCardWordTypeRepository } from "./card-word-type-repository.js";
 import { SqliteLineBreakdownRepository } from "./line-breakdown-repository.js";
 import { LINE_TEXTS } from "./line-text-repository.js";
 
@@ -189,10 +190,12 @@ function countReviewCards(count: number): string {
 export class SqliteContentLibraryRepository {
   /** The texts that cards show. Apart from the saved cards, so no text gets into the wrong language. */
   readonly cardTexts: SqliteCardTextRepository;
+  readonly cardWordTypes: SqliteCardWordTypeRepository;
   private readonly lineBreakdowns: SqliteLineBreakdownRepository;
 
   constructor(private readonly database: Database.Database) {
     this.cardTexts = new SqliteCardTextRepository(database, this);
+    this.cardWordTypes = new SqliteCardWordTypeRepository(database);
     this.lineBreakdowns = new SqliteLineBreakdownRepository(database);
   }
 

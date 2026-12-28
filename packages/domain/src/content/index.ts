@@ -21,6 +21,7 @@ export * from "./latin-syllables.js";
 export * from "./line-text.js";
 export * from "./meaning-language.js";
 export * from "./word-prompts.js";
+export * from "./word-type.js";
 export * from "./card-texts.js";
 export * from "./build-line.js";
 export * from "./known-word-seeds.js";

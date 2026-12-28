@@ -10,6 +10,7 @@ export const reviewCard = (id: string, surface: string, meaning: string): Review
     meaning,
     grammarPattern: null,
     grammarDetails: null,
+    wordType: null,
     romanization: null,
     sentenceContext: null,
     sentenceTranslation: null,

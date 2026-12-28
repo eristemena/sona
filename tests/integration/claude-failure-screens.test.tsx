@@ -16,6 +16,7 @@ const FOUND = {
   register: "Polite",
   sentenceTranslation: "It is spring.",
   grammarExplanation: null,
+  wordType: null,
   cacheState: "fresh",
   modelId: "claude-sonnet-5-6",
 };
