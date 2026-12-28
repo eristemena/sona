@@ -7,13 +7,14 @@ import type { OldClip, SqliteSpeechClipRepository } from '@sona/data/sqlite/spee
 import { hasEnglish } from '@sona/domain/content/english-parts'
 import { locateSpokenWords, normalizeSpeechText, type SpokenRange } from '@sona/domain/content/speech-words'
 import { SLOW_RATE, type SpeechSpeed } from '@sona/domain/settings/study-preferences'
-import type { TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
+import type { TtsProviderAdapter, TtsProviderResponse } from '@sona/integrations/tts/provider-adapter'
 
 import type { CountPaidCall } from '../limits/paid-limit.js'
 import { HD_VOICE } from '../providers/azure-speech.js'
 import { SpeechError } from '../providers/speech-error.js'
 import { buildOldAudioFileName, hasCachedAudioFile, hashOldText } from './audio-file-cache.js'
 import { resolveAudioFile } from './audio-file.js'
+import { makeWordClip } from './word-sound.js'
 
 const SPEEDS: SpeechSpeed[] = ['slow', 'normal']
 const REST_MS = 10 * 60_000
@@ -126,6 +127,32 @@ export class SpeechClipService {
     return this.find(text, speed) ?? this.ensureOr(text, speed, this.findSecond(text, speed))
   }
 
+  /**
+   * One word alone, slow. Some clips of its voice are rough, so it is the cleanest of three tries. When there were fewer,
+   * that clip plays, and a later play makes the word again.
+   */
+  async ensureWord(text: string): Promise<SpeechClip> {
+    if (hasEnglish(text)) {
+      return this.ensure(text, 'slow')
+    }
+    const { best, fewer } = this.options.provider.wordVoices
+    const saved = this.findIn(text, best)
+    if (saved) {
+      return saved
+    }
+
+    const older = this.findIn(text, fewer)
+    const normalized = normalizeSpeechText(text)
+    try {
+      return await this.once(`${best} ${normalized}`, () => this.createWord(normalized, Boolean(older)))
+    } catch (error) {
+      if (older) {
+        return older
+      }
+      throw error
+    }
+  }
+
   /** The same, but never with another voice than the best one. */
   async ensureBest(text: string, speed: SpeechSpeed): Promise<SpeechClip> {
     return this.find(text, speed) ?? this.request(text, speed, this.options.provider.voicesAt(text, speed)[0]!)
@@ -157,24 +184,48 @@ export class SpeechClipService {
 
   private request(text: string, speed: SpeechSpeed, voice: string): Promise<SpeechClip> {
     const normalized = normalizeSpeechText(text)
-    const name = `${voice} ${normalized}`
+    return this.once(`${voice} ${normalized}`, () => this.create(normalized, speed, voice))
+  }
+
+  private once(name: string, make: () => Promise<SpeechClip>): Promise<SpeechClip> {
     const running = this.inProgress.get(name)
     if (running) {
       return running
     }
 
-    const request = this.create(normalized, speed, voice).finally(() => this.inProgress.delete(name))
+    const request = make().finally(() => this.inProgress.delete(name))
     this.inProgress.set(name, request)
     return request
   }
 
   private async create(text: string, speed: SpeechSpeed, voice: string): Promise<SpeechClip> {
-    const { provider, repository, countPaidCall } = this.options
+    const { provider, countPaidCall } = this.options
     if (provider.isConfigured()) {
       countPaidCall?.()
     }
-    const { audioData, durationMs, events } = await provider.synthesize(text, speed, voice)
+    return this.save(text, voice, await provider.synthesize(text, speed, voice))
+  }
 
+  /** `isAgain`: there is a clip already, so only one from all three tries is better. */
+  private async createWord(text: string, isAgain: boolean): Promise<SpeechClip> {
+    const { provider, countPaidCall } = this.options
+    const tries = await provider.takeWordTries(isAgain)
+    // One, also for three tries: this limit is against a bill, and the free key cannot make one.
+    countPaidCall?.()
+    const clip = await makeWordClip(await provider.synthesizeWord(text, tries))
+    const isComplete = clip?.tries === provider.wordTries
+    if (!clip || (isAgain && !isComplete)) {
+      throw new SpeechError('failed')
+    }
+    const { best, fewer } = provider.wordVoices
+    return this.save(text, isComplete ? best : fewer, { ...clip, events: [] })
+  }
+
+  private async save(
+    text: string,
+    voice: string,
+    { audioData, durationMs, events }: TtsProviderResponse,
+  ): Promise<SpeechClip> {
     // The name comes from the sound, so a file always belongs to the word times in its row.
     const audioFile = `${createHash('sha256').update(audioData).digest('hex')}.mp3`
     const file = path.join(this.audioDirectory, audioFile)
@@ -183,7 +234,7 @@ export class SpeechClipService {
     await rename(unfinished, file)
 
     const clip = { ...this.keyOf(text, voice), audioFile, words: locateSpokenWords(text, events), durationMs }
-    repository.save({ ...clip, createdAt: Date.now() })
+    this.options.repository.save({ ...clip, createdAt: Date.now() })
     return { audioFile, voice, modelId: clip.provider, words: clip.words, durationMs, fromCache: false }
   }
 

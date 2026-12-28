@@ -78,11 +78,11 @@ describe("a line with English", () => {
     expect(await review(await lesson())).toMatchObject({ voice: BOTH_VOICES });
   });
 
-  it("has one tapped English word in the English voice, and a Korean one as before", async () => {
+  it("has one tapped English word in the English voice, and a Korean one in the voice for one word", async () => {
     const blockId = await lesson();
     saveClip("coffee", KOREAN_VOICE);
     expect(await sound(await word(blockId, 1))).toBe("slow sound of coffee in two voices");
-    expect(await sound(await word(blockId, 2))).toBe("slow sound of 마시러");
+    expect(await word(blockId, 2)).toMatchObject({ state: "ready", voice: "ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of 3" });
   });
 });
 

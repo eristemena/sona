@@ -38,13 +38,13 @@ export class SpeechPace {
     }
   }
 
-  /** True when there is a free place at this moment. */
-  tryTake(): boolean {
-    return this.ask() === 0;
+  /** True when there is a free place at this moment. With `max`, only when there were fewer requests than that. */
+  tryTake(max?: number): boolean {
+    return this.ask(max) === 0;
   }
 
-  private ask(): number {
-    const { takeRequest, now = Date.now, max = SPEECH_REQUESTS_PER_MINUTE } = this.options;
+  private ask(max = this.options.max ?? SPEECH_REQUESTS_PER_MINUTE): number {
+    const { takeRequest, now = Date.now } = this.options;
     return takeRequest(now(), max, WINDOW_MS);
   }
 }

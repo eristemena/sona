@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import { JSDOM } from "jsdom";
 
 import { SpeechPace } from "../../packages/services/src/limits/speech-pace.js";
-import { AzureSpeechProvider, toSsml, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
+import { AzureSpeechProvider, toSsml, toWordSsml, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
 import { pretendSpeak } from "../setup/speech.js";
 
 const KEY = "not-a-real-voice-key-1234567890";
@@ -122,6 +122,12 @@ describe("the voice service", () => {
         ["Leading-exact 0ms"],
       ]);
     }
+  });
+
+  it("asks for one word in the HD voice, slowly", () => {
+    expect(toWordSsml("R&B")).toBe(
+      '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="ko-KR-Hyunsu:DragonHDLatestNeural"><prosody rate="-25%">R&amp;B</prosody></voice></speak>',
+    );
   });
 
   it("can still speak a line with English in the voice from before", () => {
