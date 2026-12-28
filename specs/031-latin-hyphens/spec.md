@@ -1,6 +1,6 @@
 # Feature Specification: Hyphens in the Latin Letters
 
-**Created**: 2026-12-28 | **Status**: Built on 2026-12-28. Waits for the deploy
+**Created**: 2026-12-28 | **Status**: Live since 2026-12-28
 
 **Input**: the owner uses the Latin letters of a word to learn how to pronounce it, and cannot see where a syllable ends: "tteoollil" for 떠올릴. With hyphens it is
 "tteo-ol-lil". A small fix without a phase number, so there is only this file. It follows [The Sound of One Word](../029-word-sound/spec.md).
@@ -75,9 +75,10 @@ Other or better Latin letters from Claude, and Latin letters in other places.
 
 **Done on 2026-12-28**: 1,776 tests, the type check, the builds and 95 container checks pass. The new function cuts 600,000 made-up texts exactly as the sketch did.
 In Edge at 320, 390, 1200 and 1552 px nothing is cut off. Only 아름다웠습니다만 needs a second line, at 320 px in the word note, and it breaks after a hyphen.
+The owner tested it on the phone and the Mac: it works.
 
 ## Steps with their own yes
 
 1. **[YES]** This spec, with choices A and B. Then the tests and the code. *Yes on 2026-12-28*
 2. **[YES]** The commit. The push follows it. *Yes on 2026-12-28*
-3. **[YES]** The deploy
+3. **[YES]** The deploy. *Yes on 2026-12-28*
