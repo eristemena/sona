@@ -1,6 +1,6 @@
 # Feature Specification: The Kind of a Word, and Its Basic Form
 
-**Created**: 2026-12-28 | **Status**: Step 1 is live since 2026-12-28. Step 2, the old cards, is built, and its paid test is good. It waits for the deploy
+**Created**: 2026-12-28 | **Status**: Live since 2026-12-28, also step 2, the old cards
 
 **Input**: the word note does not say what kind of word it is. The owner: "for word ending with 요, Sona doesn't explain the form of the word, is it noun, verb etc", and
 later: "Apparently not only those ending with 요. I think it's helpful for us to be able to tell which is noun, verb etc". So it is for every word. A small fix without a
@@ -213,6 +213,9 @@ Only after the owner's own yes to its price. Invented sentences and common words
 **Done on 2026-12-28**: 1,917 tests, the type check, the builds and 95 container checks pass. In Edge the buttons stay in their place when the line comes late, except at 320 px when it needs two rows.
 "Add to deck" is fully visible at 375 x 667 and 390 x 664. At 360 x 640 its lower edge is cut, and at 320 x 568 it needs a scroll. The owner tested it in the live app: it works.
 
+**Step 2, done on 2026-12-28**: 1,951 tests, the type check, the builds and 95 container checks pass. The version before opens the data with "unclear" cards, rates a card and adds one.
+In Edge from 320 to 1440 px the row in Settings has no cut text, and from 641 px the offer is 96 px high. The owner tested it in the live app: it works.
+
 ## Steps with their own yes
 
 1. **[YES]** This spec, with choices A to D. Then the tests and the code of step 1. *Yes on 2026-12-28, with all advice*
@@ -223,5 +226,5 @@ Only after the owner's own yes to its price. Invented sentences and common words
 6. **[YES]** Step 2, the old cards: the tests and the code. *Yes on 2026-12-28*
 7. **[YES]** Its paid test, about $0.02. *Yes on 2026-12-28, done, and a second run too*
 8. **[YES]** Its commit. The push follows it. *Yes on 2026-12-28*
-9. **[YES]** Its deploy
-10. **[YES]** The owner's test and the last docs commit. The push follows it
+9. **[YES]** Its deploy. *Yes on 2026-12-28*
+10. **[YES]** The owner's test and the last docs commit. The push follows it. *Yes on 2026-12-28*
