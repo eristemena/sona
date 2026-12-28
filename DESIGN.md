@@ -107,7 +107,7 @@ Fallbacks: `serif` for Gowun Batang, `sans-serif` for the other two. Use `font-d
 | Section title | Gowun Batang 700 | 27 px | 22 px |
 | Lesson name in a list | Gowun Batang 700 | 22 px | 19 px |
 | Word in the word note | Gowun Batang 700 | 44 px | 32 px |
-| Meaning, Review | Nanum Pen Script | 92 px | 64 px |
+| Meaning, Review | Nanum Pen Script | 84 px | 56 px |
 | Meaning, word note | Nanum Pen Script | 50 px | 40 px |
 | English sentence between squares | Gowun Batang 400 | 27 px, line height 42 px | 19 px |
 | Lesson text, no squares | Gowun Batang 400, current one 700 | 31 px, line height 1.75 | 22 px |
@@ -122,9 +122,9 @@ Fallbacks: `serif` for Gowun Batang, `sans-serif` for the other two. Use `font-d
 
 | Letters in the meaning | Review | Review, phone | Word note | Word note, phone |
 |---|---|---|---|---|
-| Short | 92 px | 64 px | 50 px | 40 px |
-| Medium | 64 px, above 14 | 48 px, above 14 | 38 px, above 20 | 32 px, above 20 |
-| Long | 52 px, above 28 | 38 px, above 28 | 29 px, above 45 | 25 px, above 45 |
+| Short | 84 px | 56 px | 50 px | 40 px |
+| Medium | 64 px, above 14 | 44 px, above 14 | 38 px, above 20 | 32 px, above 20 |
+| Long | 52 px, above 28 | 34 px, above 28 | 29 px, above 45 | 25 px, above 45 |
 
 - **A long lesson name** stays on one line and ends with "…" in the Library and in the Reading header. The full name is in the tooltip and for the screen reader. On a card ("Saved while reading") it can use two lines.
 - A long pattern, explanation or translation takes more lines. Nothing is cut. If a sheet gets too full, the sheet scrolls and the buttons stay.
