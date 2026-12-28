@@ -1,6 +1,6 @@
 # Feature Specification: Slower Voice
 
-**Created**: 2026-12-26 | **Status**: Live | A small part after [Phase 11](../011-redesign/spec.md)
+**Created**: 2026-12-26 | **Status**: Live. Since 2026-12-28 with [another voice](../030-line-voice/spec.md) | A small part after [Phase 11](../011-redesign/spec.md)
 
 ## Why
 

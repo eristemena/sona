@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import { JSDOM } from "jsdom";
 
 import { SpeechPace } from "../../packages/services/src/limits/speech-pace.js";
-import { AzureSpeechProvider, toSsml, toWordSsml, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
+import { AzureSpeechProvider, toSsml, type SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
 import { pretendSpeak } from "../setup/speech.js";
 
 const KEY = "not-a-real-voice-key-1234567890";
@@ -75,75 +75,56 @@ describe("the voice service", () => {
   const provider = (options: Partial<ConstructorParameters<typeof AzureSpeechProvider>[0]> = {}) =>
     new AzureSpeechProvider({ getKey: () => KEY, pace: createPace(), speak: pretendSpeak, ...options });
   const failing = (failure: Extract<SpeechAnswer, { failure: unknown }>["failure"], code = 400) =>
-    provider({ speak: async () => ({ failure }), fetch: status(code) }).synthesize("안녕", "normal");
+    provider({ speak: async () => ({ failure }), fetch: status(code) }).synthesize("안녕", "normal", 1);
 
   it("gives a clip with the times of the words", async () => {
-    const clip = await provider().synthesize("안녕 세상", "normal");
-    expect(clip.durationMs).toBe(1000);
-    expect(clip.events).toHaveLength(2);
+    const clips = await provider().synthesize("안녕 세상", "normal", 3);
+    expect(clips.map(({ events }) => events.length)).toEqual([2, 2, 2]);
   });
 
   it("speaks slowly itself, and gets every sign of a sentence as text", () => {
     const text = `<b>"나 & 너"</b> it's\u0000\u000b\ud800 끝`;
     for (const speed of ["slow", "normal"] as const) {
-      const ssml = toSsml(text, speed, false);
+      const ssml = toSsml(text, speed);
       const page = new JSDOM(ssml, { contentType: "text/xml" }).window.document;
-      expect(page.querySelector("voice")!.getAttribute("name")).toBe("ko-KR-HyunsuNeural");
+      expect(page.querySelector("voice")!.getAttribute("name")).toBe("ko-KR-Hyunsu:DragonHDLatestNeural");
       expect(page.querySelector("prosody")?.getAttribute("rate")).toBe(speed === "slow" ? "-25%" : undefined);
       expect(page.querySelector("voice")!.querySelector("b")).toBeNull();
       expect(page.documentElement.textContent!.replace(/ +/g, " ")).toBe(`<b>"나 & 너"</b> it's 끝`);
     }
   });
 
-  it("sends a Korean line letter for letter as before", () => {
-    const start = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="ko-KR-HyunsuNeural">';
-    expect(toSsml("TV 보자.", "normal")).toBe(`${start}TV 보자.</voice></speak>`);
-    expect(toSsml("TV 보자.", "slow")).toBe(`${start}<prosody rate="-25%">TV 보자.</prosody></voice></speak>`);
+  it.each(["TV 보자.", "우리 party 가자.", "See you."])("speaks everything in one voice: %s", (text) => {
+    const start = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="ko-KR-Hyunsu:DragonHDLatestNeural">';
+    expect(toSsml(text, "normal")).toBe(`${start}${text}</voice></speak>`);
+    expect(toSsml(text, "slow")).toBe(`${start}<prosody rate="-25%">${text}</prosody></voice></speak>`);
   });
 
-  it("gives the English parts to the English voice, at both speeds and without a long pause", () => {
-    const text = `우리 "you & <me>"는 good`;
-    for (const speed of ["slow", "normal"] as const) {
-      const page = new JSDOM(toSsml(text, speed), { contentType: "text/xml" }).window.document;
-      const voices = [...page.querySelectorAll("voice")];
-      expect(voices.map((voice) => [voice.getAttribute("name"), voice.textContent])).toEqual([
-        ["ko-KR-HyunsuNeural", "우리 "],
-        ["ko-KR-HyunsuMultilingualNeural", '"you & <me>"'],
-        ["ko-KR-HyunsuNeural", "는 "],
-        ["ko-KR-HyunsuMultilingualNeural", "good"],
-      ]);
-      expect(voices.map((voice) => voice.querySelector("lang")?.getAttribute("xml:lang"))).toEqual([undefined, "en-US", undefined, "en-US"]);
-      expect(voices.map((voice) => voice.querySelector("prosody")?.getAttribute("rate"))).toEqual(Array(4).fill(speed === "slow" ? "-25%" : undefined));
-      // The silence is off only where the voice changes.
-      expect(voices.map((voice) => [...voice.getElementsByTagName("mstts:silence")].map((one) => `${one.getAttribute("type")} ${one.getAttribute("value")}`))).toEqual([
-        ["Tailing-exact 0ms"],
-        ["Leading-exact 0ms", "Tailing-exact 0ms"],
-        ["Leading-exact 0ms", "Tailing-exact 0ms"],
-        ["Leading-exact 0ms"],
-      ]);
-    }
+  it("knows the names of the clips from before", () => {
+    const names = (text: string, speed: "slow" | "normal") => [provider().olderVoiceAt(text, speed), provider().worseVoiceAt(text, speed)];
+    expect(names("안녕 TV", "slow")).toEqual(["ko-KR-HyunsuNeural rate-25%", null]);
+    expect(names("안녕 TV", "normal")).toEqual(["ko-KR-HyunsuNeural", null]);
+    expect(names("안녕 baby", "slow")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural rate-25%", "ko-KR-HyunsuNeural rate-25%"]);
+    expect(names("baby", "normal")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural", "ko-KR-HyunsuNeural"]);
   });
 
-  it("asks for one word in the HD voice, slowly", () => {
-    expect(toWordSsml("R&B")).toBe(
-      '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="ko-KR-Hyunsu:DragonHDLatestNeural"><prosody rate="-25%">R&amp;B</prosody></voice></speak>',
-    );
-  });
-
-  it("can still speak a line with English in the voice from before", () => {
-    expect(toSsml("우리 party", "normal", false)).toContain('<voice name="ko-KR-HyunsuNeural">우리 party</voice>');
-  });
-
-  it("saves a line with English under another name, and a Korean line under the one from before", () => {
-    expect(provider().voicesAt("안녕 TV", "slow")).toEqual(["ko-KR-HyunsuNeural rate-25%"]);
-    expect(provider().voicesAt("안녕 TV", "normal")).toEqual(["ko-KR-HyunsuNeural"]);
-    expect(provider().voicesAt("안녕 baby", "slow")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural rate-25%", "ko-KR-HyunsuNeural rate-25%"]);
-    expect(provider().voicesAt("baby", "normal")).toEqual(["ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural", "ko-KR-HyunsuNeural"]);
+  it("waits for a late try only when it is told to", async () => {
+    const late = () => {
+      let tries = 0;
+      return provider({
+        speak: async (...input) => {
+          if ((tries += 1) === 3) await new Promise((resolve) => setTimeout(resolve, 2_000));
+          return pretendSpeak(...input);
+        },
+      });
+    };
+    const [quick, patient] = await Promise.all([late().synthesize("안녕", "slow", 3), late().synthesize("안녕", "slow", 3, true)]);
+    expect([quick.length, patient.length]).toEqual([2, 3]);
   });
 
   it("sends nothing without a key", async () => {
     const speak = vi.fn(pretendSpeak);
-    await expect(provider({ getKey: () => " ", speak }).synthesize("안녕", "normal")).rejects.toThrow("has no key yet");
+    await expect(provider({ getKey: () => " ", speak }).synthesize("안녕", "normal", 1)).rejects.toThrow("has no key yet");
     expect(speak).not.toHaveBeenCalled();
   });
 

@@ -63,3 +63,24 @@ describe("the start of a word", () => {
     expect(starts(waitForSound(words([0, 500], [500, 900]), []))).toEqual([0, 500]);
   });
 });
+
+describe("a long pause in the time of one word", () => {
+  const word = (surface: string, startMs: number, endMs: number, tokenIndex = 0) => ({ surface, startMs, endMs, tokenIndex });
+  const starts = (timings: ReturnType<typeof word>[], sounds: Array<[number, number]>) =>
+    waitForSound(timings, sounds.map(([startMs, endMs]) => ({ startMs, endMs }))).map(({ startMs }) => startMs);
+
+  // As the service gave it: the second word has the end of the first one and the pause after the comma.
+  it("belongs to the word before", () => {
+    const timings = [word("you", 616, 776), word("너만", 776, 2442, 1), word("기다리고", 2442, 3082, 2)];
+    expect(starts(timings, [[35, 1180], [1945, 3885]])).toEqual([616, 1945, 2442]);
+    expect(starts([word("you", 895, 1081), word("너만", 1082, 2122, 1)], [[300, 1315], [1610, 3445]])).toEqual([895, 1610]);
+  });
+
+  it("is no pause when it is short, as before a hard sound", () => {
+    expect(starts([word("바빠요", 300, 1500)], [[300, 700], [920, 1500]])).toEqual([300]);
+  });
+
+  it("moves nothing when the next word begins a moment later", () => {
+    expect(starts([word("왔어요", 2800, 4750), word("그래서", 4750, 5400, 1)], [[2800, 3700], [4665, 5400]])).toEqual([2800, 4750]);
+  });
+});

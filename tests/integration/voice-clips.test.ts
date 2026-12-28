@@ -52,14 +52,16 @@ describe("clips of the new voice", () => {
   it("are made once, with the times of the service, and are there after a restart", async () => {
     const blockId = await lesson();
     const first = await read(blockId);
-    expect(first).toMatchObject({ state: "ready", voice: "ko-KR-HyunsuNeural", fromCache: false, durationMs: 1500 });
-    expect(first.timings.map((time: { startMs: number }) => time.startMs)).toEqual([0, 500, 1000]);
-    expect((await server.inject({ url: first.audioUrl })).body).toBe(`sound of ${SENTENCE}`);
+    expect(first).toMatchObject({ state: "ready", voice: "ko-KR-Hyunsu:DragonHDLatestNeural best of 3", fromCache: false });
+    expect(first.timings).toHaveLength(3);
+    // Three words of half a second, with some silence before and after.
+    expect(Math.abs(first.durationMs - 2250)).toBeLessThan(150);
+    expect((await server.inject({ url: first.audioUrl })).headers["content-type"]).toBe("audio/mpeg");
 
     await server.close(true);
     server = await start(server.directory);
     expect(await read(blockId)).toEqual({ ...first, fromCache: true });
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(3);
     expect(files()).toHaveLength(1);
   });
 
@@ -68,7 +70,7 @@ describe("clips of the new voice", () => {
     const clip = await read(blockId);
     expect((await review(await card(blockId))).audioUrl).toBe(clip.audioUrl);
     expect((await read(await lesson("오늘은   날씨가 좋아요."))).audioUrl).toBe(clip.audioUrl);
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(3);
   });
 
   it("are made again when the file is gone, and for a changed sentence", async () => {
@@ -77,16 +79,18 @@ describe("clips of the new voice", () => {
     for (const file of files()) rmSync(path.join(server.audioDirectory, file));
     expect((await read(blockId)).state).toBe("ready");
     server.database.prepare("UPDATE content_blocks SET korean = '새 문장이에요.' WHERE id = ?").run(blockId);
-    expect((await server.inject({ url: (await read(blockId)).audioUrl })).body).toBe("sound of 새 문장이에요.");
-    expect(speak).toHaveBeenCalledTimes(3);
+    expect((await read(blockId)).state).toBe("ready");
+    expect(new Set(speak.mock.calls.map(([text]) => text))).toEqual(new Set([SENTENCE, "새 문장이에요."]));
+    expect(speak.mock.calls.at(-1)![0]).toBe("새 문장이에요.");
   });
 
   it("leave nothing behind after a failure, say why, and can be tried again", async () => {
-    speak.mockResolvedValueOnce({ failure: "used-up" });
+    speak.mockResolvedValue({ failure: "used-up" });
     const blockId = await lesson();
     expect(await read(blockId)).toMatchObject({ state: "unavailable", failureMessage: expect.stringContaining("no free amount left") });
     expect(files()).toEqual([]);
     expect(server.database.prepare("SELECT count(*) FROM speech_clips").pluck().get()).toBe(0);
+    speak.mockImplementation(pretendSpeak);
     expect((await read(blockId)).state).toBe("ready");
   });
 
@@ -108,7 +112,15 @@ describe("clips of the new voice", () => {
       expect(result).toMatchObject({ ok: true, message: "Previewing Hyunsu." });
       expect(result.audioDataUrl).toMatch(/^data:audio\/mpeg;base64,/);
     }
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(3);
+  });
+
+  it("have a new sample too, also when there is one of the voice from before", async () => {
+    await server.post("settings/previewVoice");
+    server.database.prepare("UPDATE speech_clips SET voice = 'ko-KR-HyunsuNeural'").run();
+    speak.mockClear();
+    await server.post("settings/previewVoice");
+    expect(speak).toHaveBeenCalledTimes(3);
   });
 });
 

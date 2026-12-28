@@ -37,7 +37,7 @@ describe("the lines of a round", () => {
           lessonTitle: "Lesson 1",
           korean: "“우산이 문 옆에 있어요.”",
           translation: null,
-          clip: expect.objectContaining({ state: "ready", audioUrl: expect.stringMatching(/^\/audio\/\w+\.mp3$/), durationMs: 2800 }),
+          clip: expect.objectContaining({ state: "ready", audioUrl: expect.stringMatching(/^\/audio\/\w+\.mp3$/) }),
         },
       ],
     });
@@ -102,7 +102,7 @@ describe("the lines of a round", () => {
       },
     ],
     [
-      "with a clip of the voice from before only",
+      "with only a clip that the player has to slow down",
       () => {
         server.hear(server.lesson([LINES[0]!])[0]!);
         writeFileSync(path.join(server.audioDirectory, "hd.mp3"), "sound");
@@ -126,6 +126,12 @@ describe("the lines of a round", () => {
     await prepare();
     expect((await server.round()).lines).toEqual([]);
     expect((await today()).hasLinesToBuild).toBe(false);
+  });
+
+  it("have a line with a clip of the voice from before", async () => {
+    await server.heardLesson([LINES[0]!]);
+    server.database.prepare("UPDATE speech_clips SET voice = 'ko-KR-HyunsuNeural rate-25%'").run();
+    expect(koreanOf(await server.round())).toEqual([LINES[0]]);
   });
 
   it("have the new text of an edited line when it has a clip", async () => {
@@ -159,17 +165,18 @@ describe("the clip of a line in a round", () => {
   it("is made once in the other speed", async () => {
     const [blockId] = await server.heardLesson([LINES[0]!]);
     const clip = await server.clip(blockId!, LINES[0]!, "normal");
-    expect(clip).toMatchObject({ state: "ready", durationMs: 2000 });
+    expect(clip.state).toBe("ready");
     expect(clip.timings).toHaveLength(4);
     expect(await server.clip(blockId!, LINES[0]!, "normal")).toEqual({ ...clip, fromCache: true });
-    expect(server.speak).toHaveBeenCalledTimes(1);
+    expect(server.speak.mock.calls.map(([, speed]) => speed)).toEqual(Array(3).fill("normal"));
   });
 
   it("has the old text after an edit, and is never made from the new one", async () => {
     const [blockId] = await server.heardLesson([LINES[0]!]);
+    const before = await server.clip(blockId!, LINES[0]!);
     edit(blockId!, LINES[1]!);
     const saved = await server.clip(blockId!, LINES[0]!);
-    expect((await server.inject({ url: saved.audioUrl })).body).toBe(`slow sound of ${LINES[0]}`);
+    expect(saved).toEqual({ ...before, fromCache: true });
     expect(await server.clip(blockId!, LINES[0]!, "normal")).toMatchObject({
       state: "unavailable",
       failureMessage: "This line was changed.",
@@ -185,7 +192,7 @@ describe("the clip of a line in a round", () => {
     const [blockId] = await server.heardLesson([LINES[0]!]);
     for (const file of readdirSync(server.audioDirectory)) rmSync(path.join(server.audioDirectory, file));
     expect((await server.clip(blockId!, LINES[0]!)).state).toBe("ready");
-    expect(server.speak).toHaveBeenCalledTimes(1);
+    expect(server.speak).toHaveBeenCalledTimes(3);
   });
 });
 

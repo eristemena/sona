@@ -62,6 +62,8 @@ export async function createListenServer(options: TestServerOptions = {}) {
       hear(id);
     }
     speak.mockClear();
+    // As if it was more than a minute ago.
+    server.database.prepare("DELETE FROM speech_requests").run();
     return ids;
   }
 

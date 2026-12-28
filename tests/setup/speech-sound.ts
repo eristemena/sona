@@ -1,12 +1,12 @@
 /** A WAV file of a made-up voice. `noise` makes it rough: 0 is clean. Each call gives the same sound. */
-export function pretendWav({ ms = 600, noise = 0, volume = 0.1, leadMs = 50 } = {}): Uint8Array {
+export function pretendWav({ ms = 600, noise = 0, volume = 0.1, leadMs = 50, pitch = 120 } = {}): Uint8Array {
   const rate = 24_000;
   const lead = (leadMs * rate) / 1000;
   const samples = new Int16Array(lead + (ms * rate) / 1000 + rate / 2);
   let seed = 7;
   for (let index = 0; index < (ms * rate) / 1000; index += 1) {
     seed = (seed * 16_807) % 2_147_483_647;
-    const time = (2 * Math.PI * 120 * index) / rate;
+    const time = (2 * Math.PI * pitch * index) / rate;
     const voice = Math.sin(time) + 0.5 * Math.sin(2 * time) + 0.3 * Math.sin(5 * time);
     samples[lead + index] = Math.round(32_767 * volume * (voice * (1 - noise) + (seed / 1_073_741_824 - 1) * noise));
   }

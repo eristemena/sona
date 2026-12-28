@@ -41,7 +41,7 @@ export interface RenewClipsResult {
 }
 
 /**
- * Makes the clips of the new voice for each sentence that has one of an old voice. Sona can
+ * Makes the clips of the new voice for each sentence that has a clip, and makes one again that had fewer than three tries. Sona can
  * keep running. The old clips stay. Can stop at any moment: the next run goes on from there.
  */
 export async function renewClips(options: RenewClipsOptions): Promise<RenewClipsResult> {
@@ -77,11 +77,11 @@ export async function renewClips(options: RenewClipsOptions): Promise<RenewClips
       const tokens = blockId ? lessons.getReadingBlock(blockId)!.tokens : [];
       return timeWords(text, tokens, words).missing === 0;
     };
-    const old = [...sentences.keys()].filter((text) => hadClip.has(text) || clips.hasOlder(text));
+    const old = [...sentences.keys()].filter((text) => hadClip.has(text) || clips.hasClip(text));
     const all = SPEEDS.flatMap((speed) => old.map((text) => ({ text, speed })));
-    const todo = all.filter(({ text, speed }) => !clips.find(text, speed));
+    const todo = all.filter(({ text, speed }) => !clips.findBest(text, speed));
     const result = { total: all.length, before: all.length - todo.length, made: 0, failed: 0, withoutTime: 0 };
-    say(`${old.length} sentences have an old clip. Slow and normal, that is ${all.length} new clips. ${result.before} are there already.`);
+    say(`${old.length} sentences have a clip. Slow and normal, that is ${all.length} clips of the new voice. ${result.before} are there already.`);
 
     let failures = 0;
     for (const [index, { text, speed }] of todo.entries()) {
@@ -105,7 +105,7 @@ export async function renewClips(options: RenewClipsOptions): Promise<RenewClips
       }
     }
 
-    const ready = all.map(({ text, speed }) => ({ text, clip: clips.find(text, speed) }));
+    const ready = all.map(({ text, speed }) => ({ text, clip: clips.findBest(text, speed) }));
     result.failed = ready.filter(({ clip }) => !clip).length;
     result.withoutTime = ready.filter(({ text, clip }) => clip && !hasAllTimes(text, clip.words)).length;
     say(`Ready: ${result.made} new clips. ${all.length - result.failed} of ${all.length} are there.`);

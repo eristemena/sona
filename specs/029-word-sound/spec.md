@@ -1,6 +1,6 @@
 # Feature Specification: The Sound of One Word
 
-**Created**: 2026-12-28 | **Status**: Built, not live yet
+**Created**: 2026-12-28 | **Status**: Live since 2026-12-28. The lines have this voice too since [One Voice](../030-line-voice/spec.md), which changes C, FR-008 and FR-011
 
 **Input**: the owner listens to one word in the word note to learn how to pronounce it, and the sound is not good enough: "that really annoys me, in the part where
 it is important for me to pronounce a certain word". A small fix without a phase number, so there is only this file.

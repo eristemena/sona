@@ -1,20 +1,21 @@
 import type {
+  TakeTriesOptions,
   TtsProviderAdapter,
-  TtsProviderResponse,
   TtsSpokenEvent,
+  TtsTry,
 } from "@sona/integrations/tts/provider-adapter";
 
-import { hasEnglish, splitLanguages } from "@sona/domain/content/english-parts";
+import { hasEnglish } from "@sona/domain/content/english-parts";
 import { SLOW_RATE, type SpeechSpeed } from "@sona/domain/settings/study-preferences";
 
 import type { SpeechPace } from "../limits/speech-pace.js";
 import { SpeechError } from "./speech-error.js";
 
-export const SPEECH_VOICE = "ko-KR-HyunsuNeural";
-/** For the English in a line. The Korean voice reads it with Korean sounds. */
-const ENGLISH_VOICE = "ko-KR-HyunsuMultilingualNeural";
-/** For one word. For sentences it is the voice from before: those clips have one speed, and play until there are new ones. */
-export const HD_VOICE = "ko-KR-Hyunsu:DragonHDLatestNeural";
+/** Speaks everything: lines and words, Korean and English. */
+export const SPEECH_VOICE = "ko-KR-Hyunsu:DragonHDLatestNeural";
+/** The voices from before. Their clips play until there are new ones. */
+const OLDER_VOICE = "ko-KR-HyunsuNeural";
+const OLDER_ENGLISH_VOICE = "ko-KR-HyunsuMultilingualNeural";
 export const SPEECH_VOICE_NAME = "Hyunsu";
 export const DEFAULT_SPEECH_REGION = "southeastasia";
 
@@ -22,21 +23,17 @@ const SPEECH_LIMIT_MS = 10_000;
 const REASON_LIMIT_MS = 4_000;
 /** The service counts in parts of 100 nanoseconds. */
 const TICKS_PER_MS = 10_000;
-/** 96 kbit a second. The length that the SDK gives is up to a second too short. */
-const BYTES_PER_MS = 12;
 
 const SLOW = `${Math.round((SLOW_RATE - 1) * 100)}%`;
 
-/** The HD voice speaks one word best, but some of its clips are rough. So a word is made more than once. */
-const WORD_TRIES = 3;
-/** Of the 20 in a minute. The others are for the lines of a lesson. */
-const REQUESTS_FOR_WORDS = 14;
-/** After the first clip, the others are here in less than a second. */
-const OTHER_TRIES_LIMIT_MS = 3_000;
+/** Some clips of this voice are rough, so a text is spoken more than once. */
+const TRIES = 3;
+/** After the first clip, the others are mostly here in less than a second. */
+const OTHER_TRIES_LIMIT_MS = 1_500;
 
 /** What one try gave: a clip, or the little that the package says about a failure. */
 export type SpeechAnswer =
-  | { clip: TtsProviderResponse }
+  | { clip: TtsTry }
   | { failure: "too-many" | "refused" | "used-up" | "unreachable" | "unknown" };
 
 type SpeechFailureOfAnswer = Extract<SpeechAnswer, { failure: unknown }>["failure"];
@@ -53,82 +50,76 @@ export interface AzureSpeechOptions {
     key: string,
     region: string,
     limitMs: number,
-    hasEnglishVoice: boolean,
-    /** Then the clip is a WAV file. */
-    isOneWord?: boolean,
   ) => Promise<SpeechAnswer>;
 }
 
 export class AzureSpeechProvider implements TtsProviderAdapter {
   readonly id = "azure";
-  readonly wordTries = WORD_TRIES;
-  readonly wordVoices = {
-    best: `${HD_VOICE} rate${SLOW} best of ${WORD_TRIES}`,
-    fewer: `${HD_VOICE} rate${SLOW} best of fewer`,
-  };
+  readonly tries = TRIES;
   private readonly region: string;
 
   constructor(private readonly options: AzureSpeechOptions) {
     this.region = options.region ?? DEFAULT_SPEECH_REGION;
   }
 
-  voicesAt(text: string, speed: SpeechSpeed): string[] {
-    const voices = hasEnglish(text) ? [`${SPEECH_VOICE}+${ENGLISH_VOICE}`, SPEECH_VOICE] : [SPEECH_VOICE];
-    return speed === "slow" ? voices.map((voice) => `${voice} rate${SLOW}`) : voices;
+  voicesAt(speed: SpeechSpeed): { best: string; fewer: string } {
+    const name = at(SPEECH_VOICE, speed);
+    return { best: `${name} best of ${TRIES}`, fewer: `${name} best of fewer` };
+  }
+
+  olderVoiceAt(text: string, speed: SpeechSpeed): string {
+    return at(hasEnglish(text) ? `${OLDER_VOICE}+${OLDER_ENGLISH_VOICE}` : OLDER_VOICE, speed);
+  }
+
+  worseVoiceAt(text: string, speed: SpeechSpeed): string | null {
+    return hasEnglish(text) ? at(OLDER_VOICE, speed) : null;
   }
 
   isConfigured(): boolean {
     return Boolean(this.options.getKey()?.trim());
   }
 
-  /** One request. Ends in at most 19 seconds: 5 for a free place, 10 for the clip, 4 for the reason. */
-  async synthesize(text: string, speed: SpeechSpeed, voice?: string): Promise<TtsProviderResponse> {
-    const [best] = this.voicesAt(text, speed);
-    const key = this.key();
-    await this.options.pace.take();
-    const answer = await (this.options.speak ?? speakWithAzure)(
-      text,
-      speed,
-      key,
-      this.region,
-      SPEECH_LIMIT_MS,
-      hasEnglish(text) && (voice ?? best) === best,
-    );
-
-    return "clip" in answer ? answer.clip : this.explain(key, answer.failure);
-  }
-
-  async takeWordTries(all: boolean): Promise<number> {
+  async takeTries({ below, all }: TakeTriesOptions): Promise<number> {
     this.key();
     const { pace } = this.options;
-    const firstMax = REQUESTS_FOR_WORDS - WORD_TRIES + 1;
+    if (all === "wait") {
+      for (let place = 0; place < TRIES; place += 1) {
+        await pace.take();
+      }
+      return TRIES;
+    }
+
+    const firstMax = below - TRIES + 1;
     if (!all) {
       await pace.take();
     } else if (!pace.tryTake(firstMax)) {
       throw new SpeechError("too-many");
     }
-
     let tries = 1;
-    while (tries < WORD_TRIES && pace.tryTake(all ? firstMax + tries : REQUESTS_FOR_WORDS)) {
+    while (tries < TRIES && pace.tryTake(all ? firstMax + tries : below)) {
       tries += 1;
     }
     return tries;
   }
 
-  /** All requests go out together. Throws the reason only when none of them gives a clip. */
-  async synthesizeWord(text: string, tries: number): Promise<Uint8Array[]> {
+  /**
+   * All requests go out together. Throws the reason only when none of them gives a clip. Ends in at most 14 seconds:
+   * 10 for the clips and 4 for the reason.
+   */
+  async synthesize(text: string, speed: SpeechSpeed, tries: number, waitForAll = false): Promise<TtsTry[]> {
     const key = this.key();
     const speak = this.options.speak ?? speakWithAzure;
     const answers = await waitForMost(
-      Array.from({ length: tries }, () => speak(text, "slow", key, this.region, SPEECH_LIMIT_MS, false, true)),
+      Array.from({ length: tries }, () => speak(text, speed, key, this.region, SPEECH_LIMIT_MS)),
+      waitForAll ? SPEECH_LIMIT_MS : OTHER_TRIES_LIMIT_MS,
     );
-    const sounds = answers.flatMap((answer) => ("clip" in answer ? [answer.clip.audioData] : []));
-    if (sounds.length === 0) {
+    const clips = answers.flatMap((answer) => ("clip" in answer ? [answer.clip] : []));
+    if (clips.length === 0) {
       const failures = answers.flatMap((answer) => ("failure" in answer ? [answer.failure] : []));
       const known = failures.find((failure) => failure !== "unknown" && failure !== "unreachable");
       return this.explain(key, known ?? failures[0] ?? "unknown");
     }
-    return sounds;
+    return clips;
   }
 
   private async explain(key: string, failure: SpeechFailureOfAnswer): Promise<never> {
@@ -189,33 +180,15 @@ export class AzureSpeechProvider implements TtsProviderAdapter {
   }
 }
 
+const at = (voice: string, speed: SpeechSpeed) => (speed === "slow" ? `${voice} rate${SLOW}` : voice);
+
 /** The request for one clip. The service speaks slowly itself: a slowed clip sounds fuzzy. */
-export function toSsml(text: string, speed: SpeechSpeed, hasEnglishVoice = hasEnglish(text)): string {
-  const start = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"';
-  if (!hasEnglishVoice) {
-    return `${start} xml:lang="ko-KR"><voice name="${SPEECH_VOICE}">${toSpoken(text, speed)}</voice></speak>`;
-  }
-
-  const voices = splitLanguages(text).map((part, index, parts) => {
-    // Without this, each change of the voice is a pause of more than half a second.
-    const quiet = [index > 0 && "Leading", index < parts.length - 1 && "Tailing"]
-      .map((place) => (place ? `<mstts:silence type="${place}-exact" value="0ms"/>` : ""))
-      .join("");
-    const spoken = toSpoken(part.text, speed);
-    return part.isEnglish
-      ? `<voice name="${ENGLISH_VOICE}">${quiet}<lang xml:lang="en-US">${spoken}</lang></voice>`
-      : `<voice name="${SPEECH_VOICE}">${quiet}${spoken}</voice>`;
-  });
-  return `${start} xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="ko-KR">${voices.join("")}</speak>`;
-}
-
-/** The request for one word alone. */
-export function toWordSsml(text: string): string {
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="${HD_VOICE}">${toSpoken(text, "slow")}</voice></speak>`;
+export function toSsml(text: string, speed: SpeechSpeed): string {
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR"><voice name="${SPEECH_VOICE}">${toSpoken(text, speed)}</voice></speak>`;
 }
 
 /** The answers of all requests, or those that came a short time after the first clip. */
-function waitForMost(requests: Array<Promise<SpeechAnswer>>): Promise<SpeechAnswer[]> {
+function waitForMost(requests: Array<Promise<SpeechAnswer>>, limitMs: number): Promise<SpeechAnswer[]> {
   return new Promise((resolve, reject) => {
     const answers: SpeechAnswer[] = [];
     let limit: NodeJS.Timeout | undefined;
@@ -229,7 +202,7 @@ function waitForMost(requests: Array<Promise<SpeechAnswer>>): Promise<SpeechAnsw
         if (answers.length === requests.length) {
           finish();
         } else if ("clip" in answer) {
-          limit ??= setTimeout(finish, OTHER_TRIES_LIMIT_MS);
+          limit ??= setTimeout(finish, limitMs);
         }
       }, reject);
     }
@@ -252,15 +225,11 @@ async function speakWithAzure(
   key: string,
   region: string,
   limitMs: number,
-  hasEnglishVoice: boolean,
-  isOneWord = false,
 ): Promise<SpeechAnswer> {
   // Loaded at the first new clip, so Sona starts fast and small.
   const sdk = await import("microsoft-cognitiveservices-speech-sdk");
   const config = sdk.SpeechConfig.fromSubscription(key, region);
-  config.speechSynthesisOutputFormat = isOneWord
-    ? sdk.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm
-    : sdk.SpeechSynthesisOutputFormat.Audio24Khz96KBitRateMonoMp3;
+  config.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm;
   config.setProperty(sdk.PropertyId.SpeechServiceResponse_RequestWordBoundary, "true");
 
   const synthesizer = new sdk.SpeechSynthesizer(config, null);
@@ -292,17 +261,11 @@ async function speakWithAzure(
         resolve(explain(details.ErrorCode, String(details.errorDetails)));
       };
       synthesizer.speakSsmlAsync(
-        isOneWord ? toWordSsml(text) : toSsml(text, speed, hasEnglishVoice),
+        toSsml(text, speed),
         (result) => {
           const done = result.reason === sdk.ResultReason.SynthesizingAudioCompleted;
           if (done && result.audioData.byteLength > 0) {
-            resolve({
-              clip: {
-                audioData: new Uint8Array(result.audioData),
-                durationMs: Math.round(result.audioData.byteLength / BYTES_PER_MS),
-                events,
-              },
-            });
+            resolve({ clip: { audioData: new Uint8Array(result.audioData), events } });
           } else {
             resolve(explain(0, String(result.errorDetails)));
           }

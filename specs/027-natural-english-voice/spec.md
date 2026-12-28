@@ -1,6 +1,6 @@
 # Feature Specification: Natural English Voice
 
-**Created**: 2026-12-27 | **Status**: Done. Live since 2026-12-27, and the owner says that it sounds good
+**Created**: 2026-12-27 | **Status**: Done. Live since 2026-12-27, and the owner says that it sounds good. Part 1 is replaced by [One Voice](../030-line-voice/spec.md) on 2026-12-28: one voice speaks both languages
 
 **Input**: the owner played an English line and wrote: "ok when play it, it sounds weird, it should just speak a natural English". Then, about lines with Korean and
 English: "This also a problem, both in putting in the box and pronounce them". A small fix without a phase number, so there is only this file.

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AnnotationCacheService } from '../../packages/services/src/content/annotation-cache-service.js'
+import { pretendWav } from '../setup/speech-sound.js'
 import { SpeechClipService } from '../../packages/services/src/content/speech-clip-service.js'
 import { SqliteSpeechClipRepository } from '../../packages/data/src/sqlite/speech-clip-repository.js'
 import { AudioCacheService } from '../../packages/services/src/content/audio-cache-service.js'
@@ -104,18 +105,14 @@ describe('reading session startup benchmark', () => {
       highlightedTokenIndex: 3,
     })
 
-    const synthesize = vi.fn(async () => ({
-      audioData: new Uint8Array([1, 2, 3]),
-      durationMs: 1600,
-      events: [],
-    }))
+    const synthesize = vi.fn(async () => [{ audioData: pretendWav({ ms: 1600 }), events: [] }])
 
     const audioCacheService = new AudioCacheService({
       repository,
       clips: new SpeechClipService({
         repository: new SqliteSpeechClipRepository(database),
         audioDirectory: path.join(directory, 'reading-audio-cache'),
-        provider: { id: "azure", voicesAt: () => ["test"], isConfigured: () => true, synthesize, checkKey: async () => undefined },
+        provider: { id: "azure", tries: 1, voicesAt: () => ({ best: "test", fewer: "fewer" }), olderVoiceAt: () => "older", worseVoiceAt: () => null, isConfigured: () => true, takeTries: async () => 1, synthesize, checkKey: async () => undefined },
       }),
     })
     await audioCacheService.ensureBlockAudio(activeBlockId, 'slow')

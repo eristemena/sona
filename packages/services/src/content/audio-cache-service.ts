@@ -44,7 +44,7 @@ export class AudioCacheService {
     })
   }
 
-  /** One word of a sentence, spoken alone. It is always slow, and in the voice that speaks one word best. */
+  /** One word of a sentence, spoken alone. It is always slow: the learner wants to hear each sound. */
   async ensureWordAudio({ blockId, tokenIndex }: WordAudioInput): Promise<ReadingAudioAsset> {
     const word = this.options.repository.getReadingBlock(blockId)?.tokens.find(({ index }) => index === tokenIndex)
     if (!word) {

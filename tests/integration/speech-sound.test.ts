@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { makeWordClip, measureSound, readWav, toSamples } from "../../packages/services/src/content/word-sound.js";
-import { pretendWav } from "../setup/word-sound.js";
+import { chooseClip, measureSound, readWav, toSamples } from "../../packages/services/src/content/speech-sound.js";
+import { pretendWav } from "../setup/speech-sound.js";
 
 const CLEAN = pretendWav({ ms: 900 });
 const ROUGH = pretendWav({ ms: 500, noise: 0.3 });
@@ -13,7 +13,7 @@ const prepared = (wav: Uint8Array) => {
 };
 const loudest = (samples: Float64Array) => samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
 
-describe("the sound of one word", () => {
+describe("the sound of a clip", () => {
   it("gets a lower number when it is rougher", () => {
     const [clean, rough, rougher] = [CLEAN, ROUGH, ROUGHER].map((wav) => measureSound(readWav(wav)!)!.clear);
     expect(clean).toBeGreaterThan(0.95);
@@ -22,9 +22,9 @@ describe("the sound of one word", () => {
   });
 
   it("is the cleanest one, in any order, as an MP3", async () => {
-    const alone = (await makeWordClip([CLEAN]))!;
+    const alone = (await chooseClip([CLEAN]))!;
     for (const wavs of [[CLEAN, ROUGH, ROUGHER], [ROUGH, CLEAN, ROUGHER], [ROUGHER, ROUGH, CLEAN]]) {
-      expect(await makeWordClip(wavs)).toEqual({ ...alone, tries: 3 });
+      expect(await chooseClip(wavs)).toEqual({ ...alone, tries: 3, index: wavs.indexOf(CLEAN) });
     }
     // The start of each part of an MP3 with 24,000 samples and 96 kbit a second.
     expect([...alone.audioData.subarray(0, 3)].map((byte) => byte.toString(16))).toEqual(["ff", "f3", "a4"]);
@@ -50,12 +50,18 @@ describe("the sound of one word", () => {
     expect(Math.abs(found - after)).toBeLessThanOrEqual(10);
   });
 
+  it.each([[50, 200], [250, 0], [400, 0]])("says how much later the words are: with %d ms of silence before, %d ms", async (leadMs, later) => {
+    const clip = (await chooseClip([pretendWav({ leadMs })]))!;
+    // An MP3 itself starts a little later too.
+    expect(Math.abs(clip.laterMs - later - 46)).toBeLessThanOrEqual(10);
+  });
+
   it("is never a broken file or silence", async () => {
     const silence = pretendWav({ volume: 0 });
     for (const bad of [new Uint8Array(), new TextEncoder().encode("not a sound"), CLEAN.slice(0, 44), silence]) {
-      expect(await makeWordClip([bad])).toBeNull();
-      expect(await makeWordClip([bad, CLEAN])).toEqual(await makeWordClip([CLEAN]));
+      expect(await chooseClip([bad])).toBeNull();
+      expect(await chooseClip([bad, CLEAN])).toEqual({ ...(await chooseClip([CLEAN])), index: 1 });
     }
-    expect(await makeWordClip([])).toBeNull();
+    expect(await chooseClip([])).toBeNull();
   });
 });

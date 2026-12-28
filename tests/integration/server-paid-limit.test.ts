@@ -13,8 +13,11 @@ let paid = 0;
 let server: Awaited<ReturnType<typeof createTestServer>>;
 let count: () => void;
 
+/** The three tries of one clip count as one. */
+const spoken = new Set<string>();
 const speak = vi.fn(async (...input: Parameters<typeof pretendSpeak>) => {
-  paid += 1;
+  if (!spoken.has(input[0])) paid += 1;
+  spoken.add(input[0]);
   return pretendSpeak(...input);
 });
 
@@ -40,6 +43,7 @@ const claude = vi.fn(async (url: unknown, init?: RequestInit) => {
 beforeEach(async () => {
   now = 0;
   paid = 0;
+  spoken.clear();
   vi.stubGlobal("fetch", async () => Response.json({}));
   count = createPaidLimit(() => now);
   server = await createTestServer(undefined, undefined, {
@@ -145,7 +149,7 @@ describe("the limit on paid requests", () => {
 
   it("tries a clip that failed again, and asks once when two devices ask together", async () => {
     const { blockId } = await lesson();
-    speak.mockResolvedValueOnce({ failure: "unreachable" });
+    for (let one = 0; one < 3; one += 1) speak.mockResolvedValueOnce({ failure: "unreachable" });
     expect((await server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })).json().result.state).not.toBe("ready");
 
     const both = await Promise.all([1, 2].map(() => server.post("reading/ensureBlockAudio", { blockId, speed: "slow" })));

@@ -7,17 +7,22 @@ import type { OldClip, SqliteSpeechClipRepository } from '@sona/data/sqlite/spee
 import { hasEnglish } from '@sona/domain/content/english-parts'
 import { locateSpokenWords, normalizeSpeechText, type SpokenRange } from '@sona/domain/content/speech-words'
 import { SLOW_RATE, type SpeechSpeed } from '@sona/domain/settings/study-preferences'
-import type { TtsProviderAdapter, TtsProviderResponse } from '@sona/integrations/tts/provider-adapter'
+import type { TakeTriesOptions, TtsProviderAdapter } from '@sona/integrations/tts/provider-adapter'
 
 import type { CountPaidCall } from '../limits/paid-limit.js'
-import { HD_VOICE } from '../providers/azure-speech.js'
+import { SPEECH_VOICE } from '../providers/azure-speech.js'
 import { SpeechError } from '../providers/speech-error.js'
 import { buildOldAudioFileName, hasCachedAudioFile, hashOldText } from './audio-file-cache.js'
 import { resolveAudioFile } from './audio-file.js'
-import { makeWordClip } from './word-sound.js'
+import { chooseClip } from './speech-sound.js'
 
 const SPEEDS: SpeechSpeed[] = ['slow', 'normal']
 const REST_MS = 10 * 60_000
+/**
+ * Of the 20 requests in a minute, so many may be used for a second and a third try. A new lesson needs a new line every few
+ * seconds, so a line takes few: then 16 new lines fit in one minute.
+ */
+const MORE_TRIES_BELOW = { line: 6, word: 14 }
 
 export interface SpeechClip {
   audioFile: string
@@ -43,7 +48,7 @@ export class SpeechClipService {
   /** One request, also when two devices ask for the same clip. */
   private readonly inProgress = new Map<string, Promise<SpeechClip>>()
 
-  /** After the English voice did not work, the clips from before play until then. So a lesson does not wait at each line. */
+  /** After a new clip of a line with English did not work, the clips from before play until then. So a lesson does not wait at each line. */
   private restsUntil = 0
 
   constructor(private readonly options: SpeechClipServiceOptions) {
@@ -51,25 +56,37 @@ export class SpeechClipService {
     mkdirSync(this.audioDirectory, { recursive: true })
   }
 
-  /** The clip of the best voice. */
+  /** The best clip that can play now. It asks nobody. */
   find(text: string, speed: SpeechSpeed): SpeechClip | null {
-    return this.findIn(text, this.options.provider.voicesAt(text, speed)[0]!)
+    return this.findNew(text, speed) ?? this.findIn(text, this.options.provider.olderVoiceAt(text, speed))
   }
 
-  /** Is there a clip of a voice from before, in any speed? */
-  hasOlder(text: string): boolean {
-    return SPEEDS.some((speed) => this.findSecond(text, speed)) || Boolean(this.findIn(text, HD_VOICE) ?? this.findOld(text))
+  /** The clip that was chosen from all tries. */
+  findBest(text: string, speed: SpeechSpeed): SpeechClip | null {
+    return this.findIn(text, this.options.provider.voicesAt(speed).best)
   }
 
-  /** Only a text with English has a second voice: the Korean one, for when the English one does not work. */
-  private findSecond(text: string, speed: SpeechSpeed): SpeechClip | null {
-    const second = this.options.provider.voicesAt(text, speed)[1]
-    return second ? this.findIn(text, second) : null
+  private findNew(text: string, speed: SpeechSpeed): SpeechClip | null {
+    return this.findBest(text, speed) ?? this.findIn(text, this.options.provider.voicesAt(speed).fewer)
   }
 
-  private findHd(text: string, speed: SpeechSpeed): SpeechClip | null {
-    const hd = this.findIn(text, HD_VOICE)
-    return hd && speed === 'slow' ? { ...hd, playbackRate: SLOW_RATE } : hd
+  /** Is there any clip, in any speed? */
+  hasClip(text: string): boolean {
+    return (
+      SPEEDS.some((speed) => this.find(text, speed) ?? this.findWorse(text, speed)) ||
+      Boolean(this.findFirstHd(text, 'normal') ?? this.findOld(text))
+    )
+  }
+
+  private findWorse(text: string, speed: SpeechSpeed): SpeechClip | null {
+    const voice = this.options.provider.worseVoiceAt(text, speed)
+    return voice ? this.findIn(text, voice) : null
+  }
+
+  /** The first clips of this voice had one speed, one try and no speed in their name. */
+  private findFirstHd(text: string, speed: SpeechSpeed): SpeechClip | null {
+    const clip = this.findIn(text, SPEECH_VOICE)
+    return clip && speed === 'slow' ? { ...clip, playbackRate: SLOW_RATE } : clip
   }
 
   private findIn(text: string, voice: string): SpeechClip | null {
@@ -110,122 +127,106 @@ export class SpeechClipService {
   }
 
   /**
-   * What plays for a sentence. A Korean one plays its clip from before as long as there is no new one. One with
-   * English gets a new clip at once, because the voices from before read English with Korean sounds.
+   * What plays for a sentence. With a clip from before it does not wait for a new one, except when that clip reads English
+   * with Korean sounds.
    */
   async ensureSentence(text: string, speed: SpeechSpeed, blockId: string | null = null): Promise<SpeechClip | OldClip> {
     const saved = this.find(text, speed)
     if (saved) {
       return saved
     }
-    const older = this.findSecond(text, speed) ?? this.findHd(text, speed) ?? this.findOld(text, blockId)
-    return older && !hasEnglish(text) ? older : this.ensureOr(text, speed, older)
+    const older = this.findWorse(text, speed) ?? this.findFirstHd(text, speed) ?? this.findOld(text, blockId)
+    return older && !hasEnglish(text) ? older : this.makeOr(text, speed, older)
   }
 
   /** Throws a SpeechError with the reason when there is no clip and none can be made. */
   async ensure(text: string, speed: SpeechSpeed): Promise<SpeechClip> {
-    return this.find(text, speed) ?? this.ensureOr(text, speed, this.findSecond(text, speed))
+    return this.find(text, speed) ?? this.makeOr(text, speed, this.findWorse(text, speed))
   }
 
-  /**
-   * One word alone, slow. Some clips of its voice are rough, so it is the cleanest of three tries. When there were fewer,
-   * that clip plays, and a later play makes the word again.
-   */
+  /** The same, but a clip of a voice from before plays only when no new one can be made. */
+  async ensureNew(text: string, speed: SpeechSpeed): Promise<SpeechClip> {
+    return this.findNew(text, speed) ?? this.makeOr(text, speed, this.find(text, speed))
+  }
+
+  /** One word alone, slow. When its clip was chosen from fewer tries, a later play makes it again. */
   async ensureWord(text: string): Promise<SpeechClip> {
-    if (hasEnglish(text)) {
-      return this.ensure(text, 'slow')
-    }
-    const { best, fewer } = this.options.provider.wordVoices
-    const saved = this.findIn(text, best)
+    const saved = this.findBest(text, 'slow')
     if (saved) {
       return saved
     }
 
-    const older = this.findIn(text, fewer)
-    const normalized = normalizeSpeechText(text)
+    const fewer = this.findNew(text, 'slow')
     try {
-      return await this.once(`${best} ${normalized}`, () => this.createWord(normalized, Boolean(older)))
+      return await this.make(text, 'slow', { below: MORE_TRIES_BELOW.word, ...(fewer ? { all: 'now' } : {}) })
     } catch (error) {
-      if (older) {
-        return older
+      if (fewer) {
+        return fewer
       }
       throw error
     }
   }
 
-  /** The same, but never with another voice than the best one. */
+  /** Waits for room for all tries. Only for a program that nobody waits for. */
   async ensureBest(text: string, speed: SpeechSpeed): Promise<SpeechClip> {
-    return this.find(text, speed) ?? this.request(text, speed, this.options.provider.voicesAt(text, speed)[0]!)
+    return this.findBest(text, speed) ?? this.make(text, speed, { below: MORE_TRIES_BELOW.line, all: 'wait' })
   }
 
-  /** A text with English still plays when its voice does not work: with the older clip, or in the Korean voice. */
-  private async ensureOr<Older>(text: string, speed: SpeechSpeed, older: Older | null): Promise<SpeechClip | Older> {
-    const second = this.options.provider.voicesAt(text, speed)[1]
+  /** A line with a clip from before still plays when no new one can be made. */
+  private async makeOr<Older>(text: string, speed: SpeechSpeed, older: Older | null): Promise<SpeechClip | Older> {
     if (older && Date.now() < this.restsUntil) {
       return older
     }
 
     try {
-      return await this.ensureBest(text, speed)
+      return await this.make(text, speed, { below: MORE_TRIES_BELOW.line })
     } catch (error) {
-      const reason = error instanceof SpeechError ? error.reason : null
-      if (second && reason && reason !== 'no-key') {
+      if (!older) {
+        throw error
+      }
+      if (error instanceof SpeechError && error.reason !== 'no-key') {
         this.restsUntil = Date.now() + REST_MS
       }
-      if (older) {
-        return older
-      }
-      if (second && reason === 'failed') {
-        return this.request(text, speed, second)
-      }
-      throw error
+      return older
     }
   }
 
-  private request(text: string, speed: SpeechSpeed, voice: string): Promise<SpeechClip> {
+  /** Two devices, or a line and a word with the same text, make one clip. */
+  private make(text: string, speed: SpeechSpeed, how: TakeTriesOptions): Promise<SpeechClip> {
     const normalized = normalizeSpeechText(text)
-    return this.once(`${voice} ${normalized}`, () => this.create(normalized, speed, voice))
-  }
-
-  private once(name: string, make: () => Promise<SpeechClip>): Promise<SpeechClip> {
+    const name = `${speed} ${normalized}`
     const running = this.inProgress.get(name)
     if (running) {
       return running
     }
 
-    const request = make().finally(() => this.inProgress.delete(name))
+    const request = this.create(normalized, speed, how).finally(() => this.inProgress.delete(name))
     this.inProgress.set(name, request)
     return request
   }
 
-  private async create(text: string, speed: SpeechSpeed, voice: string): Promise<SpeechClip> {
-    const { provider, countPaidCall } = this.options
-    if (provider.isConfigured()) {
-      countPaidCall?.()
-    }
-    return this.save(text, voice, await provider.synthesize(text, speed, voice))
-  }
-
-  /** `isAgain`: there is a clip already, so only one from all three tries is better. */
-  private async createWord(text: string, isAgain: boolean): Promise<SpeechClip> {
-    const { provider, countPaidCall } = this.options
-    const tries = await provider.takeWordTries(isAgain)
+  private async create(text: string, speed: SpeechSpeed, how: TakeTriesOptions): Promise<SpeechClip> {
+    const { provider, repository, countPaidCall } = this.options
+    const tries = await provider.takeTries(how)
     // One, also for three tries: this limit is against a bill, and the free key cannot make one.
     countPaidCall?.()
-    const clip = await makeWordClip(await provider.synthesizeWord(text, tries))
-    const isComplete = clip?.tries === provider.wordTries
-    if (!clip || (isAgain && !isComplete)) {
+    const answers = await provider.synthesize(text, speed, tries, how.all === 'wait')
+    const chosen = await chooseClip(answers.map(({ audioData }) => audioData))
+    const isComplete = chosen?.tries === provider.tries
+    // With `all` there is a clip already, so only one from all tries is better.
+    if (!chosen || (how.all && !isComplete)) {
       throw new SpeechError('failed')
     }
-    const { best, fewer } = provider.wordVoices
-    return this.save(text, isComplete ? best : fewer, { ...clip, events: [] })
-  }
 
-  private async save(
-    text: string,
-    voice: string,
-    { audioData, durationMs, events }: TtsProviderResponse,
-  ): Promise<SpeechClip> {
+    const { audioData, durationMs, index, laterMs } = chosen
+    const { best, fewer } = provider.voicesAt(speed)
+    const voice = isComplete ? best : fewer
+    const events = answers[index]!.events.map((event) => ({
+      ...event,
+      startMs: event.startMs + laterMs,
+      endMs: event.endMs + laterMs,
+    }))
+
     // The name comes from the sound, so a file always belongs to the word times in its row.
     const audioFile = `${createHash('sha256').update(audioData).digest('hex')}.mp3`
     const file = path.join(this.audioDirectory, audioFile)
@@ -234,7 +235,7 @@ export class SpeechClipService {
     await rename(unfinished, file)
 
     const clip = { ...this.keyOf(text, voice), audioFile, words: locateSpokenWords(text, events), durationMs }
-    this.options.repository.save({ ...clip, createdAt: Date.now() })
+    repository.save({ ...clip, createdAt: Date.now() })
     return { audioFile, voice, modelId: clip.provider, words: clip.words, durationMs, fromCache: false }
   }
 

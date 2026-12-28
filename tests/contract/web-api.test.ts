@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,7 +82,8 @@ describe("web API: reading", () => {
       headers: { host: HOST, range: "bytes=2-4" },
     });
     expect(part.statusCode).toBe(206);
-    expect(part.body).toBe("und");
+    const file = readFileSync(path.join(server.audioDirectory, path.basename(asset.audioUrl!)));
+    expect([...part.rawPayload]).toEqual([...file.subarray(2, 5)]);
 
     const session = await api.reading.getReadingSession(id, "en");
     expect(session.blocks).toHaveLength(1);

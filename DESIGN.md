@@ -434,7 +434,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 5. What the whole sentence means
 6. Add to deck, and Explain grammar or Hide grammar
 
-- **Listen** plays only this word, always slow, in the voice that speaks one word best. A new word needs about a second, because it is the cleanest of three clips. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
+- **Listen** plays only this word, always slow. A new word needs about a second, because it is the cleanest of three clips. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
 - The note stays open when audio plays. Only the X, the Esc key or another word changes it.
 - All states:
 
@@ -732,7 +732,7 @@ The texts come from the server. Show them as they are. The same texts show in th
 
 **Speech speed.** Two choices, "Slow" and "Normal", with "In lessons and in review" under the name. Slow is chosen at first.
 
-**Voice.** Hyunsu speaks everything, so there is no list. The row shows "Hyunsu, a Korean man" and "Listen". The name comes from the server. While Sona gets the audio, the button says "Loading..." and keeps its colour. While it plays: "Previewing Hyunsu."
+**Voice.** There is one voice, so there is no list. The row shows "Hyunsu, a Korean man" and "Listen". The name comes from the server. While Sona gets the audio, the button says "Loading..." and keeps its colour. While it plays: "Previewing Hyunsu."
 
 For a refused or missing key, add in `--soft`: "Save a new key in the Keychain of your Mac. Then run npm run server:claude-key" For the voice it is `server:voice-key`. If the key is missing, it starts with "Save a key". When Sona runs on the Mac itself: "Run npm run web:setup and start Sona again." Settings opens with "The key is set." and does not test by itself, so do not write "Working" there.
 

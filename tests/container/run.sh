@@ -168,7 +168,7 @@ part_backups() {
   refused "no login as another user" "denied" "$(key_ssh root@127.0.0.1 newest < /dev/null)"
   echo "The old clips in the new voice, with a voice service that never answers"
   box_run 'echo "127.0.0.1 southeastasia.tts.speech.microsoft.com" >> /etc/hosts; sona-admin renew-clips > /root/renew 2>&1; echo "exit $?" >> /root/renew' >/dev/null
-  expect "it finds the old clip" "1 sentences have an old clip" 'cat /root/renew'
+  expect "it finds the old clip" "1 sentences have a clip" 'cat /root/renew'
   expect "it can read the key, and says why it stops" "The voice service does not answer" 'cat /root/renew'
   expect "it says that not everything is done" "exit 1" 'cat /root/renew'
   expect "a copy from before is kept, and is not a nightly one" "before-slow-voice.tar.gz" 'ls /var/backups/sona'

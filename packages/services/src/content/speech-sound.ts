@@ -1,4 +1,4 @@
-/** What the voice service sends for one word: WAV, one channel, 16 bit. It can be measured without a decoder. */
+/** What the voice service sends: WAV, one channel, 16 bit. It can be measured without a decoder. */
 const RATE = 24_000
 const MP3_KBIT = 96
 const PER_MS = RATE / 1000
@@ -9,14 +9,16 @@ const PIECE = 40 * PER_MS
 const SHORTEST_WAVE = 60
 const LONGEST_WAVE = 340
 
-/** The mean loudness of the clips of the sentences. */
+/** The mean loudness of every clip. The voice is louder one time than another. */
 const LOUDNESS_DB = -20
 const MAX_PEAK = 0.9
 /** Bluetooth headphones can lose the start of a sound that begins at once. */
 const LEAD_MS = 250
+/** An MP3 plays a little silence first, which comes from the format. */
+const MP3_DELAY_MS = 46
 
 export interface MeasuredSound {
-  /** 0 to 1. How much one wave looks like the next one: lower is rougher. Only for tries of the same word. */
+  /** 0 to 1. How much one wave looks like the next one: lower is rougher. Only for tries of the same text. */
   clear: number
   /** The mean of the parts that are not silence, in decibels. */
   loudness: number
@@ -97,11 +99,11 @@ function mean(values: ArrayLike<number>): number {
   return values.length ? sum / values.length : 0
 }
 
-/** As loud as the sentences, but never so loud that a peak is cut, and with some silence first. */
+/** As loud as every clip, but never so loud that a peak is cut, and with some silence first. */
 export function toSamples(samples: Float64Array, { loudness, leadMs }: MeasuredSound): Int16Array {
   const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)
   const volume = Math.min(10 ** ((LOUDNESS_DB - loudness) / 20), MAX_PEAK / peak)
-  const silence = Math.max(0, LEAD_MS - leadMs) * PER_MS
+  const silence = addedSilence(leadMs) * PER_MS
   const louder = new Int16Array(silence + samples.length)
   samples.forEach((sample, index) => {
     louder[silence + index] = Math.round(sample * volume * 32_767)
@@ -109,20 +111,26 @@ export function toSamples(samples: Float64Array, { loudness, leadMs }: MeasuredS
   return louder
 }
 
-export interface WordClip {
+const addedSilence = (leadMs: number) => Math.max(0, LEAD_MS - leadMs)
+
+export interface ChosenClip {
   audioData: Uint8Array
   durationMs: number
   /** How many tries had a sound. */
   tries: number
+  /** Which one it is. */
+  index: number
+  /** How much later each word is than in the file of the service. */
+  laterMs: number
 }
 
-/** The cleanest of some tries of the same word, as an MP3. Null when none of them has a sound. */
-export async function makeWordClip(files: Uint8Array[]): Promise<WordClip | null> {
+/** The cleanest of some tries of the same text, as an MP3. Null when none of them has a sound. */
+export async function chooseClip(files: Uint8Array[]): Promise<ChosenClip | null> {
   const sounds = files
-    .flatMap((file) => {
+    .flatMap((file, index) => {
       const samples = readWav(file)
       const measured = samples && measureSound(samples)
-      return measured ? [{ samples, measured }] : []
+      return measured ? [{ samples, measured, index }] : []
     })
     .sort((one, other) => other.measured.clear - one.measured.clear)
   const [best] = sounds
@@ -130,10 +138,16 @@ export async function makeWordClip(files: Uint8Array[]): Promise<WordClip | null
     return null
   }
 
-  // Loaded at the first new word, so Sona starts fast and small.
+  // Loaded at the first new clip, so Sona starts fast and small.
   const { Mp3Encoder } = await import('@breezystack/lamejs')
   const encoder = new Mp3Encoder(1, RATE, MP3_KBIT)
   const parts = [encoder.encodeBuffer(toSamples(best.samples, best.measured)), encoder.flush()]
   const audioData = new Uint8Array(Buffer.concat(parts.map((part) => new Uint8Array(part))))
-  return { audioData, durationMs: Math.round(audioData.byteLength / (MP3_KBIT / 8)), tries: sounds.length }
+  return {
+    audioData,
+    durationMs: Math.round(audioData.byteLength / (MP3_KBIT / 8)),
+    tries: sounds.length,
+    index: best.index,
+    laterMs: addedSilence(best.measured.leadMs) + MP3_DELAY_MS,
+  }
 }

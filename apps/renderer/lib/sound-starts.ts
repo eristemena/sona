@@ -16,6 +16,13 @@ const SHORTEST_SILENCE_MS = 120
 const MARK_MS = 60
 /** A silence that begins later than this after the start of a word is inside that word. */
 const WORD_BEGUN_MS = 100
+/**
+ * No word has such a long silence inside: the longest stop in 51 slow clips was 220 ms. So its time began too early, with
+ * the end of the word before.
+ */
+const PAUSE_MS = 250
+/** A shorter rest after a pause is only a small mistake in the time of the next word. */
+const SHORTEST_WORD_MS = 200
 
 export function findSounds(samples: Float32Array, sampleRate: number): SoundPart[] {
   // Not a fixed number of samples: at 44,100 a second that would be 2 ms too late after each second.
@@ -63,7 +70,8 @@ export function waitForSound(timings: WordTiming[], sounds: SoundPart[]): WordTi
   sounds.forEach(({ startMs }, index) => {
     const quietFrom = sounds[index - 1]?.endMs ?? 0
     const word = words[0] && (words.findLast((one) => one.startMs <= startMs + MARK_MS) ?? words[0])
-    if (word && startMs > word.startMs && startMs < word.endMs && quietFrom - word.startMs <= WORD_BEGUN_MS) {
+    const isPause = word && startMs - quietFrom >= PAUSE_MS && word.endMs - startMs >= SHORTEST_WORD_MS
+    if (word && startMs > word.startMs && startMs < word.endMs && (isPause || quietFrom - word.startMs <= WORD_BEGUN_MS)) {
       word.startMs = startMs
     }
   })

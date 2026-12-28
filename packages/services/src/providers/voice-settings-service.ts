@@ -53,7 +53,7 @@ export class VoiceSettingsService {
   /** The sample is saved like every other clip, so only the first time needs the service. */
   async previewVoice(): Promise<PreviewVoiceResult> {
     try {
-      const clip = await this.options.clips.ensure(STUDY_PREFERENCES_SAMPLE_TEXT, this.options.getSpeed())
+      const clip = await this.options.clips.ensureNew(STUDY_PREFERENCES_SAMPLE_TEXT, this.options.getSpeed())
       const audio = await readFile(path.join(this.options.clips.audioDirectory, clip.audioFile))
       return {
         ok: true,

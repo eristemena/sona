@@ -16,6 +16,8 @@ let directory: string;
 let database: Database.Database;
 let said: string[];
 const speak = vi.fn(pretendSpeak);
+/** The clips that were asked for. Each one is three requests. */
+const asked = () => speak.mock.calls.filter((_, index) => index % 3 === 0).map(([text, speed]) => [text, speed] as const);
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const run = () =>
@@ -66,17 +68,18 @@ describe("the old clips in the new voice", () => {
     const old = before();
     expect(await run()).toEqual({ total: 10, before: 0, made: 10, failed: 0, withoutTime: 0 });
     // All the slow ones first, because Sona plays slowly at the start.
-    expect(speak.mock.calls.map(([, speed]) => speed)).toEqual([...Array(5).fill("slow"), ...Array(5).fill("normal")]);
-    for (const at of [0, 5]) expect(speak.mock.calls.slice(at, at + 5).map(([text]) => text).sort()).toEqual([...SENTENCES].sort());
+    expect(asked().map(([, speed]) => speed)).toEqual([...Array(5).fill("slow"), ...Array(5).fill("normal")]);
+    for (const at of [0, 5]) expect(asked().slice(at, at + 5).map(([text]) => text).sort()).toEqual([...SENTENCES].sort());
     expect(before()).toEqual(old);
 
     expect(await run()).toMatchObject({ before: 10, made: 0, failed: 0 });
-    expect(speak).toHaveBeenCalledTimes(10);
+    expect(speak).toHaveBeenCalledTimes(30);
     for (const sentence of SENTENCES) expect(said.join()).not.toContain(sentence);
   });
 
   it("go on after a stop in the middle, and no sentence is made twice", async () => {
-    speak.mockImplementationOnce(pretendSpeak).mockImplementationOnce(pretendSpeak).mockRejectedValueOnce(new Error("power cut"));
+    for (let one = 0; one < 6; one += 1) speak.mockImplementationOnce(pretendSpeak);
+    speak.mockRejectedValueOnce(new Error("power cut"));
     await expect(run()).rejects.toThrow("power cut");
     expect(await run()).toMatchObject({ before: 2, made: 8, failed: 0 });
     expect(database.prepare("SELECT count(*) FROM speech_clips").pluck().get()).toBe(10);
@@ -84,7 +87,8 @@ describe("the old clips in the new voice", () => {
   });
 
   it("go on after one that fails", async () => {
-    speak.mockImplementationOnce(pretendSpeak).mockResolvedValueOnce({ failure: "unreachable" });
+    for (let one = 0; one < 3; one += 1) speak.mockImplementationOnce(pretendSpeak);
+    for (let one = 0; one < 3; one += 1) speak.mockResolvedValueOnce({ failure: "unreachable" });
     expect(await run()).toMatchObject({ made: 9, failed: 1 });
     expect(said.join()).toContain("does not answer");
     expect(await run()).toMatchObject({ before: 9, made: 1, failed: 0 });
@@ -93,7 +97,7 @@ describe("the old clips in the new voice", () => {
   it.each(["used-up", "refused"] as const)("stop at once when the others would fail too (%s)", async (failure) => {
     speak.mockResolvedValue({ failure });
     expect(await run()).toMatchObject({ made: 0, failed: 10 });
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(3);
   });
 
   it("are also made for a sentence that was changed after its old clip", async () => {
@@ -108,40 +112,44 @@ describe("the old clips in the new voice", () => {
       `INSERT INTO speech_clips (text_hash, provider, voice, audio_file, words_json, duration_ms, created_at)
        VALUES (?, 'azure', 'ko-KR-Hyunsu:DragonHDLatestNeural', 'old-0.mp3', '[]', 500, 1)`,
     ).run(sha256(SENTENCES[0]!));
-    const hd = () => database.prepare("SELECT * FROM speech_clips WHERE voice LIKE '%HD%'").all();
+    const hd = () => database.prepare("SELECT * FROM speech_clips WHERE voice = 'ko-KR-Hyunsu:DragonHDLatestNeural'").all();
     const old = hd();
     expect(await run()).toMatchObject({ total: 2, made: 2 });
-    expect(speak.mock.calls.map(([text, speed]) => [text, speed])).toEqual([[SENTENCES[0], "slow"], [SENTENCES[0], "normal"]]);
+    expect(asked()).toEqual([[SENTENCES[0], "slow"], [SENTENCES[0], "normal"]]);
     expect(hd()).toEqual(old);
-    expect(said.join()).toContain("1 sentences have an old clip");
+    expect(said.join()).toContain("1 sentences have a clip");
   });
 
-  it("are made for a line with English that has only a clip of the Korean voice, and not for a Korean line", async () => {
+  it.each([
+    [SENTENCES[0]!, "ko-KR-HyunsuNeural rate-25%"],
+    ["우리 party 가요.", "ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural"],
+    [SENTENCES[0]!, "ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of fewer"],
+  ])("are made for a line that has a clip: %s, %s", async (text, voice) => {
     database.exec("DELETE FROM block_audio_assets");
-    database.prepare("UPDATE content_blocks SET korean = '우리 party 가요.' WHERE id = 'a:1'").run();
-    const save = database.prepare(
+    database.prepare("UPDATE content_blocks SET korean = ? WHERE id = 'a:1'").run(text);
+    database.prepare(
       `INSERT INTO speech_clips (text_hash, provider, voice, audio_file, words_json, duration_ms, created_at)
-       VALUES (?, 'azure', 'ko-KR-HyunsuNeural rate-25%', 'old-0.mp3', '[]', 500, 1)`,
-    );
-    for (const text of ["우리 party 가요.", SENTENCES[0]!]) save.run(sha256(text));
+       VALUES (?, 'azure', ?, 'old-0.mp3', '[]', 500, 1)`,
+    ).run(sha256(text), voice);
     expect(await run()).toMatchObject({ total: 2, made: 2, failed: 0 });
-    expect(speak.mock.calls.map(([text, speed]) => [text, speed])).toEqual([["우리 party 가요.", "slow"], ["우리 party 가요.", "normal"]]);
+    expect(asked()).toEqual([[text, "slow"], [text, "normal"]]);
     expect(await run()).toMatchObject({ total: 2, before: 2, made: 0 });
   });
 
-  it("count a line with English as missing when only the Korean voice works", async () => {
-    database.prepare("UPDATE content_blocks SET korean = '우리 party 가요.' WHERE id = 'a:1'").run();
-    speak.mockImplementation(async (...input) => (input[5] ? { failure: "unknown" } : pretendSpeak(...input)));
-    expect(await run()).toMatchObject({ total: 10, made: 8, failed: 2 });
-    expect(speak.mock.calls.filter(([text, , , , , hasEnglishVoice]) => text.includes("party") && !hasEnglishVoice)).toEqual([]);
+  it("are chosen from three tries, or made again at the next run", async () => {
+    speak.mockImplementationOnce(pretendSpeak).mockImplementationOnce(pretendSpeak).mockResolvedValueOnce({ failure: "unreachable" });
+    expect(await run()).toMatchObject({ made: 9, failed: 1 });
+    expect(await run()).toMatchObject({ before: 9, made: 1, failed: 0 });
   });
 
   it("tell when a word has no time", async () => {
-    speak.mockImplementationOnce(async (text, ...rest) => {
-      const answer = await pretendSpeak(text, ...rest);
-      if ("clip" in answer) answer.clip.events.pop();
-      return answer;
-    });
+    for (let one = 0; one < 3; one += 1) {
+      speak.mockImplementationOnce(async (text, ...rest) => {
+        const answer = await pretendSpeak(text, ...rest);
+        if ("clip" in answer) answer.clip.events.pop();
+        return answer;
+      });
+    }
     expect(await run()).toMatchObject({ made: 10, withoutTime: 1 });
   });
 });

@@ -31,8 +31,8 @@ const read = async (blockId: string, speed: string) =>
 const review = async (reviewCardId: string) =>
   (await server.post("review/ensureSentenceAudio", { reviewCardId })).json().result;
 const choose = (speed: string) => server.post("settings/saveReadingPreferences", { speed });
-const sound = async ({ audioUrl }: { audioUrl: string }) => (await server.inject({ url: audioUrl })).body;
-const speeds = () => speak.mock.calls.map(([, speed]) => speed);
+/** Each text and speed once. There are up to three tries of each clip. */
+const speeds = () => [...new Set(speak.mock.calls.map(([text, speed]) => `${text} ${speed}`))].map((one) => one.split(" ").at(-1));
 
 /** A clip as the version before left it. */
 function saveHdClip() {
@@ -47,14 +47,14 @@ describe("the one speed", () => {
     const { id, blockId } = await lesson();
     const session = async () => (await server.post("reading/getReadingSession", id)).json().result;
     expect((await session()).speed).toBe("slow");
-    expect(await sound(await review(await card(blockId)))).toBe(`slow sound of ${SENTENCE}`);
+    expect((await review(await card(blockId))).voice).toBe("ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of 3");
     await server.post("settings/previewVoice");
     expect(speeds()).toEqual(["slow", "slow"]);
 
     expect((await choose("normal")).json().result).toEqual({ squares: true, keepPlaying: true, speed: "normal" });
     expect((await session()).speed).toBe("normal");
     expect((await server.post("settings/getStudyPreferences")).json().result.speed).toBe("normal");
-    expect(await sound(await review(await card(blockId)))).toBe(`sound of ${SENTENCE}`);
+    expect((await review(await card(blockId))).voice).toMatch(/^ko-KR-Hyunsu:DragonHDLatestNeural best of/);
     await server.post("settings/previewVoice");
     expect(speeds()).toEqual(["slow", "slow", "normal", "normal"]);
   });
@@ -75,8 +75,7 @@ describe("the clips of a sentence", () => {
     const slow = await read(blockId, "slow");
     expect(speeds()).toEqual(["slow"]);
     const normal = await read(blockId, "normal");
-    expect([slow.durationMs, normal.durationMs]).toEqual([2100, 1500]);
-    expect(await sound(slow)).toBe(`slow sound of ${SENTENCE}`);
+    expect(Math.abs(slow.durationMs - normal.durationMs - 600)).toBeLessThan(50);
     expect(await read(blockId, "slow")).toEqual({ ...slow, fromCache: true });
     expect(speeds()).toEqual(["slow", "normal"]);
     expect(slow.playbackRate).toBeUndefined();
@@ -86,8 +85,7 @@ describe("the clips of a sentence", () => {
     const { blockId } = await lesson();
     const clips = await Promise.all(["slow", "normal", "slow", "normal"].map((speed) => read(blockId, speed)));
     expect(new Set(clips.map(({ audioUrl }) => audioUrl)).size).toBe(2);
-    expect(clips[0].durationMs).toBe(2100);
-    expect(clips[1].durationMs).toBe(1500);
+    expect(clips[0].durationMs).toBeGreaterThan(clips[1].durationMs + 500);
     expect(speeds().sort()).toEqual(["normal", "slow"]);
   });
 
@@ -102,9 +100,9 @@ describe("the clips of a sentence", () => {
 
     // What the command for the old clips does.
     server.database
-      .prepare(`INSERT INTO speech_clips SELECT text_hash, provider, 'ko-KR-HyunsuNeural rate-25%', audio_file, words_json, duration_ms, created_at FROM speech_clips`)
+      .prepare(`INSERT INTO speech_clips SELECT text_hash, provider, 'ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of 3', audio_file, words_json, duration_ms, created_at FROM speech_clips`)
       .run();
-    expect(await read(blockId, "slow")).toMatchObject({ voice: "ko-KR-HyunsuNeural rate-25%" });
+    expect(await read(blockId, "slow")).toMatchObject({ voice: "ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of 3" });
     expect(await read(blockId, "slow")).not.toHaveProperty("playbackRate");
     expect(await review(reviewCard)).not.toHaveProperty("playbackRate");
     expect((await read(blockId, "normal")).voice).toBe(HD);
@@ -113,7 +111,7 @@ describe("the clips of a sentence", () => {
   it("play at normal speed in a page from before, which has its own speeds", async () => {
     const { blockId } = await lesson();
     const { result } = (await server.post("reading/ensureBlockAudio", blockId)).json();
-    expect(await sound(result)).toBe(`sound of ${SENTENCE}`);
+    expect(result.voice).toBe("ko-KR-Hyunsu:DragonHDLatestNeural best of 3");
     expect(speeds()).toEqual(["normal"]);
   });
 });

@@ -4,15 +4,16 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeWordClip } from "../../packages/services/src/content/word-sound.js";
+import { chooseClip } from "../../packages/services/src/content/speech-sound.js";
 import type { SpeechAnswer } from "../../packages/services/src/providers/azure-speech.js";
 import { pretendSpeak } from "../setup/speech.js";
 import { createTestServer } from "../setup/web-server.js";
-import { pretendWav } from "../setup/word-sound.js";
+import { pretendWav } from "../setup/speech-sound.js";
 
 const BEST = "ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of 3";
 const FEWER = "ko-KR-Hyunsu:DragonHDLatestNeural rate-25% best of fewer";
 const KOREAN_VOICE = "ko-KR-HyunsuNeural rate-25%";
+const BOTH_VOICES = "ko-KR-HyunsuNeural+ko-KR-HyunsuMultilingualNeural rate-25%";
 
 const speak = vi.fn(pretendSpeak);
 const countPaidCall = vi.fn();
@@ -27,7 +28,7 @@ beforeEach(async () => {
 });
 afterEach(() => server.close());
 
-const clip = (options: Parameters<typeof pretendWav>[0]): SpeechAnswer => ({ clip: { audioData: pretendWav(options), durationMs: 1, events: [] } });
+const clip = (options: Parameters<typeof pretendWav>[0]): SpeechAnswer => ({ clip: { audioData: pretendWav(options), events: [] } });
 const CLEAN = clip({ ms: 900 });
 const ROUGH = clip({ ms: 500, noise: 0.3 });
 const FAILED: SpeechAnswer = { failure: "unreachable" };
@@ -55,10 +56,10 @@ describe("the clip of one word", () => {
     answer(ROUGH, CLEAN, ROUGH);
     const { audioUrl, state, voice } = await listen(block.id, 1);
     expect({ state, voice }).toEqual({ state: "ready", voice: BEST });
-    expect(speak.mock.calls.map(([text, , , , , , isOneWord]) => [text, isOneWord])).toEqual(Array(3).fill(["오면", true]));
+    expect(speak.mock.calls.map(([text, speed]) => [text, speed])).toEqual(Array(3).fill(["오면", "slow"]));
     const response = await server.inject({ url: audioUrl });
     expect(response.headers["content-type"]).toBe("audio/mpeg");
-    expect(new Uint8Array(response.rawPayload)).toEqual((await makeWordClip([pretendWav({ ms: 900 })]))!.audioData);
+    expect(new Uint8Array(response.rawPayload)).toEqual((await chooseClip([pretendWav({ ms: 900 })]))!.audioData);
   });
 
   it("is made once, also for the same word in another lesson, and counts as one paid request", async () => {
@@ -79,23 +80,26 @@ describe("the clip of one word", () => {
     expect(countPaidCall).toHaveBeenCalledTimes(1);
   });
 
-  it("is not the one from before, which stays for a sentence of one word", async () => {
+  it("is the same as the clip of a line with only this word", async () => {
     const block = await lesson("집에");
-    const sentence = (await server.post("reading/ensureBlockAudio", { blockId: block.id, speed: "slow" })).json().result;
-    expect(sentence.voice).toBe(KOREAN_VOICE);
-    expect((await listen(block.id, 0)).voice).toBe(BEST);
-    expect((await server.post("reading/ensureBlockAudio", { blockId: block.id, speed: "slow" })).json().result.audioUrl).toBe(sentence.audioUrl);
-    expect(voices()).toEqual([BEST, KOREAN_VOICE]);
+    const word = await listen(block.id, 0);
+    const line = (await server.post("reading/ensureBlockAudio", { blockId: block.id, speed: "slow" })).json().result;
+    expect(line).toMatchObject({ audioUrl: word.audioUrl, voice: BEST, fromCache: true });
+    expect(line.timings).toHaveLength(1);
   });
 
-  it("does not play the HD clip from before, which is not slow", async () => {
-    const block = await lesson("집에 가요.");
-    writeFileSync(path.join(server.audioDirectory, "hd.mp3"), "hd");
-    server.database
-      .prepare("INSERT INTO speech_clips VALUES (?, 'azure', 'ko-KR-Hyunsu:DragonHDLatestNeural', 'hd.mp3', '[]', 500, 1)")
-      .run(createHash("sha256").update("집에").digest("hex"));
-    expect((await listen(block.id, 0)).voice).toBe(BEST);
-  });
+  it.each([["집에", KOREAN_VOICE], ["집에", "ko-KR-Hyunsu:DragonHDLatestNeural"], ["coffee", BOTH_VOICES]])(
+    "is not one of a voice from before: %s, %s",
+    async (word, voice) => {
+      const block = await lesson(`${word} 좋아요.`);
+      writeFileSync(path.join(server.audioDirectory, "old.mp3"), "old");
+      server.database
+        .prepare("INSERT INTO speech_clips VALUES (?, 'azure', ?, 'old.mp3', '[]', 500, 1)")
+        .run(createHash("sha256").update(word).digest("hex"), voice);
+      expect((await listen(block.id, 0)).voice).toBe(BEST);
+      expect(voices()).toEqual([BEST, voice].sort());
+    },
+  );
 
   it("does not exist for a word or a sentence that is not there, and no text can be sent", async () => {
     const block = await lesson("집에 가요.");
@@ -108,7 +112,7 @@ describe("the clip of one word", () => {
 });
 
 describe("when three clips do not come", () => {
-  it.each([[[FAILED, ROUGH, CLEAN]], [[CLEAN, FAILED, FAILED]], [[{ clip: { audioData: new Uint8Array([1]), durationMs: 1, events: [] } }, CLEAN, ROUGH]]])(
+  it.each([[[FAILED, ROUGH, CLEAN]], [[CLEAN, FAILED, FAILED]], [[{ clip: { audioData: new Uint8Array([1]), events: [] } }, CLEAN, ROUGH]]])(
     "the cleanest of the others plays, and the word is made again at a later Listen (%#)",
     async (answers) => {
       const block = await lesson("집에 가요.");
