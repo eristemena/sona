@@ -1,6 +1,6 @@
 # Feature Specification: One Voice for Lines and Words
 
-**Created**: 2026-12-28 | **Status**: Built, not live yet
+**Created**: 2026-12-28 | **Status**: Live since 2026-12-28
 
 **Input**: after [The Sound of One Word](../029-word-sound/spec.md), the owner wrote: "now we have a different voice to read the whole lines and words". Then, after
 listening to four lines in both voices: "it's no contest, love B more". A small change without a phase number, so there is only this file.
@@ -69,8 +69,10 @@ listening to four lines in both voices: "it's no contest, love B more". A small 
 
 ## Cost
 
-`renew-clips` makes up to 706 clips, slow and normal for 353 lines, with three requests each. At 15 requests a minute that is about 2 hours and 20 minutes. The slow ones are
-ready after half of it. Sona can be used in that time. Calculated from the length of the lines, it uses about 100,000 of the 500,000 free characters of a month.
+`renew-clips` takes only the lines that have a clip. On 2026-12-28 these were 209 lines, so 418 clips. 4 were there already, and it made the other 414 in 1 hour and 24 minutes,
+with three requests each and at most 15 requests a minute. None failed, and Sona kept running. The other lines get the new voice when they play for the first time.
+
+Calculated from the length of the lines, this used about 60,000 of the 500,000 free characters of a month.
 
 ## Tests, written first, and they must fail
 
@@ -85,7 +87,7 @@ ready after half of it. Sona can be used in that time. Calculated from the lengt
 
 - Edge, with invented lines and real clips: a lesson with the yellow word, a review card and "Listen and build", at Slow and Normal, at phone and computer width.
 - All tests, the type check, the builds, and the container test with the way back.
-- After the deploy, the owner listens on the Mac and on the phone.
+- After the deploy, the owner listens on the Mac and on the phone. *Done on 2026-12-28: "Both sound good"*
 
 ## Steps with their own yes
 
