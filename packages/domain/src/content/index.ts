@@ -17,6 +17,7 @@ export * from "./review-card.js";
 export * from "./review-pacing.js";
 export * from "./known-word.js";
 export * from "./korean-text.js";
+export * from "./latin-syllables.js";
 export * from "./line-text.js";
 export * from "./meaning-language.js";
 export * from "./word-prompts.js";

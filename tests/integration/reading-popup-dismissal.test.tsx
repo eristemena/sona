@@ -109,6 +109,7 @@ describe('closing the word note', () => {
     await user.click(await screen.findByRole('button', { name: '천천히' }))
     const note = () => screen.queryByRole('heading', { name: '천천히' })
     expect(await screen.findByText('slowly in this sentence')).toBeInTheDocument()
+    expect(screen.getByText('cheon-cheon-hi')).toBeInTheDocument()
 
     await user.click(document.body)
     expect(note()).toBeInTheDocument()

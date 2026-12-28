@@ -12,6 +12,7 @@ import {
   type PieceKind,
 } from './breakdown.js'
 import { FACTS, isFactName, isKnownForm, type FactName } from './breakdown-facts.js'
+import { takeApart } from './korean-text.js'
 import { isWrongLanguage, type MeaningLanguage } from './meaning-language.js'
 
 type CheckedLine = Pick<LineToBreakDown, 'korean' | 'meaning'> & { language: MeaningLanguage }
@@ -133,17 +134,6 @@ function fitsSound(before: string, { kind, text }: Piece): boolean {
     return last.final === '' || last.final === 'ㄹ'
   }
   return AFTER_CONSONANT.includes(form) ? last.final !== '' : AFTER_VOWEL.includes(form) ? last.final === '' : true
-}
-
-const VOWELS = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
-const FINALS = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ']
-
-/** The vowel and the final consonant of a syllable. Null when it is none. */
-function takeApart(letter: string): { vowel: string; final: string } | null {
-  const place = letter.charCodeAt(0) - 0xac00
-  return place < 0 || place > 11_171
-    ? null
-    : { vowel: VOWELS[Math.floor(place / 28) % 21]!, final: FINALS[place % 28]! }
 }
 
 interface CheckedVerb extends BreakdownVerb {

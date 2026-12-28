@@ -1,6 +1,7 @@
 import { Check, Plus, X } from 'lucide-react'
 import { useEffect, type ReactNode, type Ref } from 'react'
 
+import { showSyllables } from '@sona/domain/content/latin-syllables'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 
 import type { useWordLookup } from '../../lib/use-word-lookup'
@@ -107,7 +108,9 @@ export function WordNote({
                 </h2>
                 <SoundButton label={<KoreanText>{`Listen to ${target.token}`}</KoreanText>} onClick={onListen} />
               </div>
-              {result?.romanization ? <p className="text-(--soft)">{result.romanization}</p> : null}
+              {result?.romanization ? (
+                <p className="text-(--soft)">{showSyllables(target.token, result.romanization)}</p>
+              ) : null}
               <LessonCard cardWord={lookup.studyStatus?.lessonCardWord} token={target.token} />
             </div>
             <button

@@ -3,6 +3,7 @@
 import type { ReactNode, RefObject } from 'react'
 
 import type { ReviewQueueCard } from '@sona/domain/content'
+import { showSyllables } from '@sona/domain/content/latin-syllables'
 import { LANGUAGE_NAMES } from '@sona/domain/content/meaning-language'
 
 import { useFreeWidth } from '../../lib/use-free-width'
@@ -65,7 +66,9 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, isOtherLanguage,
               )}
             </>
           )}
-          {romanization ? <p className="text-(--soft) tablet:text-[18px]">{romanization}</p> : null}
+          {romanization ? (
+            <p className="text-(--soft) tablet:text-[18px]">{showSyllables(card.front.surface, romanization)}</p>
+          ) : null}
         </div>
         {/* It stands in the free space there, so the card looks the same without it. */}
         {isOtherLanguage ? (

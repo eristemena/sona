@@ -122,11 +122,13 @@ describe('review card flip', () => {
     expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '천천히' })).toBeInTheDocument()
     expect(screen.queryByText('slowly')).not.toBeInTheDocument()
+    expect(screen.queryByText('cheon-cheon-hi')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Show the meaning/ }))
 
     expect(await screen.findByText('slowly')).toBeInTheDocument()
     expect(screen.getByText('Even today, I read slowly.')).toBeInTheDocument()
+    expect(screen.getByText('cheon-cheon-hi')).toBeInTheDocument()
     expect(
       await screen.findByRole("button", { name: "Listen to the sentence" }),
     ).toBeInTheDocument();

@@ -427,13 +427,14 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 **Word note**, on the right, behind a double red margin line. It never covers the text. From top to bottom:
 
-1. The word with a Listen button, and how to say it in Latin letters
+1. The word with a Listen button, and how to say it in Latin letters, with a hyphen between the syllables: "tteo-ol-lil"
 2. The meaning in red pen
 3. The pattern, in one line
 4. The grammar explanation, after "Explain grammar"
 5. What the whole sentence means
 6. Add to deck, and Explain grammar or Hide grammar
 
+- **The hyphens** follow the sound: 읽어요 is "il-geo-yo". A long word goes on in the next line only after a hyphen. When the letters do not fit the word, they stand there as they were saved.
 - **Listen** plays only this word, always slow. A new word needs about a second, because it is the cleanest of three clips. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
 - The note stays open when audio plays. Only the X, the Esc key or another word changes it.
 - All states:
@@ -583,7 +584,7 @@ Edit opens [Edit lesson](#edit-lesson).
 - After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
-- **Back:** the same word, the meaning in red pen, how to say it, the sentence with its translation, and on the right the pattern and the lesson it came from.
+- **Back:** the same word, the meaning in red pen, how to say it (with hyphens, as in the word note), the sentence with its translation, and on the right the pattern and the lesson it came from.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
 - **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning. One sign for the whole card, in the free space there: from 641 px nothing moves, on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
