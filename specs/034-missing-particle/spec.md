@@ -1,6 +1,6 @@
 # Feature Specification: A Missing Particle That Changes the Meaning
 
-**Created**: 2026-12-29 | **Status**: Built, not live yet. A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-29 | **Status**: Live since 2026-12-29, tested by the owner. A small fix without a phase number, so there is only this file.
 
 **Input**: in "Build from meaning" ([033](../033-build-from-meaning/spec.md)) the owner left out a particle. The line was still good Korean, but it said something else. Sona only said "Your line may be right too. Sona cannot tell."
 
@@ -158,6 +158,7 @@ It cost **$0.287** for all 29 lines, so both runs together cost $0.419 of $0.45.
 
 - Claude can be wrong about a particle. Then a wrong sentence stays, until the line is edited or "Clear".
 - The sentence is only for one missing particle in the order of the lesson.
+- Sona does not judge the word order. When only the order differs, or also a particle that is `same` is missing, it says "Your line may be right too. Sona cannot tell.", also for an order that is no natural Korean. The owner saw this in the test.
 - Until an old line is asked again, Sona says "may change" for each missing particle, also for one that people often leave out.
 
 ## Not in this fix
@@ -169,8 +170,8 @@ New lines, other checks, a score, and an explanation why the meaning changes. "B
 1. **[YES]** Done on 2026-12-29: the choices A to C.
 2. **[YES]** Done on 2026-12-29: the paid test, two runs.
 3. **[YES]** Done on 2026-12-29: its result ("Yes, it is good").
-4. **[YES]** The commit. The push follows it.
-5. **[YES]** The deploy.
-6. **[YES]** The owner's test and the last docs commit, asked in one question. Then the folder is clean and `0 0` with origin.
+4. **[YES]** Done on 2026-12-29: the commit and its push.
+5. **[YES]** Done on 2026-12-29: the deploy.
+6. **[YES]** Done on 2026-12-29: the owner's test ("Works, commit docs") and the last docs commit.
 
 Only a yes that the owner types in the chat of this fix counts.
