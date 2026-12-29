@@ -3,6 +3,7 @@ import type { SqliteLineBreakdownRepository } from '@sona/data/sqlite/line-break
 import { LINES_IN_ROUND } from '@sona/domain/content/build-line'
 import {
   canBeExercise,
+  isComplete,
   LINES_IN_REQUEST,
   piecesOf,
   type BuiltLine,
@@ -37,6 +38,8 @@ interface ExerciseServiceOptions {
 
 /** Claude is asked for a refused line one more time, because often only the extra particle was not good. */
 const MOST_TRIES = 2
+/** For a good answer that lacks a part, because Sona did not ask for it at that time. */
+const MOST_TRIES_OF_OLD = 3
 
 interface ReadyLine {
   text: string
@@ -52,6 +55,8 @@ interface Lines {
   fresh: HeardMeaning[]
   /** Sona refused the first answer. */
   again: HeardMeaning[]
+  /** They are ready too, but a part of the answer is not there. */
+  old: HeardMeaning[]
 }
 
 const textOf = ({ korean }: { korean: string }) => normalizeSpeechText(korean)
@@ -148,24 +153,36 @@ export class ExerciseService {
   /** Saves what Claude wrote, also when it is not good, and gives the numbers of the checks that failed. */
   private async prepare(lines: HeardMeaning[], language: MeaningLanguage): Promise<number[]> {
     const { repository, text } = this.options
-    const answers = await text.writeExercises(
-      lines.map(({ korean, meaning }) => ({ korean, meaning })),
-      language,
-    )
+    const isGood = (line: HeardMeaning, answer: unknown) => 'exercise' in checkExercise({ ...line, language }, answer)
+    // A good answer from before stays until a better one is there.
+    const old = new Set(lines.filter((line) => line.saved && isGood(line, line.saved.answer)))
+    const answers = await text
+      .writeExercises(
+        lines.map(({ korean, meaning }) => ({ korean, meaning })),
+        language,
+      )
+      .catch((error: unknown) => {
+        // This answer was paid, but nobody can read it.
+        if (error instanceof ClaudeError && error.reason === 'failed') {
+          old.forEach(({ saved }) => repository.countTry(saved!))
+        }
+        throw error
+      })
     return lines.flatMap((line, index) => {
       const answer = answers[index]
-      if (!answer) {
-        return []
+      if (old.has(line) && !(answer && isGood(line, answer))) {
+        repository.countTry(line.saved!)
+      } else if (answer) {
+        repository.save(line, language, { answer, modelId: text.modelId, tries: (line.saved?.tries ?? 0) + 1 })
       }
-      repository.save(line, language, { answer, modelId: text.modelId, tries: (line.saved?.tries ?? 0) + 1 })
-      const result = checkExercise({ ...line, language }, answer)
-      return 'failedCheck' in result ? [result.failedCheck] : []
+      const result = answer && checkExercise({ ...line, language }, answer)
+      return result && 'failedCheck' in result ? [result.failedCheck] : []
     })
   }
 
   /** Two lessons can have the same text with another meaning. Then the one that is ready counts. */
   private listLines(language: MeaningLanguage, without = new Set<string>()): Lines {
-    const lines: Lines = { ready: [], fresh: [], again: [] }
+    const lines: Lines = { ready: [], fresh: [], again: [], old: [] }
     const usable = this.options.repository
       .listLines(language)
       .filter((line) => canBeExercise(line.korean) && !without.has(textOf(line)))
@@ -182,8 +199,13 @@ export class ExerciseService {
       const result = line.saved && checkExercise({ ...line, language }, line.saved.answer)
       if (result && 'exercise' in result) {
         const { exercise } = result
-        const { id } = line.saved!
-        add(line, () => lines.ready.push({ text: textOf(line), id, meaning: line.meaning, exercise }))
+        const { id, tries } = line.saved!
+        add(line, () => {
+          lines.ready.push({ text: textOf(line), id, meaning: line.meaning, exercise })
+          if (!isComplete(exercise) && tries < MOST_TRIES_OF_OLD) {
+            lines.old.push(line)
+          }
+        })
       } else if (result && 'failedCheck' in result && line.saved!.tries < MOST_TRIES) {
         refused.push(line)
       }
@@ -194,8 +216,9 @@ export class ExerciseService {
   }
 }
 
-/** The lines for one request, by chance: first the ones that Claude never saw. */
-const pickWanted = ({ again, fresh }: Lines) => [...shuffle(fresh), ...shuffle(again)].slice(0, LINES_IN_REQUEST)
+/** The lines for one request, by chance: first the ones that Claude never saw, and last the ones that are ready. */
+const pickWanted = ({ again, fresh, old }: Lines) =>
+  [...shuffle(fresh), ...shuffle(again), ...shuffle(old)].slice(0, LINES_IN_REQUEST)
 
 function toLineToBuild({ exercise: { basicForm, extra, others, right, words }, id, meaning }: ReadyLine): LineToBuild {
   const particles = words.flatMap((word) => word.particles)

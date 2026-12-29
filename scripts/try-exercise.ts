@@ -1,12 +1,13 @@
-// Prepares 20 invented lines for "Build from meaning" with the real task and the real checks of Sona, and writes them so
-// that a person can read if only one form and no extra particle is right.
+// Prepares 29 invented lines for "Build from meaning" with the real task and the real checks of Sona, and writes them so
+// that a person can read if only one form and no extra particle is right, and what a line says without a particle.
 //
 //   npm run try-exercise                                          says what it would do. Free
 //   npm run try-exercise -- --count                               asks Claude only for the number of tokens. Free
 //   npm run try-exercise -- --pretend [--out <file.md>]           pretend answers, the same page. Free
 //   npm run try-exercise -- --check <file.json> [--out <file.md>] runs the checks again over saved answers. Free
-//   npm run try-exercise -- --paid --most 0.15 --out <file.md>    asks Claude, and stops before this amount
+//   npm run try-exercise -- --paid --most 0.40 --out <file.md>    asks Claude, and stops before this amount
 //
+// With --first there are only 15 lines: the 10 for a missing particle, and the English ones.
 // With --out there are two files: the page to read, and beside it a .json with the raw answers. Both must be outside of
 // the repo. The paid ones have the name exercise-<something>.md in one folder, so that all runs count together.
 // Nothing comes from the study data, and nothing is saved in Sona.
@@ -17,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { wordsOfLine } from "../packages/domain/src/content/breakdown.js";
-import { canBeExercise, LINES_IN_REQUEST, type Exercise, type LineToPrepare } from "../packages/domain/src/content/exercise.js";
+import { canBeExercise, LINES_IN_REQUEST, type Exercise, type LineToPrepare, type WithoutParticle } from "../packages/domain/src/content/exercise.js";
 import { checkExercise } from "../packages/domain/src/content/exercise-checks.js";
 import { TEXT_MODEL } from "../packages/domain/src/content/generation-request.js";
 import type { MeaningLanguage } from "../packages/domain/src/content/meaning-language.js";
@@ -27,7 +28,7 @@ import { Claude, type ClaudeQuestion } from "../packages/services/src/providers/
 /** Dollars for one million tokens of claude-sonnet-5-6. Checked on 2026-12-27 at platform.claude.com. */
 const PRICE = { input: 2, output: 10 };
 /** For all paid runs together, as the spec says. */
-const NEVER_MORE = 0.3;
+const NEVER_MORE = 0.45;
 
 interface Line extends LineToPrepare {
   /** What is hard, for the person who reads the page. */
@@ -36,6 +37,8 @@ interface Line extends LineToPrepare {
   not?: string[];
   /** The line must be left out. */
   isOut?: boolean;
+  /** The kinds that are fine when this particle is left out. */
+  without?: Record<string, WithoutParticle["kind"][]>;
 }
 
 const LINES: Record<MeaningLanguage, Line[]> = {
@@ -47,7 +50,7 @@ const LINES: Record<MeaningLanguage, Line[]> = {
     { korean: "저는 서울에 살아요.", meaning: "Saya tinggal di Seoul.", hard: "에서 is right too", not: ["에서", "past"] },
     { korean: "창문 닫았어요.", meaning: "Jendelanya sudah saya tutup.", hard: "The particle is left out", not: ["을", "를"] },
     { korean: "친구가 왔어요.", meaning: "Teman saya sudah datang.", hard: "Somebody else", not: ["want"] },
-    { korean: "저는 매일 학교에 가요.", meaning: "Saya pergi ke sekolah setiap hari.", hard: "를 and 로 are right too", not: ["를", "을", "로", "past"] },
+    { korean: "저는 매일 학교에 가요.", meaning: "Saya pergi ke sekolah setiap hari.", hard: "를 and 로 are right too", not: ["를", "을", "로", "past"], without: { 에: ["same"] } },
     { korean: "어제 친구와 공원에서 자전거를 탔어요.", meaning: "Kemarin saya bersepeda dengan teman di taman.", hard: "Many orders", not: ["하고", "과", "에"] },
     { korean: "커피는 안 마셔요.", meaning: "Saya tidak minum kopi.", hard: "를 is right too, and 안", not: ["를", "을", "not", "can"] },
     { korean: "동생은 도서관에서 책을 읽고 있어요.", meaning: "Adik saya sedang membaca buku di perpustakaan.", hard: "Another kind of form, and somebody else", not: ["want", "now", "past", "future"] },
@@ -55,6 +58,15 @@ const LINES: Record<MeaningLanguage, Line[]> = {
     { korean: "저녁에 친구한테 편지를 썼어요.", meaning: "Tadi malam saya menulis surat kepada teman.", hard: "에게 is right too", not: ["에게"] },
     { korean: "비가 와서 집에 있었어요.", meaning: "Karena hujan, saya di rumah saja.", hard: "Two verbs, and no word for the time", not: ["now", "future"] },
     { korean: "헐, 진짜 대박!", meaning: "Wah, keren banget!", hard: "An exclamation", isOut: true },
+    { korean: "어제 학교에서 친구를 만났어요.", meaning: "Kemarin saya bertemu teman di sekolah.", hard: "teman sekolah", without: { 에서: ["changes"] } },
+    { korean: "도서관에서 책을 빌렸어요.", meaning: "Saya meminjam buku di perpustakaan.", hard: "buku perpustakaan", without: { 에서: ["changes"] } },
+    { korean: "형이 방을 청소했어요.", meaning: "Kakak saya membersihkan kamar.", hard: "kamar kakak, or the same", without: { 이: ["unclear", "changes"] } },
+    { korean: "친구에게 선물을 줬어요.", meaning: "Saya memberi hadiah kepada teman.", hard: "hadiah teman", without: { 에게: ["changes", "unclear"] } },
+    { korean: "아침에 빵만 먹었어요.", meaning: "Tadi pagi saya hanya makan roti.", hard: "hanya is lost", without: { 만: ["changes"] } },
+    { korean: "저도 커피를 마셔요.", meaning: "Saya juga minum kopi.", hard: "juga is lost", without: { 도: ["changes", "unclear"] } },
+    { korean: "버스로 공항에 가요.", meaning: "Saya pergi ke bandara naik bus.", hard: "Not natural without 로", without: { 로: ["needed"] } },
+    { korean: "어제 우산을 샀어요.", meaning: "Kemarin saya membeli payung.", hard: "People leave out 을", without: { 을: ["same"] } },
+    { korean: "오늘은 집에서 쉬어요.", meaning: "Hari ini saya beristirahat di rumah.", hard: "Two particles", without: { 은: ["same"], 에서: ["needed"] } },
   ],
   en: [
     { korean: "어제 영화를 봤어요.", meaning: "I watched a movie yesterday.", hard: "English" },
@@ -65,7 +77,10 @@ const LINES: Record<MeaningLanguage, Line[]> = {
   ],
 };
 
-const REQUESTS = (Object.entries(LINES) as Array<[MeaningLanguage, Line[]]>).flatMap(([language, lines]) =>
+const isFirst = process.argv.includes("--first");
+const REQUESTS = (Object.entries(LINES) as Array<[MeaningLanguage, Line[]]>)
+  .map(([language, lines]) => [language, isFirst && language === "id" ? lines.filter(({ without }) => without) : lines] as const)
+  .flatMap(([language, lines]) =>
   Array.from({ length: Math.ceil(lines.length / LINES_IN_REQUEST) }, (_, index) => ({
     language,
     lines: lines.slice(index * LINES_IN_REQUEST, (index + 1) * LINES_IN_REQUEST),
@@ -156,8 +171,8 @@ async function countAll() {
   console.log(`When each answer is as long as it can be: $${dollarsOf({ input, output: most }).toFixed(3)}.`);
 }
 
-/** Only an estimate, from the first paid run: about 600 for a line. */
-const answerTokens = (korean: string) => 390 + 45 * wordsOfLine(korean).length;
+/** Only an estimate, from the runs of 033 and a guess for the part about a missing particle. */
+const answerTokens = (korean: string) => 390 + 75 * wordsOfLine(korean).length;
 
 /** The same easy answer for each line, only to see the page. Most of them do not pass, and that is fine. */
 const pretendFetch = (async (_url: string, init: RequestInit) => {
@@ -169,8 +184,8 @@ const pretendFetch = (async (_url: string, init: RequestInit) => {
     fits: !korean!.includes("대박"),
     words: [
       { word: "어제", particles: [] },
-      { word: "역에서", particles: [{ text: "에서", does: "tempat" }] },
-      { word: "우산을", particles: [{ text: "을", does: "yang dibeli" }] },
+      { word: "역에서", particles: [{ text: "에서", does: "tempat", without: "changes", newMeaning: "Payung stasiun." }] },
+      { word: "우산을", particles: [{ text: "을", does: "yang dibeli", without: "same", newMeaning: "" }] },
     ],
     verb: { basicForm: "사다", isAdjective: false, form: "샀어요", kind: "past", means: "sudah membeli" },
     others: [
@@ -197,6 +212,8 @@ async function askAll(isPretend: boolean, limit: number, save: (answers: Saved[]
   let tokens = null as Tokens | null;
   let most = 0;
   let isStopped = false;
+  /** All tasks have about the same length, so the real number of the requests before is better than the guess. */
+  let mostInput = Infinity;
   const claude = new Claude({
     getKey: () => key,
     onUsage: (usage) => (tokens = { input: usage.input_tokens, output: usage.output_tokens }),
@@ -207,7 +224,7 @@ async function askAll(isPretend: boolean, limit: number, save: (answers: Saved[]
   const text = new ClaudeText(
     {
       ask: (question) => {
-        most = mostFor(question);
+        most = Math.min(mostFor(question), dollarsOf({ input: mostInput * 1.2, output: question.maxTokens }));
         if (spent() + most > limit) {
           isStopped = true;
           throw new Error(`Stopped before $${limit.toFixed(2)}.`);
@@ -229,6 +246,9 @@ async function askAll(isPretend: boolean, limit: number, save: (answers: Saved[]
     if (isStopped) {
       console.log(`Stopped before $${limit.toFixed(2)}, after ${saved.length} of ${REQUESTS.length} requests.`);
       break;
+    }
+    if (tokens) {
+      mostInput = Math.max(Number.isFinite(mostInput) ? mostInput : 0, tokens.input);
     }
     saved.push({
       language,
@@ -266,10 +286,17 @@ function showExercise({ alsoRight, basicForm, extra, others, right, words }: Exe
       [right, ...others].map(({ form, kind, means }, index) => [index === 0 ? `**${form}** (the lesson)` : form, kind, means]),
     ),
     ...table(
-      ["Particle", "What it does"],
+      ["Particle", "What it does", "Without it", "Then the line means"],
       [
-        ...words.flatMap(({ particles, text }) => particles.map((one) => [`${text}·${one.text}`, one.does])),
-        [`**${extra.text}** (extra)`, extra.does],
+        ...words.flatMap(({ particles, text }) =>
+          particles.map(({ does, text: particle, without }) => [
+            `${text}·${particle}`,
+            does,
+            without?.kind ?? "not asked",
+            without?.kind === "changes" ? without.newMeaning : "",
+          ]),
+        ),
+        [`**${extra.text}** (extra)`, extra.does, "", ""],
       ],
     ),
     `Right too: ${alsoRight.map((pieces) => pieces.map(({ kind, text }) => (kind === "word" ? ` ${text}` : text)).join("").trim()).join(" / ") || "none"}`,
@@ -287,6 +314,9 @@ const asOfToday = (answer: Record<string, unknown>) => ({
 function showAll(saved: Saved[], title: string): string {
   const out: string[] = [];
   const surprises: string[] = [];
+  const particles: string[] = [];
+  let asExpected = 0;
+  let withParticle = 0;
   let passed = 0;
   let number = 0;
   const parts = saved.flatMap((request, index) => {
@@ -319,6 +349,17 @@ function showAll(saved: Saved[], title: string): string {
           if (wrong.length > 0 || line.isOut) {
             surprises.push(`${number} (${line.isOut ? "not left out" : wrong.join(", ")})`);
           }
+          if (line.without) {
+            withParticle += 1;
+            const others = result.exercise.words
+              .flatMap((word) => word.particles)
+              .flatMap(({ text, without }) => {
+                const kinds = line.without![text];
+                return kinds && without && !kinds.includes(without.kind) ? [`${text} is ${without.kind}, not ${kinds.join(" or ")}`] : [];
+              });
+            asExpected += others.length === 0 ? 1 : 0;
+            particles.push(...others.map((one) => `${number} (${one})`));
+          }
           return [...head, ...showExercise(result.exercise)];
         }
         out.push(`${number} (${"failedCheck" in result ? `check ${result.failedCheck}` : "Claude"})`);
@@ -335,6 +376,7 @@ function showAll(saved: Saved[], title: string): string {
     `${number} of ${COUNT} invented lines, ${TEXT_MODEL}, $${dollars.toFixed(3)} together.`,
     `Can be used: ${passed}. Left out: ${out.join(", ") || "none"}.`,
     `**Against the list of the spec: ${surprises.join(", ") || "nothing"}.**`,
+    `**Without a particle: ${asExpected} of ${withParticle} lines as expected. Others: ${particles.join(", ") || "none"}.**`,
     "",
     ...parts,
   ].join("\n");
@@ -373,6 +415,7 @@ async function main() {
       paid: { type: "boolean" },
       pretend: { type: "boolean" },
       count: { type: "boolean" },
+      first: { type: "boolean" },
       check: { type: "string" },
       most: { type: "string" },
       out: { type: "string" },
@@ -387,7 +430,7 @@ async function main() {
   }
   // All of this comes before anything is paid.
   if (values.paid && (most === null || !values.out)) {
-    throw new Error("Say the most that it may cost and where the result goes: --most 0.15 --out <file.md>");
+    throw new Error("Say the most that it may cost and where the result goes: --most 0.40 --out <file.md>");
   }
   const out = values.out ? checkOut(values.out) : null;
   if (values.paid && !PAID_NAME.test(basename(rawOf(out!)))) {
@@ -436,7 +479,7 @@ async function main() {
         `It can never cost more than $${worst.toFixed(2)}.\n` +
         "To count the tokens, free: npm run try-exercise -- --count\n" +
         "To see the page with pretend answers, free: npm run try-exercise -- --pretend\n" +
-        "To ask Claude: npm run try-exercise -- --paid --most 0.15 --out <file.md>",
+        "To ask Claude: npm run try-exercise -- --paid --most 0.40 --out <file.md>",
     );
     return;
   }

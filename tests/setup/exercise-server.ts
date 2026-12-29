@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import { claudeAnswer } from "./claude.js";
-import { exerciseCase, GOOD_EXERCISES, type ExerciseCase, type WrittenExercise } from "./exercises.js";
+import { exerciseCase, GOOD_EXERCISES, withoutParticles, type ExerciseCase, type WrittenExercise } from "./exercises.js";
 import { createListenServer } from "./listen.js";
 
 const OTHERS: Array<[string, string, string]> = [
@@ -12,12 +12,15 @@ const OTHERS: Array<[string, string, string]> = [
 
 /** "우산을 샀어요." An invented line with two pieces, and one more with `before`. */
 const bought = (word: string, particle: string, name: string, before = "") =>
-  exerciseCase(`${before && `${before} `}${word}${particle} 샀어요.`, `Saya membeli ${name}.`, {
-    words: `${before && `${before} `}${word}|${particle}`,
-    verb: ["사다", "샀어요", "past", "beli"],
-    others: OTHERS,
-    extra: ["에서", "tempat melakukan sesuatu"],
-  });
+  withoutParticles(
+    exerciseCase(`${before && `${before} `}${word}${particle} 샀어요.`, `Saya membeli ${name}.`, {
+      words: `${before && `${before} `}${word}|${particle}`,
+      verb: ["사다", "샀어요", "past", "beli"],
+      others: OTHERS,
+      extra: ["에서", "tempat melakukan sesuatu"],
+    }),
+    "same",
+  );
 
 export const BOUGHT = [
   bought("우산", "을", "payung", "오늘"),

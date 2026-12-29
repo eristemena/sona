@@ -1,11 +1,19 @@
 import type { ExerciseLine } from "../../packages/domain/src/content/exercise.js";
 
+/** `without` and `newMeaning` are not there in an answer from before 034. */
+export interface WrittenParticle {
+  text: string;
+  does: string;
+  without?: string;
+  newMeaning?: string;
+}
+
 /** One line of an answer, as Claude writes it. */
 export interface WrittenExercise {
   number: number;
   firstWord: string;
   fits: boolean;
-  words: Array<{ word: string; particles: Array<{ text: string; does: string }> }>;
+  words: Array<{ word: string; particles: WrittenParticle[] }>;
   verb: { basicForm: string; isAdjective: boolean; form: string; kind: string; means: string };
   others: Array<{ form: string; kind: string; means: string }>;
   extra: { text: string; does: string };
@@ -60,6 +68,16 @@ export function changedExercise(one: ExerciseCase, change: (answer: WrittenExerc
   return copy;
 }
 
+/** The same answer with the part of 034: for each particle in its order "same", or "changes" with the new meaning. */
+export function withoutParticles(one: ExerciseCase, ...kinds: Array<string | [kind: string, newMeaning: string]>): ExerciseCase {
+  return changedExercise(one, ({ words }) => {
+    words.flatMap(({ particles }) => particles).forEach((particle, index) => {
+      const kind = kinds[index]!;
+      [particle.without, particle.newMeaning] = typeof kind === "string" ? [kind, ""] : kind;
+    });
+  });
+}
+
 /** Invented lines with good answers. */
 export const GOOD_EXERCISES = {
   umbrella: exerciseCase("어제 역에서 우산을 샀어요.", "Kemarin saya membeli payung di stasiun.", {
@@ -110,6 +128,16 @@ export const GOOD_EXERCISES = {
       ["마셔야 해요", "must", "harus minum"],
     ],
     extra: ["에서", "tempat melakukan sesuatu"],
+  }),
+  /** Without 에서 it is good Korean, but another friend. */
+  school: exerciseCase("어제 학교에서 친구를 만났어요.", "Kemarin saya bertemu teman di sekolah.", {
+    words: "어제 학교|에서 친구|를",
+    verb: ["만나다", "만났어요", "past", "sudah bertemu"],
+    others: [
+      ["만날 거예요", "future", "akan bertemu"],
+      ["만나고 싶어요", "want", "ingin bertemu"],
+    ],
+    extra: ["에", "menandai tujuan"],
   }),
   onlyBread: exerciseCase(
     "빵만 먹었어요.",

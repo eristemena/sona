@@ -127,6 +127,11 @@ export class SqliteLineExerciseRepository {
         createdAt: Date.now(),
       });
   }
+
+  /** Claude was asked again, and the answer from before stays. */
+  countTry({ id, tries }: SavedAnswer): void {
+    this.database.prepare("UPDATE line_exercises SET tries = ? WHERE id = ?").run(tries + 1, id);
+  }
 }
 
 /** Something that cannot be read does not pass the checks. */

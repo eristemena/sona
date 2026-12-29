@@ -4,38 +4,16 @@ import {
   type Exercise,
   type ExerciseParticle,
   type ExercisePiece,
+  type LineParticle,
   type MarkedLine,
   type NextPiece,
 } from './exercise.js'
+import { findMissing, findOnlyMissing, isEqual, isSameOrder, readWords, type PlacedWord } from './exercise-missing.js'
 import { splitWords } from './build-line.js'
 import { bare, fitsSound } from './particles.js'
 
-/** A word with the particles behind it. A particle at the start of the line has no word. */
-interface PlacedWord {
-  text: string | null
-  particles: string[]
-}
-
 /** What differs in a word: all of it, or only its particles. */
 type Mark = 'word' | 'particles' | null
-
-const isEqual = (a: ExercisePiece, b: ExercisePiece | undefined) => a.kind === b?.kind && a.text === b.text
-const isSameOrder = (a: ExercisePiece[], b: ExercisePiece[]) =>
-  a.length === b.length && a.every((piece, index) => isEqual(piece, b[index]))
-
-function readWords(pieces: ExercisePiece[]): PlacedWord[] {
-  const words: PlacedWord[] = []
-  for (const { kind, text } of pieces) {
-    if (kind === 'word') {
-      words.push({ text, particles: [] })
-    } else if (words.length > 0) {
-      words.at(-1)!.particles.push(text)
-    } else {
-      words.push({ text: null, particles: [text] })
-    }
-  }
-  return words
-}
 
 /** The line of the learner beside the line of the lesson. It never says that something is wrong. */
 export function compareLines(
@@ -45,7 +23,7 @@ export function compareLines(
   form: string | null,
 ): Comparison {
   const lesson = (marks: Mark[] = [], isFormMarked = false) => markLesson(korean, readWords(piecesOf(words)), marks, isFormMarked)
-  const nothing = { mayBeRight: false, yours: null, forms: [], particles: [] }
+  const nothing = { mayBeRight: false, yours: null, forms: [], particles: [], missing: null }
   if (pieces.length === 0 || form === null) {
     return { ...nothing, result: 'shown', lesson: lesson() }
   }
@@ -58,16 +36,43 @@ export function compareLines(
   const mine = readWords(pieces)
   const marks = markWords(mine, readWords(piecesOf(words)))
   const hasExtra = pieces.some(({ kind, text }) => kind === 'particle' && text === extra.text)
-  const isKnownRight = hasRightForm && alsoRight.some((line) => isSameOrder(pieces, line))
   const chosen = others.find((other) => other.form === form)
+  // Sona knows another reason why the lines differ.
+  const isOther = !hasRightForm || hasExtra || !marks.isComplete || !mine.every(soundsRight)
+  const said = hasRightForm && alsoRight.some((line) => isSameOrder(pieces, line)) ? RIGHT_TOO : isOther ? DIFFERS : judge(words, pieces)
   return {
-    result: isKnownRight ? 'right-too' : 'other',
-    mayBeRight: !isKnownRight && hasRightForm && !hasExtra && marks.isComplete && mine.every(soundsRight),
+    ...said,
     yours: markMine(mine, form, korean, marks.mine, !hasRightForm),
     lesson: lesson(marks.lesson, !hasRightForm),
     forms: chosen ? [chosen, right].map(({ form, means }) => ({ form, means })) : [],
     particles: hasExtra ? explainParticles(mine, words, extra) : [],
   }
+}
+
+type Said = Pick<Comparison, 'result' | 'mayBeRight' | 'missing'>
+
+const DIFFERS: Said = { result: 'other', mayBeRight: false, missing: null }
+const MAY_BE_RIGHT: Said = { ...DIFFERS, mayBeRight: true }
+const RIGHT_TOO: Said = { ...DIFFERS, result: 'right-too' }
+
+/** All words and the right form are there. Only the order or the particles differ. */
+function judge(words: Exercise['words'], pieces: ExercisePiece[]): Said {
+  const { hasMoved, missing } = findMissing(words, pieces)
+  if (hasMoved) {
+    return DIFFERS
+  }
+  const only = findOnlyMissing(words, pieces)
+  if (only) {
+    const without = only.without ?? { kind: 'unclear' }
+    return without.kind === 'same' ? RIGHT_TOO : { ...DIFFERS, missing: { text: only.text, ...without } }
+  }
+  const kindOf = ({ without }: LineParticle) => without?.kind ?? 'unclear'
+  const first = (['needed', 'changes', 'unclear'] as const).flatMap((kind) => missing.find((one) => kindOf(one) === kind) ?? [])[0]
+  if (!first) {
+    return MAY_BE_RIGHT
+  }
+  // The new meaning was written for a line that lacks only this one, so it can be false here.
+  return { ...DIFFERS, missing: { text: first.text, kind: kindOf(first) === 'needed' ? 'needed' : 'unclear' } }
 }
 
 /** A word that both lines have is marked when it stands in another place among them. */
@@ -106,7 +111,7 @@ function soundsRight({ particles, text }: PlacedWord): boolean {
 function explainParticles(mine: PlacedWord[], words: Exercise['words'], extra: ExerciseParticle): ExerciseParticle[] {
   const word = mine.find(({ particles }) => particles.includes(extra.text))
   const there = words.find(({ text }) => text === word?.text)?.particles ?? []
-  return [extra, ...there]
+  return [extra, ...there].map(({ does, text }) => ({ text, does }))
 }
 
 const rangeOf = (start: number, end: number, { particles }: PlacedWord, mark: Mark | undefined): MarkedLine['marks'] =>

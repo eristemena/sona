@@ -40,9 +40,24 @@ export interface ExerciseParticle {
   does: string
 }
 
+export const WITHOUT_KINDS = ['same', 'changes', 'needed', 'unclear'] as const
+
+/** What the line says when only this particle is left out. `needed`: it is no natural Korean then. */
+export type WithoutParticle = { kind: 'same' } | WithoutChange
+
+export type WithoutChange =
+  | { kind: 'needed' | 'unclear' }
+  /** The meaning of the whole line then. */
+  | { kind: 'changes'; newMeaning: string }
+
+export interface LineParticle extends ExerciseParticle {
+  /** Null when Claude was never asked for it: the line was prepared before 034. */
+  without: WithoutParticle | null
+}
+
 export interface ExerciseWord {
   text: string
-  particles: ExerciseParticle[]
+  particles: LineParticle[]
 }
 
 export interface VerbForm<Kind = FormKind> {
@@ -89,6 +104,10 @@ export const piecesOf = (words: ExerciseWord[]): ExercisePiece[] =>
     { kind: 'word' as const, text },
     ...particles.map((particle) => ({ kind: 'particle' as const, text: particle.text })),
   ])
+
+/** Claude was asked for each part of it. A line that is not complete can still be used. */
+export const isComplete = ({ words }: Exercise): boolean =>
+  words.every(({ particles }) => particles.every(({ without }) => without !== null))
 
 /** A line on the page before "Check". The answer is nowhere in it. */
 export interface LineToBuild {
@@ -142,6 +161,9 @@ export interface MarkedLine {
   formAt: number
 }
 
+/** The particle that Sona speaks about when the line of the learner lacks one. */
+export type MissingParticle = { text: string } & WithoutChange
+
 export interface Comparison {
   result: 'same' | 'right-too' | 'other' | 'shown'
   /** Sona knows no reason why the line of the learner is not right. */
@@ -153,6 +175,7 @@ export interface Comparison {
   forms: Array<{ form: string; means: string }>
   /** What the particles do, when the extra one is in the line. */
   particles: ExerciseParticle[]
+  missing: MissingParticle | null
 }
 
 export interface CheckedLine<Clip = PlayableReadingAudioAsset> extends Comparison {

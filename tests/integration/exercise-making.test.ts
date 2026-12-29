@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PaidLimitError } from "../../packages/services/src/limits/paid-limit.js";
 import { claudeAnswer, claudeFailure } from "../setup/claude.js";
 import { BOUGHT, createExerciseServer, GOOD_EXERCISES } from "../setup/exercise-server.js";
-import type { ExerciseCase, WrittenExercise } from "../setup/exercises.js";
+import { withoutParticles, type ExerciseCase, type WrittenExercise } from "../setup/exercises.js";
 
 let server: Awaited<ReturnType<typeof createExerciseServer>>;
 beforeEach(async () => {
@@ -20,7 +21,7 @@ const [umbrella, hat] = BOUGHT as [ExerciseCase, ExerciseCase];
 
 describe("what comes to the page", () => {
   it("has the mixed pieces and forms, and nothing of the answer", async () => {
-    server.heardLines([GOOD_EXERCISES.umbrella]);
+    server.heardLines([withoutParticles(GOOD_EXERCISES.umbrella, ["changes", "Kemarin saya membeli payung stasiun."], "same")]);
     const answer = await server.call("build/getRound", { without: [], language: "id" });
     const round = answer.json().result;
     expect(round).toEqual({
@@ -41,7 +42,7 @@ describe("what comes to the page", () => {
     });
     const [{ forms, particles, words }] = round.lines;
     expect([words.length, particles.length, forms.length]).toEqual([3, 3, 3]);
-    for (const secret of [GOOD_EXERCISES.umbrella.korean, "Lesson 1", "lesson:1", ".mp3", "menandai", "akan membeli", "extra"]) {
+    for (const secret of [GOOD_EXERCISES.umbrella.korean, "Lesson 1", "lesson:1", ".mp3", "menandai", "akan membeli", "extra", "without", "changes", "payung stasiun"]) {
       expect(answer.body).not.toContain(secret);
     }
   });
@@ -324,6 +325,120 @@ describe("the request", () => {
     await server.hasMeanings();
     expect(server.asked).toEqual([]);
     expect(server.speak).not.toHaveBeenCalled();
+  });
+});
+
+describe("a line that was prepared before 034", () => {
+  const old = BOUGHT.slice(0, 12).map((one) => {
+    const { answer, ...line } = structuredClone(one);
+    answer.words.forEach(({ particles }) => particles.forEach((particle) => { delete particle.without; delete particle.newMeaning; }));
+    return { ...line, answer };
+  });
+  const [oldUmbrella] = old as [ExerciseCase];
+  /** Saved without the new part, and asked with it from now on. */
+  async function oldLines(cases = [oldUmbrella]) {
+    server.pretend.write = (one) => old.find(({ korean }) => korean === one.korean)!.answer;
+    server.heardLines(cases);
+    for (let done = 0; done < cases.length; done += 5) await server.round();
+    // The rounds above asked some lines again. Now all are as after the first time.
+    run("UPDATE line_exercises SET tries = 1");
+    server.asked.length = 0;
+    BOUGHT.forEach((one) => server.known.set(one.korean, one));
+    server.pretend.write = (one) => one.answer;
+  }
+  const answerOf = () => JSON.parse(server.rows()[0]!.answer);
+  const WITHOUT = { pieces: [{ kind: "word", text: "오늘" }, { kind: "word", text: "우산" }], form: "샀어요" };
+
+  it("is ready, and Today asks nobody", async () => {
+    await oldLines();
+    expect(await server.hasMeanings()).toBe(true);
+    expect(server.asked).toEqual([]);
+  });
+
+  it("is asked once more in a round, and is complete then", async () => {
+    await oldLines();
+    const round = await server.round();
+    expect(server.asked).toEqual([[umbrella.korean]]);
+    expect(server.rows()).toMatchObject([{ tries: 2 }]);
+    expect(answerOf()).toEqual(umbrella.answer);
+    expect(await server.check({ id: idsOf(round)[0], ...WITHOUT })).toMatchObject({ result: "right-too", missing: null });
+    await server.round();
+    expect(server.asked).toHaveLength(1);
+  });
+
+  it("waits behind the new lines and the second tries", async () => {
+    await oldLines(old.slice(0, 5));
+    const refused = BOUGHT[5]!;
+    server.pretend.write = (one) => (one.korean === refused.korean ? { ...one.answer, extra: { text: "을", does: "yang dibeli" } } : one.answer);
+    server.heardLines([refused]);
+    await server.round();
+    // One new line, and four old ones beside it.
+    expect(server.asked[0]).toHaveLength(5);
+    expect(server.asked[0]![0]).toBe(refused.korean);
+    server.heardLines(BOUGHT.slice(6, 9));
+    await server.round();
+    expect(server.asked[1]!.slice(0, 3).sort()).toEqual(BOUGHT.slice(6, 9).map(({ korean }) => korean).sort());
+    expect(server.asked[1]![3]).toBe(refused.korean);
+    expect(server.asked[1]).toHaveLength(5);
+  });
+
+  it.each<[string, (one: ExerciseCase) => WrittenExercise | null]>([
+    ["fails a check", tooNear],
+    ["says that the line does not fit", doesNotFit],
+    ["has another line only", () => null],
+  ])("stays when the new answer %s, and is asked at most two more times", async (_name, write) => {
+    await oldLines();
+    server.pretend.write = (one) => (one.korean === umbrella.korean ? write(one) : one.answer);
+    const before = server.rows()[0]!;
+    server.heardLines([hat]);
+    expect(meaningsOf(await server.round())).toEqual(meanings([umbrella, hat]));
+    const rowOf = () => server.rows().find(({ korean }) => korean === umbrella.korean);
+    expect(rowOf()).toEqual({ ...before, tries: 2 });
+    for (let count = 0; count < 3; count += 1) {
+      // Alone in its request, an answer without it is no answer.
+      expect(meaningsOf(await server.round())).toContain(umbrella.meaning);
+    }
+    expect(rowOf()).toEqual({ ...before, tries: 3 });
+    expect(server.asked.filter((lines) => lines.includes(umbrella.korean))).toHaveLength(2);
+  });
+
+  it("starts the round when Claude cannot be reached, and this is no try", async () => {
+    await oldLines();
+    server.pretend.before = async () => claudeFailure(529);
+    expect((await server.round()).lines).toHaveLength(1);
+    expect(server.rows()).toMatchObject([{ tries: 1 }]);
+  });
+
+  it("starts the round at the limit, and this is no try", async () => {
+    await oldLines();
+    const limited = vi.spyOn(server.services.exerciseService as any, "prepare").mockRejectedValue(new PaidLimitError(60_000));
+    expect((await server.round()).lines).toHaveLength(1);
+    expect(limited).toHaveBeenCalled();
+    expect(server.rows()).toMatchObject([{ tries: 1 }]);
+  });
+
+  it("an answer that is cut off was paid, so it is a try", async () => {
+    await oldLines();
+    server.pretend.before = async () => claudeAnswer({ lines: [] }, "max_tokens");
+    for (let count = 0; count < 4; count += 1) expect((await server.round()).lines).toHaveLength(1);
+    expect(server.asked).toHaveLength(2);
+    expect(server.rows()).toMatchObject([{ tries: 3 }]);
+  });
+
+  it("without a particle it is complete", async () => {
+    const { noParticle } = GOOD_EXERCISES;
+    await server.readyLines([noParticle]);
+    await server.round();
+    expect(server.asked).toEqual([]);
+  });
+
+  it("an open round says that the line changed, when it was prepared again", async () => {
+    await oldLines();
+    server.pretend.before = async () => claudeFailure(529);
+    const [id] = idsOf(await server.round());
+    server.pretend.before = async () => undefined;
+    await server.round();
+    expect(await server.show(id!)).toEqual({ kind: "changed" });
   });
 });
 

@@ -66,12 +66,15 @@ export function ExerciseMessage({
   isError = false,
   isHiddenWhenLow = false,
   more = [],
+  news,
   text,
 }: {
   isError?: boolean
   isHiddenWhenLow?: boolean
   /** Each one is a row on a phone. */
   more?: string[]
+  /** The last row. It is not soft, because it is what the learner did not know. */
+  news?: ReactNode
   text: string
 }) {
   const content = (
@@ -89,6 +92,7 @@ export function ExerciseMessage({
           ))}
         </span>
       ) : null}
+      {news ? <span className="max-tablet:text-[15px]">{news}</span> : null}
     </>
   )
   const box = cn(

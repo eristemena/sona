@@ -717,11 +717,19 @@ From top to bottom:
 | Another line that is right | This is right too. | The underlined parts differ. | "Your line" and "In your lesson" |
 | Another form | Your lesson says it this way. | The underlined parts differ. | Both lines, and what the two forms mean |
 | The extra particle | The same | The same | Both lines, and what the particles do |
-| Another order, or a particle left out | The same | The underlined parts differ. Your line may be right too. Sona cannot tell. | Both lines |
+| Another order | The same | The underlined parts differ. Your line may be right too. Sona cannot tell. | Both lines |
+| A particle at another word | The same | The underlined parts differ. | Both lines |
+| A particle is missing, and the meaning is the same | This is right too. | The underlined parts differ. | Both lines |
+| A particle is missing, and the meaning changes | Your lesson says it this way. | The underlined parts differ. Then in `--ink`: Without 에서 the meaning changes. | Both lines, and under "Your line" what it means now |
+| A particle is missing, and the line is no natural Korean | The same | The underlined parts differ. Then in `--ink`: This line needs 로. | Both lines |
+| A particle is missing, and Sona is not sure | The same | The underlined parts differ. Then in `--ink`: Without 에서 the meaning may change. Sona cannot tell. | Both lines |
 | "Show the line" | This is the line. | | Only the line of the lesson |
 
 - **The mark for a difference** is a line of 4 px in `--ink` under the squares, in both lines, as small as possible. It is not red, not wavy and not a cross.
 - What a form means is in red pen: it translates. What a particle does is normal text: it explains. The learner's own one stands first.
+- **The sentence about a missing particle** comes last. It is in `--ink`, because it is the news. The particle in it is Gowun Batang, bold. On a phone each text starts on its own row, up to four rows.
+- **"Now it means"** stands directly under the paper of "Your line", only when the meaning changes. The label is 15 px, `--soft`. The meaning follows 10 px after it in red pen, and its second row starts under the label. It is 28 px, below 390 px wide 26 px. From 641 px it is 34 px, or 28 px when this meaning or the one at the top has more than 45 letters. So it is never larger than the meaning at the top. It is never cut, and it has at most 90 letters.
+- In a low window nothing gets smaller or hidden. "Break it down" goes out of view first, then the line of the lesson. The learner's line and what it means now stay in view.
 - The voice says the line of the lesson once, with the yellow word there. Yellow is never on the learner's line.
 - **"Break it down"** stands under the lines, beside "from A rainy day". It opens under the button, and the sheet scrolls so that the line of the lesson stands at the top. "Next line" closes it.
 

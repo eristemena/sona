@@ -9,6 +9,7 @@ import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 import { lessonAddress } from '../../lib/address'
 import { useBreakdownKey } from '../../lib/use-exercise-keys'
 import { useLineBreakdown } from '../../lib/use-line-breakdown'
+import { cn } from '../../lib/utils'
 import { LineBreakdown } from '../reading/line-breakdown'
 import { KoreanText } from '../ui/korean-text'
 import { MeaningText } from '../ui/meaning-text'
@@ -33,7 +34,7 @@ interface LineAnswerProps {
 
 /** After "Check": the line of the lesson, the own line when it differs, what the parts say, and the way to more. */
 export function LineAnswer({ answer, language, meaning, onMeaning, onRead, onRemove, paper, scrollRef, spoken }: LineAnswerProps) {
-  const { blockId, breakdown: saved, contentItemId, forms, lesson, lessonTitle, particles, yours } = answer
+  const { blockId, breakdown: saved, contentItemId, forms, lesson, lessonTitle, missing, particles, yours } = answer
   const lessonRef = useRef<HTMLDivElement | null>(null)
   const blocks = useMemo(
     () => [{ id: blockId, korean: lesson.text, translation: meaning, ...(saved ? { breakdown: saved } : {}) }],
@@ -66,6 +67,13 @@ export function LineAnswer({ answer, language, meaning, onMeaning, onRead, onRem
         <>
           <LineName className="mt-1 tablet:mt-0">Your line</LineName>
           <WrittenLine className={LINE_ROWS} line={yours} name="yours" paper={single} />
+          {missing?.kind === 'changes' ? (
+            <NewMeaning
+              isLong={Math.max(meaning.length, missing.newMeaning.length) > 45}
+              language={language}
+              text={missing.newMeaning}
+            />
+          ) : null}
         </>
       ) : null}
       <div ref={lessonRef}>
@@ -121,6 +129,22 @@ const PART = 'whitespace-nowrap font-ko text-[20px] font-bold leading-[1.3] tabl
 export const LineName = ({ children, className }: { children: ReactNode; className: string }) => (
   <p className={`mb-1.5 text-[15px] font-semibold ${className}`}>{children}</p>
 )
+
+/** What the line of the learner says. It is never larger than the meaning at the top. */
+function NewMeaning({ isLong, language, text }: { isLong: boolean; language: MeaningLanguage; text: string }) {
+  return (
+    <p
+      className={cn('mt-2 text-[28px] leading-[1.1] max-[389px]:text-[26px] tablet:mt-2.5', !isLong && 'tablet:text-[34px]')}
+      data-part="new-meaning"
+    >
+      {/* With the space in it, the text starts 10 px after the label. */}
+      <span className="mr-1.5 text-[15px] text-(--soft)">{'Now it means '}</span>
+      <span className="pen">
+        <MeaningText language={language}>{text}</MeaningText>
+      </span>
+    </p>
+  )
+}
 
 /** Korean on the left, and what it says on the right. */
 const PartList = ({ children, name }: { children: ReactNode; name: string }) => (

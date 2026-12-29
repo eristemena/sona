@@ -105,7 +105,7 @@ The owner sees a meaning, places pieces, chooses a form, and sees the own line a
 6. **Given** another order that Claude listed, **When** the owner taps "Check", **Then** "This is right too." stands there, with both lines and the underlined words.
 7. **Given** another form, **When** the owner taps "Check", **Then** both lines stand there, and what both forms mean.
 8. **Given** the extra particle in the line, **When** the owner taps "Check", **Then** both lines stand there, and what both particles do.
-9. **Given** a particle that is left out and that Claude did not list, **When** the owner taps "Check", **Then** the text ends with "Your line may be right too. Sona cannot tell."
+9. **Given** a particle that is left out and that Claude did not list, **When** the owner taps "Check", **Then** the text ends with "Your line may be right too. Sona cannot tell." **Changed by [034](../034-missing-particle/spec.md):** Sona now says what the missing particle does.
 
 ---
 

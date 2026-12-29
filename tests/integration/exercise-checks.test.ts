@@ -7,6 +7,7 @@ import {
   changedExercise,
   exerciseCase,
   GOOD_EXERCISES,
+  withoutParticles,
   type ExerciseCase,
   type WrittenExercise,
 } from "../setup/exercises.js";
@@ -64,8 +65,8 @@ describe("a good answer", () => {
       exercise: {
         words: [
           { text: "어제", particles: [] },
-          { text: "역", particles: [{ text: "에서", does: "menandai bagian ini" }] },
-          { text: "우산", particles: [{ text: "을", does: "menandai bagian ini" }] },
+          { text: "역", particles: [{ text: "에서", does: "menandai bagian ini", without: null }] },
+          { text: "우산", particles: [{ text: "을", does: "menandai bagian ini", without: null }] },
         ],
         basicForm: "사다",
         right: { form: "샀어요", kind: "past", means: "sudah membeli" },
@@ -355,6 +356,85 @@ describe("check 8: the short texts", () => {
         answer.words.forEach(({ particles }) => particles.forEach((one) => (one.does = "marks")));
       }),
     ).toBe(8);
+  });
+});
+
+describe("what a line says without one of its particles", () => {
+  const SCHOOL = "Kemarin saya bertemu teman sekolah.";
+  const good = withoutParticles(GOOD_EXERCISES.school, ["changes", SCHOOL], "same");
+  const read = (one: ExerciseCase) => {
+    const result = check(one);
+    if (!("exercise" in result)) throw new Error(JSON.stringify(result));
+    const { alsoRight, words } = result.exercise;
+    return {
+      without: words.flatMap(({ particles }) => particles.map(({ without }) => without)),
+      alsoRight: alsoRight.map((pieces) => pieces.map(({ text }) => text).join(" ")),
+    };
+  };
+  const SAME = { kind: "same" };
+  const UNCLEAR = { kind: "unclear" };
+  const CHANGES = { kind: "changes", newMeaning: SCHOOL };
+
+  it("is there for each particle", () => {
+    expect(read(good).without).toEqual([CHANGES, SAME]);
+    expect(read(withoutParticles(GOOD_EXERCISES.school, "needed", "unclear")).without).toEqual([{ kind: "needed" }, UNCLEAR]);
+  });
+
+  it("is not known in an answer from before, and the line stays usable", () => {
+    expect(read(GOOD_EXERCISES.school).without).toEqual([null, null]);
+  });
+
+  it("all else of the exercise is the same as without this part", () => {
+    const strip = (one: ExerciseCase) =>
+      JSON.parse(JSON.stringify(check(one), (key, value) => (key === "without" ? undefined : value)));
+    expect(strip(good)).toEqual(strip(GOOD_EXERCISES.school));
+  });
+
+  it.each<[string, string, unknown]>([
+    ["a kind that is not in the list", "perhaps", ""],
+    ["no text", "changes", " "],
+    ["a text that is no text", "changes", 3],
+    ["the wrong language", "changes", "Yesterday I met a friend from the school."],
+    ["Korean in the text", "changes", "Kemarin saya bertemu 학교 친구."],
+    ["a text of 91 letters", "changes", "a".repeat(91)],
+    ["the meaning of the line", "changes", "kemarin saya bertemu teman di sekolah"],
+  ])("one mistake makes only this particle unclear: %s", (_name, kind, newMeaning) => {
+    const one = changedExercise(good, ({ words }) => Object.assign(words[1]!.particles[0]!, { without: kind, newMeaning }));
+    expect(read(one).without).toEqual([UNCLEAR, SAME]);
+  });
+
+  it("a text of 90 letters is fine, and one beside another kind does not count", () => {
+    expect(read(withoutParticles(GOOD_EXERCISES.school, ["changes", "a".repeat(90)], ["same", SCHOOL])).without).toEqual([
+      { kind: "changes", newMeaning: "a".repeat(90) },
+      SAME,
+    ]);
+  });
+
+  const withAlso = (one: ExerciseCase, ...lines: string[]) => read(changedExercise(one, (answer) => (answer.alsoRight = lines)));
+
+  it.each(["changes", "needed"])("believes neither when the line without it is right too, but the kind is %s", (kind) => {
+    const one = withoutParticles(GOOD_EXERCISES.school, [kind, SCHOOL], "same");
+    expect(withAlso(one, "어제 학교 친구를 만났어요.", "학교에서 어제 친구를 만났어요.")).toEqual({
+      without: [UNCLEAR, SAME],
+      alsoRight: ["학교 에서 어제 친구 를"],
+    });
+  });
+
+  it("another line that leaves out such a particle is only taken out", () => {
+    expect(withAlso(good, "친구를 어제 학교 만났어요.", "어제 학교 친구 만났어요.")).toEqual({ without: [CHANGES, SAME], alsoRight: [] });
+  });
+
+  it("a line without the whole word, or without another particle, stays", () => {
+    expect(withAlso(good, "어제 친구를 만났어요.", "친구 학교에서 어제 만났어요.")).toEqual({
+      without: [CHANGES, SAME],
+      alsoRight: ["어제 친구 를", "친구 학교 에서 어제"],
+    });
+  });
+
+  it("lines without a particle stay when the kind is same, unclear or not known", () => {
+    for (const one of [GOOD_EXERCISES.school, withoutParticles(GOOD_EXERCISES.school, "same", "same"), withoutParticles(GOOD_EXERCISES.school, "unclear", "same")]) {
+      expect(withAlso(one, "어제 학교 친구를 만났어요.").alsoRight).toEqual(["어제 학교 친구 를"]);
+    }
   });
 });
 

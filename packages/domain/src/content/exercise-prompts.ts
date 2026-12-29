@@ -1,6 +1,6 @@
 import { wordsOfLine } from './breakdown.js'
-import type { LineToPrepare } from './exercise.js'
-import { EXTRA_PARTICLES } from './exercise-checks.js'
+import { WITHOUT_KINDS, type LineToPrepare } from './exercise.js'
+import { EXTRA_PARTICLES, LONGEST_NEW_MEANING } from './exercise-checks.js'
 import { FORM_KINDS, OTHER_KINDS, signsOf, type OtherKind } from './exercise-forms.js'
 import { INDONESIAN_STYLE, LANGUAGE_NAMES, type MeaningLanguage } from './meaning-language.js'
 
@@ -31,6 +31,13 @@ export function buildExerciseSystemPrompt(language: MeaningLanguage): string {
 - particles are the ones at its end, in their order: 에서 and 는 for 역에서는, 에 for 3시에. A word without a particle has an empty list. A verb in the middle, such as 와서, is one word, and its ending is no particle.
 - 안 and 못 before the verb are words of their own.
 - does says in a few words what this particle does in this line.`,
+    `without: for each particle in words, what happens when only this one is left out and all else of the line stays. Read that line alone, as somebody in Korea who never saw the particle.
+- same: natural, and it says the same: 국수 먹었어요 for 국수를 먹었어요.
+- changes: good Korean, but it says something else. Often two nouns then stand side by side, and the first one describes the second one: 시장 국수 are noodles of the market. Also when "only" or "also" is lost: 물 마셨어요 for 물만 마셨어요, 누나 왔어요 for 누나도 왔어요.
+- needed: not natural Korean, nobody says it: 칼 빵을 잘라요 for 칼로 빵을 잘라요.
+- unclear: you are not sure, or both readings are natural, the same meaning and another one: 동생 문을 열어요 can say that the sibling opens the door, and that somebody opens the door of the sibling. 저 before a noun can also say "that": 저 가방을 샀어요 for 저는 가방을 샀어요.
+- same where the meaning can change is the worst mistake here. Between same and another kind, take unclear. A line in alsoRight never lacks a particle that is changes or needed.
+newMeaning: only with changes, the meaning of the whole line without this particle, as one sentence in ${name} in the way the meaning of the line is written, at most ${LONGEST_NEW_MEANING} letters, without Korean and without an explanation. Else empty.`,
     `verb: the last verb or adjective, with everything that belongs to its form, as it is written: 살 거예요, 살 수 있어요, 사고 있어요.
 - basicForm is its dictionary form with 다, only of the main verb: 사다.
 - kind: ${OTHER_KINDS.map((kind) => `${kind} (${FORMS[kind]})`).join(', ')}, always also in the formal and the casual way. All else is other: 사세요, 살까요, 사네요, 사고 있어요, 사고 싶었어요, 살 수 없어요.
@@ -71,7 +78,7 @@ const toOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /** An answer that is cut off is lost, and it was paid. */
 export const mostExerciseTokens = (lines: LineToPrepare[]): number =>
-  lines.reduce((sum, { korean }) => sum + 350 + 100 * wordsOfLine(korean).length, 600)
+  lines.reduce((sum, { korean }) => sum + 350 + 170 * wordsOfLine(korean).length, 600)
 
 const TEXT = { type: 'string' }
 const YES_NO = { type: 'boolean' }
@@ -84,6 +91,12 @@ const objectOf = (properties: Record<string, unknown>) => ({
 })
 const listOf = (items: Record<string, unknown>) => ({ type: 'array', items })
 const PARTICLE = objectOf({ text: TEXT, does: TEXT })
+const LINE_PARTICLE = objectOf({
+  text: TEXT,
+  does: TEXT,
+  without: { type: 'string', enum: WITHOUT_KINDS },
+  newMeaning: TEXT,
+})
 
 /** The form of the answer. */
 export const EXERCISE_ANSWER: Record<string, unknown> = objectOf({
@@ -92,7 +105,7 @@ export const EXERCISE_ANSWER: Record<string, unknown> = objectOf({
       number: { type: 'integer' },
       firstWord: TEXT,
       fits: YES_NO,
-      words: listOf(objectOf({ word: TEXT, particles: listOf(PARTICLE) })),
+      words: listOf(objectOf({ word: TEXT, particles: listOf(LINE_PARTICLE) })),
       verb: objectOf({
         basicForm: TEXT,
         isAdjective: YES_NO,
@@ -117,11 +130,13 @@ interface ExampleTexts {
   meaning: string
   /** Of the particles, in the order of the line. The last one is the extra one. */
   does: string[]
+  /** What the line says without its first particle, when this is another thing. */
+  newMeaning?: string
   /** Of the right form, and of the two others. */
   means: [string, string, string]
 }
 
-const noodles = (language: MeaningLanguage, { does, meaning, means }: ExampleTexts): Example => ({
+const noodles = (language: MeaningLanguage, { does, meaning, means, newMeaning }: ExampleTexts): Example => ({
   korean: '어제 시장에서 국수를 먹었어요.',
   meaning,
   language,
@@ -131,8 +146,8 @@ const noodles = (language: MeaningLanguage, { does, meaning, means }: ExampleTex
     fits: true,
     words: [
       { word: '어제', particles: [] },
-      { word: '시장에서', particles: [{ text: '에서', does: does[0] }] },
-      { word: '국수를', particles: [{ text: '를', does: does[1] }] },
+      { word: '시장에서', particles: [{ text: '에서', does: does[0], without: 'changes', newMeaning }] },
+      { word: '국수를', particles: [{ text: '를', does: does[1], without: 'same', newMeaning: '' }] },
     ],
     verb: { basicForm: '먹다', isAdjective: false, form: '먹었어요', kind: 'past', means: means[0] },
     others: [
@@ -153,8 +168,8 @@ const door = (language: MeaningLanguage, { does, meaning, means }: ExampleTexts)
     firstWord: '동생이',
     fits: true,
     words: [
-      { word: '동생이', particles: [{ text: '이', does: does[0] }] },
-      { word: '문을', particles: [{ text: '을', does: does[1] }] },
+      { word: '동생이', particles: [{ text: '이', does: does[0], without: 'unclear', newMeaning: '' }] },
+      { word: '문을', particles: [{ text: '을', does: does[1], without: 'same', newMeaning: '' }] },
     ],
     verb: { basicForm: '열다', isAdjective: false, form: '열어요', kind: 'now', means: means[0] },
     others: [
@@ -171,6 +186,7 @@ export const EXERCISE_EXAMPLES: Record<MeaningLanguage, Example[]> = {
   id: [
     noodles('id', {
       meaning: 'Kemarin saya makan mi di pasar.',
+      newMeaning: 'Kemarin saya makan mi pasar.',
       does: ['tempat melakukan sesuatu', 'apa yang dimakan', 'tujuan atau waktu'],
       means: ['sudah makan', 'akan makan', 'ingin makan'],
     }),
@@ -183,6 +199,7 @@ export const EXERCISE_EXAMPLES: Record<MeaningLanguage, Example[]> = {
   en: [
     noodles('en', {
       meaning: 'Yesterday I ate noodles at the market.',
+      newMeaning: 'Yesterday I ate market noodles.',
       does: ['the place where you do it', 'what somebody eats', 'where to, or when'],
       means: ['ate', 'will eat', 'want to eat'],
     }),

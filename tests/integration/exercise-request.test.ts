@@ -5,6 +5,12 @@ import { ClaudeText } from "../../packages/services/src/providers/claude-text.js
 import { CLAUDE_KEY, claudeAnswer, pretendClaude } from "../setup/claude.js";
 import { GOOD_EXERCISES } from "../setup/exercises.js";
 
+/** The new lines of the paid test. */
+const TEST_LINES = [
+  "어제 학교에서 친구를 만났어요.", "도서관에서 책을 빌렸어요.", "형이 방을 청소했어요.", "친구에게 선물을 줬어요.", "아침에 빵만 먹었어요.",
+  "저도 커피를 마셔요.", "버스로 공항에 가요.", "어제 우산을 샀어요.", "저는 매일 학교에 가요.", "오늘은 집에서 쉬어요.",
+].map((korean) => ({ korean }));
+
 const LINES = [
   { korean: "어제 역에서 우산을 샀어요.", meaning: "Kemarin saya membeli payung di stasiun." },
   { korean: "“모자를\n샀어요.”", meaning: "Saya\nmembeli topi." },
@@ -68,12 +74,28 @@ describe("what Claude gets to prepare lines", () => {
   });
 
   it.each([
-    [1, "어제 역에서 우산을 샀어요.", 1_350],
-    [5, "어제 역에서 우산을 샀어요.", 4_350],
-    [5, "저는 어제 또 동생하고 큰 시장에서 우산을 샀어요.", 6_350],
+    [1, "어제 역에서 우산을 샀어요.", 1_630],
+    [5, "어제 역에서 우산을 샀어요.", 5_750],
+    [5, "저는 어제 또 동생하고 큰 시장에서 우산을 샀어요.", 9_150],
   ])("the longest answer for %i lines such as %s is %i tokens", async (count, korean, most) => {
     const lines = Array.from({ length: count }, () => ({ korean, meaning: "Kemarin." }));
     expect((await ask(lines)).maxTokens).toBe(most);
+  });
+
+  it("asks what the line says without each particle, and has another line for the hard case", async () => {
+    const { schema, system } = await ask();
+    const { extra, words } = schema.properties.lines.items.properties;
+    const particle = words.items.properties.particles.items;
+    expect(particle.required).toEqual(["text", "does", "without", "newMeaning"]);
+    expect(particle.properties.without.enum).toEqual(["same", "changes", "needed", "unclear"]);
+    expect(extra.required).toEqual(["text", "does"]);
+    expect(system).toContain('"without":"changes","newMeaning":"Kemarin saya makan mi pasar."');
+    expect(system).toContain('"without":"unclear"');
+    expect(system).toContain("저 가방을 샀어요");
+    // A line of the paid test in the task would make the test worth nothing.
+    for (const { korean } of TEST_LINES) {
+      expect(system).not.toContain(korean.replace(".", ""));
+    }
   });
 
   it("the other forms can only have the seven kinds", async () => {

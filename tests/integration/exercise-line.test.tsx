@@ -7,7 +7,7 @@ import { PieceButtons } from "../../apps/renderer/components/exercise/piece-butt
 import { startPieces } from "../../apps/renderer/lib/exercise-pieces.js";
 import { endAway, wait } from "../setup/away.js";
 import { exerciseOf, FIVE, lineToBuild, openBuild, roundToBuild, UMBRELLA } from "../setup/build-page.js";
-import { exerciseCase } from "../setup/exercises.js";
+import { exerciseCase, GOOD_EXERCISES, withoutParticles } from "../setup/exercises.js";
 import { endPretendServer } from "../setup/pretend-server.js";
 
 afterEach(() => {
@@ -202,6 +202,61 @@ describe("Check", () => {
     await page.choose("샀어요");
     await page.check();
     expect(page.message()).toBe(`Your lesson says it this way.${DIFFER} ${MAY}`);
+  });
+
+  describe("a particle is missing", () => {
+    const NEW = "Kemarin saya bertemu teman sekolah.";
+    const { school } = GOOD_EXERCISES;
+    const without = async (kinds: Parameters<typeof withoutParticles>[1][], pieces = ["어제", "학교", "친구", "를"], line = school) => {
+      const page = await openBuild({ cases: [kinds.length > 0 ? withoutParticles(line, ...kinds) : line] });
+      await page.tap(...pieces);
+      await page.choose("만났어요");
+      await page.check();
+      return page;
+    };
+    const newMeaning = () => document.querySelector("[data-part=new-meaning]");
+
+    it("the meaning changes: a sentence, and under the own line what it means now", async () => {
+      const page = await without([["changes", NEW], "same"]);
+      expect(page.message()).toBe(`Your lesson says it this way.${DIFFER}Without 에서 the meaning changes.`);
+      expect(screen.getByText("에서", { selector: "[data-part=message] span" })).toHaveAttribute("lang", "ko");
+      expect(newMeaning()).toHaveTextContent(`Now it means ${NEW}`);
+      expect(screen.getByText(NEW).closest(".pen")).not.toBeNull();
+      expect(screen.getByText(NEW).closest("[lang]")).toHaveAttribute("lang", "id");
+      expect(screen.getByText("Now it means").closest(".pen")).toBeNull();
+      // Directly between the own line and the name of the other one, and not read out twice.
+      expect(newMeaning()!.previousElementSibling).toHaveAttribute("data-line", "yours");
+      expect(newMeaning()!.nextElementSibling).toHaveTextContent(/^In your lesson/);
+      expect(newMeaning()!.closest("[role=status]")).toBeNull();
+      expect(document.querySelector("main")!.textContent).not.toMatch(/wrong|mistake|bad|correct/i);
+    });
+
+    it("is smaller when one of the two meanings is long", async () => {
+      await without([["changes", NEW], "same"]);
+      expect(newMeaning()).toHaveClass("tablet:text-[34px]");
+      cleanup();
+      await without([["changes", `${NEW} Dan lagi.`.padEnd(46, "a")], "same"]);
+      expect(newMeaning()).not.toHaveClass("tablet:text-[34px]");
+    });
+
+    it.each<[string, Parameters<typeof withoutParticles>[1][], string]>([
+      ["it is needed", ["needed", "same"], "This line needs 에서."],
+      ["it is unclear", ["unclear", "same"], "Without 에서 the meaning may change. Sona cannot tell."],
+      ["the line was prepared before", [], "Without 에서 the meaning may change. Sona cannot tell."],
+    ])("%s: only a sentence", async (_name, kinds, sentence) => {
+      const page = await without(kinds);
+      expect(page.message()).toBe(`Your lesson says it this way.${DIFFER}${sentence}`);
+      expect(newMeaning()).toBeNull();
+    });
+
+    it("the same meaning is right too, and a particle at another word only differs", async () => {
+      const page = await without([["changes", NEW], "same"], ["어제", "학교", "에서", "친구"]);
+      expect(page.message()).toBe(`This is right too.${DIFFER}`);
+      cleanup();
+      const other = await without([["changes", NEW], "same"], ["어제", "학교", "를", "친구", "에서"]);
+      expect(other.message()).toBe(`Your lesson says it this way.${DIFFER}`);
+      expect(newMeaning()).toBeNull();
+    });
   });
 
   it("never says that a line is wrong", async () => {

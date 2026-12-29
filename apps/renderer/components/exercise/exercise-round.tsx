@@ -1,8 +1,8 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 
-import type { CheckedLine, ExerciseRound as Round } from '@sona/domain/content/exercise'
+import type { CheckedLine, ExerciseRound as Round, MissingParticle } from '@sona/domain/content/exercise'
 
 import { placedPieces } from '../../lib/exercise-pieces'
 import { useExerciseFocus, useExerciseKeys } from '../../lib/use-exercise-keys'
@@ -160,7 +160,7 @@ function Message({ now: { failure, step, voice } }: { now: ExerciseSteps }) {
   return <ExerciseMessage {...describe(step.answer)} />
 }
 
-function describe({ mayBeRight, result }: CheckedLine): { text: string; more?: string[] } {
+function describe({ mayBeRight, missing, result }: CheckedLine): { text: string; more?: string[]; news?: ReactNode } {
   const differ = 'The underlined parts differ.'
   switch (result) {
     case 'shown':
@@ -173,7 +173,24 @@ function describe({ mayBeRight, result }: CheckedLine): { text: string; more?: s
       return {
         text: 'Your lesson says it this way.',
         more: mayBeRight ? [differ, 'Your line may be right too. Sona cannot tell.'] : [differ],
+        news: missing && sayMissing(missing),
       }
+  }
+}
+
+function sayMissing({ kind, text }: MissingParticle): ReactNode {
+  const particle = (
+    <span className="font-ko font-bold" lang="ko">
+      {text}
+    </span>
+  )
+  switch (kind) {
+    case 'changes':
+      return <>Without {particle} the meaning changes.</>
+    case 'needed':
+      return <>This line needs {particle}.</>
+    case 'unclear':
+      return <>Without {particle} the meaning may change. Sona cannot tell.</>
   }
 }
 

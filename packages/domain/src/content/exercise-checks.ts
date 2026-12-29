@@ -2,12 +2,15 @@ import { wordsOfLine } from './breakdown.js'
 import {
   MOST_PIECES,
   piecesOf,
+  WITHOUT_KINDS,
   type Exercise,
   type ExerciseLine,
   type ExerciseParticle,
   type ExercisePiece,
   type ExerciseWord,
+  type LineParticle,
   type VerbForm,
+  type WithoutParticle,
 } from './exercise.js'
 import {
   canTellApart,
@@ -18,12 +21,14 @@ import {
   type FormKind,
   type OtherKind,
 } from './exercise-forms.js'
+import { findMissing, findOnlyMissing } from './exercise-missing.js'
 import { hasKorean } from './korean-text.js'
 import { isWrongLanguage, type MeaningLanguage } from './meaning-language.js'
 import { bare, fitsSound } from './particles.js'
 
 const LONGEST_TEXT = 40
 const MOST_ALSO_RIGHT = 6
+export const LONGEST_NEW_MEANING = 90
 
 /** `fits: false` is what Claude said. A failed check is what Sona found. */
 export type ExerciseResult = { exercise: Exercise } | { fits: false } | { failedCheck: number }
@@ -58,26 +63,27 @@ function must(condition: boolean, number: number): asserts condition {
 
 function check(line: ExerciseLine, written: WrittenAnswer): Exercise {
   const { extra, others, verb } = written
-  const words = checkPieces(line.korean, written.words, verb.form)
+  const words = checkPieces(line, written.words, verb.form)
   checkForms(line, written)
   checkExtra(words, extra.text, verb)
-  const alsoRight = checkAlsoRight(words, written)
+  const agreed = keepAgreed(words, checkAlsoRight(words, written))
   checkTexts(
     [verb, ...others].map(({ means }) => means).concat([...words.flatMap(({ particles }) => particles), extra].map(({ does }) => does)),
     line.language,
   )
   return {
-    words,
+    words: agreed.words,
     basicForm: verb.basicForm,
     right: { form: verb.form, kind: verb.kind, means: verb.means },
     others,
     extra,
-    alsoRight,
+    alsoRight: agreed.alsoRight.slice(0, MOST_ALSO_RIGHT),
   }
 }
 
 /** Checks 1 to 3: the pieces and the verb are the line, the particles fit, and there is a key for each piece. */
-function checkPieces(korean: string, written: WrittenAnswer['words'], form: string): ExerciseWord[] {
+function checkPieces(line: ExerciseLine, written: WrittenAnswer['words'], form: string): ExerciseWord[] {
+  const { korean } = line
   const inLine = wordsOfLine(korean)
   const ofForm = wordsOfLine(form)
   must(ofForm.length > 0 && inLine.slice(written.length).join(' ') === ofForm.join(' '), 1)
@@ -86,7 +92,14 @@ function checkPieces(korean: string, written: WrittenAnswer['words'], form: stri
     const end = particles.map((one) => one.text).join('')
     // Claude writes 역에서 or only 역 beside 에서. The line says which one it is.
     must(text.endsWith(end) && (word === text || word + end === text), 1)
-    return { text: text.slice(0, text.length - end.length), particles }
+    return {
+      text: text.slice(0, text.length - end.length),
+      particles: particles.map(({ does, newMeaning, text, without }) => ({
+        text,
+        does,
+        without: without === undefined ? null : readWithout(line, without, newMeaning),
+      })),
+    }
   })
   must(words.every(({ particles, text }) => [text, ...particles.map((one) => one.text)].every((one) => bare(one) !== '')), 1)
 
@@ -100,6 +113,22 @@ function checkPieces(korean: string, written: WrittenAnswer['words'], form: stri
   const count = piecesOf(words).length
   must(count >= 1 && count <= MOST_PIECES, 3)
   return words
+}
+
+/** No check that leaves the line out: a mistake here only means that Sona does not know what this one particle does. */
+function readWithout({ language, meaning }: ExerciseLine, kind: unknown, written: unknown): WithoutParticle {
+  if (kind !== 'changes') {
+    const known = WITHOUT_KINDS.find((one) => one === kind)
+    return { kind: known === 'same' || known === 'needed' ? known : 'unclear' }
+  }
+  const newMeaning = typeof written === 'string' ? cleanText(written) : ''
+  const isGood =
+    newMeaning !== '' &&
+    newMeaning.length <= LONGEST_NEW_MEANING &&
+    !hasKorean(newMeaning) &&
+    !isWrongLanguage(newMeaning, language) &&
+    bare(newMeaning).toLowerCase() !== bare(meaning).toLowerCase()
+  return isGood ? { kind, newMeaning } : { kind: 'unclear' }
 }
 
 /** Checks 4 and 5: three real forms of the same verb, and the meaning says which one is asked. */
@@ -177,7 +206,23 @@ function checkAlsoRight(words: ExerciseWord[], { alsoRight, extra, others, verb 
       found.push(built)
     }
   }
-  return found.slice(0, MOST_ALSO_RIGHT)
+  return found
+}
+
+/**
+ * Claude says two times what happens without a particle: with its kind, and with the lines that are right too. When the
+ * two do not agree, Sona believes neither.
+ */
+function keepAgreed(words: ExerciseWord[], alsoRight: ExercisePiece[][]) {
+  const isNeeded = (one: LineParticle | null) => one?.without?.kind === 'changes' || one?.without?.kind === 'needed'
+  const unclear = alsoRight.map((line) => findOnlyMissing(words, line)).filter(isNeeded)
+  return {
+    words: words.map(({ particles, text }) => ({
+      text,
+      particles: particles.map((one) => (unclear.includes(one) ? { ...one, without: { kind: 'unclear' as const } } : one)),
+    })),
+    alsoRight: alsoRight.filter((line) => !findMissing(words, line).missing.some(isNeeded)),
+  }
 }
 
 const namesOf = (pieces: ExercisePiece[]) => pieces.map(({ kind, text }) => `${kind} ${text}`).join('|')
@@ -226,9 +271,15 @@ export function findExerciseAnswers(korean: string[], answer: Record<string, unk
   })
 }
 
+/** `without` is undefined in an answer from before 034. */
+interface WrittenParticle extends ExerciseParticle {
+  without: unknown
+  newMeaning: unknown
+}
+
 /** An answer in the right form. Nothing in it is checked. */
 interface WrittenAnswer {
-  words: Array<{ word: string; particles: ExerciseParticle[] }>
+  words: Array<{ word: string; particles: WrittenParticle[] }>
   verb: VerbForm & { basicForm: string; isAdjective: boolean }
   others: VerbForm<OtherKind>[]
   extra: ExerciseParticle
@@ -245,7 +296,7 @@ function readAnswer(answer: unknown): WrittenAnswer | null {
   return {
     words: readList(fields.words).map((one) => {
       const { particles, word } = readObject(one)
-      return { word: readText(word), particles: readList(particles).map(readParticle) }
+      return { word: readText(word), particles: readList(particles).map(readLineParticle) }
     }),
     verb: {
       ...readForm<FormKind>(verb, FORM_KINDS),
@@ -261,6 +312,11 @@ function readAnswer(answer: unknown): WrittenAnswer | null {
 function readParticle(value: unknown): ExerciseParticle {
   const { does, text } = readObject(value)
   return { text: readText(text), does: readText(does) }
+}
+
+function readLineParticle(value: unknown): WrittenParticle {
+  const { newMeaning, without } = readObject(value)
+  return { ...readParticle(value), without, newMeaning }
 }
 
 function readForm<Kind extends FormKind>(value: unknown, kinds: readonly Kind[]): VerbForm<Kind> {
@@ -282,8 +338,10 @@ function readList(value: unknown): unknown[] {
 
 function readText(value: unknown): string {
   must(typeof value === 'string', 0)
-  return value.normalize('NFC').replace(/\s+/g, ' ').trim()
+  return cleanText(value)
 }
+
+const cleanText = (text: string) => text.normalize('NFC').replace(/\s+/g, ' ').trim()
 
 function readYesNo(value: unknown): boolean {
   must(typeof value === 'boolean', 0)
