@@ -239,7 +239,7 @@ Sona checks each prepared line. A line with one mistake is not used.
 ### Building
 
 - **FR-016**: The words stand in one row, the particles in the next one, then the three forms. Each row is mixed. The words MUST NOT stand in the order of the line when there are two different ones.
-- **FR-016a** (added after the owner's first test, 2026-12-29): Each row MUST have a label that says what it is: "Words", "Particles, each one after a word. One is extra." and "The verb 사다, in one of three forms". In a low window it stands behind the row, and it is not there when it has no room.
+- **FR-016a** (added after the owner's first test, 2026-12-29): Each row MUST have a label that says what it is: "Words", "Particles, each one after a word. One is extra." and "The verb 사다, in one of three forms". In a low window, and on a phone when the forms need two rows, it stands behind the row. It is not there when it has no room.
 - **FR-017**: A piece comes where the red line is, and the red line goes behind it. A tap on a placed piece takes it back, and the red line stands there.
 - **FR-018**: A tap on an empty square after a word, or left and right, MUST move the red line.
 - **FR-019**: The verb MUST always stand last: first its basic form in a dashed frame, then the chosen form.

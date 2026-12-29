@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PieceButtons } from "../../apps/renderer/components/exercise/piece-buttons.js";
+import { startPieces } from "../../apps/renderer/lib/exercise-pieces.js";
 import { endAway, wait } from "../setup/away.js";
 import { exerciseOf, FIVE, lineToBuild, openBuild, roundToBuild, UMBRELLA } from "../setup/build-page.js";
 import { exerciseCase } from "../setup/exercises.js";
@@ -47,6 +49,24 @@ describe("the pieces", () => {
       expect(label).toHaveTextContent(name);
       // The row has the same name, so a screen reader hears it once.
       expect(label).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
+  it.each([
+    ["above the rows", 1, ["사다", ["샀어요", "사고 싶어요", "살 거예요"]]],
+    ["behind the rows when the forms need two rows", 0, ["이야기하다", ["이야기했어요", "이야기하고 싶어요", "이야기할 수 있어요"]]],
+  ] as const)("has the labels on a normal phone %s", (_, above, [basicForm, forms]) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 640px)", addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const line = { ...lineToBuild(UMBRELLA), basicForm, forms: [...forms] };
+    render(<PieceButtons form={null} line={line} onChoose={vi.fn()} onPlace={vi.fn()} pieces={startPieces(line)} width={334} />);
+    const verb = `The verb ${basicForm}, in one of three forms`;
+    for (const [name, short] of [["Words", "Words"], [PARTICLES, "Particles, one extra"], [verb, verb]] as const) {
+      const row = group(name);
+      expect(row.parentElement!.querySelectorAll("p")).toHaveLength(above);
+      const behind = row.lastElementChild!;
+      expect(behind).toHaveTextContent(short);
+      // In a high window only one of the two is there.
+      expect(behind.classList.contains("roomy:hidden")).toBe(above === 1);
     }
   });
 

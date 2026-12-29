@@ -42,14 +42,16 @@ export function PieceButtons({
   const isPhone = useIsPhone()
   const isLow = useIsLowPhone()
   const fit = isPhone ? fitForms(forms, width) : { isSmall: false, rows: 1 }
-  // Very long forms on a low phone: the particles stand directly after the last word.
-  const isOneGroup = isLow && fit.rows > 1
+  // Very long forms on a phone: labels above the rows would push the last form out of view.
+  const isBehind = fit.rows > 1
+  // On a low phone the particles also stand directly after the last word.
+  const isOneGroup = isLow && isBehind
 
   return (
-    <div className="pb-3.5 pt-3.5 max-tablet:mt-auto low:py-2.5 tablet:py-5 roomy:max-tablet:pt-2">
+    <div className={cn('pb-3.5 pt-3.5 max-tablet:mt-auto low:py-2.5 tablet:py-5', !isBehind && 'roomy:max-tablet:pt-2')}>
       <div className={isOneGroup ? ROW : ROWS}>
         {(['word', 'particle'] as const).map((kind) => (
-          <LabeledRow isOneGroup={isOneGroup} key={kind} label={LABELS[kind]} shortLabel={SHORT_LABELS[kind]}>
+          <LabeledRow isBehind={isBehind} isOneGroup={isOneGroup} key={kind} label={LABELS[kind]} shortLabel={SHORT_LABELS[kind]}>
             {tray.map((piece, number) =>
               piece.kind === kind ? (
                 <Piece isPlaced={line.includes(number)} key={number} kind={kind} number={number} onPlace={onPlace} text={piece.text} />
@@ -59,7 +61,7 @@ export function PieceButtons({
         ))}
       </div>
       <div className={cn(ROWS, 'mt-2 low:max-[389px]:mt-[7px] tablet:mt-3 roomy:tablet:mt-4')}>
-        <LabeledRow label={`The verb ${basicForm}, in one of three forms`}>
+        <LabeledRow isBehind={isBehind} label={`The verb ${basicForm}, in one of three forms`}>
           {forms.map((text, index) => {
             const isChosen = text === form
             return (
@@ -92,11 +94,14 @@ export function PieceButtons({
 /** The label says what the row is. It stands above the row, or behind the last piece in a lower window, where it needs no height. */
 function LabeledRow({
   children,
+  isBehind,
   isOneGroup = false,
   label,
   shortLabel = label,
 }: {
   children: ReactNode
+  /** The label stands behind the last piece in a high window too. */
+  isBehind: boolean
   /** This row goes on in the one before it. It has no place for a label. */
   isOneGroup?: boolean
   label: string
@@ -107,7 +112,7 @@ function LabeledRow({
   // The row has the same name, so a screen reader hears it once.
   return (
     <div className={isOneGroup ? 'contents' : undefined}>
-      {isOneGroup ? null : (
+      {isBehind ? null : (
         <p aria-hidden="true" className={cn(LABEL, 'mb-1 hidden roomy:block tablet:mb-1.5')}>
           <KoreanText>{label}</KoreanText>
         </p>
@@ -117,7 +122,10 @@ function LabeledRow({
         {isOneGroup ? null : (
           // Without room behind the last piece, the text goes to a second row, which is cut off. The margin takes
           // back the gap of the row, so a full row stays one row.
-          <span aria-hidden="true" className={cn(LABEL, '-ml-2 flex h-[21px] min-w-0 flex-1 flex-wrap self-center overflow-hidden tablet:-ml-3 roomy:hidden')}>
+          <span
+            aria-hidden="true"
+            className={cn(LABEL, '-ml-2 flex h-[21px] min-w-0 flex-1 flex-wrap self-center overflow-hidden tablet:-ml-3', !isBehind && 'roomy:hidden')}
+          >
             <span className="h-full" />
             <span className="whitespace-nowrap pl-3 tablet:pl-4">
               <KoreanText>{isPhone ? shortLabel : label}</KoreanText>
