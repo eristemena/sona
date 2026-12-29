@@ -116,7 +116,7 @@ describe("the four text jobs", () => {
     for (const { body } of requests) {
       checkForm(body!.output_config.format.schema);
       // The meaning goes on a review card, so it must be a few words.
-      expect(body!.messages[0].content).toContain("meaning is the English of the word in this sentence, at most 6 words");
+      expect(body!.messages[0].content).toContain("meaning is the English of the tapped word as it is used in this sentence, at most 6 words, without Korean letters");
     }
     expect(requests[0]!.body!.output_config.format.schema.properties).not.toHaveProperty("grammarExplanation");
   });
@@ -146,7 +146,7 @@ describe("the four text jobs", () => {
         sentenceTranslation: "Sekarang sudah musim semi.",
       });
       const { messages, output_config, system } = requests[0]!.body!;
-      expect(messages[0].content).toContain("meaning is the Indonesian of the word in this sentence, at most 6 words");
+      expect(messages[0].content).toContain("meaning is the Indonesian of the tapped word as it is used in this sentence, at most 6 words, without Korean letters");
       expect(messages[0].content).not.toContain("English");
       expect(system).not.toContain("English");
       for (const rule of ["everyday", "kamu", "Anda", "aku", "saya", "kita", "kami", "say no more than it says", "Never use slang", "with respect"]) {

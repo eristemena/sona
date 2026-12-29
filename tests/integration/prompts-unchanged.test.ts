@@ -10,7 +10,7 @@ import { CLAUDE_KEY, claudeAnswer, pretendClaude } from "../setup/claude.js";
 const readRequests = (name: string) =>
   JSON.parse(readFileSync(path.join(import.meta.dirname, "../fixtures", name), "utf8")) as Record<string, unknown>;
 
-/** The requests as they were before Sona knew Indonesian. Never made again from the code: then this test says nothing. The word task got the kind and the basic form later, typed by hand. */
+/** The requests as they were before Sona knew Indonesian. Never made again from the code: then this test says nothing. The word task got the kind and the basic form later, and then the rule for a short meaning, both typed by hand. */
 const BEFORE = readRequests("english-requests.json");
 /** As they were before "Break it down". The same is so for them. */
 const INDONESIAN_BEFORE = readRequests("indonesian-requests.json");

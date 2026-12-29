@@ -1,6 +1,15 @@
 /** Without any Korean letter, a line has no squares and no English of its own. */
 export const hasKorean = (text: string) => /[가-힣ㄱ-ㆎ]/.test(text)
 
+/** A round one can have another round one in it, such as "(사진을(를) 찍다)". */
+const BRACKETS = /\s*(?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/g
+
+/** A meaning without each bracket that has Korean in it. The same text when there is none, or when nothing in Latin letters is left. */
+export function withoutKoreanBrackets(text: string): string {
+  const left = text.replace(BRACKETS, (bracket) => (hasKorean(bracket) ? '' : bracket))
+  return left !== text && /\p{Script=Latin}/u.test(left) ? left.trim() : text
+}
+
 const STARTS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 const VOWELS = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
 const FINALS = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ']

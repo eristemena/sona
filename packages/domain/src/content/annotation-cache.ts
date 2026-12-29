@@ -1,3 +1,4 @@
+import { withoutKoreanBrackets } from './korean-text.js'
 import type { MeaningLanguage } from './meaning-language.js'
 import type { WordType } from './word-type.js'
 
@@ -67,11 +68,12 @@ export function createLookupUnavailableResult(token: string): WordLookupResult {
   }
 }
 
+/** What the page gets. The saved text stays as Claude wrote it. */
 export function toWordLookupResult(entry: AnnotationCacheEntry): WordLookupResult {
   return {
     canonicalForm: entry.canonicalForm,
     surface: entry.surface,
-    meaning: entry.meaning,
+    meaning: withoutKoreanBrackets(entry.meaning),
     romanization: entry.romanization,
     pattern: entry.pattern,
     register: entry.register,
