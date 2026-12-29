@@ -145,6 +145,33 @@ describe("Break it down", () => {
     expect(screen.queryByText(UMBRELLA.meaning)).toBeNull();
   });
 
+  it("comes too late: the next line keeps its own meaning", async () => {
+    const late: Array<(answer: object) => void> = [];
+    const page = await openBuild({ change: { "reading/ensureBreakdown": () => new Promise((resolve) => late.push(resolve)) } });
+    const answer = (one: { korean: string }, meaning: string) => ({ kind: "breakdown", korean: one.korean, meaning, breakdown: BREAKDOWN });
+    const shown = () => document.querySelector(".pen")!.textContent;
+    await page.press("Show the line");
+    await page.press(/^Break it down/);
+    await wait(500);
+    await page.press(/^Next line/);
+    late[0]!(answer(UMBRELLA, "Kemarin aku beli payung."));
+    await wait(0);
+    expect(shown()).toBe(FIVE[1]!.meaning);
+
+    // And it does not take away the newer meaning of the line that is there.
+    await page.press("Show the line");
+    await page.press(/^Break it down/);
+    await wait(500);
+    await page.press(/^Next line/);
+    await page.press("Show the line");
+    await page.press(/^Break it down/);
+    late[2]!(answer(FIVE[2]!, "Aku menutup pintu kecil."));
+    await wait(0);
+    late[1]!(answer(FIVE[1]!, "Aku menutup pintu besar."));
+    await wait(0);
+    expect(shown()).toBe("Aku menutup pintu kecil.");
+  });
+
   it("says why it could not be made", async () => {
     const page = await openBuild({ change: { "reading/ensureBreakdown": () => new Refusal(424, "Claude does not answer. Try again later.") } });
     await page.press("Show the line");

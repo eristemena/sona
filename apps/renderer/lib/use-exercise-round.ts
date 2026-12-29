@@ -47,8 +47,8 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
   const [failure, setFailure] = useState<string | null>(null)
   /** Of the last piece that came to the paper, for a screen reader. */
   const [placedAt, setPlacedAt] = useState<number | null>(null)
-  /** A breakdown can bring a newer one. */
-  const [newMeaning, setNewMeaning] = useState<string | null>(null)
+  /** By the id of its line. A breakdown can bring a newer one, also when the learner is at the next line. */
+  const [newMeanings, setNewMeanings] = useState<ReadonlyMap<string, string>>(new Map())
   // The page does not know a line of a lesson before "Check", so the voice gets each one then.
   const voice = useBuildVoice({ audioRef, lines: [], speed, onEnd: () => undefined })
   const wait = useWait(step.kind === 'asking')
@@ -133,15 +133,14 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
     setPieces(startPieces(next))
     setForm(null)
     setPlacedAt(null)
-    setNewMeaning(null)
   }
 
   return {
     index,
     isLast,
     line,
-    meaning: newMeaning ?? line.meaning,
-    setNewMeaning,
+    meaning: newMeanings.get(line.id) ?? line.meaning,
+    setNewMeaning: (meaning: string) => setNewMeanings((before) => new Map(before).set(line.id, meaning)),
     step,
     pieces,
     form,
