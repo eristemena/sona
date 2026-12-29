@@ -1,6 +1,6 @@
 # Small fix: the round waits for you
 
-**Created**: 2026-12-29 | **Status**: Built and tested on 2026-12-29, not live yet. On 2026-12-29 the owner accepted the choices A to D as advised ("Accept all four"). A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-29 | **Status**: Live since 2026-12-29, tested by the owner on the Mac and the phone. On 2026-12-29 the owner accepted the choices A to D as advised ("Accept all four"). A small fix without a phase number, so there is only this file.
 
 **From the owner, 2026-12-29**: "every time i refresh the page or move to another page in the middle of the tasks/lines, it re-generate a brand new that takes 20 seconds or so, this is annoying. Sometime i want to check something and back to the 5 tasks or whatever left i need to finish."
 
