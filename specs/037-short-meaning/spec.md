@@ -1,6 +1,6 @@
 # Small fix: the red meaning says only what the word means
 
-**Created**: 2026-12-29 | **Status**: Built, not live yet. The owner accepted the choices A to D as advised ("Accept all four"). A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-29 | **Status**: Live since 2026-12-29, tested by the owner. The owner accepted the choices A to D as advised ("Accept all four"). A small fix without a phase number, so there is only this file.
 
 **From the owner, 2026-12-29**, about the red meaning in the note of a word: "i meant this part, it looks gibberish".
 
