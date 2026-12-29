@@ -479,6 +479,20 @@ describe("web API: every other screen action", () => {
     expect((await api.listen.getRound({ without: [blockId] })).lines).toEqual([]);
   });
 
+  it("gets a round of meanings to build, and knows when a line is gone", async () => {
+    const api = createWebSonaApi();
+    expect(await api.build.getRound({ without: [], language: "id" })).toEqual({
+      speed: "slow",
+      language: "id",
+      lines: [],
+      more: 0,
+      isNothingGood: false,
+    });
+    const line = { id: "gone", pieces: [{ kind: "word" as const, text: "역" }], form: null };
+    expect(await api.build.nextPiece(line)).toEqual({ kind: "changed" });
+    expect(await api.build.check(line)).toEqual({ kind: "changed" });
+  });
+
   it("edits a card, marks and clears a known word, and seeds words", async () => {
     const card = await addCard();
     const api = createWebSonaApi();

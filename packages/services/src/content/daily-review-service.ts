@@ -30,6 +30,8 @@ interface DailyReviewServiceOptions {
   activeNewCardLimit?: number
   /** For the part "Listen and build" on Today. */
   hasLinesToBuild?: () => boolean
+  /** For the part "Build from meaning" on Today. */
+  hasMeaningsToBuild?: (language: AskedLanguage | undefined) => boolean
 }
 
 const DEFAULT_QUEUE_LIMIT = 50
@@ -97,6 +99,7 @@ export class DailyReviewService {
       lesson: repository.getLessonToContinue(),
       studyDays: repository.getStudyDays(generatedAt),
       hasLinesToBuild: this.options.hasLinesToBuild?.() ?? false,
+      hasMeaningsToBuild: this.options.hasMeaningsToBuild?.(asked) ?? false,
     }
   }
 

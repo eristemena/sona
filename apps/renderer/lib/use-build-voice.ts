@@ -28,9 +28,17 @@ interface VoiceState {
   entry: 'tap' | 'failed' | 'open'
 }
 
+/** A line without a clip gets one when it speaks. */
+export interface VoiceLine extends Pick<BuildLine, 'blockId' | 'korean'> {
+  clip: PlayableReadingAudioAsset | null
+  /** Of the clip, when it is not the speed of the round. */
+  speed?: SpeechSpeed
+}
+
 interface BuildVoiceOptions {
   audioRef: RefObject<HTMLAudioElement | null>
-  lines: BuildLine[]
+  /** Empty when the page does not know them before it needs them. */
+  lines: VoiceLine[]
   speed: SpeechSpeed
   /** The voice said the line to its end. */
   onEnd: () => void
@@ -53,11 +61,11 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
 
   const [speed, setSpeed] = useState(firstSpeed)
   const speedNow = useRef(speed)
-  const [line, setLine] = useState(lines[0]!)
+  const [line, setLine] = useState(lines[0] ?? null)
   const lineNow = useRef(line)
 
-  const nameOf = ({ blockId }: BuildLine) => `${speedNow.current} ${blockId}`
-  const clips = useRef(new Map(lines.map((one) => [`${firstSpeed} ${one.blockId}`, one.clip])))
+  const nameOf = ({ blockId }: VoiceLine) => `${speedNow.current} ${blockId}`
+  const clips = useRef(new Map(lines.flatMap(({ blockId, clip }) => (clip ? [[`${firstSpeed} ${blockId}`, clip]] : []))))
   /** The clips whose word times wait for the sound. */
   const refined = useRef(new Set<PlayableReadingAudioAsset>())
   /** The clip that is in the audio element. */
@@ -88,7 +96,7 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
   )
 
   /** Gives the reason when there is no clip. The voice only says the text on the page. */
-  async function ask(one: BuildLine): Promise<string | null> {
+  async function ask(one: VoiceLine): Promise<string | null> {
     const name = nameOf(one)
     try {
       const { blockId, korean } = one
@@ -119,9 +127,9 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
     )
   }
 
-  function speak(one: BuildLine, timeMs: number, isByItself: boolean) {
+  function speak(one: VoiceLine | null, timeMs: number, isByItself: boolean) {
     const audio = audioRef.current
-    if (!audio) {
+    if (!audio || !one) {
       return
     }
     silence({ status: 'waiting', timeMs, isByItself, failure: null })
@@ -206,7 +214,7 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
 
   /** The next clip is there before it is needed, so there is almost no silence between two lines. */
   async function prepareNext() {
-    const next = lines[lines.indexOf(lineNow.current) + 1]
+    const next = lineNow.current && lines[lines.indexOf(lineNow.current) + 1]
     if (next) {
       const name = nameOf(next)
       if (clips.current.has(name) || (await ask(next)) === null) {
@@ -274,7 +282,11 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
     }
   }, [audioRef])
 
-  useEffect(() => refine(`${speedNow.current} ${lineNow.current.blockId}`), [refine])
+  useEffect(() => {
+    if (lineNow.current) {
+      refine(`${speedNow.current} ${lineNow.current.blockId}`)
+    }
+  }, [refine])
 
   // Follows the voice in small steps.
   const isPlaying = state.status === 'playing'
@@ -295,10 +307,10 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
     return () => cancelAnimationFrame(frame)
   }, [audioRef, isPlaying, update])
 
-  const words = useMemo(() => splitWords(line.korean), [line])
+  const words = useMemo(() => (line ? splitWords(line.korean) : []), [line])
   const block = useMemo(() => ({ tokens: words.map(({ text }, index) => ({ index, surface: text })) }), [words])
   const isHeard = isPlaying || state.status === 'paused'
-  const clip = isHeard ? (clips.current.get(`${speed} ${line.blockId}`) ?? null) : null
+  const clip = isHeard && line ? (clips.current.get(`${speed} ${line.blockId}`) ?? null) : null
   const { highlightedTokenIndex } = useKaraokeSync(block, clip, state.timeMs)
 
   const wait = useWait(state.status === 'waiting' && !state.isByItself)
@@ -315,12 +327,16 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
     changeSpeed,
     forgetFailure: () => update({ failure: null }),
     /** Another line, or this one from its first word, without a tap on Play. */
-    start(next: BuildLine) {
+    start(next: VoiceLine) {
+      if (next.clip && next.speed) {
+        clips.current.set(`${next.speed} ${next.blockId}`, next.clip)
+      }
       lineNow.current = next
       setLine(next)
       update({ entry: 'open' })
       speak(next, 0, true)
     },
+    stop: () => silence({ status: 'idle', timeMs: 0, failure: null }),
     toggle: isOn ? pause : play,
   }
 }

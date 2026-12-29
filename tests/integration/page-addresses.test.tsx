@@ -37,6 +37,7 @@ async function openSona(address: string, { isPhone = false, ...change }: Record<
     "review/getQueue": () => ({ dueCount: 0, roundSize: 5, cards: [] }),
     "review/getKnownWordOnboardingStatus": () => ({ shouldShow: false }),
     "listen/getRound": () => ({ speed: "slow", lines: [], more: 0 }),
+    "build/getRound": () => ({ speed: "slow", language: "en", lines: [], more: 0, isNothingGood: false }),
     "settings/getThemePreference": () => "system",
     "settings/getStudyPreferences": () => ({
       voiceKeyStatus: KEY,
@@ -89,7 +90,9 @@ describe("an address opens its page", () => {
     ["/review", "Review", true],
     // Without a line to use, so the menu is there.
     ["/listen", "Listen and build", true],
+    ["/build", "Build from meaning", true],
     ["/listen/1", "Page not found", true],
+    ["/build/1", "Page not found", true],
     ["/settings", "Settings", true],
     ["/lessen", "Page not found", true],
   ])("%s", async (page, title, hasMenu) => {

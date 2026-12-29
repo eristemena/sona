@@ -16,6 +16,7 @@ export type Page =
   | { name: 'edit'; key: string }
   | { name: 'review' }
   | { name: 'listen' }
+  | { name: 'build' }
   | { name: 'settings' }
   | { name: 'unknown' }
 
@@ -40,6 +41,7 @@ const keyOf = <Key extends string>(names: Record<Key, string>, name: string | nu
 
 export const TODAY = '/'
 export const LISTEN = '/listen'
+export const BUILD = '/build'
 export const libraryAddress = (filter: LibraryFilter = 'all') =>
   filter === 'all' ? '/library' : `/library?show=${FILTERS[filter]}`
 export const addAddress = (way: Way | null = null) => `/library/add${way ? `/${WAYS[way]}` : ''}`
@@ -75,7 +77,7 @@ export function readPage(address: string): Page {
   }
   return first === '' || first === 'index.html'
     ? { name: 'today' }
-    : first === 'review' || first === 'listen' || first === 'settings'
+    : first === 'review' || first === 'listen' || first === 'build' || first === 'settings'
       ? { name: first }
       : unknown
 }

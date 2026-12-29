@@ -26,6 +26,7 @@
     "try-indonesian": "npm run build:server && tsx scripts/try-indonesian.ts",
     "try-word-type": "npm run build:server && tsx scripts/try-word-type.ts",
     "try-breakdown": "npm run build:server && tsx scripts/try-breakdown.ts",
+    "try-exercise": "npm run build:server && tsx scripts/try-exercise.ts",
     "backup:restore": "npm run build:server && node apps/server/dist/backup-command.js open"
   },
   "workspaces": [

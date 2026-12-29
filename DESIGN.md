@@ -181,7 +181,7 @@ Rules for laying out a sentence:
 
 ### 3. Progress squares (counting)
 
-One square is one sentence or one card. In [Listen and build](#listen-and-build) it is one line of the round.
+One square is one sentence or one card. In [Listen and build](#listen-and-build) and [Build from meaning](#build-from-meaning) it is one line of the round.
 
 | State | Look |
 |---|---|
@@ -314,10 +314,10 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - Beside the button: "5 cards, about 2 minutes. The other 22 can wait." **(NEW)**
 - "Show the meaning", or the space key, opens the Review screen with the answer of this card already open.
 - Right, top: "Or keep reading", the lesson name, the current sentence, progress squares, and Continue. Continue opens the lesson at that sentence. A finished lesson is not shown here: take the last lesson that is not finished. If all are finished, show the last one with "Read again", without a sentence number. (NOT DRAWN)
-- Right, below that: "Listen and build", with "Hear a line, then put its words in order." and the outline button "Start". Only when there is a line to use, and never with a number. It opens [Listen and build](#listen-and-build).
-- Right, bottom: the last five saved words. From 1200 px only three, when "Listen and build" is there.
+- Right, below that: one sheet with two rows, "Listen and build" ("Hear a line, then put its words in order.") and "Build from meaning" ("See a meaning, then build the line in Korean."). Each has the outline button "Start". On a phone each text has one row: "Hear a line, order its words." and "See a meaning, build the line." A row is there only when it has a line to use, and never with a number or a price. Without both rows the sheet is not there. They open [Listen and build](#listen-and-build) and [Build from meaning](#build-from-meaning).
+- Right, bottom: the last five saved words. From 1200 px only three with one exercise. With both, as many as fit, at most three: two at 1440 × 900 px.
 - Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
-- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and "Listen and build" only.
+- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and the two exercises only.
 
 | Case | What Home shows |
 |---|---|
@@ -526,7 +526,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 - On a phone and at 768 px, the current line moves above the sheet.
 - A page keeps its language until it loads again. The switch on another device does not change an open lesson or an open round, and "Add to deck" saves what the note shows.
 
-**Break it down.** A button under the meaning of a line, or the key B. It shows how the line is built, in the language of the meaning. "Listen and build" does not have it.
+**Break it down.** A button under the meaning of a line, or the key B. It shows how the line is built, in the language of the meaning. "Listen and build" does not have it. In [Build from meaning](#build-from-meaning) it is there after "Check".
 
 - The button has an outline and is 48 px high. Its width is fixed, 172 px from 1200 px and 142 px below, so "Break it down", "Writing...", "Hide" and "Try again" stand in the same place. The key sign `B` shows from 1200 px. Nothing above the button moves when the breakdown opens.
 - **Rows**, one for each word of the meaning, in the order of the meaning, with a `--gridlo` line between two rows. The word is in red pen, 28 px. Its Korean stands in squares of 30 px. An English word stands whole in one box, as in the lesson. The reason is normal text, with Korean in Gowun Batang.
@@ -683,6 +683,68 @@ On a phone the texts are shorter, so that each fits on one row: "The first 2 wor
 
 **No line to use:** "No lines to build yet.", "Play a lesson first. Its lines come here." and "Back to Today".
 
+### Build from meaning
+
+The learner sees the meaning of a line and builds the line in Korean: words, particles, and one of three forms of the verb. A round has 5 lines. Nothing about how it went is saved: no score, no study day, no number of hints. What is not said here is the same as in [Listen and build](#listen-and-build).
+
+**Main action:** the large button at the bottom: "Check", "Next line", and "Finish" on the last line. Before "Check" it has the full width, because the voice would say the answer.
+
+From top to bottom:
+
+1. **The meaning**, in red pen. It stays in its place after "Check".
+2. **The text:** "Build this line in Korean."
+3. **The paper:** two rows from 1200 px, three on a tablet, four on a phone, three on a phone narrower than 390 px. One more only when the placed pieces need it, so it does not tell how long the line is.
+4. **The words**, then **the particles** in their own row, then **the verb** with three forms. All are mixed.
+5. "Next piece" and "Show the line".
+
+**Pieces.**
+
+- One particle is extra. It fits the sound of a word, so the sound does not tell which one it is.
+- A particle has the tint `--gridlo`, on its button and on the paper, as in "Break it down". On the paper it stands directly after the piece before it. A word gets one empty square before it.
+- **The red line** shows where the next piece comes. A tap on a placed piece takes it back, and the red line stands there. A tap on an empty square after a word brings the red line there. So a forgotten particle needs one tap, not a new line.
+- **The verb always stands last.** Before the choice it is its basic form, "사다", in a dashed frame in `--soft`. The three forms are there from the start: later, they would tell that the number of pieces is right. The chosen form is filled.
+- A button of a form is never cut. On a phone, when three forms do not fit in one row, all get 17 px. When that is not enough, the last one goes to a second row. On the paper, a form that is longer than one row is cut at its last space, and its frame is open there.
+- **"Check"** is at 45% until one piece and one form are there. It never waits for the right number of pieces. Before it, nothing says right or not, and the line, the lesson and the voice are nowhere on the page.
+- **"Next piece"** goes to the first place that differs from the line of the lesson and puts the right piece there. When all pieces are right, it chooses the form.
+
+**After "Check".** The words "wrong", "mistake", "bad" and "correct" are nowhere.
+
+| Case | Text | In `--soft` | What stands there |
+|---|---|---|---|
+| The same | Same as in your lesson. | | One line |
+| Another line that is right | This is right too. | The underlined parts differ. | "Your line" and "In your lesson" |
+| Another form | Your lesson says it this way. | The underlined parts differ. | Both lines, and what the two forms mean |
+| The extra particle | The same | The same | Both lines, and what the particles do |
+| Another order, or a particle left out | The same | The underlined parts differ. Your line may be right too. Sona cannot tell. | Both lines |
+| "Show the line" | This is the line. | | Only the line of the lesson |
+
+- **The mark for a difference** is a line of 4 px in `--ink` under the squares, in both lines, as small as possible. It is not red, not wavy and not a cross.
+- What a form means is in red pen: it translates. What a particle does is normal text: it explains. The learner's own one stands first.
+- The voice says the line of the lesson once, with the yellow word there. Yellow is never on the learner's line.
+- **"Break it down"** stands under the lines, beside "from A rainy day". It opens under the button, and the sheet scrolls so that the line of the lesson stands at the top. "Next line" closes it.
+
+**Claude prepares the lines** once, for up to 5 lines in one request. Only "Start", "Try again" and the button for more lines ask Claude.
+
+| State | Text | Button |
+|---|---|---|
+| Waiting | After 500 ms two grey lines: "Claude prepares your lines." "This takes about 20 seconds, once for each line." | "Check" at 45% |
+| No answer, or the limit | The reason in `--red`. "These lines need Claude once. Listen and build still works." | "Try again" |
+| No good line, and none is ready | "None of these lines fits." "Try again takes other lines." Not red | "Try again" |
+| No line to use | "No lines to build yet." "Play a lesson and open its meanings first. Its lines come here." | "Back to Today" |
+
+No price stands on the page. When some lines do not fit, the round is shorter, with the real number: "line 1 of 3".
+
+**When something goes wrong in a round,** the text is in `--red`, 600, in the place of "Build this line in Korean."
+
+| State | Text | What stands there |
+|---|---|---|
+| The line was changed or deleted | "This line was changed." | The meaning, the learner's line without frames and tints, and "Next line" |
+| No server | "Sona cannot reach the server. Check that it is running." On a phone only the first sentence | Everything stays. The next tap that works takes the text away |
+
+**The end:** as in "Listen and build", with "Stop here, or build some more." The button says "5 more lines", with the real number, when they are ready. When Claude must prepare some, it says "More lines".
+
+**Small phones.** In a window lower than 760 px, "Build this line in Korean." and the text above the forms are not shown, and the large button is 72 px high. Then 10 pieces fit on 390 × 680 px. When the forms need two rows, the particles stand directly after the last word, and 9 pieces fit. **Known limits:** 10 pieces with three very long forms, such as 이야기하고 싶어요, scroll there by 43 px, or by 72 px with a meaning of three rows. On 320 × 640 px the sheet scrolls by 17 px when the paper has four rows. The paper, both hints and "Check" always stay in view.
+
 ### Settings
 
 Changes are saved at once. There is no Save button, and no main action.
@@ -763,7 +825,7 @@ For a refused or missing key, add in `--soft`: "Save a new key in the Keychain o
 
 **Removed:** "Max LLM calls per session" and "Daily goal". See [Other decisions](#other-decisions).
 
-- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers and the breakdowns in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them". Until then Sona keeps each answer. It has no number of days.
+- "Clear" and "Add again" ask first. "Clear" says: "This deletes the answers, the breakdowns and the prepared lines in both languages, and the meanings of all lines. Sona asks the AI again when you need them. Your cards and lessons stay as they are." The buttons are "Clear" and "Keep them". Until then Sona keeps each answer. It has no number of days.
 - Phone: one column, in the order Reading, Study, AI use, Connections and login.
 
 ### Login
@@ -925,6 +987,7 @@ Keep it small and short.
 | Today | Space opens the first card. |
 | Review | Space shows the meaning. 1 to 4 rate the card. |
 | Listen and build | 1 to 9 and 0 place a word. Backspace takes the last placed word back. H is the voice button, also with a Korean keyboard (ㅗ). Enter is always the large button, also from a word and from the voice button. Space presses the button with the focus. |
+| Build from meaning | 1 to 9 and 0 place a piece: first the words, then the particles. A, S and D choose the form, also with a Korean keyboard (ㅁ, ㄴ, ㅇ). Left and right move the red line. Backspace takes back the piece before it. Enter is the large button. H is the voice and B the breakdown, both only after "Check". |
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
 | Meaning of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "Meaning of this line". |
@@ -936,6 +999,7 @@ Keep it small and short.
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
 - After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
 - In Listen and build, the focus goes with the step: to the voice while the line is heard first, to the next word after a word is placed, to "Check" after the last one, and to the large button when the line is there. A screen reader gets "모래, place 2 of 6" for a placed word, and "place 3 of 6, free". The text above the paper is read when it changes, but not "Listen. The words come after the voice.": the voice speaks then.
+- In Build from meaning, a screen reader gets "particle 에서" for a particle, and "에서, place 3" after a piece is placed. The three forms are one group of choices. The number of places is never said.
 - Messages such as "빵 comes back in 3 days." and all errors are read by the screen reader without moving the focus (`aria-live`).
 
 ---
@@ -971,6 +1035,7 @@ Sona could not do these before the redesign.
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
 | Listen and build | Home, its own page | Yes, on 27 December 2026. Nothing is saved |
+| Build from meaning | Home, its own page | Yes, on 29 December 2026. Claude prepares each line once. How it went is not saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
 | Songs | Library, Add a lesson | Yes, on 27 December 2026. Each line stays one line |
 

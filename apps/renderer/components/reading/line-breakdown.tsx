@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { describeBreakdownPrice } from '@sona/domain/content/breakdown'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
@@ -24,6 +24,7 @@ const NOTHING = {
  * screen reader would read the whole table at once.
  */
 export function LineBreakdown({
+  beside,
   isJustThere,
   korean,
   language,
@@ -34,6 +35,8 @@ export function LineBreakdown({
   view,
   voiceText,
 }: {
+  /** In the place of the text about the voice. */
+  beside?: ReactNode
   /** After a wait. */
   isJustThere: boolean
   korean: string
@@ -53,16 +56,19 @@ export function LineBreakdown({
         <div className="mb-3.5 mt-4 desktop:mt-[22px]">
           <p className="font-semibold">{NOTHING[view.kind].title}</p>
           <p className="text-(--soft)">{NOTHING[view.kind].help}</p>
+          {beside ? <div className="mt-3">{beside}</div> : null}
         </div>
       ) : (
         <div className="my-3 flex flex-wrap items-center gap-x-3.5 gap-y-2 tablet:my-3.5 desktop:my-[18px]">
           {view.kind === 'failed' && asksForReload(view.message) ? null : (
             <MainButton kind={view.kind} onClick={onToggle} onRemove={onRemove} />
           )}
-          {/* There is always room for two lines, so nothing moves when the text comes. */}
-          <p aria-hidden="true" className="min-h-[41px] min-w-[175px] flex-1 content-center text-[15px] leading-[1.35] text-(--soft)">
-            {voiceText}
-          </p>
+          {beside ?? (
+            // There is always room for two lines, so nothing moves when the text comes.
+            <p aria-hidden="true" className="min-h-[41px] min-w-[175px] flex-1 content-center text-[15px] leading-[1.35] text-(--soft)">
+              {voiceText}
+            </p>
+          )}
         </div>
       )}
 

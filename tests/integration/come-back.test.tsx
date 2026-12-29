@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { away, comeBack, dueCards, endAway, goAway, MINUTE, openApp, wait } from "../setup/away.js";
 import { libraryLesson } from "../setup/library.js";
+import { openBuild } from "../setup/build-page.js";
 import { KOREAN, openListen, roundOf } from "../setup/listen-page.js";
 import { endPretendServer, loginEnded } from "../setup/pretend-server.js";
 
@@ -218,6 +219,16 @@ describe("what the learner is doing stays", () => {
     expect(page.asked("listen/getRound")).toHaveLength(1);
     expect(page.placed()).toEqual(placed);
     expect(screen.getByText("line 1 of 5")).toBeInTheDocument();
+  });
+
+  it("a round of meanings stays, with its pieces", async () => {
+    const page = await openBuild();
+    await page.tap("역", "에서");
+    await page.choose("샀어요");
+    await away(NIGHT);
+    expect(page.asked("build/getRound")).toHaveLength(1);
+    expect(page.placed()).toEqual(["역", "에서"]);
+    expect(document.querySelector<HTMLElement>("[data-verb]")!.dataset.verb).toBe("샀어요");
   });
 
   it("the end of a round of lines stays, with a fresh number after Review", async () => {

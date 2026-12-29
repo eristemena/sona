@@ -23,3 +23,9 @@ export function takeApart(syllable: string): SyllableParts | null {
         final: FINALS[place % 28]!,
       }
 }
+
+/** The same syllable with another final consonant, or without one. */
+export function withFinal(syllable: string, final: string): string {
+  const code = syllable.charCodeAt(0) - 0xac00
+  return String.fromCharCode(0xac00 + code - (code % 28) + FINALS.indexOf(final))
+}

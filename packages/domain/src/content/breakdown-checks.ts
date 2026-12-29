@@ -14,6 +14,7 @@ import {
 import { FACTS, isFactName, isKnownForm, type FactName } from './breakdown-facts.js'
 import { takeApart } from './korean-text.js'
 import { isWrongLanguage, type MeaningLanguage } from './meaning-language.js'
+import { bare, fitsSound } from './particles.js'
 
 type CheckedLine = Pick<LineToBreakDown, 'korean' | 'meaning'> & { language: MeaningLanguage }
 
@@ -61,8 +62,6 @@ function must(condition: boolean, number: number): asserts condition {
   }
 }
 
-/** Only letters and numbers count. */
-const bare = (text: string) => text.normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '')
 /** The same, but the spaces stay: some endings and forms have two words. */
 const bareWords = (text: string) => wordsOfLine(text).map(bare).join(' ')
 
@@ -108,32 +107,6 @@ function checkWords(korean: string, written: WrittenBreakdown['words']): Breakdo
     })
     return { text, pieces }
   })
-}
-
-const AFTER_CONSONANT = ['은', '이', '을', '과', '이랑', '으로']
-const AFTER_VOWEL = ['는', '가', '를', '와', '랑']
-
-function fitsSound(before: string, { kind, text }: Piece): boolean {
-  const last = takeApart(before.at(-1)!)
-  // Of a number or a Latin letter, nobody can see the sound.
-  if (!last) {
-    return true
-  }
-  const form = bare(text)
-  if (form === '이에요') {
-    return last.final !== ''
-  }
-  if (form === '예요') {
-    return last.final === ''
-  }
-  // The 는 of 먹는 is an ending, and has other rules.
-  if (kind !== 'particle') {
-    return true
-  }
-  if (form === '로') {
-    return last.final === '' || last.final === 'ㄹ'
-  }
-  return AFTER_CONSONANT.includes(form) ? last.final !== '' : AFTER_VOWEL.includes(form) ? last.final === '' : true
 }
 
 interface CheckedVerb extends BreakdownVerb {

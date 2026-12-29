@@ -5,6 +5,7 @@ import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-reposito
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
 import { SqliteLineBreakdownRepository } from "@sona/data/sqlite/line-breakdown-repository";
+import { SqliteLineExerciseRepository } from "@sona/data/sqlite/line-exercise-repository";
 import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
 import { SqliteSettingsRepository } from "@sona/data/sqlite/settings-repository";
 import { SqliteSpeechClipRepository } from "@sona/data/sqlite/speech-clip-repository";
@@ -18,6 +19,7 @@ import { CardLessonService } from "./content/card-lesson-service.js";
 import { CardKindService } from "./content/card-kind-service.js";
 import { CardTextService } from "./content/card-text-service.js";
 import { DailyReviewService } from "./content/daily-review-service.js";
+import { ExerciseService } from "./content/exercise-service.js";
 import { GeneratedContentService } from "./content/generated-content-service.js";
 import { KnownWordOnboardingService } from "./content/known-word-onboarding-service.js";
 import { KnownWordService } from "./content/known-word-service.js";
@@ -106,6 +108,15 @@ export function createServices({
     repository: new SqliteLineTextRepository(database),
     text,
   });
+  const breakdownRepository = new SqliteLineBreakdownRepository(database);
+  const exerciseService = new ExerciseService({
+    repository: new SqliteLineExerciseRepository(database),
+    breakdowns: breakdownRepository,
+    text,
+    findClip: (line, speed) => buildLineService.findClip(line, speed),
+    getSpeed,
+    findLanguage: (asked) => settingsRepository.findLanguage(asked),
+  });
   const generatedContentService = new GeneratedContentService(text);
 
   return {
@@ -142,9 +153,10 @@ export function createServices({
       settingsRepository,
       text,
     }),
+    exerciseService,
     lineTextService,
     lineBreakdownService: new LineBreakdownService({
-      repository: new SqliteLineBreakdownRepository(database),
+      repository: breakdownRepository,
       lineTexts: lineTextService,
       text,
     }),
@@ -158,6 +170,7 @@ export function createServices({
       repository: contentRepository,
       settingsRepository,
       hasLinesToBuild: () => buildLineService.hasLines(),
+      hasMeaningsToBuild: (asked) => exerciseService.hasLines(asked),
     }),
     knownWordOnboardingService: new KnownWordOnboardingService({
       repository: contentRepository,

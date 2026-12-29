@@ -31,3 +31,8 @@ export * from "./breakdown.js";
 export * from "./breakdown-facts.js";
 export * from "./breakdown-prompts.js";
 export * from "./breakdown-checks.js";
+export * from "./exercise.js";
+export * from "./exercise-forms.js";
+export * from "./exercise-prompts.js";
+export * from "./exercise-checks.js";
+export * from "./exercise-compare.js";

@@ -14,36 +14,41 @@ function useFocusedTitle() {
   return titleRef
 }
 
-interface ListenEndProps {
+interface RoundEndProps {
+  /** Of the exercise. */
+  name: string
+  /** The text above the button for more lines. */
+  offer: string
   /** Why the next round did not start. */
   failure: string | null
   isStarting: boolean
   lines: number
-  /** How many lines the next round has. */
-  more: number
+  /** How many lines the next round has. Null when nobody knows it yet. */
+  more: number | null
   onMore: () => void
   onStop: () => void
 }
 
 /** After a round. No score, and nothing about hints. */
-export function ListenEnd({ failure, isStarting, lines, more, onMore, onStop }: ListenEndProps) {
+export function RoundEnd({ failure, isStarting, lines, more, name, offer, onMore, onStop }: RoundEndProps) {
   const titleRef = useFocusedTitle()
+  const hasMore = more !== 0
 
   return (
-    <section aria-label="Listen and build" className={SHEET}>
+    <section aria-label={name} className={SHEET}>
       <div className="grid flex-1 gap-x-[72px] gap-y-[26px] px-5 pb-6 pt-9 max-desktop:content-start tablet:gap-y-9 tablet:px-16 tablet:py-10 desktop:grid-cols-[minmax(0,1fr)_minmax(0,480px)] desktop:items-center">
         <div>
           <RoundDone count={lines} titleRef={titleRef} unit="line" />
         </div>
         <div className="grid gap-3 border-(--grid) max-desktop:border-t max-desktop:pt-[26px] desktop:border-l desktop:py-8 desktop:pl-14">
-          {more > 0 ? <p className="mb-2 text-[17px] tablet:mb-4 tablet:text-[19px]">Stop here, or hear some more.</p> : null}
+          {hasMore ? <p className="mb-2 text-[17px] tablet:mb-4 tablet:text-[19px]">{offer}</p> : null}
           {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
-          {more > 0 ? (
+          {hasMore ? (
             <Button onClick={onMore} variant="primary" working={isStarting && 'Loading...'}>
-              {more} more {more === 1 ? 'line' : 'lines'}
+              {more === null ? 'More lines' : `${more} more ${more === 1 ? 'line' : 'lines'}`}
             </Button>
           ) : null}
-          <Button className="min-h-[54px] text-[17px]" onClick={onStop} variant={more > 0 ? 'secondary' : 'primary'}>
+          <Button className="min-h-[54px] text-[17px]" onClick={onStop} variant={hasMore ? 'secondary' : 'primary'}>
             Back to Today
           </Button>
         </div>
@@ -52,21 +57,29 @@ export function ListenEnd({ failure, isStarting, lines, more, onMore, onStop }: 
   )
 }
 
-/** Nothing was heard yet. Today does not show the way here then. */
-export function NoLines({ onStop }: { onStop: () => void }) {
+interface NoLinesProps {
+  button: string
+  help: string
+  name: string
+  onPress: () => void
+  title: string
+}
+
+/** There is no line to build. It is not an error. */
+export function NoLines({ button, help, name, onPress, title }: NoLinesProps) {
   const titleRef = useFocusedTitle()
 
   return (
     <section
-      aria-label="Listen and build"
+      aria-label={name}
       className={cn(SHEET, 'items-start justify-center px-5 pb-6 pt-7 max-tablet:min-h-0 tablet:px-16')}
     >
       <h1 className="title outline-none tablet:text-[46px]" ref={titleRef} tabIndex={-1}>
-        No lines to build yet.
+        {title}
       </h1>
-      <p className="mb-7 mt-2.5 text-(--soft) tablet:mb-9 tablet:mt-3">Play a lesson first. Its lines come here.</p>
-      <Button className="max-tablet:w-full" onClick={onStop} variant="primary">
-        Back to Today
+      <p className="mb-7 mt-2.5 text-(--soft) tablet:mb-9 tablet:mt-3">{help}</p>
+      <Button className="max-tablet:w-full" onClick={onPress} variant="primary">
+        {button}
       </Button>
     </section>
   )

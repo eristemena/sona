@@ -44,4 +44,6 @@ export interface HomeDashboardSnapshot {
   studyDays: StudyDays
   /** At least one line for "Listen and build". */
   hasLinesToBuild: boolean
+  /** At least one line for "Build from meaning". */
+  hasMeaningsToBuild: boolean
 }

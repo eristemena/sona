@@ -4,34 +4,12 @@ import type { BuildLine, LineWord } from '@sona/domain/content/build-line'
 
 import type { Words } from '../../lib/build-words'
 import { copySentences } from '../../lib/copy-sentences'
-import { layOutSquares, splitRow, squaresIn, squareStyle, toSquares, type Square } from '../../lib/text-squares'
+import { layOutSquares, splitRow, squaresIn, toSquares, type Square } from '../../lib/text-squares'
 import { cn } from '../../lib/utils'
+import { Caret, EmptySquares, Frame, LetterSquare, paperWidth, TouchArea, type Paper } from '../ui/paper-parts'
 
 /** A free place looks the same for each word. */
 const FREE_SQUARES = 2
-
-export interface Paper {
-  columns: number
-  size: number
-  /** The rows that are there from the start. */
-  rows: number
-}
-
-/** The place for a line. It tells nothing about the line, only the words that are shown can make it larger. */
-export function fitPaper(width: number, shown: string[], { isLow, isPhone }: { isLow: boolean; isPhone: boolean }): Paper {
-  const wanted = isPhone ? 38 : width < 900 ? 46 : 60
-  const fitting = Math.min(20, Math.max(isPhone ? 8 : 10, Math.floor((width - 1) / (wanted - 1))))
-  const columns = Math.max(fitting, ...shown.map((word) => squaresIn(toSquares(word))))
-  const size = isPhone || columns > fitting ? (width - 1) / columns + 1 : wanted
-  const isLarge = shown.length > 7 && width < 900
-  return {
-    columns,
-    size: width > 0 ? size : wanted,
-    rows: isLow && fitting <= 8 ? 3 : (isPhone ? 4 : 3) + (isLarge ? 1 : 0),
-  }
-}
-
-export const paperWidth = ({ columns, size }: Paper) => columns * (size - 1) + 1
 
 interface LinePaperProps {
   className?: string
@@ -205,52 +183,7 @@ function PlaceOnPaper({
     >
       {content}
       <Frame />
-      {/* A finger needs 44 px. */}
-      <span aria-hidden="true" className="absolute" style={{ inset: Math.min(0, (size - 45) / 2) }} />
+      <TouchArea size={size} />
     </button>
-  )
-}
-
-const Frame = ({ className }: { className?: string }) => (
-  <span
-    aria-hidden="true"
-    className={cn('pointer-events-none absolute -bottom-px -left-px -top-px right-0 rounded-[3px] border-2 border-(--edge)', className)}
-  />
-)
-
-/** Where the next word comes. */
-const Caret = ({ left }: { left: number }) => (
-  <span aria-hidden="true" className="absolute inset-y-[14%] w-0.5 bg-(--red)" style={{ left }} />
-)
-
-const EmptySquares = ({ count, size }: { count: number; size: number }) =>
-  Array.from({ length: count }, (_, index) => (
-    <span
-      aria-hidden="true"
-      className="-mr-px shrink-0 border border-(--gridlo)"
-      key={`empty ${index}`}
-      style={{ width: size, height: size }}
-    />
-  ))
-
-function LetterSquare({ isSpoken = false, size, square }: { isSpoken?: boolean; size: number; square: Square }) {
-  const { kind, start, text } = square
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        '-mr-px shrink-0 whitespace-pre border text-center font-ko font-bold',
-        isSpoken
-          ? 'relative border-(--hlb) bg-(--hl) text-(--on-hl)'
-          : kind === 'space' || kind === 'empty'
-            ? 'border-(--gridlo)'
-            : 'border-(--grid)',
-      )}
-      data-spoken={isSpoken || undefined}
-      data-start={start === -1 ? undefined : start}
-      style={squareStyle(square, size, 0.64)}
-    >
-      {text}
-    </span>
   )
 }

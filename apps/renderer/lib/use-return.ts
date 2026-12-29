@@ -117,7 +117,7 @@ export function useNewVersion(page: Page | null) {
     }
     lastId.current = pageId
     // While the place in a lesson is being saved, a round could start.
-    if (isFirst || !hasNewVersion() || ((page?.name === 'review' || page?.name === 'listen') && isSavingPlace())) {
+    if (isFirst || !hasNewVersion() || (['review', 'listen', 'build'].includes(page!.name) && isSavingPlace())) {
       return
     }
 

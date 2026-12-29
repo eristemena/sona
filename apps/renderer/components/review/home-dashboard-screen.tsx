@@ -1,7 +1,7 @@
 'use client'
 
 import { Play, Plus } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
 
 import type {
   HomeDashboardSnapshot,
@@ -37,9 +37,11 @@ import { StudyCalendar } from './study-calendar'
 
 interface HomeDashboardScreenProps {
   onAddLesson: () => void
-  /** Opens "Listen and build". */
+  /** Opens "Build from meaning". */
   onBuild: () => void
   onDueCountChange: (dueCount: number | null) => void
+  /** Opens "Listen and build". */
+  onListen: () => void
   onRead: (contentItemId: string) => void
   /** Opens Review with the answer of this card. */
   onShowMeaning: (reviewCardId: string) => void
@@ -50,6 +52,7 @@ export function HomeDashboardScreen({
   onAddLesson,
   onBuild,
   onDueCountChange,
+  onListen,
   onRead,
   onShowMeaning,
 }: HomeDashboardScreenProps) {
@@ -83,8 +86,12 @@ export function HomeDashboardScreen({
     )
   }
 
-  const { firstCard, hasLinesToBuild, lesson, recentVocabulary, studyDays } = snapshot
-  const hasSideSheets = Boolean(!lesson || firstCard || hasLinesToBuild || recentVocabulary.length > 0)
+  const { firstCard, hasLinesToBuild, hasMeaningsToBuild, lesson, recentVocabulary, studyDays } = snapshot
+  const exercises = [
+    ...(hasLinesToBuild ? [{ ...LISTEN_AND_BUILD, onStart: onListen }] : []),
+    ...(hasMeaningsToBuild ? [{ ...BUILD_FROM_MEANING, onStart: onBuild }] : []),
+  ]
+  const hasSideSheets = Boolean(!lesson || firstCard || exercises.length > 0 || recentVocabulary.length > 0)
 
   return (
     <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px-var(--edge-bottom))]">
@@ -121,8 +128,8 @@ export function HomeDashboardScreen({
               </section>
             ) : null}
             {!firstCard && !lesson ? <BasicWords /> : null}
-            {hasLinesToBuild ? <ListenAndBuild onStart={onBuild} /> : null}
-            {recentVocabulary.length > 0 ? <LastWords isShort={hasLinesToBuild} words={recentVocabulary} /> : null}
+            {exercises.length > 0 ? <Exercises exercises={exercises} /> : null}
+            {recentVocabulary.length > 0 ? <LastWords exercises={exercises.length} words={recentVocabulary} /> : null}
           </div>
         ) : null}
       </div>
@@ -266,23 +273,59 @@ function FirstUse({ onAddLesson }: { onAddLesson: () => void }) {
   )
 }
 
+interface ExerciseRow {
+  title: string
+  text: string
+  /** One row on a phone. */
+  shortText: string
+  onStart: () => void
+}
+
+const LISTEN_AND_BUILD = {
+  title: 'Listen and build',
+  text: 'Hear a line, then put its words in order.',
+  shortText: 'Hear a line, order its words.',
+}
+const BUILD_FROM_MEANING = {
+  title: 'Build from meaning',
+  text: 'See a meaning, then build the line in Korean.',
+  shortText: 'See a meaning, build the line.',
+}
+
 /** It never says how many lines wait, because none of them does. */
-function ListenAndBuild({ onStart }: { onStart: () => void }) {
+function Exercises({ exercises }: { exercises: ExerciseRow[] }) {
   return (
-    <section className="sheet px-5 pb-[18px] pt-4 tablet:px-8 tablet:pb-6 tablet:pt-[22px]">
-      <h2 className="font-ko text-[22px] font-bold leading-[1.3] tablet:text-[24px]">Listen and build</h2>
-      <div className="mt-1 flex items-center justify-between gap-[18px] tablet:mt-2">
-        <p className="text-(--soft)">Hear a line, then put its words in order.</p>
-        <Button className="min-h-[46px] px-[22px]" onClick={onStart}>
-          Start
-        </Button>
-      </div>
+    <section className="sheet px-5 pb-3.5 pt-[13px] tablet:px-8 tablet:pb-[22px] tablet:pt-5">
+      {exercises.map((exercise) => (
+        <Exercise {...exercise} key={exercise.title} />
+      ))}
     </section>
   )
 }
 
-/** With `isShort`, a wide window has only three of them, so the sheets still fit. */
-function LastWords({ isShort, words }: { isShort: boolean; words: RecentVocabularyItem[] }) {
+function Exercise({ onStart, shortText, text, title }: ExerciseRow) {
+  const titleId = useId()
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-(--gridlo) not-first:mt-2.5 not-first:border-t not-first:pt-2.5 tablet:not-first:mt-4 tablet:not-first:pt-4">
+      <div className="min-w-0">
+        <h2 className="font-ko text-[20px] font-bold leading-[1.3] tablet:text-[22px]" id={titleId}>
+          {title}
+        </h2>
+        <p className="text-(--soft) max-tablet:text-[15px] max-tablet:leading-[1.4] tablet:mt-0.5 tablet:leading-[1.4]">
+          <span className="tablet:hidden">{shortText}</span>
+          <span className="max-tablet:hidden">{text}</span>
+        </p>
+      </div>
+      <Button aria-describedby={titleId} className="min-h-[46px] tablet:px-[22px]" onClick={onStart}>
+        Start
+      </Button>
+    </div>
+  )
+}
+
+/** Next to the exercises a wide window has fewer of them, so the sheets still fit. */
+function LastWords({ exercises, words }: { exercises: number; words: RecentVocabularyItem[] }) {
   return (
     <section className="sheet px-5 py-6 max-tablet:hidden tablet:px-8 tablet:py-7 desktop:flex-1">
       <h2 className="mb-1.5 text-(--soft)">Words you saved last</h2>
@@ -291,7 +334,8 @@ function LastWords({ isShort, words }: { isShort: boolean; words: RecentVocabula
           <li
             className={cn(
               'flex items-baseline justify-between gap-6 border-b border-(--gridlo) py-2.5',
-              isShort && 'desktop:nth-[n+4]:hidden',
+              exercises > 0 && 'desktop:nth-[n+4]:hidden',
+              exercises > 1 && 'desktop:[@media(max-height:959px)]:nth-[n+3]:hidden',
             )}
             key={reviewCardId}
           >

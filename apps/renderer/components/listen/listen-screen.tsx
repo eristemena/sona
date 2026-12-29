@@ -10,7 +10,7 @@ import { ReviewHeader } from '../review/review-header'
 import { LoadError } from '../ui/error-message'
 import { Loading } from '../ui/loading'
 import { LineRound } from './line-round'
-import { ListenEnd, NoLines } from './listen-end'
+import { NoLines, RoundEnd } from './listen-end'
 
 interface ListenScreenProps {
   onRead: (contentItemId: string) => void
@@ -90,13 +90,22 @@ export function ListenScreen({ onRead, onRoundOpenChange, onStop }: ListenScreen
           <Loading className="sheet mt-1 flex-1" />
         </section>
       ) : round.lines.length === 0 ? (
-        <NoLines onStop={onStop} />
+        // Nothing was heard yet. Today does not show the way here then.
+        <NoLines
+          button="Back to Today"
+          help="Play a lesson first. Its lines come here."
+          name="Listen and build"
+          onPress={onStop}
+          title="No lines to build yet."
+        />
       ) : isDone ? (
-        <ListenEnd
+        <RoundEnd
           failure={failure}
           isStarting={isLoading}
           lines={round.lines.length}
           more={round.more}
+          name="Listen and build"
+          offer="Stop here, or hear some more."
           onMore={() => void load(round)}
           onStop={onStop}
         />

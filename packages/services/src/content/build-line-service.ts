@@ -15,6 +15,7 @@ import { normalizeSpeechText } from '@sona/domain/content/speech-words'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
 
 import { createUnavailableAsset, orReason, SENTENCE_GONE, toAudioAsset } from './audio-cache-service.js'
+import { shuffle } from './shuffle.js'
 import type { SpeechClip, SpeechClipService } from './speech-clip-service.js'
 
 interface BuildLineServiceOptions {
@@ -57,6 +58,12 @@ export class BuildLineService {
       }
     }
     return taken
+  }
+
+  /** The saved clip of a line, or null. */
+  findClip(line: Pick<HeardLine, 'blockId' | 'korean'>, speed: SpeechSpeed): ReadingAudioAsset | null {
+    const clip = this.options.clips.find(line.korean, speed)
+    return clip && toAsset(line, clip)
   }
 
   /** The clip of the text on the page. A clip is only made for a line that still has this text. */
@@ -103,12 +110,3 @@ const toAsset = ({ blockId, korean }: Pick<HeardLine, 'blockId' | 'korean'>, cli
     },
     clip,
   )
-
-function shuffle<Item>(items: Item[]): Item[] {
-  const mixed = [...items]
-  for (let last = mixed.length - 1; last > 0; last -= 1) {
-    const other = Math.floor(Math.random() * (last + 1))
-    ;[mixed[last], mixed[other]] = [mixed[other]!, mixed[last]!]
-  }
-  return mixed
-}

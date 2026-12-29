@@ -1,4 +1,5 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
+import type { BuiltLine, CheckAnswer, ExerciseRound, ExerciseRoundInput, NextPiece } from "../content/exercise.js";
 import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
 import type { BreakdownAnswer } from '../content/breakdown.js'
 import type { CardKindsSnapshot } from '../content/card-kinds.js'
@@ -224,6 +225,13 @@ export interface WindowSona {
     getRound(input: BuildRoundInput & { language: AskedLanguage }): Promise<BuildRound>;
     /** The clip of the text on the page, never of a text that was edited in the meantime. */
     ensureClip(input: BuildClipInput): Promise<ReadingAudioAsset>;
+  };
+  build: {
+    /** Up to five lines. Claude can prepare new ones for it, so this can take a while. */
+    getRound(input: ExerciseRoundInput): Promise<ExerciseRound>;
+    nextPiece(input: BuiltLine): Promise<NextPiece>;
+    /** The line of the lesson. Before this, the page does not know it. */
+    check(input: BuiltLine): Promise<CheckAnswer>;
   };
   account: {
     logOut(): Promise<void>;

@@ -10,6 +10,8 @@ import {
   buildCardSentencesUserPrompt,
   buildCardTextsSystemPrompt,
   buildCardTextsUserPrompt,
+  buildExerciseSystemPrompt,
+  buildExerciseUserPrompt,
   buildGenerationSystemPrompt,
   buildGenerationUserPrompt,
   buildKindsSystemPrompt,
@@ -28,9 +30,12 @@ import {
   checkWrittenCards,
   checkWrittenKinds,
   checkWrittenLines,
+  EXERCISE_ANSWER,
+  findExerciseAnswers,
   isWrongLanguage,
   LINE_FIELDS,
   mostBreakdownTokens,
+  mostExerciseTokens,
   normalizeDifficultyValidationResult,
   normalizeGeneratedSentences,
   WORD_TYPE_ANSWER,
@@ -43,6 +48,7 @@ import {
   type DifficultyValidationResult,
   type LineTextRequest,
   type LineToBreakDown,
+  type LineToPrepare,
   type MeaningLanguage,
   type NamedCard,
   type RefusedSentences,
@@ -238,6 +244,31 @@ export class ClaudeText implements ReadingAnnotationProviderAdapter {
       throw new ClaudeError("failed", result.failedCheck, result.refusedFact);
     }
     return result;
+  }
+
+  /**
+   * The exercises for these lines, in their order, as Claude said them. Who uses them checks them. Null for a line that is
+   * missing in the answer.
+   */
+  async writeExercises(
+    lines: LineToPrepare[],
+    language: MeaningLanguage,
+  ): Promise<Array<Record<string, unknown> | null>> {
+    const answer = await this.claude.ask({
+      model: this.modelId,
+      system: buildExerciseSystemPrompt(language),
+      user: buildExerciseUserPrompt(lines, language),
+      schema: EXERCISE_ANSWER,
+      maxTokens: mostExerciseTokens(lines),
+    });
+    const exercises = findExerciseAnswers(
+      lines.map(({ korean }) => korean),
+      answer,
+    );
+    if (exercises.every((one) => one === null)) {
+      throw new ClaudeError("failed");
+    }
+    return exercises;
   }
 
   /** The texts of these cards, in their order. Null for a card without a good answer. */

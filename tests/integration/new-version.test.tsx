@@ -4,6 +4,7 @@ import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { away, endAway, MINUTE, openApp, wait } from "../setup/away.js";
+import { roundToBuild, UMBRELLA } from "../setup/build-page.js";
 import { KOREAN, openListen, roundOf } from "../setup/listen-page.js";
 import { endPretendServer } from "../setup/pretend-server.js";
 
@@ -130,23 +131,29 @@ describe("a new version on the server", () => {
     expect(page.version.loads).toBe(1);
   });
 
-  it("does not load a round of lines again that opened while the place in a lesson was saved", async () => {
+  it.each([
+    ["/listen", () => screen.getByRole("button", { name: /^Play the line/ })],
+    ["/build", () => screen.getByText(UMBRELLA.meaning)],
+  ])("does not load a round on %s again that opened while the place in a lesson was saved", async (address, find) => {
     let saved = () => {};
     const page = await openListen({
       address: "/lessons/1",
-      change: { "reading/saveReadingProgress": () => new Promise((resolve) => (saved = () => resolve(null))) },
+      change: {
+        "reading/saveReadingProgress": () => new Promise((resolve) => (saved = () => resolve(null))),
+        "build/getRound": () => roundToBuild([UMBRELLA]),
+      },
     });
     page.version.current = "new";
     await away(20 * 60 * MINUTE);
     await page.press("Next sentence");
-    act(() => window.history.pushState(null, "", "/listen"));
+    act(() => window.history.pushState(null, "", address));
     act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
     await wait(500);
-    expect(screen.getByRole("button", { name: /^Play the line/ })).toBeVisible();
+    expect(find()).toBeVisible();
     saved();
     await wait(50);
     expect(page.version.loads).toBe(0);
-    expect(screen.getByRole("button", { name: /^Play the line/ })).toBeVisible();
+    expect(find()).toBeVisible();
   });
 });
 

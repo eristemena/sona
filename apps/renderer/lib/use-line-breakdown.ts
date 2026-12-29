@@ -39,7 +39,7 @@ export function useLineBreakdown(
   blocks: Array<Pick<ReadingBlock, 'id' | 'korean' | 'translation' | 'breakdown'>>,
   currentBlockId: string | null,
   language: MeaningLanguage,
-  meaning: ReturnType<typeof useLineMeaning>,
+  meaning: Pick<ReturnType<typeof useLineMeaning>, 'note' | 'setText' | 'textOf'>,
 ) {
   /** By what they were made from, as on the server. So a new one shows at all equal lines. */
   const [saved, setSaved] = useState(

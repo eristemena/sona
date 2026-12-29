@@ -28,6 +28,7 @@ const PAGES = [
   `/lessons/${lessonKey("an id: with (all) kinds/of 글!'*~")}`,
   "/review",
   "/listen",
+  "/build",
   "/settings",
 ];
 const OTHER_SITES = [
@@ -68,7 +69,7 @@ describe("a page of Sona", () => {
     expect(response.body).toBe("<h1>Sona</h1>");
   });
 
-  it.each(["/lessen", "/library/new", "/lessons", "/lessons/1/2", "/review/1", "/listen/1", "/settings/voice"])(
+  it.each(["/lessen", "/library/new", "/lessons", "/lessons/1/2", "/review/1", "/listen/1", "/build/1", "/settings/voice"])(
     "%s does not exist: an error, and the app says it",
     async (url) => {
       expect(readPage(url).name).toBe("unknown");

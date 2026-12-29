@@ -205,6 +205,33 @@ describe("Listen and build", () => {
   });
 });
 
+describe("both exercises", () => {
+  const title = (name: string) => screen.queryByRole("heading", { name });
+
+  it("stand in one sheet with two rows, without a number or a price", async () => {
+    const { answers, requests, user } = await openToday(2, { hasLinesToBuild: true, hasMeaningsToBuild: true });
+    const sheet = title("Build from meaning")!.closest("section")!;
+    expect(title("Listen and build")!.closest("section")).toBe(sheet);
+    expect(sheet).toHaveTextContent("See a meaning, then build the line in Korean.");
+    expect(sheet.textContent).not.toMatch(/[\d$]|new/i);
+    expect(requests.filter(({ method }) => method.startsWith("build/"))).toHaveLength(0);
+    answers["build/getRound"] = () => ({ speed: "slow", language: "en", lines: [], more: 0, isNothingGood: false });
+    const [listen, build] = within(sheet).getAllByRole("button", { name: "Start" });
+    expect(listen).toHaveAccessibleDescription("Listen and build");
+    expect(build).toHaveAccessibleDescription("Build from meaning");
+    await user.click(build!);
+    expect(window.location.pathname).toBe("/build");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it.each([[true, false], [false, true], [false, false]])("only the ones with a line to use (%s, %s)", async (hasLinesToBuild, hasMeaningsToBuild) => {
+    await openToday(0, { hasLinesToBuild, hasMeaningsToBuild });
+    expect(title("Listen and build") !== null).toBe(hasLinesToBuild);
+    expect(title("Build from meaning") !== null).toBe(hasMeaningsToBuild);
+    expect(screen.queryAllByRole("button", { name: "Start" })).toHaveLength(Number(hasLinesToBuild) + Number(hasMeaningsToBuild));
+  });
+});
+
 it("the calendar shows today and the study days", async () => {
   await openToday(1, days("2026-12-24", "2026-12-02", "2026-12-24"));
 

@@ -22,6 +22,7 @@ The product direction is intentionally narrow:
 - **Meaning**: one tap shows what the whole line means
 - **Break it down**: how a line is built, with the Korean for each word of the meaning, why it stands there, and the steps of the verb
 - **Listen and build**: hear a line without its text, then put its words in the order of the voice
+- **Build from meaning**: see the meaning of a line, then build it in Korean with its words, its particles and one of three verb forms. Claude prepares each line once
 
 **Review**
 
@@ -163,6 +164,7 @@ These send invented texts to Claude with the real prompts, so a person can read 
 - `npm run try-line-english` makes the English of lines
 - `npm run try-indonesian` makes the Indonesian of cards, lines and words
 - `npm run try-breakdown` breaks down invented lines
+- `npm run try-exercise` prepares invented lines for "Build from meaning"
 - `npm run compare-models` compares two Claude models on one page
 
 The first experiments, from before the app:
