@@ -266,6 +266,7 @@ Sona checks each prepared line. A line with one mistake is not used.
 - **FR-026**: "Break it down" MUST work as in Reading ([026](../026-break-down-a-line/spec.md)): only after a tap, saved once, with the same reasons and "Make it again".
 - **FR-027**: The name of the lesson MUST be a link, only after "Check".
 - **FR-028**: The end is the one of "Listen and build", with "Stop here, or build some more." The button says the real number, or "More lines" (choice J).
+- **Added by [035](../035-build-again/spec.md)**: after "Check", "Build this line again" gives the same line with an empty paper.
 
 ### Nothing else changes
 

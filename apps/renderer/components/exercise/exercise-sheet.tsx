@@ -9,6 +9,7 @@ import { fitPaper, paperWidth, type Paper } from '../ui/paper-parts'
 export function ExerciseSheet({
   bar,
   children,
+  foot,
   header,
   ref,
   scrollRef,
@@ -18,6 +19,8 @@ export function ExerciseSheet({
   /** The large button, and the voice. */
   bar: ReactNode
   children: (paper: Paper, width: number) => ReactNode
+  /** A button under the text that never scrolls away. It starts at the edge of the paper. */
+  foot?: ReactNode
   header: ReactNode
   ref?: Ref<HTMLElement>
   scrollRef?: Ref<HTMLDivElement>
@@ -51,6 +54,14 @@ export function ExerciseSheet({
           </div>
         </div>
         {strip}
+        {foot ? (
+          <div className="flex min-h-[54px] shrink-0 items-center border-t border-(--gridlo) px-4 low:min-h-11 tablet:min-h-[62px] tablet:px-9 desktop:px-16">
+            {/* The button has 8 px beside its text. */}
+            <div className="-ml-2" style={{ paddingLeft: Math.max(0, (width - paperWidth(paper)) / 2) }}>
+              {foot}
+            </div>
+          </div>
+        ) : null}
       </article>
       <div className="mt-3 flex h-[104px] shrink-0 gap-2 low:h-[72px] tablet:mt-[22px] tablet:h-[122px] tablet:gap-4">{bar}</div>
     </section>

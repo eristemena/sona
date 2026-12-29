@@ -71,6 +71,14 @@ export function ExerciseRound({ audioRef, onDone, onRead, onStop, round }: Exerc
           </Button>
         </>
       }
+      foot={
+        now.canBuildAgain ? (
+          <Button className="tablet:text-[17px]" onClick={now.buildAgain} variant="plain">
+            Build this line again
+            <KeyHint>R</KeyHint>
+          </Button>
+        ) : null
+      }
       header={
         <ReviewHeader
           cardsDone={index}

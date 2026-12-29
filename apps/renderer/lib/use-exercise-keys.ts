@@ -41,10 +41,13 @@ function usePageKeys(read: (event: KeyboardEvent) => (() => void) | null | undef
   })
 }
 
-export function useExerciseKeys({ choose, isOver, line, move, place, pressMain, step, takeBackLast, voice }: ExerciseSteps) {
+export function useExerciseKeys({ buildAgain, canBuildAgain, choose, isOver, line, move, place, pressMain, step, takeBackLast, voice }: ExerciseSteps) {
   usePageKeys((event) => {
     if (event.key === 'Enter') {
       return hasOwnEnter(event.target instanceof Element ? event.target : null) ? null : pressMain
+    }
+    if (canBuildAgain && isLetterKey(event, 'r', 'ㄱ')) {
+      return buildAgain
     }
     if (isOver) {
       return step.kind === 'line' && isLetterKey(event, 'h', 'ㅗ') ? voice.toggle : null

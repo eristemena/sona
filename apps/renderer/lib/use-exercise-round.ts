@@ -19,7 +19,10 @@ import { useBuildVoice } from './use-build-voice'
 import { useWait } from './use-wait'
 import { explainError } from './web-api'
 
-/** "Check" and "Next line" are the same place, so a double tap would skip the line. */
+/**
+ * "Check" and "Next line" are the same place, so a double tap would skip the line. On a phone, "Next piece" and "Build
+ * this line again" are the same place too.
+ */
 const NO_DOUBLE_TAP_MS = 500
 
 type Step =
@@ -66,6 +69,11 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
   const canBuild = step.kind === 'build'
   const canCheck = pieces.line.length > 0 && form !== null
 
+  /** The line of the lesson again is nothing to build again. */
+  const canBuildAgain = step.kind === 'line' && step.answer.result !== 'same'
+
+  /** When this line started again. */
+  const againAt = useRef(0)
   const shownAt = useRef(0)
   useLayoutEffect(() => {
     shownAt.current = Date.now()
@@ -118,21 +126,34 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
     })
   const showLine = () => compare({ pieces: [], form: null })
 
+  const isDoubleTap = (since: number) => Date.now() - since < NO_DOUBLE_TAP_MS
+
+  function start(number: number) {
+    setIndex(number)
+    setStep({ kind: 'build' })
+    setPieces(startPieces(lines[number]!))
+    setForm(null)
+    setPlacedAt(null)
+  }
+
   function goOn() {
-    if (Date.now() - shownAt.current < NO_DOUBLE_TAP_MS) {
+    if (isDoubleTap(shownAt.current)) {
       return
     }
     voice.stop()
-    const next = lines[index + 1]
-    if (!next) {
+    if (isLast) {
       onDone()
-      return
+    } else {
+      start(index + 1)
     }
-    setIndex(index + 1)
-    setStep({ kind: 'build' })
-    setPieces(startPieces(next))
-    setForm(null)
-    setPlacedAt(null)
+  }
+
+  function buildAgain() {
+    if (canBuildAgain && !isDoubleTap(shownAt.current)) {
+      voice.stop()
+      start(index)
+      againAt.current = Date.now()
+    }
   }
 
   return {
@@ -149,6 +170,9 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
     voice,
     /** The line of the learner, or of the lesson, is there. "Next line" is the way on. */
     isOver,
+    canBuildAgain,
+    /** The same line with an empty paper. */
+    buildAgain,
     canCheck,
     isSlow: wait !== 'none',
     pressMain: isOver
@@ -163,6 +187,7 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
     showLine: () => void ask(showLine, (use) => use()),
     /** When all of them are right, it shows the line. */
     showNextPiece: () =>
+      !isDoubleTap(againAt.current) &&
       void ask(
         async () => {
           const next = await window.sona.build.nextPiece({ id: line.id, pieces: placedPieces(pieces), form })
