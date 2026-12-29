@@ -124,14 +124,14 @@ All lines in tests are invented. All tests use a pretend Claude and a pretend vo
 
 ## Phase 9: Live
 
-- [ ] T059 **[YES]** The commit: only the files of this phase, one line. Search all commits that are not on GitHub yet, then `git push origin main`, then `0 0` with origin
-- [ ] T060 `git status` is clean, and no work of another session is in the folder
-- [ ] T061 **[YES]** Show the exact change, then `npm run deploy`
-- [ ] T062 The live site without a login: `/build` asks for the login, and the three requests answer 401
-- [ ] T063 The owner's test on the phone and the Mac, with a round of new lines (about $0.03) and a round with only the keys
+- [x] T059 **[YES]** The commit: only the files of this phase, one line. Search all commits that are not on GitHub yet, then `git push origin main`, then `0 0` with origin *Yes on 2026-12-29. The labels and their place on a phone had their own yes and commit*
+- [x] T060 `git status` is clean, and no work of another session is in the folder
+- [x] T061 **[YES]** Show the exact change, then `npm run deploy` *Yes on 2026-12-29, and again for the labels*
+- [x] T062 The live site without a login: `/build` asks for the login, and the three requests answer 401
+- [x] T063 The owner's test on the phone and the Mac, with a round of new lines (about $0.03) and a round with only the keys *It works*
 - [x] T063a The labels above the pieces (FR-016a), after the first test of the owner: the two tints were not clear
-- [ ] T064 **[YES]** In the same question as T063: the last docs commit with the status "Live", and its push. The folder is clean, `0 0` with origin
-- [ ] T065 The last report: the SHA, each changed screen for the designer, and each new table, price and number for the vault notes. A hand-over note in the shared notes folder
+- [x] T064 **[YES]** In the same question as T063: the last docs commit with the status "Live", and its push. The folder is clean, `0 0` with origin
+- [x] T065 The last report: the SHA, each changed screen for the designer, and each new table, price and number for the vault notes. A hand-over note in the shared notes folder
 
 ## Order
 

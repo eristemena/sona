@@ -213,7 +213,7 @@ back. Then the form. Then the line.
 
 ### D10. The parts of the page
 
-New folder `apps/renderer/components/build/`: the page, the round, the paper with pieces, the pieces and forms, both lines with their marks, and the end.
+New folder `apps/renderer/components/exercise/`: the page, the round, the paper with pieces, the pieces and forms, both lines with their marks, and the end.
 
 | Used again | Change |
 |---|---|
@@ -296,7 +296,7 @@ apps/renderer/
   lib/use-exercise-keys.ts             NEW  keys and focus
   lib/use-build-voice.ts               a line without a clip, no first listen
   lib/address.ts, web-api.ts, use-return.ts   the address, the requests, the guard
-  components/build/                    NEW  page, round, paper, pieces, both lines
+  components/exercise/                 NEW  page, round, paper, pieces, both lines
   components/ui/paper-parts.tsx        NEW  the squares of both papers
   components/listen/                   its paper and its end use the shared parts
   components/review/home-dashboard-screen.tsx   one sheet with two rows

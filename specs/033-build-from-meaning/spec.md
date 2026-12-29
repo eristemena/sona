@@ -1,6 +1,6 @@
 # Feature Specification: Build from Meaning
 
-**Created**: 2026-12-29 | **Status**: The owner said yes on 2026-12-29. The code is not live.
+**Created**: 2026-12-29 | **Status**: Live since 2026-12-29
 
 **Input**: Phase 19. The owner sees the meaning of a line, taps words and particles, chooses one of three forms for the last verb, and presses "Check". A round has 5 lines.
 
