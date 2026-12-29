@@ -3,6 +3,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { SqliteLineExerciseRepository } from "../../packages/data/src/sqlite/line-exercise-repository.js";
 import { BOUGHT, createExerciseServer } from "../setup/exercise-server.js";
 import { closePages, openPages } from "../setup/real-pages.js";
 
@@ -47,7 +48,12 @@ it.each([
   ["Build from meaning", "/build", false, "Build from meaning"],
 ] as const)("keeps the room for a scroll bar free: %s", async (_, address, hasCard, name, button?: RegExp) => {
   const server = await createExerciseServer();
-  const ids = await server.readyLines(BOUGHT.slice(0, 5));
+  // Claude's own code does not run in this pretend browser, so its answers are saved here. They are in Indonesian.
+  const lines = BOUGHT.slice(0, 5);
+  const ids = server.heardLines(lines);
+  const prepared = new SqliteLineExerciseRepository(server.database);
+  lines.forEach((line, index) => prepared.save({ ...line, blockId: ids[index]! }, "id", { answer: line.answer, modelId: "m", tries: 1 }));
+  await server.post("settings/setMeaningLanguage", "id");
   await Promise.all(ids.map((id) => server.say(id, "slow")));
   if (hasCard) {
     const { reviewCardId } = server.services.readingSessionService.addToDeck({
@@ -62,6 +68,10 @@ it.each([
   if (button) {
     await page.user.click(screen.getByRole("button", { name: button }));
     await screen.findByText("payung");
+  }
+  if (address === "/build") {
+    // The page has its name already while it loads.
+    await screen.findByText("Build this line in Korean.");
   }
 
   const areas = new Set(measured().flatMap(areasAround));
