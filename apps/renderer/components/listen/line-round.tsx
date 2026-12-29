@@ -70,7 +70,7 @@ export function LineRound({ audioRef, onDone, onRead, onStop, round }: LineRound
 
       <article className="sheet mt-1 flex flex-1 flex-col tall:min-h-0">
         <div
-          className="flex flex-1 flex-col px-4 pt-2 tablet:px-9 tablet:pt-[26px] tall:min-h-0 tall:overflow-y-auto desktop:px-16 desktop:pt-11 desktop:[@media(max-height:819px)]:pt-4"
+          className="flex flex-1 flex-col px-4 pt-2 tablet:px-9 tablet:pt-[26px] tall:min-h-0 tall:overflow-y-auto tall:[scrollbar-gutter:stable] desktop:px-16 desktop:pt-11 desktop:[@media(max-height:819px)]:pt-4"
           ref={scrollRef}
         >
           <div className="flex w-full flex-1 flex-col" ref={widthRef}>

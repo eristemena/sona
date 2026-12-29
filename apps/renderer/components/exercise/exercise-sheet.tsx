@@ -38,7 +38,7 @@ export function ExerciseSheet({
       <article className="sheet mt-1 flex flex-1 flex-col tall:min-h-0">
         <div
           // "relative" keeps the texts for a screen reader inside, or the page itself would scroll.
-          className="relative flex flex-1 flex-col px-4 pt-2.5 low:pt-1.5 tablet:px-9 tablet:pt-[26px] tall:min-h-0 tall:overflow-y-auto desktop:px-16 desktop:pt-[30px] desktop:[@media(max-height:819px)]:pt-4"
+          className="relative flex flex-1 flex-col px-4 pt-2.5 low:pt-1.5 tablet:px-9 tablet:pt-[26px] tall:min-h-0 tall:overflow-y-auto tall:[scrollbar-gutter:stable] desktop:px-16 desktop:pt-[30px] desktop:[@media(max-height:819px)]:pt-4"
           ref={scrollRef}
         >
           <div className="flex w-full flex-1 flex-col" ref={widthRef}>

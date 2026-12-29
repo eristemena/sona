@@ -168,7 +168,7 @@ export function ReviewScreen({
         <>
           <article className="sheet mt-1 flex flex-1 flex-col tall:min-h-0">
             <div
-              className="flex flex-1 flex-col tall:min-h-0 tall:overflow-y-auto"
+              className="flex flex-1 flex-col tall:min-h-0 tall:overflow-y-auto tall:[scrollbar-gutter:stable]"
               // Another card, or its answer, starts at its top.
               key={`${currentCardId}-${isFlipped}`}
             >

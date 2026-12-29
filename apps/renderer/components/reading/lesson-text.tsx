@@ -162,7 +162,8 @@ export function LessonText({
 
   return (
     <div
-      className="min-w-0 overflow-y-auto pt-2.5 motion-safe:scroll-smooth max-desktop:flex-1 tablet:pt-[26px]"
+      // Without the free room, a scroll bar makes the squares smaller, then it goes away again, and the page shakes.
+      className="min-w-0 overflow-y-auto [scrollbar-gutter:stable] pt-2.5 motion-safe:scroll-smooth max-desktop:flex-1 tablet:pt-[26px]"
       onTouchMove={markHandScroll}
       onWheel={markHandScroll}
       ref={scrollerRef}

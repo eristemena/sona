@@ -123,7 +123,13 @@ export function AppShell() {
         />
       )}
       <main
-        className="relative min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className={cn(
+          'relative min-h-0 min-w-0 flex-1 overflow-y-auto',
+          // These pages have squares that follow the width. A scroll bar that comes and goes would shake them.
+          isInRound
+            ? 'not-tall:[scrollbar-gutter:stable]'
+            : (activeDestination === 'dashboard' || activeDestination === 'review') && '[scrollbar-gutter:stable]',
+        )}
         id="main-content"
         // A new page starts at its top.
         key={exercise ?? activeDestination}

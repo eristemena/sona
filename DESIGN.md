@@ -953,6 +953,8 @@ The message stands under the address, in `--red`. Every text ends with "You can 
 
 Check 375, 768, 1280 and 1440 px in the real app, in both themes. There must be no sideways scrolling.
 
+**Room for the scroll bar.** With a mouse, a Mac shows a scroll bar that takes 15 px. Squares that follow the width would get smaller, then the text fits, the bar goes away, and the page shakes without an end. So an area that scrolls and has such squares always keeps this room free. On a phone the bar takes no room, and nothing changes.
+
 On a phone, the word note may cover the lower part of the text. Scroll the current sentence above it. The note is at most 45% of the screen height, or 60% with an [open breakdown](#reading), and scrolls inside.
 
 ---
