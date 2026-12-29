@@ -1,6 +1,6 @@
 # Small fix: Build this line again
 
-**Created**: 2026-12-29 | **Status**: Built, not live yet. On 2026-12-29 the owner said yes to the drawing ("Yes, it is OK") and to this plan with choices A to E as advised ("Yes, plan is OK"). A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-29 | **Status**: Live since 2026-12-29, tested by the owner. On 2026-12-29 the owner said yes to the drawing ("Yes, it is OK") and to this plan with choices A to E as advised ("Yes, plan is OK"). A small fix without a phase number, so there is only this file.
 
 **From the owner, 2026-12-29**: "i think we should allow student to try again after". And: "yes, write the plan, but after consulting with designer". The advice of the designer is in this plan.
 
@@ -57,7 +57,7 @@ The round stays at "line 4 of 5". Nothing counts how often, and nothing is saved
 - **FR-007**: The key is R, and ㄱ on a Korean keyboard. Never with Command, Control or Option, because Command + R loads the page again. The sign stands beside the name from 1200 px.
 - **FR-008**: The focus goes to "Check", and the sheet starts at its top.
 - **FR-009**: The button stays in view when the breakdown is open. A tap closes the breakdown.
-- **FR-010**: The look is the one of "Next piece". The strip is as high as before "Check", but 44 px on a phone in a window lower than 760 px.
+- **FR-010**: The look is the one of "Next piece". The strip is as high as before "Check", but 45 px on a phone in a window lower than 760 px: the button and its line.
 
 ## Special cases
 
@@ -108,9 +108,9 @@ $0. No paid test, and no price in use. The breakdown costs the same as today.
 3. Step 0: the test that fails, then the repair, with its own commit.
    Then the button: tests, the screen, `DESIGN.md`.
 4. All tests, type check, builds, pictures. The designer compares.
-5. **[YES]** Two commits, each with its push.
-6. **[YES]** Deploy. The way back is `npm run deploy -- --back`.
-7. The owner tests on the phone and the Mac, and says yes to the last docs commit.
+5. **[YES]** Done on 2026-12-29: the commits and their push. The repair of the old test has its own one.
+6. **[YES]** Done on 2026-12-29: the deploy. The way back is `npm run deploy -- --back`.
+7. **[YES]** Done on 2026-12-29: the owner's test on the live site and the last docs commit ("Works, commit docs").
 
 ## Known limits
 
