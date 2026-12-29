@@ -19,6 +19,7 @@ const PUT = "Build this line in Korean.";
 const DIFFER = "The underlined parts differ.";
 const MAY = "Your line may be right too. Sona cannot tell.";
 const UNREACHABLE = "Sona cannot reach the server. Check that it is running.";
+const PARTICLES = "Particles, each one after a word. One is extra.";
 const one = { cases: [UMBRELLA] };
 const DOOR = FIVE[1]!;
 const group = (name: string) => screen.getByRole("group", { name });
@@ -30,13 +31,23 @@ describe("the pieces", () => {
     expect(screen.getByText(UMBRELLA.meaning).closest(".pen")).not.toBeNull();
     expect(page.message()).toBe(PUT);
     expect(texts(group("Words"))).toEqual(["우산", "역", "어제"]);
-    expect(texts(group("Particles"))).toEqual(["에", "에서", "을"]);
+    expect(texts(group(PARTICLES))).toEqual(["에", "에서", "을"]);
     expect(texts(group("The verb 사다, in one of three forms"))).toEqual(["살 거예요", "샀어요", "사고 싶어요"]);
     expect(page.placed()).toEqual([]);
     expect(document.querySelector("[data-verb]")).toHaveTextContent("사다");
     expect(document.querySelector("button[data-verb]")).toBeNull();
     expect(page.voice()).toBeNull();
     expect(document.title).toContain("Build from meaning");
+  });
+
+  it("says above each row what it is", async () => {
+    await openBuild(one);
+    for (const name of ["Words", PARTICLES, "The verb 사다, in one of three forms"]) {
+      const label = group(name).previousElementSibling!;
+      expect(label).toHaveTextContent(name);
+      // The row has the same name, so a screen reader hears it once.
+      expect(label).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   it("goes to the red line, also after a tap on an empty square", async () => {

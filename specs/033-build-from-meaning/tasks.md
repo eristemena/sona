@@ -129,6 +129,7 @@ All lines in tests are invented. All tests use a pretend Claude and a pretend vo
 - [ ] T061 **[YES]** Show the exact change, then `npm run deploy`
 - [ ] T062 The live site without a login: `/build` asks for the login, and the three requests answer 401
 - [ ] T063 The owner's test on the phone and the Mac, with a round of new lines (about $0.03) and a round with only the keys
+- [x] T063a The labels above the pieces (FR-016a), after the first test of the owner: the two tints were not clear
 - [ ] T064 **[YES]** In the same question as T063: the last docs commit with the status "Live", and its push. The folder is clean, `0 0` with origin
 - [ ] T065 The last report: the SHA, each changed screen for the designer, and each new table, price and number for the vault notes. A hand-over note in the shared notes folder
 

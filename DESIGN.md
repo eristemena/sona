@@ -694,8 +694,10 @@ From top to bottom:
 1. **The meaning**, in red pen. It stays in its place after "Check".
 2. **The text:** "Build this line in Korean."
 3. **The paper:** two rows from 1200 px, three on a tablet, four on a phone, three on a phone narrower than 390 px. One more only when the placed pieces need it, so it does not tell how long the line is.
-4. **The words**, then **the particles** in their own row, then **the verb** with three forms. All are mixed.
+4. **The words**, then **the particles** in their own row, then **the verb** with three forms. All are mixed. Each row has a label, 15 px, `--soft`: "Words", "Particles, each one after a word. One is extra." and "The verb 사다, in one of three forms".
 5. "Next piece" and "Show the line".
+
+**The labels** say why there are two tints. They stand above their rows in a window from 900 px high, and on a phone from 840 px high. In a lower window each one stands behind the last button of its row, where it needs no height. On a phone the second one is "Particles, one extra" there. A label that has no room behind its row is not shown.
 
 **Pieces.**
 
@@ -743,7 +745,7 @@ No price stands on the page. When some lines do not fit, the round is shorter, w
 
 **The end:** as in "Listen and build", with "Stop here, or build some more." The button says "5 more lines", with the real number, when they are ready. When Claude must prepare some, it says "More lines".
 
-**Small phones.** In a window lower than 760 px, "Build this line in Korean." and the text above the forms are not shown, and the large button is 72 px high. Then 10 pieces fit on 390 × 680 px. When the forms need two rows, the particles stand directly after the last word, and 9 pieces fit. **Known limits:** 10 pieces with three very long forms, such as 이야기하고 싶어요, scroll there by 43 px, or by 72 px with a meaning of three rows. On 320 × 640 px the sheet scrolls by 17 px when the paper has four rows. The paper, both hints and "Check" always stay in view.
+**Small phones.** In a window lower than 760 px, "Build this line in Korean." is not shown, and the large button is 72 px high. Then 10 pieces fit on 390 × 680 px. When the forms need two rows, the particles stand directly after the last word, and 9 pieces fit. **Known limits:** 10 pieces with three very long forms, such as 이야기하고 싶어요, scroll there by 43 px, or by 72 px with a meaning of three rows. On 320 × 640 px the sheet scrolls by 17 px when the paper has four rows. The paper, both hints and "Check" always stay in view.
 
 ### Settings
 

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { LineToBuild } from '@sona/domain/content/exercise'
 
 import type { Pieces } from '../../lib/exercise-pieces'
@@ -14,6 +16,12 @@ const BOX = cn(
 /** A small phone needs smaller pieces. They are still 44 px high and wide. */
 const PIECE = 'min-w-[46px] low:min-w-11 tablet:min-w-14 max-[389px]:px-[7px] max-[389px]:text-[19px]'
 const ROW = 'flex flex-wrap gap-2 low:max-[389px]:gap-[7px] tablet:gap-3'
+
+const ROWS = 'grid gap-2 low:max-[389px]:gap-[7px] tablet:gap-3 roomy:tablet:gap-4'
+const LABEL = 'text-[15px] leading-[21px] text-(--soft) [&_[lang=ko]]:font-bold [&_[lang=ko]]:text-(--ink)'
+
+const LABELS = { word: 'Words', particle: 'Particles, each one after a word. One is extra.' }
+const SHORT_LABELS = { word: 'Words', particle: 'Particles, one extra' }
 
 /** The words, the particles in their own row, and the three forms of the verb. Each one keeps its place and its key. */
 export function PieceButtons({
@@ -36,53 +44,86 @@ export function PieceButtons({
   const fit = isPhone ? fitForms(forms, width) : { isSmall: false, rows: 1 }
   // Very long forms on a low phone: the particles stand directly after the last word.
   const isOneGroup = isLow && fit.rows > 1
-  const formsText = `The verb ${basicForm}, in one of three forms`
 
   return (
-    <div className="pb-3.5 pt-3.5 max-tablet:mt-auto low:py-2.5 tablet:pb-5 tablet:pt-8 desktop:pt-[30px] desktop:[@media(max-height:819px)]:pt-5">
-      <div className={isOneGroup ? ROW : 'grid gap-2 low:max-[389px]:gap-[7px] tablet:gap-3'}>
+    <div className="pb-3.5 pt-3.5 max-tablet:mt-auto low:py-2.5 tablet:py-5 roomy:max-tablet:pt-2">
+      <div className={isOneGroup ? ROW : ROWS}>
         {(['word', 'particle'] as const).map((kind) => (
-          <div
-            aria-label={kind === 'word' ? 'Words' : 'Particles'}
-            className={isOneGroup ? 'contents' : ROW}
-            key={kind}
-            role="group"
-          >
+          <LabeledRow isOneGroup={isOneGroup} key={kind} label={LABELS[kind]} shortLabel={SHORT_LABELS[kind]}>
             {tray.map((piece, number) =>
               piece.kind === kind ? (
                 <Piece isPlaced={line.includes(number)} key={number} kind={kind} number={number} onPlace={onPlace} text={piece.text} />
               ) : null,
             )}
-          </div>
+          </LabeledRow>
         ))}
       </div>
-      <p aria-hidden="true" className="mb-1.5 mt-3.5 text-[15px] text-(--soft) low:hidden tablet:mt-[22px] [&_[lang=ko]]:font-bold [&_[lang=ko]]:text-(--ink)">
-        <KoreanText>{formsText}</KoreanText>
-      </p>
-      <div aria-label={formsText} className={cn(ROW, 'low:mt-2 low:max-[389px]:mt-[7px]')} role="group">
-        {forms.map((text, index) => {
-          const isChosen = text === form
-          return (
-            <button
-              aria-pressed={isChosen}
-              className={cn(
-                BOX,
-                'border-(--edge) max-tablet:px-2.5',
-                isChosen ? 'border-(--btn) bg-(--btn) text-(--btnt)' : 'bg-(--paper) hover:bg-(--gridlo)',
-                fit.isSmall && 'px-1.5 text-[17px] max-tablet:px-1.5',
-              )}
-              data-form={text}
-              key={text}
-              onClick={() => onChoose(text)}
-              type="button"
-            >
-              <span className="hidden opacity-60 desktop:flex">
-                <KeyHint>{'ASD'[index]!}</KeyHint>
-              </span>
-              <span lang="ko">{text}</span>
-            </button>
-          )
-        })}
+      <div className={cn(ROWS, 'mt-2 low:max-[389px]:mt-[7px] tablet:mt-3 roomy:tablet:mt-4')}>
+        <LabeledRow label={`The verb ${basicForm}, in one of three forms`}>
+          {forms.map((text, index) => {
+            const isChosen = text === form
+            return (
+              <button
+                aria-pressed={isChosen}
+                className={cn(
+                  BOX,
+                  'border-(--edge) max-tablet:px-2.5',
+                  isChosen ? 'border-(--btn) bg-(--btn) text-(--btnt)' : 'bg-(--paper) hover:bg-(--gridlo)',
+                  fit.isSmall && 'px-1.5 text-[17px] max-tablet:px-1.5',
+                )}
+                data-form={text}
+                key={text}
+                onClick={() => onChoose(text)}
+                type="button"
+              >
+                <span className="hidden opacity-60 desktop:flex">
+                  <KeyHint>{'ASD'[index]!}</KeyHint>
+                </span>
+                <span lang="ko">{text}</span>
+              </button>
+            )
+          })}
+        </LabeledRow>
+      </div>
+    </div>
+  )
+}
+
+/** The label says what the row is. It stands above the row, or behind the last piece in a lower window, where it needs no height. */
+function LabeledRow({
+  children,
+  isOneGroup = false,
+  label,
+  shortLabel = label,
+}: {
+  children: ReactNode
+  /** This row goes on in the one before it. It has no place for a label. */
+  isOneGroup?: boolean
+  label: string
+  shortLabel?: string
+}) {
+  const isPhone = useIsPhone()
+
+  // The row has the same name, so a screen reader hears it once.
+  return (
+    <div className={isOneGroup ? 'contents' : undefined}>
+      {isOneGroup ? null : (
+        <p aria-hidden="true" className={cn(LABEL, 'mb-1 hidden roomy:block tablet:mb-1.5')}>
+          <KoreanText>{label}</KoreanText>
+        </p>
+      )}
+      <div aria-label={label} className={isOneGroup ? 'contents' : ROW} role="group">
+        {children}
+        {isOneGroup ? null : (
+          // Without room behind the last piece, the text goes to a second row, which is cut off. The margin takes
+          // back the gap of the row, so a full row stays one row.
+          <span aria-hidden="true" className={cn(LABEL, '-ml-2 flex h-[21px] min-w-0 flex-1 flex-wrap self-center overflow-hidden tablet:-ml-3 roomy:hidden')}>
+            <span className="h-full" />
+            <span className="whitespace-nowrap pl-3 tablet:pl-4">
+              <KoreanText>{isPhone ? shortLabel : label}</KoreanText>
+            </span>
+          </span>
+        )}
       </div>
     </div>
   )
