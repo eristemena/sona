@@ -29,7 +29,7 @@ describe("the new tables", () => {
 
     expect(server.oldRows()).toEqual(before);
     tables.forEach((table) => expect(server.rowsOf(table)).toEqual([]));
-    expect(server.database.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get()).toBe(20);
+    expect(server.database.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get()).toBe(21);
   });
 
   it("lose the Indonesian together with its card and its line", async () => {

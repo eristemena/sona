@@ -131,7 +131,7 @@ describe("Check", () => {
     expect(isGrey()).toBe(false);
     await page.check();
     expect(page.asked("build/check").map(({ input }) => input)).toEqual([
-      { id: lineToBuild(UMBRELLA).id, pieces: [{ kind: "word", text: "우산" }], form: "샀어요" },
+      { round: roundToBuild(one.cases).id, id: lineToBuild(UMBRELLA).id, pieces: [{ kind: "word", text: "우산" }], form: "샀어요" },
     ]);
   });
 

@@ -127,11 +127,17 @@ export interface ExerciseRoundInput {
   language: AskedLanguage
 }
 
-export interface ExerciseRound {
+export interface ExerciseRound<Clip = PlayableReadingAudioAsset> {
+  /** Null when there is no line. */
+  id: string | null
   speed: SpeechSpeed
   language: MeaningLanguage
   /** Few pieces first. */
   lines: LineToBuild[]
+  /** The number of the line where the learner is. */
+  place: number
+  /** The answer for this line, when the learner checked it before. */
+  answer: CheckedLine<Clip> | null
   /** How many lines another round would have. Null when Claude must prepare some of them. */
   more: number | null
   /** Claude found no good line in this request, and another one can have some. */
@@ -139,11 +145,28 @@ export interface ExerciseRound {
 }
 
 /** What stands on the paper. No pieces and no form: the learner wants to see the line. */
-export interface BuiltLine {
-  id: string
+export interface CheckedPieces {
   pieces: ExercisePiece[]
   form: string | null
 }
+
+export interface BuiltLine extends CheckedPieces {
+  id: string
+}
+
+export interface LineToCheck extends BuiltLine {
+  /** The open round, which then stays at this line. A page from before 036 does not say it. */
+  round?: string
+}
+
+export interface ExerciseStep {
+  round: string
+  /** The line that starts now, with an empty paper. Null: the round is over. */
+  line: string | null
+}
+
+/** For the end of the round. Null when the round is not open any more. */
+export type ExerciseStepResult = Pick<ExerciseRound, 'more'> | null
 
 export type NextPiece =
   /** The paper after the hint, and the place of the piece that is new there. */

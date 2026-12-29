@@ -203,7 +203,7 @@ Sona checks each prepared line. A line with one mistake is not used.
 | `npm run deploy -- --back` in an open round | "Check" gives an error. A reload brings the old page |
 | Two fast taps on "Check" | One request. "Next line" does not react in the first half second |
 | The phone locks, or the owner comes back after 6 minutes | The line and the placed pieces are still there. Sona does not load again for a new version in a round |
-| Back, and a refresh | Back leaves without a question. A refresh starts a new round. Lines that were prepared stay ready |
+| Back, and a refresh | Back leaves without a question. A refresh starts a new round. Lines that were prepared stay ready. **Changed by [036](../036-round-waits/spec.md):** the round waits until "Finish", and a new one starts at once when 5 lines are ready |
 
 ## Requirements
 

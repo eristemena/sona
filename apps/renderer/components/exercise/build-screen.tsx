@@ -43,7 +43,7 @@ interface BuildScreenProps {
   onStop: () => void
 }
 
-/** See what a line means, then build it. Only this page knows the round. */
+/** See what a line means, then build it. The server keeps the round until its end. */
 export function BuildScreen({ onRead, onRoundOpenChange, onStop }: BuildScreenProps) {
   usePageTitle(NAME)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -130,10 +130,18 @@ export function BuildScreen({ onRead, onRoundOpenChange, onStop }: BuildScreenPr
       ) : (
         <ExerciseRound
           audioRef={audioRef}
-          key={state.round.lines.map(({ id }) => id).join()}
+          key={state.round.id}
           onDone={() => {
             before.current = state.round
             setState({ kind: 'end', round: state.round, isStarting: false, failure: null })
+          }}
+          onMore={(more) => {
+            // The answer can come after the last line.
+            const isThis = (round: Round | null) => round?.id === state.round.id
+            if (isThis(before.current)) {
+              before.current = { ...before.current!, more }
+            }
+            setState((now) => ('round' in now && isThis(now.round) ? { ...now, round: { ...now.round, more } } : now))
           }}
           onRead={onRead}
           onStop={onStop}

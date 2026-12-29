@@ -36,15 +36,22 @@ type Step =
 interface ExerciseRoundOptions {
   audioRef: RefObject<HTMLAudioElement | null>
   round: ExerciseRound
+  /** How many lines the next round has. Claude can prepare some in the meantime. */
+  onMore: (more: number | null) => void
   /** The learner left the last line. */
   onDone: () => void
 }
 
-/** The steps of a round of "Build from meaning". Nothing of it is saved. */
-export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: ExerciseRoundOptions) {
-  const [index, setIndex] = useState(0)
+/** The steps of a round of "Build from meaning". The server keeps the place, so the learner can come back to it. */
+export function useExerciseRound({
+  audioRef,
+  onDone,
+  onMore,
+  round: { answer: firstAnswer, id: roundId, lines, place: firstPlace, speed },
+}: ExerciseRoundOptions) {
+  const [index, setIndex] = useState(firstPlace)
   const line = lines[index]!
-  const [step, setStep] = useState<Step>({ kind: 'build' })
+  const [step, setStep] = useState<Step>(firstAnswer ? { kind: 'line', answer: firstAnswer } : { kind: 'build' })
   const [pieces, setPieces] = useState(() => startPieces(line))
   const [form, setForm] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -63,6 +70,21 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
       isOpen.current = false
     }
   }, [])
+
+  function speak({ blockId, clip, lesson, speed }: CheckedLine) {
+    voice.start({ blockId, korean: lesson.text, clip, speed })
+  }
+  const speakFirst = useRef(() => firstAnswer && speak(firstAnswer))
+  // The learner came back to a checked line.
+  useEffect(() => void speakFirst.current(), [])
+
+  /** The page never waits for it. When it does not arrive, the learner comes back one step earlier. */
+  function save(line: string | null) {
+    window.sona.build
+      .goTo({ round: roundId!, line })
+      .then((result) => result && onMore(result.more))
+      .catch(() => undefined)
+  }
 
   const isLast = index === lines.length - 1
   const isOver = step.kind === 'line' || step.kind === 'changed'
@@ -115,20 +137,20 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
   }
 
   const compare = (built: Pick<Parameters<typeof window.sona.build.check>[0], 'pieces' | 'form'>) =>
-    window.sona.build.check({ id: line.id, ...built }).then((answer) => () => {
+    window.sona.build.check({ round: roundId!, id: line.id, ...built }).then((answer) => () => {
       if (answer.kind === 'changed') {
         setStep(answer)
         return
       }
       setStep({ kind: 'line', answer })
-      const { blockId, clip, lesson, speed } = answer
-      voice.start({ blockId, korean: lesson.text, clip, speed })
+      speak(answer)
     })
   const showLine = () => compare({ pieces: [], form: null })
 
   const isDoubleTap = (since: number) => Date.now() - since < NO_DOUBLE_TAP_MS
 
   function start(number: number) {
+    save(lines[number]!.id)
     setIndex(number)
     setStep({ kind: 'build' })
     setPieces(startPieces(lines[number]!))
@@ -142,6 +164,7 @@ export function useExerciseRound({ audioRef, onDone, round: { lines, speed } }: 
     }
     voice.stop()
     if (isLast) {
+      save(null)
       onDone()
     } else {
       start(index + 1)

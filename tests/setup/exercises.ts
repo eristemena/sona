@@ -78,6 +78,15 @@ export function withoutParticles(one: ExerciseCase, ...kinds: Array<string | [ki
   });
 }
 
+/** The same answer as before 034. */
+export const beforeParticles = (one: ExerciseCase): ExerciseCase =>
+  changedExercise(one, ({ words }) => {
+    words.flatMap(({ particles }) => particles).forEach((particle) => {
+      delete particle.without;
+      delete particle.newMeaning;
+    });
+  });
+
 /** Invented lines with good answers. */
 export const GOOD_EXERCISES = {
   umbrella: exerciseCase("어제 역에서 우산을 샀어요.", "Kemarin saya membeli payung di stasiun.", {

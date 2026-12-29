@@ -13,6 +13,7 @@ export interface SavedAnswer {
   id: string;
   answer: unknown;
   tries: number;
+  createdAt: number;
 }
 
 /** A heard line of now. */
@@ -34,6 +35,7 @@ interface AnswerRow {
   id: string | null;
   answer: string | null;
   tries: number | null;
+  createdAt: number | null;
 }
 
 export class SqliteLineExerciseRepository {
@@ -49,12 +51,13 @@ export class SqliteLineExerciseRepository {
       .prepare<object, AnswerRow & LineToPrepare & { blockId: string }>(
         `
           WITH prepared AS (
-            SELECT id, korean, meaning, answer, tries,
+            SELECT id, korean, meaning, answer, tries, created_at,
               ROW_NUMBER() OVER (PARTITION BY korean, meaning ORDER BY tries DESC, created_at DESC, rowid DESC) AS place
             FROM line_exercises
             WHERE language = @language AND form = @form
           )
-          SELECT blocks.id AS blockId, blocks.korean, texts.${text} AS meaning, prepared.id, prepared.answer, prepared.tries
+          SELECT blocks.id AS blockId, blocks.korean, texts.${text} AS meaning, prepared.id, prepared.answer, prepared.tries,
+            prepared.created_at AS createdAt
           FROM content_blocks AS blocks
           JOIN content_library_items AS items ON items.id = blocks.content_item_id AND items.is_song = 0
           JOIN ${table} AS texts ON texts.block_id = blocks.id AND texts.korean = blocks.korean
@@ -71,11 +74,11 @@ export class SqliteLineExerciseRepository {
         `,
       )
       .all({ language, form: EXERCISE_FORM, breakdownForm: BREAKDOWN_FORM })
-      .map(({ answer, blockId, id, korean, meaning, tries }) => ({
+      .map(({ answer, blockId, createdAt, id, korean, meaning, tries }) => ({
         blockId,
         korean,
         meaning,
-        saved: id === null ? null : { id, answer: readJson(answer!), tries: tries! },
+        saved: id === null ? null : { id, answer: readJson(answer!), tries: tries!, createdAt: createdAt! },
       }));
   }
 
@@ -85,6 +88,7 @@ export class SqliteLineExerciseRepository {
       .prepare(
         `
           SELECT saved.id, saved.block_id AS blockId, saved.language, saved.korean, saved.meaning, saved.answer, saved.tries,
+            saved.created_at AS createdAt,
             items.id AS contentItemId, items.title AS lessonTitle
           FROM line_exercises AS saved
           JOIN content_blocks AS blocks ON blocks.id = saved.block_id

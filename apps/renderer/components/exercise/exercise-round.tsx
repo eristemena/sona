@@ -25,12 +25,13 @@ interface ExerciseRoundProps {
   audioRef: RefObject<HTMLAudioElement | null>
   round: Round
   onDone: () => void
+  onMore: (more: number | null) => void
   onRead: (contentItemId: string) => void
   onStop: () => void
 }
 
-export function ExerciseRound({ audioRef, onDone, onRead, onStop, round }: ExerciseRoundProps) {
-  const now = useExerciseRound({ audioRef, onDone, round })
+export function ExerciseRound({ audioRef, onDone, onMore, onRead, onStop, round }: ExerciseRoundProps) {
+  const now = useExerciseRound({ audioRef, onDone, onMore, round })
   const { canCheck, form, index, isLast, isOver, isSlow, line, meaning, pieces, placedAt, step, voice } = now
   const sectionRef = useRef<HTMLElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)

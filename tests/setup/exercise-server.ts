@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 
+import { SqliteLineExerciseRepository } from "../../packages/data/src/sqlite/line-exercise-repository.js";
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import { claudeAnswer } from "./claude.js";
 import { exerciseCase, GOOD_EXERCISES, withoutParticles, type ExerciseCase, type WrittenExercise } from "./exercises.js";
@@ -35,6 +36,13 @@ export const BOUGHT = [
   bought("꽃", "을", "bunga"),
   bought("양말", "을", "kaus kaki"),
   bought("냄비", "를", "panci"),
+];
+
+export const MORE_BOUGHT = [
+  bought("수건", "을", "handuk"),
+  bought("접시", "를", "piring"),
+  bought("안경", "을", "kacamata"),
+  bought("지도", "를", "peta"),
 ];
 
 type Answer = (one: ExerciseCase, time: number) => WrittenExercise | null;
@@ -94,16 +102,31 @@ export async function createExerciseServer({ hasKey = true } = {}) {
 
   const call = async (method: string, input: unknown) => server.post(method, input);
   const result = async (method: string, input: unknown) => (await call(method, input)).json().result;
-  const round = (without: string[] = [], language: MeaningLanguage = "id") => result("build/getRound", { without, language });
-
-  /** Rows as after a round, without a request. */
-  async function readyLines(cases: ExerciseCase[]) {
-    const ids = heardLines(cases);
-    for (let done = 0; done < cases.length; done += 5) {
-      await round([], cases[0]!.language);
+  /** As a page that opens. */
+  const open = (language: MeaningLanguage = "id", without: string[] = []) => result("build/getRound", { without, language });
+  const goTo = (round: string, line: string | null) => result("build/goTo", { round, line });
+  /** Until Claude has nothing to write in the background. */
+  const settle = () => server.services.exerciseService.whenDone();
+  /** The next round, after the learner finished the one that is open, and what Claude then writes in the background. */
+  async function round(without: string[] = [], language: MeaningLanguage = "id") {
+    const id = server.database.prepare("SELECT id FROM exercise_rounds WHERE language = ?").pluck().get(language) as string | undefined;
+    if (id) {
+      await goTo(id, null);
     }
-    asked.length = 0;
-    send.mockClear();
+    const next = await open(language, without);
+    await settle();
+    return next;
+  }
+
+  /** Rows as Claude wrote them before, without a request. */
+  function readyLines(cases: ExerciseCase[]) {
+    const ids = heardLines(cases);
+    const prepared = new SqliteLineExerciseRepository(server.database);
+    cases.forEach((one, index) =>
+      prepared.save({ ...one, blockId: ids[index]! }, one.language, { answer: one.answer, modelId: "m", tries: 1 }),
+    );
+    // Not in the same moment as the round that comes.
+    server.database.prepare("UPDATE line_exercises SET created_at = created_at - 1000").run();
     return ids;
   }
 
@@ -116,6 +139,9 @@ export async function createExerciseServer({ hasKey = true } = {}) {
     heardLines,
     readyLines,
     call,
+    open,
+    goTo,
+    settle,
     round,
     rows: () => server.database.prepare("SELECT * FROM line_exercises ORDER BY korean").all() as Array<Record<string, any>>,
     next: (input: object) => result("build/nextPiece", input),

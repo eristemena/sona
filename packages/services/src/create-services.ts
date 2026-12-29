@@ -4,6 +4,7 @@ import { TEXT_MODEL } from "@sona/domain/content";
 import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-repository";
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
+import { SqliteExerciseRoundRepository } from "@sona/data/sqlite/exercise-round-repository";
 import { SqliteLineBreakdownRepository } from "@sona/data/sqlite/line-breakdown-repository";
 import { SqliteLineExerciseRepository } from "@sona/data/sqlite/line-exercise-repository";
 import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
@@ -111,6 +112,7 @@ export function createServices({
   const breakdownRepository = new SqliteLineBreakdownRepository(database);
   const exerciseService = new ExerciseService({
     repository: new SqliteLineExerciseRepository(database),
+    rounds: new SqliteExerciseRoundRepository(database),
     breakdowns: breakdownRepository,
     text,
     findClip: (line, speed) => buildLineService.findClip(line, speed),

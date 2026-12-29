@@ -51,6 +51,9 @@ export function lineToBuild(one: ExerciseCase): LineToBuild {
 }
 
 export const roundToBuild = (cases: ExerciseCase[], change: object = {}) => ({
+  id: cases.length > 0 ? `round-${cases.map(idOf).join()}` : null,
+  place: 0,
+  answer: null,
   speed: "slow",
   language: "id",
   lines: cases.map(lineToBuild),
@@ -81,6 +84,7 @@ export async function openBuild({ cases = FIVE, change = {}, checked = {}, isLow
   const answers = {
     "build/getRound": () => allRounds[next++] ?? roundToBuild([]),
     "build/nextPiece": ({ form, id, pieces }: BuiltLine) => findNextPiece(exerciseOf(find(id)), pieces, form),
+    "build/goTo": (): unknown => null,
     "build/check": ({ form, id, pieces }: BuiltLine) => {
       const one = find(id);
       return {

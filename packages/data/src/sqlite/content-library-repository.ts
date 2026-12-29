@@ -986,12 +986,16 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  /** The saved answers for words, the translations of the lines, their breakdowns and their exercises, in both languages. */
+  /**
+   * The saved answers for words, the translations of the lines, their breakdowns and their exercises, in both languages.
+   * A round of exercises has no lines then, so it goes too, but it is no answer to count.
+   */
   clearAnnotationCache(): number {
     const tables = [...Object.values(ANNOTATIONS), ...Object.values(LINE_TEXTS)].map(({ table }) => table).concat("line_breakdowns", "line_exercises");
-    return this.database.transaction(() =>
-      tables.reduce((count, table) => count + this.database.prepare(`DELETE FROM ${table}`).run().changes, 0),
-    )();
+    return this.database.transaction(() => {
+      this.database.prepare("DELETE FROM exercise_rounds").run();
+      return tables.reduce((count, table) => count + this.database.prepare(`DELETE FROM ${table}`).run().changes, 0);
+    })();
   }
 
   saveReviewCard(card: ReviewCardRecord): void {

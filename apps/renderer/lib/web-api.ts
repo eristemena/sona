@@ -188,6 +188,7 @@ export function createWebSonaApi(): WindowSona {
       getRound: (input) => call('build/getRound', input),
       nextPiece: (input) => call('build/nextPiece', input),
       check: (input) => call('build/check', input),
+      goTo: (input) => save('build/goTo', input),
     },
     account: {
       async logOut() {

@@ -1,5 +1,14 @@
 import type { NavigationDestinationId, ShellBootstrapState } from './shell-bootstrap.js'
-import type { BuiltLine, CheckAnswer, ExerciseRound, ExerciseRoundInput, NextPiece } from "../content/exercise.js";
+import type {
+  BuiltLine,
+  CheckAnswer,
+  ExerciseRound,
+  ExerciseRoundInput,
+  ExerciseStep,
+  ExerciseStepResult,
+  LineToCheck,
+  NextPiece,
+} from "../content/exercise.js";
 import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
 import type { BreakdownAnswer } from '../content/breakdown.js'
 import type { CardKindsSnapshot } from '../content/card-kinds.js'
@@ -227,11 +236,13 @@ export interface WindowSona {
     ensureClip(input: BuildClipInput): Promise<ReadingAudioAsset>;
   };
   build: {
-    /** Up to five lines. Claude can prepare new ones for it, so this can take a while. */
+    /** The open round, or a new one. When not enough lines are ready, Claude prepares some, so this can take a while. */
     getRound(input: ExerciseRoundInput): Promise<ExerciseRound>;
     nextPiece(input: BuiltLine): Promise<NextPiece>;
     /** The line of the lesson. Before this, the page does not know it. */
-    check(input: BuiltLine): Promise<CheckAnswer>;
+    check(input: LineToCheck): Promise<CheckAnswer>;
+    /** Saves where the learner is. The page does not wait for it. */
+    goTo(input: ExerciseStep): Promise<ExerciseStepResult>;
   };
   account: {
     logOut(): Promise<void>;

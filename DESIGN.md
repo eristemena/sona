@@ -736,7 +736,9 @@ From top to bottom:
 - After it, the voice stops, and nothing of the answer is on the page. The pieces have the same order, and the round stays at "line 4 of 5". Nothing says that it is a second time. It works from half a second after the line came, and "Next piece" from half a second after it, because on a phone both have the same place.
 - It is not called "Try again", which asks Claude on this page, and not "Make it again", which costs money in an open breakdown. "Listen and build" does not have it: a wrong order can already be corrected there.
 
-**Claude prepares the lines** once, for up to 5 lines in one request. Only "Start", "Try again" and the button for more lines ask Claude.
+**The round waits for the learner** until "Finish", also on another device. Another page, "Stop for now" or a refresh does not end it. The same button on Today brings the learner back at once, to the same line. After "Check" the line, the answer and "Next line" are there again, and the voice says the line when the browser allows it. A line that is half built starts with an empty paper, and its pieces can have another order. No text says that a round waits, and there is no button to throw it away. Each language of the meanings has its own round.
+
+**Claude prepares the lines** once, for up to 5 lines in one request. Only a new round asks Claude: after "Start", "Try again" and the button for more lines. With 5 ready lines it starts at once, and Claude prepares the next lines while the learner builds. Nothing on the page shows this, also not when it fails. The table is for a round that has fewer.
 
 | State | Text | Button |
 |---|---|---|
@@ -754,7 +756,7 @@ No price stands on the page. When some lines do not fit, the round is shorter, w
 | The line was changed or deleted | "This line was changed." | The meaning, the learner's line without frames and tints, and "Next line" |
 | No server | "Sona cannot reach the server. Check that it is running." On a phone only the first sentence | Everything stays. The next tap that works takes the text away |
 
-**The end:** as in "Listen and build", with "Stop here, or build some more." The button says "5 more lines", with the real number, when they are ready. When Claude must prepare some, it says "More lines".
+**The end:** as in "Listen and build", with "Stop here, or build some more." The button says "5 more lines", with the real number, when they are ready. When Claude must prepare some, it says "More lines". The number is the one of now, not of the start of the round.
 
 **Small phones.** In a window lower than 760 px, "Build this line in Korean." is not shown, and the large button is 72 px high. Then 10 pieces fit on 390 × 680 px. When the forms need two rows, the particles stand directly after the last word, and 9 pieces fit. **Known limits:** 10 pieces with three very long forms, such as 이야기하고 싶어요, do not fit there: the last form ends 43 px below the edge, or 72 px with a meaning of three rows. They need 840 px of height, so from 760 to 839 px the sheet scrolls too. On 320 × 640 px the sheet scrolls by 17 px when the paper has four rows. The paper, both hints and "Check" always stay in view.
 
