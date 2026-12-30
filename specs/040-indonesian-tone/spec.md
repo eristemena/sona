@@ -1,6 +1,6 @@
 # Small fix: the Indonesian keeps the tone, and 11 px between the rows
 
-**Created**: 2026-12-30 | **Status**: Accepted by the owner on 2026-12-30. Built, and the paid test passed. Not live yet: the deploy and step D each need their own yes. A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-30 | **Status**: Live since 2026-12-31, tested by the owner. The owner accepted this spec on 2026-12-30. A small fix without a phase number, so there is only this file.
 
 **From the owner, 2026-12-30**: a polite question had a meaning with "ngapain", and 여러분 was "kakak-kakak" in it. For the choices A to D below, and for the rows in Reading: "yes to all, and the 11 px too".
 
@@ -92,6 +92,8 @@ What depends on such a meaning:
 | Cards, the voice, the saved place, study days | Nothing |
 
 `apps/server/dist/wrong-tone-command.js` does 1 and 4: `count <line>`, then `delete <line> <fingerprint>`. The fingerprint is of the texts that were counted, so another list is never deleted.
+
+**Done on 2026-12-31:** 3 lines in 3 lessons, with the line of the owner. They are deleted with 1 prepared exercise, after a backup. A new count gives 0. To make all of it again costs at most about $0.05.
 
 The owner was told about $0.05 for this step. The real number comes first.
 
