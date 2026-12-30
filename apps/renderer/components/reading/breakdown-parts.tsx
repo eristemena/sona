@@ -16,17 +16,26 @@ import { cn } from '../../lib/utils'
 import { MeaningText } from '../ui/meaning-text'
 
 /** The left column. A word that is wider makes only its own row wider, and is never cut. */
-const WORD_WIDTH = 'w-min [overflow-wrap:break-word] min-w-[clamp(104px,calc(40vw-24px),132px)] max-w-full desktop:min-w-[146px]'
-/** Three columns, only where the sheet is wide and low. */
-const THREE_COLUMNS =
-  'tablet:max-desktop:grid tablet:max-desktop:grid-cols-[minmax(150px,min-content)_minmax(200px,max-content)_1fr] tablet:max-desktop:gap-[18px]'
+const WORD_WIDTH = 'w-min [overflow-wrap:break-word] min-w-[clamp(104px,calc(40vw-24px),132px)] max-w-full'
+/** Three columns, only where the sheet is wide. In Reading that ends at 1200 px, where the note stands beside the text. */
+const COLUMNS = {
+  untilDesktop: {
+    row: 'tablet:max-desktop:grid tablet:max-desktop:grid-cols-[minmax(150px,min-content)_minmax(200px,max-content)_1fr] tablet:max-desktop:gap-[18px]',
+    word: 'tablet:max-desktop:w-auto tablet:max-desktop:min-w-0 desktop:min-w-[146px]',
+  },
+  always: {
+    row: 'tablet:grid tablet:grid-cols-[minmax(150px,min-content)_minmax(200px,max-content)_1fr] tablet:gap-[18px]',
+    word: 'tablet:w-auto tablet:min-w-0',
+  },
+}
 /** Korean inside a sentence. */
 const KOREAN_INSIDE = '[&_[lang=ko]]:font-ko [&_[lang=ko]]:font-bold'
 
 const NO_KOREAN = { 'left-out': 'left out', 'not-there': 'not there' }
 
 /** One row for each word of the meaning, in the order of the meaning. */
-export function BreakdownRows({ language, rows }: { language: MeaningLanguage; rows: BreakdownRow[] }) {
+export function BreakdownRows({ isWide, language, rows }: { isWide: boolean; language: MeaningLanguage; rows: BreakdownRow[] }) {
+  const columns = COLUMNS[isWide ? 'always' : 'untilDesktop']
   // The roles stay said, because some browsers forget a table when CSS gives it another form.
   return (
     <table aria-label="How the line is built" className="block" role="table">
@@ -44,15 +53,16 @@ export function BreakdownRows({ language, rows }: { language: MeaningLanguage; r
           <tr
             className={cn(
               'flex flex-wrap items-center gap-x-3.5 gap-y-[3px] border-t border-(--gridlo) pb-[11px] pt-2.5',
-              THREE_COLUMNS,
+              columns.row,
             )}
             key={index}
             role="row"
           >
             <td
               className={cn(
-                'pen p-0 text-[28px] leading-[1.02] tablet:max-desktop:w-auto tablet:max-desktop:min-w-0',
+                'pen p-0 text-[28px] leading-[1.02]',
                 WORD_WIDTH,
+                columns.word,
                 !isInMeaning && 'text-(--soft)',
               )}
               role="cell"

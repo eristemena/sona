@@ -12,14 +12,23 @@ interface ProgressSquaresProps {
 const DONE = 'border-(--red) bg-(--red)'
 const NOW = 'border-(--red) bg-(--hl)'
 
+const MOST_SQUARES = 80
+/** Each of them has 4 px, and 2 px to the next one. */
+export const hasRoomForSquares = (total: number, width: number) => total > MOST_SQUARES || total * 6 - 2 <= width
+
+/** For a lesson with too many sentences. */
+export function SentenceBar({ className, done, total }: { className?: string | undefined; done: number; total: number }) {
+  return (
+    <div aria-hidden="true" className={cn('h-[13px] max-w-[640px] border border-(--grid)', className)}>
+      <div className="h-full bg-(--red)" style={{ width: `${(done / total) * 100}%` }} />
+    </div>
+  )
+}
+
 /** One square for each sentence. The words beside it say the same, so a screen reader does not need it. */
 export function SentenceSquares({ className, done, isNew = false, total }: ProgressSquaresProps) {
-  if (total > 80) {
-    return (
-      <div aria-hidden="true" className={cn('h-[13px] max-w-[640px] border border-(--grid)', className)}>
-        <div className="h-full bg-(--red)" style={{ width: `${(done / total) * 100}%` }} />
-      </div>
-    )
+  if (total > MOST_SQUARES) {
+    return <SentenceBar className={className} done={done} total={total} />
   }
 
   return (

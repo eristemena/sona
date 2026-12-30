@@ -26,6 +26,7 @@ const NOTHING = {
 export function LineBreakdown({
   beside,
   isJustThere,
+  isWide = false,
   korean,
   language,
   onMakeAgain,
@@ -39,6 +40,8 @@ export function LineBreakdown({
   beside?: ReactNode
   /** After a wait. */
   isJustThere: boolean
+  /** Its sheet is wide in every window from 641 px. The note in Reading is not. */
+  isWide?: boolean
   korean: string
   language: MeaningLanguage
   onMakeAgain: () => void
@@ -90,7 +93,7 @@ export function LineBreakdown({
       ) : null}
       {view.kind === 'open' ? (
         <div className="fade-in">
-          <BreakdownRows language={language} rows={view.breakdown.rows} />
+          <BreakdownRows isWide={isWide} language={language} rows={view.breakdown.rows} />
           <VerbSteps verbs={view.breakdown.verbs} />
           {view.breakdown.note ? <BreakdownNote language={language}>{view.breakdown.note}</BreakdownNote> : null}
         </div>

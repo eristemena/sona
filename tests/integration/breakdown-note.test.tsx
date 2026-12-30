@@ -51,6 +51,16 @@ describe("the rows", () => {
     ]);
   });
 
+  it("have three columns only below 1200 px, because the note is narrow from there", async () => {
+    await open(GOOD.dinner);
+    const classes = rowsOf().map((row) => `${row.className} ${cellsOf(row)[0]!.className}`);
+    for (const names of classes) {
+      expect(names).toContain("tablet:max-desktop:grid ");
+      expect(names).not.toMatch(/(^| )tablet:(grid|w-auto|min-w-0)/);
+      expect(names).toContain("desktop:min-w-[146px]");
+    }
+  });
+
   it("only a word that Claude added has brackets, and it is not red", async () => {
     await open(GOOD.dinner);
     const words = rowsOf().map((row) => cellsOf(row)[0]!);

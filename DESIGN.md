@@ -189,7 +189,7 @@ One square is one sentence or one card. In [Listen and build](#listen-and-build)
 | Now | Filled yellow, red border |
 | Not yet | Empty, `--grid` border |
 
-In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Narrower than that, or above 80 sentences, show one normal bar. (NOT DRAWN)
+In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Narrower than that, or above 80 sentences, show one normal bar. (NOT DRAWN) For a lesson of 53 to 80 sentences, only Today on a phone does this now.
 
 ### 4. Calendar squares (days)
 
@@ -317,7 +317,7 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 - Right, below that: one sheet with two rows, "Listen and build" ("Hear a line, then put its words in order.") and "Build from meaning" ("See a meaning, then build the line in Korean."). Each has the outline button "Start". On a phone each text has one row: "Hear a line, order its words." and "See a meaning, build the line." A row is there only when it has a line to use, and never with a number or a price. Without both rows the sheet is not there. They open [Listen and build](#listen-and-build) and [Build from meaning](#build-from-meaning).
 - Right, bottom: the last five saved words. From 1200 px only three with one exercise. With both, as many as fit, at most three: two at 1440 × 900 px.
 - Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
-- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and the two exercises only.
+- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and the two exercises only. See [Today on a phone](#today-on-a-phone).
 
 | Case | What Home shows |
 |---|---|
@@ -326,6 +326,28 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 | No cards are due | The lesson takes the big sheet, and "Read from sentence 7" is the main button. |
 | No lessons and no cards | "Add your first lesson" is the main button. Beside it: "Do you know some words already?" with "Add basic words". This replaces the "Known words you already own" box, which was in Review. |
 | Loading | The menu and empty sheets in the right size. (NOT DRAWN) |
+
+#### Today on a phone
+
+Up to 640 px, one card, the lesson and both exercises fit on 390 × 844 px without scrolling. With the menu, the page is 817 px high with a sentence of one row, and 835 px with a sentence of two rows. In a lower window it scrolls.
+
+Three texts are not shown on a phone: "from Comments about food", "The other 22 can wait." and "sentence 7 of 30". A screen reader still hears the last one, because it cannot see the squares.
+
+| Part | Rule |
+|---|---|
+| Page | 20 px edge, also at the end. 16 px from the logo to the first sheet, 14 px between two sheets |
+| First sheet | 18 px room at the top, 20 px at the sides, 16 px at the bottom |
+| Word | Squares of at most 77 px, 14 px under the welcome line |
+| Sentence | 20 px, line height 1.6, 10 px under the squares, with the sound button. Its touch area is 44 px, higher than the row |
+| "Show the meaning" | Full width, 54 px high, 12 px under the sentence |
+| Under it | "5 cards, about 2 minutes" in `--soft`, one row, without a full stop, 8 px under the button |
+| "Or keep reading" | 14 px room at the top, 16 px at the bottom. First row: the label, and "Continue" on the right, 46 px high |
+| Lesson name | Its own row under it, 20 px, bold. A longer name ends with "…". A screen reader hears the full name |
+| Line of the lesson | 17 px, line height 1.55, at most two rows, then "…" |
+| Progress squares | Under the line, over the full width. "finished" stands to the right of them, only for a finished lesson |
+| Exercises | 13 px room at the top, 14 px at the bottom. "Start" is 46 px high. 10 px above and below the line between the two rows |
+
+Without a card or without a lesson, all texts stay, and the distances are the same.
 
 ### Library
 
@@ -530,7 +552,7 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 
 - The button has an outline and is 48 px high. Its width is fixed, 172 px from 1200 px and 142 px below, so "Break it down", "Writing...", "Hide" and "Try again" stand in the same place. The key sign `B` shows from 1200 px. Nothing above the button moves when the breakdown opens.
 - **Rows**, one for each word of the meaning, in the order of the meaning, with a `--gridlo` line between two rows. The word is in red pen, 28 px. Its Korean stands in squares of 30 px. An English word stands whole in one box, as in the lesson. The reason is normal text, with Korean in Gowun Batang.
-- The reason stands under the two others, over the full width. The left column is 146 px from 1200 px, 132 px on a phone, 104 px at 320 px. From 641 to 1199 px there are three columns: 150 px, 200 px and the rest.
+- The reason stands under the two others, over the full width. The left column is 146 px from 1200 px, 132 px on a phone, 104 px at 320 px. From 641 to 1199 px there are three columns: at least 150 px, at least 200 px and the rest, with 18 px between them. In [Build from meaning](#build-from-meaning) they stay from 1200 px too, because its sheet is wide there. The note in Reading is not.
 - A word is never cut and never smaller. When it is wider than its column, only this row changes, and the Korean goes to the next line when it does not fit.
 - **Brackets** are for a word that is not in the meaning above, such as "(kamu)". It is in `--soft`, not red.
 - **No Korean word:** "left out" when Korean has a word but nobody says it here, "not there" when Korean has no word for it. Both in `--soft`.
@@ -731,7 +753,7 @@ From top to bottom:
 - **"Now it means"** stands directly under the paper of "Your line", only when the meaning changes. The label is 15 px, `--soft`. The meaning follows 10 px after it in red pen, and its second row starts under the label. It is 28 px, below 390 px wide 26 px. From 641 px it is 34 px, or 28 px when this meaning or the one at the top has more than 45 letters. So it is never larger than the meaning at the top. It is never cut, and it has at most 90 letters.
 - In a low window nothing gets smaller or hidden. "Break it down" goes out of view first, then the line of the lesson. On 390 × 680 px both lines fit when each has two rows, and "Break it down" is below the edge. The learner's line and what it means now stay in view.
 - The voice says the line of the lesson once, with the yellow word there. Yellow is never on the learner's line.
-- **"Break it down"** stands under the lines, beside "from A rainy day". It opens under the button, and the sheet scrolls so that the line of the lesson stands at the top. "Next line" closes it. When Claude is ready only after that, nothing of the next line changes.
+- **"Break it down"** stands under the lines, beside "from A rainy day". It opens under the button, with three columns from 641 px, and the sheet scrolls so that the line of the lesson stands at the top. "Next line" closes it. When Claude is ready only after that, nothing of the next line changes.
 - **"Build this line again"** gives the same line with an empty paper, as often as wanted. It is there when the lines differ, after "This is right too." and after "Show the line". It stands at the bottom of the sheet, in the place of "Next piece" and "Show the line", but at the left, on the edge of the paper. It never scrolls away, also not with an open breakdown. It looks like "Next piece". The strip is 54 px high, 62 px from 641 px, and 45 px on a phone lower than 760 px. After "Same as in your lesson." and "This line was changed." there is no strip.
 - After it, the voice stops, and nothing of the answer is on the page. The pieces have the same order, and the round stays at "line 4 of 5". Nothing says that it is a second time. It works from half a second after the line came, and "Next piece" from half a second after it, because on a phone both have the same place.
 - It is not called "Try again", which asks Claude on this page, and not "Make it again", which costs money in an open breakdown. "Listen and build" does not have it: a wrong order can already be corrected there.

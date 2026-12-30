@@ -145,7 +145,9 @@ export function AppShell() {
               : isInRound
                 ? 'mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-3 pb-[max(12px,var(--edge-bottom))] tablet:px-8 tablet:pb-[max(32px,var(--edge-bottom))] desktop:px-12 tall:h-full'
                 : cn(
-                    'mx-auto w-full max-w-[1440px] px-5 pb-10 pt-5 tablet:px-8 tablet:pb-[calc(40px+var(--edge-bottom))] tablet:pt-1 desktop:px-12',
+                    'mx-auto w-full max-w-[1440px] px-5 pt-5 tablet:px-8 tablet:pb-[calc(40px+var(--edge-bottom))] tablet:pt-1 desktop:px-12',
+                    // On a phone, Today with one card and both exercises fits at 844 px.
+                    page?.name === 'today' ? 'max-tablet:pb-5' : 'max-tablet:pb-10',
                     // On a phone these pages are one sheet, without a desk around it.
                     (activeDestination === 'library' || activeDestination === 'settings') &&
                       'max-tablet:flex max-tablet:min-h-full max-tablet:flex-col max-tablet:p-0',

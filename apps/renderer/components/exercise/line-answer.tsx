@@ -109,6 +109,7 @@ export function LineAnswer({ answer, language, meaning, onMeaning, onRead, onRem
           <LineBreakdown
             beside={<FromLesson contentItemId={contentItemId} onRead={onRead} title={lessonTitle} />}
             isJustThere={breakdown.isJustThere}
+            isWide
             korean={lesson.text}
             language={language}
             onMakeAgain={() => void breakdown.makeAgain()}

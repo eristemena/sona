@@ -46,6 +46,8 @@ async function openToday(count: number, change: Partial<HomeDashboardSnapshot> =
 
 const menu = () => within(screen.getByRole("navigation", { name: "Main menu" }));
 const reviewInMenu = () => menu().getByRole("button", { name: /^Review/ }).textContent;
+/** Under "Show the meaning". */
+const roundText = () => screen.getByText(/^\d+ cards?, about/).textContent;
 const days = (last: string | null, ...thisMonth: string[]) => ({
   studyDays: { today: "2026-12-25", thisMonth, last, total: thisMonth.length + (last ? 13 : 0) },
 });
@@ -58,7 +60,7 @@ describe("Today with cards", () => {
     expect(screen.getByText("from At the bakery")).toBeVisible();
     expect(screen.queryByText("meaning 1")).toBeNull();
     expect(screen.queryByText("latin")).toBeNull();
-    expect(screen.getByText(/^5 cards, about 2 minutes\./)).toBeVisible();
+    expect(roundText()).toBe("5 cards, about 2 minutes.The other 2 can wait.");
     expect(screen.getByText("The other 2 can wait.")).toBeVisible();
     for (const heading of screen.getAllByRole("heading")) {
       expect(heading.textContent).not.toMatch(/\d/);
@@ -70,11 +72,11 @@ describe("Today with cards", () => {
   it.each([
     [1, 5, "1 card, about 1 minute."],
     [3, 5, "3 cards, about 1 minute."],
-    [6, 5, "The other one can wait."],
-    [7, 1, "The other 6 can wait."],
+    [6, 5, "5 cards, about 2 minutes.The other one can wait."],
+    [7, 1, "1 card, about 1 minute.The other 6 can wait."],
   ])("%i due cards and rounds of %i", async (count, roundSize, text) => {
     await openToday(count, {}, roundSize);
-    expect(screen.getByText(text)).toBeVisible();
+    expect(roundText()).toBe(text);
   });
 
   it.each([
@@ -127,6 +129,43 @@ it.each([0, 2])("Today offers to read again when each lesson is finished (%i car
   expect(squares.every((square) => square.className.includes("bg-(--red)"))).toBe(true);
   await user.click(screen.getByRole("button", { name: "Read again" }));
   await waitFor(() => expect(requests.map(({ method }) => method)).toContain("content/listLibraryItems"));
+});
+
+describe("Today on a phone", () => {
+  // The test has no CSS, so it looks at the classes. The sizes are measured in a real browser.
+  const HIDDEN = "max-tablet:hidden";
+  const longName = "A very long name of a lesson about the weather in the mountains";
+
+  it("does not show three small texts, and no full stop", async () => {
+    await openToday(7);
+    expect(screen.getByText("from At the bakery")).toHaveClass(HIDDEN);
+    expect(screen.getByText("The other 2 can wait.")).toHaveClass(HIDDEN);
+    expect(screen.getByText(".")).toHaveClass(HIDDEN);
+    // A screen reader still hears how far the lesson is.
+    expect(screen.getByText("sentence 7 of 30")).toHaveClass("max-tablet:sr-only");
+  });
+
+  it("keeps the whole name of a lesson for a screen reader", async () => {
+    await openToday(2, { lesson: { ...pretendLesson, title: longName } });
+    expect(screen.getByRole("heading", { name: longName })).toHaveClass("max-tablet:truncate");
+  });
+
+  it("still says that a lesson is finished", async () => {
+    await openToday(2, { lesson: { ...pretendLesson, isFinished: true } });
+    expect(screen.getByText("finished").className).not.toMatch(/hidden|sr-only/);
+  });
+
+  it.each([[2, 52, false], [2, 53, true], [0, 53, true], [2, 80, true], [2, 81, false]])(
+    "shows a bar where the squares are too narrow (%i cards, %i sentences)",
+    async (count, sentenceCount, hasBar) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(310);
+      await openToday(count, { lesson: { ...pretendLesson, sentenceCount } });
+      const squares = document.querySelector("i.flex-1")?.parentElement;
+      expect(squares?.classList.contains(HIDDEN) ?? false).toBe(hasBar);
+      // From 641 px it does not change.
+      expect(document.querySelectorAll('[class~="tablet:hidden"][class~="h-[13px]"]')).toHaveLength(hasBar ? 1 : 0);
+    },
+  );
 });
 
 describe("Today without cards", () => {

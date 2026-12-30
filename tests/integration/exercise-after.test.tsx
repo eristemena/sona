@@ -113,6 +113,10 @@ describe("Break it down", () => {
     await page.press(/^Break it down/);
     expect(screen.getByText("Tidak memakai", { exact: false })).toBeVisible();
     expect(page.asked("reading/ensureBreakdown")).toHaveLength(0);
+    // Three columns in every window from 641 px, not only below 1200 px as in Reading.
+    const row = screen.getAllByRole("row")[1]!;
+    expect(row).toHaveClass("tablet:grid");
+    expect(row.innerHTML + row.className).not.toMatch(/max-desktop|desktop:min-w/);
     await wait(500);
     await page.press(/^Next line/);
     await page.press("Show the line");

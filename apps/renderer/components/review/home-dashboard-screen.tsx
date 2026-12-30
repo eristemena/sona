@@ -94,54 +94,45 @@ export function HomeDashboardScreen({
   const hasSideSheets = Boolean(!lesson || firstCard || exercises.length > 0 || recentVocabulary.length > 0)
 
   return (
-    <div className="flex flex-col gap-4 tablet:gap-6 desktop:min-h-[calc(100dvh-112px-var(--edge-bottom))]">
+    <>
       <PhoneTop />
-      <div
-        className={cn(
-          'grid flex-1 content-start gap-4 tablet:gap-6 desktop:items-start desktop:tall:content-stretch desktop:tall:items-stretch',
-          hasSideSheets && 'desktop:grid-cols-[minmax(0,1fr)_380px] min-[1440px]:grid-cols-[minmax(0,1fr)_412px]',
-        )}
-      >
-        {firstCard ? (
-          <FirstCard card={firstCard} onShowMeaning={onShowMeaning} snapshot={snapshot} />
-        ) : lesson ? (
-          <FirstLesson lesson={lesson} onRead={onRead} />
-        ) : (
-          <FirstUse onAddLesson={onAddLesson} />
-        )}
+      <div className="flex flex-col gap-3.5 tablet:gap-6 desktop:min-h-[calc(100dvh-112px-var(--edge-bottom))]">
+        <div
+          className={cn(
+            'grid flex-1 content-start gap-3.5 tablet:gap-6 desktop:items-start desktop:tall:content-stretch desktop:tall:items-stretch',
+            hasSideSheets && 'desktop:grid-cols-[minmax(0,1fr)_380px] min-[1440px]:grid-cols-[minmax(0,1fr)_412px]',
+          )}
+        >
+          {firstCard ? (
+            <FirstCard card={firstCard} onShowMeaning={onShowMeaning} snapshot={snapshot} />
+          ) : lesson ? (
+            <FirstLesson lesson={lesson} onRead={onRead} />
+          ) : (
+            <FirstUse onAddLesson={onAddLesson} />
+          )}
 
-        {hasSideSheets ? (
-          <div className="flex min-w-0 flex-col gap-4 tablet:gap-6">
-            {firstCard && lesson ? (
-              <section className="sheet px-5 py-6 tablet:px-8 tablet:py-7">
-                <p className="mb-1 text-(--soft)">{lesson.isFinished ? 'Or read' : 'Or keep reading'}</p>
-                <LessonPlace lesson={lesson} />
-                <div className="mt-5 flex items-center justify-between gap-4">
-                  <Button onClick={() => onRead(lesson.contentItemId)}>
-                    <Play aria-hidden="true" className="size-[15px] fill-current" />
-                    {lesson.isFinished ? 'Read again' : 'Continue'}
-                  </Button>
-                  <span className="text-(--soft)">
-                    {lesson.isFinished ? 'finished' : `${getPartName(lesson)} ${lesson.sentenceNumber} of ${lesson.sentenceCount}`}
-                  </span>
-                </div>
-              </section>
-            ) : null}
-            {!firstCard && !lesson ? <BasicWords /> : null}
-            {exercises.length > 0 ? <Exercises exercises={exercises} /> : null}
-            {recentVocabulary.length > 0 ? <LastWords exercises={exercises.length} words={recentVocabulary} /> : null}
-          </div>
-        ) : null}
+          {hasSideSheets ? (
+            <div className="flex min-w-0 flex-col gap-3.5 tablet:gap-6">
+              {firstCard && lesson ? <KeepReading lesson={lesson} onRead={onRead} /> : null}
+              {!firstCard && !lesson ? <BasicWords /> : null}
+              {exercises.length > 0 ? <Exercises exercises={exercises} /> : null}
+              {recentVocabulary.length > 0 ? <LastWords exercises={exercises.length} words={recentVocabulary} /> : null}
+            </div>
+          ) : null}
+        </div>
+        <StudyCalendar studyDays={studyDays} />
       </div>
-      <StudyCalendar studyDays={studyDays} />
-    </div>
+    </>
   )
 }
+
+/** The largest square of the word. */
+const WORD_SIZE = '[--square:77px] tablet:[--square:clamp(77px,min(13vw,24dvh),186px)]'
 
 /** A phone has no menu at the top. */
 function PhoneTop() {
   return (
-    <div className="flex items-center justify-between pb-1 tablet:hidden">
+    <div className="mb-4 flex items-center justify-between tablet:hidden">
       <Logo className="h-8 bg-(--paper)" />
       <Today className="text-(--soft)" short />
     </div>
@@ -151,10 +142,34 @@ function PhoneTop() {
 /** The large sheet: a line at the top, the content in the middle, one button at the bottom. */
 function MainSheet({ action, children, title }: { action: ReactNode; children: ReactNode; title: string }) {
   return (
-    <section className="sheet flex min-w-0 flex-col px-5 py-6 tablet:px-9 tablet:py-9 desktop:px-14 desktop:py-11">
+    <section className="sheet flex min-w-0 flex-col px-5 pb-4 pt-[18px] tablet:px-9 tablet:py-9 desktop:px-14 desktop:py-11">
       <h1 className="text-[17px] tablet:text-[19px]">{title}</h1>
-      <div className="my-auto py-5 tablet:py-9">{children}</div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">{action}</div>
+      <div className="my-auto pb-3 pt-3.5 tablet:py-9">{children}</div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 tablet:gap-y-3">{action}</div>
+    </section>
+  )
+}
+
+/** Beside the first card. A phone has the button in the first row, and no row for the words "sentence 7 of 30". */
+function KeepReading({ lesson, onRead }: { lesson: LessonToContinue; onRead: (contentItemId: string) => void }) {
+  return (
+    <section className="sheet px-5 pb-4 pt-3.5 max-tablet:flex max-tablet:flex-wrap max-tablet:items-center max-tablet:gap-x-4 tablet:px-8 tablet:py-7">
+      <p className="text-(--soft) max-tablet:flex-1 tablet:mb-1">{lesson.isFinished ? 'Or read' : 'Or keep reading'}</p>
+      <LessonPlace isOnToday lesson={lesson} />
+      <div className="flex items-center justify-between gap-4 max-tablet:contents tablet:mt-5">
+        <Button className="max-tablet:min-h-[46px]" onClick={() => onRead(lesson.contentItemId)}>
+          <Play aria-hidden="true" className="size-[15px] fill-current" />
+          {lesson.isFinished ? 'Read again' : 'Continue'}
+        </Button>
+        {lesson.isFinished ? (
+          <span className="text-(--soft) max-tablet:order-2 max-tablet:leading-none">finished</span>
+        ) : (
+          // A screen reader cannot see the squares.
+          <span className="text-(--soft) max-tablet:sr-only">
+            {`${getPartName(lesson)} ${lesson.sentenceNumber} of ${lesson.sentenceCount}`}
+          </span>
+        )}
+      </div>
     </section>
   )
 }
@@ -185,10 +200,11 @@ function FirstCard({
             Show the meaning
             <KeyHint>space</KeyHint>
           </Button>
-          <p className="max-tablet:w-full max-tablet:text-center">
-            {cards} {cards === 1 ? 'card' : 'cards'}, about {minutes} {minutes === 1 ? 'minute' : 'minutes'}.
+          <p className="max-tablet:w-full max-tablet:text-center max-tablet:text-(--soft)">
+            {cards} {cards === 1 ? 'card' : 'cards'}, about {minutes} {minutes === 1 ? 'minute' : 'minutes'}
+            <span className="max-tablet:hidden">.</span>
             {otherCards > 0 ? (
-              <span className="block text-(--soft)">
+              <span className="block text-(--soft) max-tablet:hidden">
                 {otherCards === 1 ? 'The other one can wait.' : `The other ${otherCards} can wait.`}
               </span>
             ) : null}
@@ -198,21 +214,22 @@ function FirstCard({
       title={describeWelcome(snapshot.studyDays)}
     >
       <h2>
-        <PracticeSquares size="clamp(77px, min(13vw, 24dvh), 186px)" word={card.front.surface} />
+        <PracticeSquares className={WORD_SIZE} size="var(--square)" word={card.front.surface} />
       </h2>
       {sentenceContext ? (
-        <div className="mt-5 flex items-start gap-1 tablet:mt-7">
+        <div className="mt-2.5 flex items-start gap-px tablet:mt-7 tablet:gap-1">
           <SoundButton
-            className="-ml-2.5 tablet:mt-0.5"
+            // On a phone its touch area is higher than the row of the sentence.
+            className="-my-1.5 -ml-2.5 tablet:mb-0 tablet:mt-0.5"
             disabled={!sound.canPlay}
             onClick={() => void sound.play()}
           />
-          <div className="min-w-0 pt-1.5">
+          <div className="min-w-0 tablet:pt-1.5">
             <p className="font-ko text-[20px] leading-[1.6] tablet:text-[27px]" lang="ko">
               <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
             </p>
             {lessonTitle ? (
-              <p className="mt-1 text-(--soft)">
+              <p className="mt-1 text-(--soft) max-tablet:hidden">
                 from <KoreanText>{lessonTitle}</KoreanText>
               </p>
             ) : null}
@@ -247,7 +264,7 @@ function FirstLesson({ lesson, onRead }: { lesson: LessonToContinue; onRead: (co
       </h2>
       <div className="mt-6 tablet:mt-8" ref={widthRef}>
         <TextSquares sentence={lesson.sentence} width={width} />
-        <LessonSquares className="mt-6" lesson={lesson} />
+        <LessonSquares className="mt-6" isOnToday lesson={lesson} />
       </div>
     </MainSheet>
   )
@@ -267,7 +284,7 @@ function FirstUse({ onAddLesson }: { onAddLesson: () => void }) {
       }
       title="Welcome to Sona."
     >
-      <PracticeSquares size="clamp(77px, min(13vw, 24dvh), 186px)" word="시작" />
+      <PracticeSquares className={WORD_SIZE} size="var(--square)" word="시작" />
       <p className="pen mt-6 text-[60px] tablet:text-[92px]">start</p>
     </MainSheet>
   )
