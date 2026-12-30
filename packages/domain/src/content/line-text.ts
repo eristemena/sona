@@ -11,8 +11,8 @@ export interface LineText {
 
 /** One request to Claude. */
 export interface LineTextRequest {
-  /** The lines around it have no number. They only help to understand. */
-  lines: Array<{ korean: string; isAsked: boolean }>
+  /** The lines around it have no number. They only help to understand. A line that is asked again names the words that were wrong. */
+  lines: Array<{ korean: string; isAsked: boolean; refusedWords?: string[] }>
 }
 
 /** A line as Claude wrote it. Nothing in it is sure. */
@@ -41,9 +41,14 @@ export function buildLineTextSystemPrompt(language: MeaningLanguage): string {
 
 export function buildLineTextUserPrompt({ lines }: LineTextRequest): string {
   let number = 0
+  const asked = lines.filter(({ isAsked }) => isAsked)
+  const refused = asked.flatMap(({ refusedWords }, index) => (refusedWords ? [`line ${index + 1}: ${refusedWords.join(', ')}`] : []))
   return [
-    `Lines of the lesson, in their order. Translate the ${lines.filter(({ isAsked }) => isAsked).length} lines with a number.`,
+    `Lines of the lesson, in their order. Translate the ${asked.length} lines with a number.`,
     ...lines.map(({ isAsked, korean }) => `${isAsked ? `${(number += 1)}.` : 'only to read:'} ${toOneLine(korean)}`),
+    ...(refused.length > 0
+      ? [`The answer before this one had words that do not fit the Korean. Do not use them: ${refused.join('; ')}.`]
+      : []),
   ].join('\n')
 }
 
