@@ -1,6 +1,6 @@
 # Small fix: the Indonesian keeps the tone, and 11 px between the rows
 
-**Created**: 2026-12-30 | **Status**: Live since 2026-12-31, tested by the owner. The owner accepted this spec on 2026-12-30. A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-30 | **Status**: Live since 2026-12-31, tested by the owner. The longer list of casual words (FR-005) came later on that day and is not live yet. The owner accepted this spec on 2026-12-30. A small fix without a phase number, so there is only this file.
 
 **From the owner, 2026-12-30**: a polite question had a meaning with "ngapain", and 여러분 was "kakak-kakak" in it. For the choices A to D below, and for the rows in Reading: "yes to all, and the 11 px too".
 
@@ -51,7 +51,10 @@ All examples here are invented.
 ### B. The check
 
 - **FR-004**: The check looks only at the Indonesian meanings of lines, songs too. English, words, cards, exercises and breakdowns get none.
-- **FR-005**: When **each** sentence of the Korean is polite or formal, a meaning with one of these whole words is refused: nggak, banget, ngapain, ngantuk, aku. Capitals do not matter.
+- **FR-005**: When **each** sentence of the Korean is polite or formal, a meaning with one of these whole words is refused: nggak, banget, ngapain, ngantuk, aku, gimana, gitu, gini, gak, ga, enggak, udah, aja, pengen, kalo, emang, kayak, makasih, ngomong, deh, dong. Capitals do not matter.
+  - The words from "gimana" on came on 2026-12-31. The owner saw "Gimana" in the meaning of a polite question, after the first deploy. "Gimana" is now an example in the rules for Claude too.
+  - Words such as kenapa, cuma and lagi are not on the list. A polite person says them too, or they have a second meaning.
+  - The end of a name after a hyphen, such as Insa-dong, does not count.
   - Polite: the sentence ends with 요 or 죠. Formal: with ㅂ니다, 습니다, ㅂ니까, 습니까, 십시오 or ㅂ시다. (으)니까 is "because", and is not formal.
   - After this ending, a word to call somebody can stand: "뭐 하세요, 여러분?" Calls and sounds alone, such as "여러분!", "네!" and "와!", are no sentence.
   - One casual or unfinished sentence is enough, and the casual words are not checked.
@@ -91,7 +94,7 @@ What depends on such a meaning:
 | The note of a tapped word | Until the meaning is there again, it shows the translation that came with the word. That one can have the same fault |
 | Cards, the voice, the saved place, study days | Nothing |
 
-`apps/server/dist/wrong-tone-command.js` does 1 and 4: `count <line>`, then `delete <line> <fingerprint>`. The fingerprint is of the texts that were counted, so another list is never deleted.
+`apps/server/dist/wrong-tone-command.js` does 1 and 4: `count <line> <words>`, then `delete <line> <words> <fingerprint>`. The line and its wrong words are one that a person saw. If it is not found, nothing can be deleted. The fingerprint is of the texts that were counted, so another list is never deleted.
 
 **Done on 2026-12-31:** 3 lines in 3 lessons, with the line of the owner. They are deleted with 1 prepared exercise, after a backup. A new count gives 0. To make all of it again costs at most about $0.05.
 
@@ -151,13 +154,14 @@ First written against the code of today, to see them fail. Only with invented li
 
 It passes when no polite line has a casual word, each group is right, casual lines stay casual, and the owner finds the other meanings as good as before.
 
-**Done on 2026-12-30 and 2026-12-31, $0.47 together:**
+**Done on 2026-12-30 and 2026-12-31, $0.58 together:**
 
 | | Lines that the check refuses, of 120 answers | Price |
 |---|---|---|
 | Old rules | 2 | in the $0.40 below |
 | New rules, first text of FR-002 | 2 at first, 1 after the second question: 여러분, 주말에 보통 뭐 해요? | $0.40 for 25 questions, with the words, cards, exercises and 2 breakdowns |
-| New rules, text of today | **0** | $0.07 for 3 questions, only the lines |
+| New rules, second text of FR-002 | **0** | $0.07 for 3 questions, only the lines |
+| The same, with "gimana" in the rules, the longer list and 9 more lines | **0 of 147 answers** | $0.11 for 6 questions, only the lines |
 
 The third breakdown was not asked, because of the price stop. The words, cards, exercises and breakdowns were asked with the first text of FR-002, not with the one of today.
 
@@ -165,7 +169,7 @@ The third breakdown was not asked, because of the price stop. The words, cards, 
 
 # Known limits
 
-- Only the words of FR-005 and FR-006 are refused. "Gak", "enggak" and "-ku" are not on the list. The rules for Claude forbid them, but the code does not see them.
+- Only the words of FR-005 and FR-006 are refused. "-ku" and other spoken words are not on the list. The rules for Claude forbid them, but the code does not see them.
 - When Claude writes a refused word twice, the learner still sees it.
 - A song line that ends in the middle of a sentence is not checked for casual words.
 - After step D, a word on such a line can show the old translation until "Meaning" is tapped once in that lesson.

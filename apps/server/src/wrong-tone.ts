@@ -17,6 +17,12 @@ interface WrongLine {
   words: string[];
 }
 
+/** A line that a person saw, and the words that are wrong in it. If it is not found, the check is not ready. */
+export interface ExpectedLine {
+  ordinal: number;
+  words: string[];
+}
+
 /** Only numbers. Nothing in it says what a line is about. */
 export interface WrongTone {
   lines: number;
@@ -28,7 +34,7 @@ export interface WrongTone {
   inOpenRound: number;
   /** The most that it can cost to make all of it again. */
   dollars: number;
-  /** The place of a line is among them, with 여러분 in it and with both kinds of faults. */
+  /** The expected line is among them. */
   hasExpected: boolean;
   /** It is another one when a line came, went or changed. */
   fingerprint: string;
@@ -70,7 +76,7 @@ function countInOpenRounds(database: Database.Database, exercises: number[]): nu
 }
 
 /** Changes nothing. */
-export function findWrongTone(database: Database.Database, expectedOrdinal: number): WrongTone {
+export function findWrongTone(database: Database.Database, expected: ExpectedLine): WrongTone {
   const lines = listWrong(database);
   const exercises = listOf(database, "line_exercises", lines);
   const breakdowns = listOf(database, "line_breakdowns", lines).length;
@@ -84,8 +90,7 @@ export function findWrongTone(database: Database.Database, expectedOrdinal: numb
     // Each lesson needs one question, and at most a second one.
     dollars: lessons * 2 * PRICE_OF_LESSON + (exercises.length + breakdowns) * PRICE_OF_REST,
     hasExpected: lines.some(
-      ({ korean, ordinal, words }) =>
-        ordinal === expectedOrdinal && korean.includes("여러분") && words.includes("ngapain") && words.includes("kakak-kakak"),
+      ({ ordinal, words }) => ordinal === expected.ordinal && expected.words.every((word) => words.includes(word)),
     ),
     fingerprint: createHash("sha256")
       .update(JSON.stringify(lines.map(({ blockId, indonesian, korean }) => [blockId, korean, indonesian])))
@@ -98,10 +103,10 @@ export function findWrongTone(database: Database.Database, expectedOrdinal: numb
  * Deletes exactly the meanings that were counted, and the exercises that were made from them. The next tap makes them again.
  * All in one step, so nothing can change in between. Breakdowns stay: without their meaning they never show.
  */
-export function deleteWrongTone(database: Database.Database, expectedOrdinal: number, fingerprint: string): WrongTone {
+export function deleteWrongTone(database: Database.Database, expected: ExpectedLine, fingerprint: string): WrongTone {
   return database
     .transaction(() => {
-      const found = findWrongTone(database, expectedOrdinal);
+      const found = findWrongTone(database, expected);
       if (found.fingerprint !== fingerprint) {
         throw new Error("These are not the lines from the count any more. Count again.");
       }

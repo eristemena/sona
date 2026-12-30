@@ -1,7 +1,13 @@
 import { hasKorean, takeApart } from './korean-text.js'
 
-/** Never in a sentence that is polite or formal in Korean. */
-const CASUAL_WORDS = ['nggak', 'banget', 'ngapain', 'ngantuk', 'aku']
+/**
+ * Never in a sentence that is polite or formal in Korean. Without the words that a polite person says too, or that have a
+ * second meaning, such as kenapa, cuma and lagi.
+ */
+const CASUAL_WORDS = [
+  ...['nggak', 'banget', 'ngapain', 'ngantuk', 'aku', 'gimana', 'gitu', 'gini', 'gak', 'ga', 'enggak', 'udah', 'aja', 'pengen'],
+  ...['kalo', 'emang', 'kayak', 'makasih', 'ngomong', 'deh', 'dong'],
+]
 /** For 여러분, only when the Korean names such persons. "Kakak-kakaknya" is somebody's family. */
 const GROUP_WORDS = /(?<![\p{L}-])(kakak|bapak|ibu)\s*[-‐‑]\s*\1(?!\p{L})/giu
 const PERSONS =
@@ -71,7 +77,8 @@ export function findRefusedWords(korean: string, indonesian: string): string[] {
     return []
   }
 
-  const words: string[] = written.rest.toLowerCase().match(/\p{L}+/gu) ?? []
+  // Not the end of a name, such as Insa-dong.
+  const words: string[] = written.rest.toLowerCase().match(/(?<![\p{L}-])\p{L}+/gu) ?? []
   const casual = isPolite(asked.rest) ? CASUAL_WORDS.filter((word) => words.includes(word)) : []
   const group =
     asked.rest.includes('여러분') && !PERSONS.test(asked.rest)

@@ -47,6 +47,28 @@ describe("the casual words", () => {
     expect(findRefusedWords(korean, CASUAL)).toEqual([]);
   });
 
+  it.each([
+    "nggak", "banget", "ngapain", "ngantuk", "aku", "gimana", "gitu", "gini", "gak", "ga", "enggak", "udah", "aja", "pengen", "kalo",
+    "emang", "kayak", "makasih", "ngomong", "deh", "dong",
+  ])("each of them is refused in a polite line, and fine in a casual one: %s", (word) => {
+    const indonesian = `Wah, ${word}?`;
+    expect(findRefusedWords("이 노래 어때요?", indonesian)).toEqual([word]);
+    expect(findRefusedWords("이 노래 어때?", indonesian)).toEqual([]);
+  });
+
+  it("a question with 어때요 or 어떻게", () => {
+    expect(findRefusedWords("맛이 어때요? 조금 매워요?", "Gimana rasanya? Agak pedas?")).toEqual(["gimana"]);
+    expect(findRefusedWords("맛이 어때요? 조금 매워요?", "Bagaimana rasanya? Agak pedas?")).toEqual([]);
+  });
+
+  it("spoken words that are polite too, or that have a second meaning, are fine", () => {
+    expect(findRefusedWords("왜 또 왔어요?", "Kenapa datang lagi? Cuma sebentar, ya, kok bisa?")).toEqual([]);
+  });
+
+  it("a part of a name is no casual word", () => {
+    expect(findRefusedWords("인사동에 가요.", "Saya pergi ke Insa-dong.")).toEqual([]);
+  });
+
   it("count only as whole words, with small and large letters", () => {
     expect(findRefusedWords("저는 안 가요.", "Dia mengaku sudah kaku.")).toEqual([]);
     expect(findRefusedWords("저는 안 가요.", "AKU tidak pergi, Aku di rumah.")).toEqual(["aku"]);

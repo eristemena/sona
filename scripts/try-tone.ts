@@ -4,7 +4,7 @@
 //   npm run try-tone                                 says what it would do. Free
 //   npm run try-tone -- --pretend --out <file.md>    pretend answers, the same page. Free
 //   npm run try-tone -- --paid --out <file.md>       asks Claude. Costs about $0.35, and stops before $0.45
-//   npm run try-tone -- --paid --lines --out ..   only the lines, only with the new rules. About $0.10, stops before $0.20
+//   npm run try-tone -- --paid --lines --out ..   only the lines, only with the new rules. About $0.10, stops before $0.25
 //
 // With --out there are two files: the page to read, and beside it a .json with all answers. Both must be outside of the
 // repo. All texts are made up. Nothing comes from the study data, and nothing is saved in Sona.
@@ -28,10 +28,11 @@ import { Claude, type ClaudeQuestion } from "../packages/services/src/providers/
 const PRICE = { input: 2, write: 2.5, read: 0.2, output: 10 };
 const TIMES = 3;
 
-/** The two rules of 040. Without them, the question is the one from before. */
-const NEW_RULES = [
-  "A group, such as 여러분, is teman-teman or kalian, and hadirin only in a formal speech. When a word says who they are, as in 승객 여러분, use that word: para penumpang. Never write kakak, bapak or ibu for a group, unless the Korean says so. ",
-  'A polite question with 뭐 해요 is never "ngapain". For now it is "sedang apa", and for a habit "biasanya melakukan apa". ',
+/** What 040 changed in the rules: today, and before. */
+const NEW_RULES: Array<[today: string, before: string]> = [
+  ["ngapain, gimana or ngantuk", "ngapain or ngantuk"],
+  ["A group, such as 여러분, is teman-teman or kalian, and hadirin only in a formal speech. When a word says who they are, as in 승객 여러분, use that word: para penumpang. Never write kakak, bapak or ibu for a group, unless the Korean says so. ", ""],
+  ['A polite question with 뭐 해요 is never "ngapain". For now it is "sedang apa", and for a habit "biasanya melakukan apa". ', ""],
 ];
 
 type Kind = "Group" | "Polite question" | "Polite" | "Formal" | "Quotation marks" | "Casual" | "Mixed" | "Song";
@@ -55,6 +56,14 @@ const LINES: Array<[kind: Kind, korean: string]> = [
   ["Polite question", "왜 아직 안 주무세요?"],
   ["Polite question", "점심에 뭐 먹었어요?"],
   ["Polite question", "선생님, 이번 방학에 뭐 하세요?"],
+  ["Polite question", "이 노래 어때요? 가사가 조금 슬퍼요?"],
+  ["Polite question", "여러분, 어땠어요? 재미있었어요?"],
+  ["Polite question", "내일 날씨는 어때요?"],
+  ["Polite question", "이거 어떻게 먹어요?"],
+  ["Polite question", "그럼 이렇게 하면 돼요?"],
+  ["Polite", "저는 그냥 집에서 쉬고 싶어요."],
+  ["Polite", "진짜 고마워요. 덕분에 벌써 다 했어요."],
+  ["Polite", "그 사람은 말을 정말 재미있게 해요."],
   ["Polite", "저는 어제 너무 졸려서 일찍 잤어요."],
   ["Polite", "길이 막혀서 늦었어요. 정말 미안해요."],
   ["Polite", "이 떡볶이는 진짜 매워요."],
@@ -71,6 +80,7 @@ const LINES: Array<[kind: Kind, korean: string]> = [
   ["Casual", "나 어제 잠을 하나도 못 잤어."],
   ["Casual", "이거 진짜 맛있다. 너도 먹어 봐."],
   ["Casual", "나 그거 안 해."],
+  ["Casual", "이 영화 어때? 재미있어?"],
   ["Mixed", "야, 조용히 해! 선생님, 죄송해요."],
   ["Song", "나는 오늘도 그대를 기다려요"],
   ["Song", "그대는 지금 무엇을 하나요"],
@@ -188,7 +198,7 @@ const rawOf = (path: string) => path.replace(/\.md$/, ".json");
 
 async function main() {
   const { values } = parseArgs({ options: { paid: { type: "boolean" }, pretend: { type: "boolean" }, lines: { type: "boolean" }, out: { type: "string" } } });
-  const MOST_DOLLARS = values.lines ? 0.2 : 0.45;
+  const MOST_DOLLARS = values.lines ? 0.25 : 0.45;
   if (values.paid === values.pretend) {
     console.log(
       `${LINES.length} lines ${TIMES} times, ${WORDS.length} words and ${CARDS.length} cards, each with the old and the new rules, and with the new ones only ` +
@@ -202,11 +212,14 @@ async function main() {
 
   let dollars = 0;
   let requests = 0;
-  let used: number | null = null;
+  /** The most that the questions of now can cost. Two of them can run at the same time. */
+  let running = 0;
+  let answers = 0;
   const claude = new Claude({
     getKey: () => key,
     onUsage: (usage) => {
-      used =
+      answers += 1;
+      dollars +=
         (usage.input_tokens * PRICE.input +
           (usage.cache_creation_input_tokens ?? 0) * PRICE.write +
           (usage.cache_read_input_tokens ?? 0) * PRICE.read +
@@ -219,21 +232,25 @@ async function main() {
     new ClaudeText(
       {
         ask: async (question) => {
-          if (!NEW_RULES.every((rule) => question.system.includes(rule))) {
-            throw new Error("The two rules are not in this question.");
+          if (!NEW_RULES.every(([today]) => question.system.includes(today))) {
+            throw new Error("The rules of 040 are not in this question.");
           }
-          const asked = isOld ? { ...question, system: NEW_RULES.reduce((system, rule) => system.replace(rule, ""), question.system) } : question;
+          const asked = isOld ? { ...question, system: NEW_RULES.reduce((system, [today, before]) => system.replace(today, before), question.system) } : question;
           const most = mostFor(asked);
-          if (dollars + most > MOST_DOLLARS) {
+          if (dollars + running + most > MOST_DOLLARS) {
             throw new StoppedError(`Stopped before $${MOST_DOLLARS}.`);
           }
           requests += 1;
-          used = null;
+          running += most;
+          const before = answers;
           try {
             return await claude.ask(asked);
-          } finally {
+          } catch (error) {
             // Without an answer nobody knows the cost, so the most that it can be counts.
-            dollars += used ?? most;
+            dollars += answers === before ? most : 0;
+            throw error;
+          } finally {
+            running -= most;
           }
         },
       },
@@ -294,7 +311,7 @@ async function main() {
     });
     await part("Lines", async () => {
       const lines: LessonLine[] = LINES.map(([, korean], index) => ({ blockId: String(index), korean, text: null }));
-      let isFirst = true;
+      const firstAnswers: Array<string | null> = LINES.map(() => null);
       // The real service, with its second question.
       const service = new LineTextService({
         repository: {
@@ -303,18 +320,23 @@ async function main() {
         } as unknown as SqliteLineTextRepository,
         text: {
           modelId: TEXT_MODEL,
-          writeLineTexts: async (...input) => {
-            const texts = await rules.new.writeLineTexts(...input);
-            if (isFirst) {
-              first.push(texts);
-              isFirst = false;
-            }
+          writeLineTexts: async (request, language) => {
+            const texts = await rules.new.writeLineTexts(request, language);
+            // Many lines go in more than one question. The second question names the refused words.
+            request.lines
+              .filter(({ isAsked }) => isAsked)
+              .forEach(({ korean, refusedWords }, index) => {
+                if (!refusedWords) {
+                  firstAnswers[LINES.findIndex((line) => line[1] === korean)] = texts[index] ?? null;
+                }
+              });
             return texts;
           },
         },
       });
       await service.ensure("0", "id");
       await service.whenDone();
+      first.push(firstAnswers);
       shown.push(lines.map(({ text }) => text));
       return showLines();
     });

@@ -61,7 +61,7 @@ export const INDONESIAN_STYLE = [
   'Work straight from the Korean, and say no more than it says: add no reason, feeling or detail.',
   'The ending of each Korean sentence decides its tone, also when the sentences around it have another one.',
   'Casual, without 요 or -니다: aku for "I", kamu for "you", and spoken words such as nggak or banget are fine.',
-  'Polite, with 요, also when a person tells a story: saya for "I", never aku or -ku. Use standard words such as tidak and sangat, and no spoken short forms such as nggak, banget, ngapain or ngantuk.',
+  'Polite, with 요, also when a person tells a story: saya for "I", never aku or -ku. Use standard words such as tidak and sangat, and no spoken short forms such as nggak, banget, ngapain, gimana or ngantuk.',
   'Formal, with -니다: saya, and Anda for "you".',
   'Words in quotation marks have the tone of the person who says them. The sentence around them keeps its own tone.',
   'To an older person or a stranger, use a word such as Kak, Bu, Pak or Nenek in the place of "you", or leave it out, and always speak with respect.',
