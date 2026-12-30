@@ -85,7 +85,6 @@ function SquareText(props: TextProps) {
     () => layOutSquares(block.korean, columns, true).map((row) => splitRowIntoWords(row, block.korean, words)),
     [block.korean, columns, words],
   )
-  const gap = size < 41 ? 8 : 11
 
   return (
     <p className="shrink-0 text-[0px] leading-none" lang="ko" style={{ width: columns * (size - 1) + 1 }}>
@@ -132,7 +131,8 @@ function SquareText(props: TextProps) {
       <span
         aria-hidden="true"
         className={cn(
-          '-mr-px inline-block whitespace-pre border text-center align-top font-ko font-bold',
+          // The window decides about the space between the rows. On a computer a square can be as small as on a phone.
+          'mb-2 -mr-px inline-block whitespace-pre border text-center align-top font-ko font-bold tablet:mb-[11px]',
           isSpoken
             ? 'relative border-(--hlb) bg-(--hl) text-(--on-hl)'
             : isCurrent
@@ -141,7 +141,7 @@ function SquareText(props: TextProps) {
         )}
         data-start={start === -1 ? undefined : start}
         key={index}
-        style={{ ...squareStyle(square, size), marginBottom: gap }}
+        style={squareStyle(square, size)}
       >
         {text}
       </span>

@@ -159,6 +159,8 @@ These are the largest sizes. For a long word use `min(size, free width / number 
 | Letter | 66% of the square, Gowun Batang 700 | same |
 | Space between rows | 11 px | 8 px |
 
+In Reading, the width of the window decides about this space: 8 px up to 640 px, and 11 px from 641 px. The size of a square cannot decide it. On a computer a square can be 37 px too, when 20 of them just do not fit.
+
 On a review card and on Today the squares can be larger: 61 or 49 px, when the sentence then needs at most two rows. A sentence of one row has no empty squares at its end.
 
 Rules for laying out a sentence:
