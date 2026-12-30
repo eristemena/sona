@@ -1,6 +1,6 @@
 # Small fix: Today fits on a phone, and a wide breakdown
 
-**Created**: 2026-12-30 | **Status**: Not live. On 2026-12-29 the owner said yes to both parts ("Yes, change both") and to the drawing of Today ("Yes, it is OK"). A small fix without a phase number, so there is only this file.
+**Created**: 2026-12-30 | **Status**: Live since 2026-12-30, tested by the owner. On 2026-12-29 the owner said yes to both parts ("Yes, change both") and to the drawing of Today ("Yes, it is OK"). A small fix without a phase number, so there is only this file.
 
 Only the look changes. Nothing in the server, the database or the tasks for Claude. The price is $0.
 
