@@ -55,9 +55,9 @@ All texts in tests are invented. Nothing in this phase is paid.
 - [x] T025 The built page in Edge with invented data: Reading with and without squares, Edit lesson, both fields; 320, 390, 768, 1200 and 1440 px; light and dark. Measure the heights (SC-004, SC-006). The first press with a mouse. Pictures to the owner. *Touch is part of T031, on the owner's phone*
 - [x] T026 By hand once: add a lesson, read it, save a word, review it. *The word went to the deck with a direct call, because the test copy has no key for Claude. Its card shows in Review*
 - [x] T027 `DESIGN.md`: Add a lesson, Reading, Edit lesson. The constitution check again
-- [ ] T028 **[YES]** Commit. Search it, then push
-- [ ] T029 **[YES]** Deploy, with the exact change on Rumah and the migration. Look at the load of the Mac first
-- [ ] T030 The live release, the migration in `schema_migrations`, and the page answers. Only numbers, no live texts
-- [ ] T031 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T032 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T033 The hand-over note in the shared folder. The vault is the work of the builder session
+- [x] T028 **[YES]** Commit. Search it, then push. *`ec38462`*
+- [x] T029 **[YES]** Deploy, with the exact change on Rumah and the migration. Look at the load of the Mac first
+- [x] T030 The live release, the migration in `schema_migrations`, and the page answers. Only numbers, no live texts. *Release `20261230-125324-ec38462`. The number in `schema_migrations` was not read: the server answers only after the migration ran*
+- [x] T031 The owner's test, see the spec. In the same question: the last docs commit. *"Yes, all works", 2026-12-30*
+- [x] T032 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T033 The hand-over note in the shared folder. The vault is the work of the builder session

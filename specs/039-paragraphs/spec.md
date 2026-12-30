@@ -1,6 +1,6 @@
 # Feature Specification: Paragraphs
 
-**Created**: 2026-12-30 | **Status**: The owner accepted this spec on 2026-12-30, with the repair of the bin. Not live yet
+**Created**: 2026-12-30 | **Status**: Live since 2026-12-30, tested by the owner. The owner accepted this spec on the same day, with the repair of the bin
 
 **Input**: Phase 20. The owner wrote on 2026-12-30: "For article or lyrics, this view is confusing. We need a space the separate between paragraph. Maybe when editing there's an option to add blank line. Also when adding a text for new lesson it automatically detect blank line."
 
