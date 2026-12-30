@@ -3,8 +3,8 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
-import { splitKoreanArticleSentences } from '@sona/domain/content/sentence-splitter'
-import { splitSongLines } from '@sona/domain/content/song-lines'
+import { splitTextParagraphs } from '@sona/domain/content/paragraphs'
+import { splitSongLines, splitSongParagraphs } from '@sona/domain/content/song-lines'
 import type {
   LibraryLesson,
   RequiredDifficultyLevel,
@@ -13,7 +13,7 @@ import type {
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { addAddress, go, goBack, type Way } from '../../lib/address'
-import { getPartCountLabel } from '../../lib/content-library-filters'
+import { getPartCountLabel, getSpaceCountLabel } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import type { SaveLesson } from '../../lib/use-content-library'
 import { useIsPhone } from '../../lib/use-is-phone'
@@ -116,10 +116,11 @@ export function AddLessonPage({
   const way = chosenWay ?? 'sentences'
   const isSong = way === 'song'
   // As the server cuts it.
-  const textCount = useMemo(
-    () => (isSong ? splitSongLines(deferredText) : splitKoreanArticleSentences(deferredText)).length,
+  const lines = useMemo(
+    () => (isSong ? splitSongParagraphs(deferredText) : splitTextParagraphs(deferredText)),
     [deferredText, isSong],
   )
+  const spaceCount = lines.filter(({ startsParagraph }) => startsParagraph).length
 
   // The button that had the focus is gone on a phone.
   useEffect(() => {
@@ -353,18 +354,15 @@ export function AddLessonPage({
                   />
                 </Field>
                 <p className="mt-2.5 min-h-6 text-(--soft)">
-                  {isSong ? (
+                  {lines.length > 0 ? (
                     <>
-                      {textCount > 0 ? (
-                        <>
-                          <span className="text-(--ink)">{getPartCountLabel({ isSong }, textCount)}.</span>{' '}
-                        </>
-                      ) : null}
-                      Each line stays one line, and empty lines do not count.
+                      <span className="text-(--ink)">
+                        {getPartCountLabel({ isSong }, lines.length)}
+                        {spaceCount > 0 ? `, ${getSpaceCountLabel(spaceCount)}` : null}.
+                      </span>{' '}
                     </>
-                  ) : textCount > 0 ? (
-                    getPartCountLabel({ isSong }, textCount)
                   ) : null}
+                  {isSong ? 'Each line stays one line. ' : null}An empty line makes a space.
                 </p>
               </div>
             ) : way === 'web' ? (

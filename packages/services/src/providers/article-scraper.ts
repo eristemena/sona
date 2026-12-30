@@ -10,6 +10,7 @@ export interface ScrapedArticle {
   url: string
   title: string | null
   text: string
+  shownText?: string
 }
 
 export class ArticleScraper {
@@ -47,6 +48,7 @@ export class ArticleScraper {
       url: normalizedUrl,
       title: extracted.title,
       text: extracted.text,
+      shownText: extracted.shownText,
     }
   }
 }

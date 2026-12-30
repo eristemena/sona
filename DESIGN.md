@@ -424,7 +424,8 @@ Without a card or without a lesson, all texts stay, and the distances are the sa
 
 **Paste a song.** The text field has the size and the letters of "Korean text".
 
-- Under the text: "14 lines." in `--ink`, then in `--soft` "Each line stays one line, and empty lines do not count." With an empty field only the second part. A long line that goes over two rows in the field is still one line.
+- Under the text: "14 lines." in `--ink`, then in `--soft` "Each line stays one line. An empty line makes a space." With an empty field only the second part. With empty lines between the lines: "17 lines, 5 spaces." Two empty lines make one space, and one before the first or after the last line makes none. A long line that goes over two rows in the field is still one line.
+- **Paste Korean text** has the same under its field: "3 sentences, 1 space." and "An empty line makes a space." A web page brings its own spaces, from its paragraphs.
 - **Title:** the empty field says "Uses the first line". Under it stands "For example: Title - Singer".
 - Button "Save the song", then "Saving...". If it fails: "The song was not saved."
 - **The same text exists already,** and that lesson is not a song: under the red text comes in `--soft` "You can move that lesson: choose “Move to Songs” in its menu in the Library."
@@ -444,6 +445,13 @@ Without a card or without a lesson, all texts stay, and the distances are the sa
 - Header, 64 px: back to the Library, lesson name, squares switch **(NEW)**, level, Edit. A long name gets shorter with "…". Edit is never cut.
 - **Lessons open with squares.** The switch remembers the last choice.
 - Sentences stand on the left with their number. The current sentence is in `--ink`, its squares in `--grid`, its number in red with a sound icon. The other sentences are in `--dim` with `--gridlo`.
+- **A space between two paragraphs** or verses is empty: no line, no number, no sign, and a tap does nothing. The numbers of the sentences go on.
+
+| | From 641 px | Phone |
+|---|---|---|
+| With squares | 52 px, one row | 45 px |
+| Without squares | 40 px | 28 px |
+
 - The spoken word has yellow squares with a `--hlb` border. The tapped word has the red circle. One word can have both.
 - A click on a word opens the word note. A click on a sentence number plays that sentence.
 - Keep the current sentence in view. Scroll only when it leaves the middle half of the screen. Stop this while the user scrolls by hand, until the next sentence starts.
@@ -584,7 +592,12 @@ Edit opens [Edit lesson](#edit-lesson).
 
 - The same page as Reading, without squares and without the audio bar. Typing in squares is slow, so sentences are normal lines, 24 px.
 - Each sentence is an input with its number, and a bin to remove it. A changed sentence says "Edited", a new one says "New".
-- "Add a sentence here" shows under the sentence you are in. For a song it is "Add a line here", see [Songs](#songs).
+- "Add a sentence here" shows under the sentence you are in. For a song it is "Add a line here", see [Songs](#songs). Beside it stands "Add a space here". On a phone the two say "Add a sentence" and "Add a space". When the space is already there, its button has 45% and does nothing. After the last sentence and above the first one there is none.
+- **A space** is a row of 44 px in `--desk`: "Space" in `--soft`, and an X in the column of the bins. A new one says "New" in red, on a phone directly after "Space". On a phone the row goes from edge to edge.
+  - After "Add a space here", the cursor stays in the sentence. After the X, the sentence above is the one you are in, so one tap brings the space back.
+  - When the first sentence of a paragraph is deleted, the space stays before the next one. When a whole paragraph is deleted, one space stays. There is never one above the first sentence.
+  - What changed: "1 line changed, 2 new. 2 spaces added, 1 removed." A space that was added and removed again is no change, and spaces that move because a sentence was deleted do not count.
+- **A press on a button does not take the cursor away** before the click. The buttons under the sentence would move, and the first press would miss.
 - On the right: title, where the lesson comes from, level, what changed, and the two buttons.
 - **The source** stands under the title, in `--soft`:
 
@@ -1012,7 +1025,7 @@ Keep it small and short.
 - Korean text has `lang="ko"`, also a Korean part inside English text, such as "빵" in "빵 comes back in 3 days.". A meaning in Indonesian has `lang="id"`, with `lang="ko"` on the Korean parts in it. The page itself has `lang="en"`. An `aria-label` can have only one language, so a name in two languages is hidden text with two parts.
 - **The browser must not translate the page.** Chrome puts an English word in every square. `translate="no"` on `<html>` stops "Translate" in its menu, and `<meta name="google" content="notranslate">` directly in `<head>` stops its question. The login page has both too.
 - **The breakdown is a table** with hidden titles: "Meaning", "Korean", "Why". The squares of one word are read as one word, and a particle or an ending is read after it, with "particle" or "ending". The table is never read by itself: after a wait, only "The breakdown is there." is said.
-- Copying a sentence from the squares must give normal text with normal spaces.
+- Copying a sentence from the squares must give normal text with normal spaces. A space between two paragraphs is copied as an empty line.
 - Colour is never the only sign. The current sentence also has a sound icon, a finished lesson says "finished", and each rating has a mark and a name.
 - Keyboard focus: a 2 px `--ink` line, 3 px outside the element. In the audio bar the line is white.
 - Touch areas are at least 44 × 44 px, also when the icon is smaller. The text squares on a phone are about 37 px high: add the space between rows to the touch area. The squares for the number of sentences are 30 px high from 641 px. Below 1200 px, they also take the space above and below them.
@@ -1033,6 +1046,7 @@ Keep it small and short.
 | Breakdown of a line | B opens it, and the meaning too when that is closed. B on an open breakdown closes only the breakdown. On "Try again" it tries again. While Claude writes, or with nothing to break down, it does nothing. E, Esc and the X close all of it. It also works with a Korean keyboard (ㅠ). Focus stays on the button. |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
+| Spaces in Edit lesson | After "Add a space here" the focus stays, and a screen reader hears "Space added after line 4." After the X it goes to "Add a space here" at the same place: "Space removed." |
 | Move to Songs | Focus stays on the three dots. When the row is gone, it goes to "Undo", and after "Undo" back to the three dots. A screen reader hears the sentence of the move, not "Moved". |
 
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.

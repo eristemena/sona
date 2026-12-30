@@ -1,16 +1,17 @@
 'use client'
 
 import { Plus, Trash2, X } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { hasKorean } from '@sona/domain/content/korean-text'
+import { moveMarks } from '@sona/domain/content/paragraphs'
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
-import { getPartCountLabel, getPartName, type ContentBlockSummary, type getLessonSource } from '../../lib/content-library-filters'
+import { getPartCountLabel, getPartName, getSpaceCountLabel, type ContentBlockSummary, type getLessonSource } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
+import { Button, type ButtonProps } from '../ui/button'
 import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
 import { asksForReload, ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
@@ -25,7 +26,30 @@ interface EditBlock {
   originalKorean: string
   isNew: boolean
   sentenceOrdinal: number
+  /** There is a space before it. */
+  startsParagraph: boolean
+  /** The same, if the learner had not touched any space. So the two show what the learner added and removed. */
+  startedParagraph: boolean
 }
+
+const isSpaceAdded = (block: EditBlock) => block.startsParagraph && !block.startedParagraph
+const isSpaceRemoved = (block: EditBlock) => !block.startsParagraph && block.startedParagraph
+
+/** The space before a line that goes away stays, before the next line. */
+function withoutBlock(blocks: EditBlock[], tempId: string): EditBlock[] {
+  const move = (mark: 'startsParagraph' | 'startedParagraph') =>
+    moveMarks(blocks.map((block) => ({ startsParagraph: block[mark], isGone: block.tempId === tempId })))
+  const starts = move('startsParagraph')
+  const started = move('startedParagraph')
+
+  return blocks
+    .map((block, index) => ({ ...block, startsParagraph: starts[index]!, startedParagraph: started[index]! }))
+    .filter((block) => block.tempId !== tempId)
+}
+
+/** The ids of the saved lines that start a paragraph. */
+const getParagraphStarts = (blocks: Array<{ id: string | null; startsParagraph?: boolean }>) =>
+  blocks.flatMap(({ id, startsParagraph }) => (id && startsParagraph ? [id] : []))
 
 interface ContentEditViewProps {
   contentItemId: string
@@ -59,12 +83,15 @@ export function ContentEditView({
       originalKorean: b.korean,
       isNew: false,
       sentenceOrdinal: b.sentenceOrdinal,
+      startsParagraph: b.startsParagraph === true,
+      startedParagraph: b.startsParagraph === true,
     })),
   )
   const [expected] = useState(() => ({
     title: initialTitle,
     difficulty: initialDifficulty,
     sentences: initialBlocks.map((b) => b.korean),
+    paragraphStarts: getParagraphStarts(initialBlocks),
   }))
   const [deletedBlockIds, setDeletedBlockIds] = useState<string[]>([])
   const [isSaving, setIsSaving] = useState(false)
@@ -74,6 +101,18 @@ export function ContentEditView({
   /** The sentence that the learner is in. A new one can come after it. */
   const [currentId, setCurrentId] = useState<string | null>(null)
   const nextTempIdRef = useRef(1)
+  /** For a screen reader. */
+  const [spaceNews, setSpaceNews] = useState<{ text: string; count: number } | null>(null)
+  const addSpaceRef = useRef<HTMLButtonElement | null>(null)
+  const isSpaceJustRemoved = useRef(false)
+
+  // The X is gone. The button that brings the space back stands at its place.
+  useEffect(() => {
+    if (isSpaceJustRemoved.current) {
+      isSpaceJustRemoved.current = false
+      addSpaceRef.current?.focus()
+    }
+  }, [blocks])
 
   const hasChanges = useMemo(() => {
     if (title !== initialTitle) return true
@@ -81,6 +120,7 @@ export function ContentEditView({
     if (deletedBlockIds.length > 0) return true
     if (blocks.some((b) => b.isNew)) return true
     if (blocks.some(isEdited)) return true
+    if (blocks.some((b) => isSpaceAdded(b) || isSpaceRemoved(b))) return true
     return false
   }, [title, initialTitle, difficulty, initialDifficulty, deletedBlockIds, blocks])
 
@@ -102,7 +142,7 @@ export function ContentEditView({
         setDeletedBlockIds((ids) => [...ids, block.blockId!])
       }
 
-      return prev.filter((b) => b.tempId !== tempId)
+      return withoutBlock(prev, tempId)
     })
   }
 
@@ -115,6 +155,8 @@ export function ContentEditView({
       originalKorean: '',
       isNew: true,
       sentenceOrdinal: 0,
+      startsParagraph: false,
+      startedParagraph: false,
     }
 
     setBlocks((prev) => {
@@ -123,6 +165,24 @@ export function ContentEditView({
       return next
     })
     setCurrentId(newTempId)
+  }
+
+  /** The space after a line is saved at the next line. */
+  function setSpaceAfter(index: number, isThere: boolean) {
+    const next = blocks[index + 1]
+    if (!next || next.startsParagraph === isThere) {
+      return
+    }
+
+    setBlocks((prev) => prev.map((b) => (b.tempId === next.tempId ? { ...b, startsParagraph: isThere } : b)))
+    setSpaceNews((news) => ({
+      text: isThere ? `Space added after ${partName} ${index + 1}.` : 'Space removed.',
+      count: (news?.count ?? 0) + 1,
+    }))
+    if (!isThere) {
+      isSpaceJustRemoved.current = true
+      setCurrentId(blocks[index]!.tempId)
+    }
   }
 
   function buildUpdateInput(acknowledgeReviewCardDeletion?: boolean): UpdateContentInput {
@@ -151,7 +211,12 @@ export function ContentEditView({
         }
       }
 
-      blockOps.push({ op: 'add', korean: block.korean, insertAfterOrdinal })
+      blockOps.push({
+        op: 'add',
+        korean: block.korean,
+        insertAfterOrdinal,
+        ...(block.startsParagraph ? { startsParagraph: true } : {}),
+      })
     }
 
     return {
@@ -159,6 +224,9 @@ export function ContentEditView({
       ...(title !== initialTitle ? { title } : {}),
       ...(difficulty !== initialDifficulty ? { difficulty } : {}),
       blockOps,
+      paragraphStarts: getParagraphStarts(
+        blocks.map(({ blockId, startsParagraph }) => ({ id: blockId, startsParagraph })),
+      ),
       expected,
       ...(acknowledgeReviewCardDeletion ? { acknowledgeReviewCardDeletion: true } : {}),
     }
@@ -203,8 +271,11 @@ export function ContentEditView({
     }
   }
 
+  // React gives the field again at each change on the page. It takes the focus only the first time.
+  const focusedFields = useRef(new WeakSet<HTMLTextAreaElement>())
   const focusNewBlock = useCallback((el: HTMLTextAreaElement | null) => {
-    if (el && el.value === '') {
+    if (el && !focusedFields.current.has(el)) {
+      focusedFields.current.add(el)
       el.focus()
     }
   }, [])
@@ -217,6 +288,8 @@ export function ContentEditView({
     changed: blocks.filter(isEdited).length,
     added: blocks.filter(({ isNew }) => isNew).length,
     deleted: deletedBlockIds.length,
+    spacesAdded: blocks.filter(isSpaceAdded).length,
+    spacesRemoved: blocks.filter(isSpaceRemoved).length,
   })
 
   return (
@@ -265,12 +338,27 @@ export function ContentEditView({
           </div>
         </div>
 
-        <div className="px-5 pb-10 pt-6 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9 desktop:pt-4">
+        <div
+          className="px-5 pb-10 pt-6 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9 desktop:pt-4"
+          // The focus moves the "Add" buttons. So a press on a button does not take it: the button would move away before
+          // the click. On a phone, the keyboard stays open too.
+          onMouseDown={(event) => {
+            if ((event.target as HTMLElement).closest('button')) {
+              event.preventDefault()
+            }
+          }}
+        >
+          <p className="sr-only" role="status">
+            {/* The same text a second time is read out only when something in it changed. */}
+            {spaceNews ? `${spaceNews.text}${spaceNews.count % 2 ? '' : '\u00a0'}` : null}
+          </p>
           {blocks.length === 0 ? (
             <p className="py-3 text-(--soft)">Add at least one {partName}. Then you can save.</p>
           ) : null}
           {blocks.length === 0 || blocks[0]?.tempId === currentId ? (
-            <AddBlockButton label={`Add a ${partName} at the start`} onClick={() => handleAddBlock(-1)} partName={partName} />
+            <div className={addRowClassName}>
+              <AddButton label={`Add a ${partName} at the start`} isAlone onClick={() => handleAddBlock(-1)} text={`Add a ${partName}`} />
+            </div>
           ) : null}
           {blocks.map((block, index) => (
             <div key={block.tempId} onFocus={() => setCurrentId(block.tempId)}>
@@ -283,10 +371,29 @@ export function ContentEditView({
                 {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
               />
               {block.tempId === addAfterId ? (
-                <AddBlockButton
-                  label={`Add a ${partName} after ${partName} ${index + 1}`}
-                  onClick={() => handleAddBlock(index)}
-                  partName={partName}
+                <div className={addRowClassName}>
+                  <AddButton
+                    label={`Add a ${partName} after ${partName} ${index + 1}`}
+                    onClick={() => handleAddBlock(index)}
+                    text={`Add a ${partName}`}
+                  />
+                  {index < blocks.length - 1 ? (
+                    <AddButton
+                      // Not `disabled`: then the button loses the focus.
+                      aria-disabled={blocks[index + 1]!.startsParagraph}
+                      label={`Add a space after ${partName} ${index + 1}`}
+                      onClick={() => setSpaceAfter(index, true)}
+                      ref={addSpaceRef}
+                      text="Add a space"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              {blocks[index + 1]?.startsParagraph ? (
+                <SpaceRow
+                  isNew={isSpaceAdded(blocks[index + 1]!)}
+                  label={`Remove the space after ${partName} ${index + 1}`}
+                  onRemove={() => setSpaceAfter(index, false)}
                 />
               ) : null}
             </div>
@@ -347,17 +454,21 @@ export function ContentEditView({
 
 const isEdited = (block: EditBlock) => !block.isNew && block.korean !== block.originalKorean
 
-/** "1 sentence changed, 1 new." */
+/** "1 sentence changed, 1 new. 2 spaces added." */
 function describeChanges({
   added,
   changed,
   deleted,
   isSong,
+  spacesAdded,
+  spacesRemoved,
 }: {
   added: number
   changed: number
   deleted: number
   isSong: boolean
+  spacesAdded: number
+  spacesRemoved: number
 }): string | null {
   const parts: string[] = []
 
@@ -371,7 +482,16 @@ function describeChanges({
     parts.push(parts.length > 0 ? `${deleted} deleted` : `${getPartCountLabel({ isSong }, deleted)} deleted`)
   }
 
-  return parts.length > 0 ? `${parts.join(', ')}.` : null
+  const spaces: string[] = []
+  if (spacesAdded > 0) {
+    spaces.push(`${getSpaceCountLabel(spacesAdded)} added`)
+  }
+  if (spacesRemoved > 0) {
+    spaces.push(`${spaces.length > 0 ? spacesRemoved : getSpaceCountLabel(spacesRemoved)} removed`)
+  }
+
+  const texts = [parts, spaces].filter(({ length }) => length > 0).map((list) => `${list.join(', ')}.`)
+  return texts.length > 0 ? texts.join(' ') : null
 }
 
 function EditBlockRow({
@@ -428,16 +548,55 @@ function EditBlockRow({
   )
 }
 
-function AddBlockButton({ label, onClick, partName }: { label: string; onClick: () => void; partName: string }) {
+/** On a phone they start at the edge of the text page, or two of them do not fit at 320 px. */
+const addRowClassName = '-ml-2 flex tablet:ml-[54px]'
+
+const AddButton = forwardRef<
+  HTMLButtonElement,
+  ButtonProps & {
+    /** Then its full text fits on a phone too. */
+    isAlone?: boolean
+    label: string
+    text: string
+  }
+>(({ isAlone = false, label, text, ...props }, ref) => (
+  <Button
+    {...props}
+    aria-label={label}
+    className="gap-1.5 whitespace-nowrap font-medium text-(--soft) aria-disabled:opacity-45 tablet:gap-2.5"
+    ref={ref}
+    variant="plain"
+  >
+    <Plus aria-hidden="true" className="size-[18px]" />
+    <span>
+      {text}
+      <span className={isAlone ? undefined : 'max-tablet:hidden'}> here</span>
+    </span>
+  </Button>
+))
+
+AddButton.displayName = 'AddButton'
+
+function SpaceRow({ isNew, label, onRemove }: { isNew: boolean; label: string; onRemove: () => void }) {
   return (
-    <Button
-      aria-label={label}
-      className="ml-[26px] font-medium text-(--soft) tablet:ml-[54px]"
-      onClick={onClick}
-      variant="plain"
+    <div
+      className="grid h-11 grid-cols-[34px_minmax(0,1fr)_44px] items-center bg-(--desk) text-(--soft) max-tablet:-mx-5 max-tablet:px-5 tablet:grid-cols-[62px_minmax(0,1fr)_74px_44px]"
+      data-space=""
     >
-      <Plus aria-hidden="true" className="size-[18px]" />
-      Add a {partName} here
-    </Button>
+      <span className="col-start-2 row-start-1">Space</span>
+      {isNew ? (
+        <span className="text-[15px] font-medium text-(--red) max-tablet:col-start-2 max-tablet:row-start-1 max-tablet:ml-[52px] tablet:col-start-3 tablet:text-center">
+          New
+        </span>
+      ) : null}
+      <button
+        aria-label={label}
+        className="grid size-11 place-items-center rounded-[3px] text-(--ink) hover:bg-(--gridlo) max-tablet:col-start-3 max-tablet:row-start-1 tablet:col-start-4"
+        onClick={onRemove}
+        type="button"
+      >
+        <X aria-hidden="true" className="size-5" />
+      </button>
+    </div>
   )
 }

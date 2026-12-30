@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { ReadingBlock } from '@sona/domain/content'
 
@@ -182,19 +182,28 @@ export function LessonText({
           {blocks.map((block, index) => {
             const isCurrent = block.id === currentBlockId
             return (
-              <LessonSentence
-                block={block}
-                columns={columns}
-                inSquares={inSquares}
-                isCurrent={isCurrent}
-                key={block.id}
-                number={index + 1}
-                onChoose={choose}
-                onOpenWord={openWord}
-                size={size}
-                spokenTokenIndex={isCurrent ? spokenTokenIndex : null}
-                tappedTokenIndex={tappedWord?.blockId === block.id ? tappedWord.tokenIndex : null}
-              />
+              <Fragment key={block.id}>
+                {/* Outside the sentence, so a tap does nothing and the sentence is found at its own place. */}
+                {block.startsParagraph ? (
+                  <div
+                    aria-hidden="true"
+                    className={inSquares ? 'h-[45px] tablet:h-[52px]' : 'h-7 tablet:h-10'}
+                    data-space=""
+                  />
+                ) : null}
+                <LessonSentence
+                  block={block}
+                  columns={columns}
+                  inSquares={inSquares}
+                  isCurrent={isCurrent}
+                  number={index + 1}
+                  onChoose={choose}
+                  onOpenWord={openWord}
+                  size={size}
+                  spokenTokenIndex={isCurrent ? spokenTokenIndex : null}
+                  tappedTokenIndex={tappedWord?.blockId === block.id ? tappedWord.tokenIndex : null}
+                />
+              </Fragment>
             )
           })}
         </div>

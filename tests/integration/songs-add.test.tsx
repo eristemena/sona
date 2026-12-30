@@ -22,7 +22,7 @@ const LESSONS = [
   libraryLesson("made", "Small talk", { sourceType: "generated" }),
 ];
 const HINT = "You can move that lesson: choose “Move to Songs” in its menu in the Library.";
-const HELP = "Each line stays one line, and empty lines do not count.";
+const HELP = "Each line stays one line. An empty line makes a space.";
 
 async function openPage(change: Record<string, (input: any) => unknown> = {}, { isPhone = false, lessons = LESSONS as LibraryLesson[] } = {}) {
   const server = libraryServer(lessons, {
@@ -64,7 +64,8 @@ describe("Paste a song", () => {
   });
 
   it.each([
-    ["우산은 집에 있고\r\n\r\n나는 여기 있어. 정말.\n \nRain in my shoes\nRain on my way home", "4 lines."],
+    ["우산은 집에 있고\r\n\r\n나는 여기 있어. 정말.\n \nRain in my shoes\nRain on my way home", "4 lines, 2 spaces."],
+    ["물이 끓어\n\n\n비가 와\n\n", "2 lines, 1 space."],
     ["빵", "1 line."],
   ])("counts the lines as the server does: %j", async (text, count) => {
     await openPage();
@@ -146,7 +147,7 @@ describe("the text on the page", () => {
     expect(await screen.findByText("1 line.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^Paste Korean text/ }));
     expect(screen.getByRole("textbox", { name: "Korean text" })).toHaveValue("물이 끓어요. 차를 마셔요.");
-    expect(await screen.findByText("2 sentences")).toBeVisible();
+    expect(await screen.findByText("2 sentences.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^Paste a song/ }));
     expect(field()).toHaveValue("물이 끓어요. 차를 마셔요.");
   });

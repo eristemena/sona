@@ -117,23 +117,32 @@ export function registerContentRoutes(
           {
             anyOf: [
               object({ op: oneOf("edit"), blockId: id, korean: text() }),
-              object({
-                op: oneOf("add"),
-                korean: text(),
-                insertAfterOrdinal: integer,
-              }),
+              object(
+                {
+                  op: oneOf("add"),
+                  korean: text(),
+                  insertAfterOrdinal: integer,
+                  startsParagraph: boolean,
+                },
+                ["startsParagraph"],
+              ),
               object({ op: oneOf("delete"), blockId: id }),
             ],
           },
           5_000,
         ),
-        expected: object({
-          title: text(),
-          difficulty,
-          sentences: list(text(500_000), 50_000),
-        }),
+        paragraphStarts: list(id, 50_000),
+        expected: object(
+          {
+            title: text(),
+            difficulty,
+            sentences: list(text(500_000), 50_000),
+            paragraphStarts: list(id, 50_000),
+          },
+          ["paragraphStarts"],
+        ),
       },
-      ["title", "difficulty", "acknowledgeReviewCardDeletion", "expected"],
+      ["title", "difficulty", "acknowledgeReviewCardDeletion", "paragraphStarts", "expected"],
     ),
     (input) => contentActions.updateContent(input),
   );

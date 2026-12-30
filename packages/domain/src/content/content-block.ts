@@ -25,5 +25,7 @@ export interface ContentBlock {
   sourceType: ContentSourceType
   audioOffset: number | null
   sentenceOrdinal: number
+  /** A new paragraph or verse starts here, so there is a space before this line. Only there when it is true. */
+  startsParagraph?: true
   createdAt: number
 }

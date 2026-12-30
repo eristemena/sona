@@ -103,6 +103,9 @@ export function getPartCountLabel(lesson: { isSong: boolean }, count: number): s
   return `${count} ${getPartName(lesson, count)}`;
 }
 
+/** "5 spaces", between the paragraphs. */
+export const getSpaceCountLabel = (count: number): string => `${count} space${count === 1 ? "" : "s"}`;
+
 /** "added 3 August", only for lessons that have the same name as another one. */
 export function getAddedTexts(lessons: LibraryLesson[]): Map<string, string> {
   const texts = new Map<string, string>();

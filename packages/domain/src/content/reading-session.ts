@@ -15,7 +15,7 @@ export interface ReadingToken {
 }
 
 export interface ReadingBlock
-  extends Pick<ContentBlock, 'id' | 'contentItemId' | 'korean' | 'romanization' | 'audioOffset' | 'sentenceOrdinal'> {
+  extends Pick<ContentBlock, 'id' | 'contentItemId' | 'korean' | 'romanization' | 'audioOffset' | 'sentenceOrdinal' | 'startsParagraph'> {
   tokens: ReadingToken[]
   /** The words of this sentence that belong to a card of the lesson, with their endings. */
   cardWords?: string[]

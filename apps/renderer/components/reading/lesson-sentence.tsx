@@ -40,6 +40,7 @@ export const LessonSentence = memo(function LessonSentence(props: LessonSentence
       className={cn('flex max-tablet:mb-1', isCurrent ? 'text-(--ink)' : 'text-(--dim)')}
       data-block-id={block.id}
       data-sentence={block.korean}
+      data-starts-paragraph={block.startsParagraph}
       onClick={() => {
         if (window.getSelection()?.isCollapsed !== false) {
           onChoose(block.id, false)

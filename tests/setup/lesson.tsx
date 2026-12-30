@@ -28,6 +28,8 @@ interface LessonOptions {
   language?: MeaningLanguage;
   progress?: Partial<ReadingSessionSnapshot["progress"]>;
   squares?: boolean;
+  /** The numbers of the sentences with a space before them. */
+  spacesBefore?: number[];
   keepPlaying?: KeepPlaying;
   speed?: SpeechSpeed;
   /** The clips are made one by one, with `finishClip` or `failClip`. */
@@ -38,7 +40,7 @@ interface LessonOptions {
 
 /** Opens a lesson with a pretend voice. The ids of the sentences are s1, s2, s3... */
 export async function openLesson(options: LessonOptions = {}) {
-  const { breakdowns = [], cards, cardWords = [], english = [], failures = {}, isSlow = false, keepPlaying = true, language = "en", progress, sentences = SENTENCES, speed = "slow", squares = true } = options;
+  const { breakdowns = [], cards, cardWords = [], english = [], failures = {}, isSlow = false, keepPlaying = true, language = "en", progress, sentences = SENTENCES, spacesBefore = [], speed = "slow", squares = true } = options;
   const media = pretendMedia();
   const waiting = new Map<string, { resolve: (clip: unknown) => void; reject: (error: Error) => void }>();
   const clipOf = (blockId: string) => ({
@@ -60,6 +62,7 @@ export async function openLesson(options: LessonOptions = {}) {
         audioOffset: null,
         sentenceOrdinal: index + 1,
         tokens: localJsSegmenter.tokenize(korean).map((surface, tokenIndex) => ({ index: tokenIndex, surface })),
+        ...(spacesBefore.includes(index + 1) && { startsParagraph: true as const }),
         ...(cardWords[index] && { cardWords: cardWords[index] }),
         ...(english[index] && { translation: english[index] }),
         ...(breakdowns[index] && { breakdown: breakdowns[index] }),

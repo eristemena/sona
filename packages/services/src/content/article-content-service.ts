@@ -7,8 +7,8 @@ import {
   deriveArticleTitle,
   deriveSongTitle,
   normalizeArticleText,
-  splitKoreanArticleSentences,
-  splitSongLines,
+  splitSongParagraphs,
+  splitTextParagraphs,
   toDifficultyBadge,
 } from '@sona/domain/content'
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
@@ -62,6 +62,7 @@ export class ArticleContentService {
 
     return this.createDraft({
       text: scrapedArticle.text,
+      ...(scrapedArticle.shownText !== undefined ? { shownText: scrapedArticle.shownText } : {}),
       difficulty: input.difficulty,
       createdAt,
       sourceLocator: scrapedArticle.url,
@@ -78,21 +79,21 @@ export class ArticleContentService {
   }
 
   private readSong({ providedTitle, text }: { providedTitle?: string; text: string }) {
-    const sentences = splitSongLines(text)
-    if (sentences.length === 0) {
+    const lines = splitSongParagraphs(text)
+    if (lines.length === 0) {
       throw new Error('Write or paste a song first.')
     }
-    return { sentences, title: deriveSongTitle(providedTitle, sentences[0]!) }
+    return { lines, title: deriveSongTitle(providedTitle, lines[0]!.korean) }
   }
 
-  private readText(input: { providedTitle?: string; scrapedTitle?: string | null; text: string; url: string | null }) {
+  private readText(input: { providedTitle?: string; scrapedTitle?: string | null; text: string; shownText?: string; url: string | null }) {
     const normalizedText = normalizeArticleText(input.text)
     if (!normalizedText) {
       throw new Error('Write or paste a Korean text first.')
     }
 
-    const sentences = splitKoreanArticleSentences(normalizedText)
-    if (sentences.length === 0) {
+    const lines = splitTextParagraphs(input.text, input.shownText)
+    if (lines.length === 0) {
       throw new Error('Sona found no Korean sentences.')
     }
 
@@ -102,11 +103,12 @@ export class ArticleContentService {
       ...(input.url !== null ? { url: input.url } : {}),
       text: normalizedText,
     })
-    return { sentences, title }
+    return { lines, title }
   }
 
   private createDraft(input: {
     text: string
+    shownText?: string
     providedTitle?: string
     scrapedTitle?: string | null
     difficulty: CreateArticleFromPasteInput['difficulty']
@@ -120,14 +122,15 @@ export class ArticleContentService {
     isSong: boolean
     confirmDuplicate?: boolean
   }): SaveContentDraft {
-    const { sentences, title } = input.isSong ? this.readSong(input) : this.readText(input)
+    const { lines, title } = input.isSong ? this.readSong(input) : this.readText(input)
     const contentItemId = buildContentItemId({
       sourceType: 'article',
       sourceLocator: input.sourceLocator,
       createdAt: input.createdAt,
     })
 
-    const blocks = sentences.map((sentence, index) => {
+    const sentences = lines.map(({ korean }) => korean)
+    const blocks = lines.map(({ korean: sentence, startsParagraph }, index) => {
       const sentenceOrdinal = index + 1
       const segment = validateCorpusSegment({
         id: `${contentItemId}:${sentenceOrdinal}`,
@@ -157,6 +160,7 @@ export class ArticleContentService {
         sourceType: "article" as const,
         audioOffset: null,
         sentenceOrdinal,
+        ...(startsParagraph && { startsParagraph }),
         createdAt: input.createdAt,
       };
     })

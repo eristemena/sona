@@ -2,7 +2,8 @@ import type { ClipboardEvent } from 'react'
 
 /**
  * Copies normal text from squares. A row that is full has no square for the space after it, so the text comes from the
- * sentence itself: `data-sentence` has the text, and `data-start` the place of each square in it.
+ * sentence itself: `data-sentence` has the text, and `data-start` the place of each square in it. A space between two
+ * paragraphs is an empty line.
  */
 export function copySentences(event: ClipboardEvent<HTMLElement>) {
   const area = event.currentTarget
@@ -16,13 +17,22 @@ export function copySentences(event: ClipboardEvent<HTMLElement>) {
   const chosen = [area, ...area.querySelectorAll<HTMLElement>('[data-sentence]')].filter(
     (element) => element.dataset.sentence !== undefined && range.intersectsNode(element),
   )
-  if (!chosen.some((element) => element.querySelector('[data-start]'))) {
+  const hasSpace = chosen.slice(1).some(startsParagraph)
+  if (!hasSpace && !chosen.some((element) => element.querySelector('[data-start]'))) {
     return
   }
 
   event.preventDefault()
-  event.clipboardData.setData('text/plain', chosen.map((element) => readChosen(element, range)).filter(Boolean).join('\n'))
+  event.clipboardData.setData(
+    'text/plain',
+    chosen.reduce((all, element) => {
+      const text = readChosen(element, range)
+      return all && text ? `${all}${startsParagraph(element) ? '\n\n' : '\n'}${text}` : all || text
+    }, ''),
+  )
 }
+
+const startsParagraph = (element: HTMLElement) => element.dataset.startsParagraph !== undefined
 
 function readChosen(element: HTMLElement, range: Range): string {
   const squares = [...element.querySelectorAll<HTMLElement>('[data-start]')]

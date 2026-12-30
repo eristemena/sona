@@ -119,7 +119,7 @@ export interface DeleteContentResult {
 
 export type UpdateContentBlockOp =
   | { op: 'edit'; blockId: string; korean: string }
-  | { op: 'add'; korean: string; insertAfterOrdinal: number }
+  | { op: 'add'; korean: string; insertAfterOrdinal: number; startsParagraph?: boolean }
   | { op: 'delete'; blockId: string }
 
 export interface UpdateContentInput {
@@ -127,12 +127,18 @@ export interface UpdateContentInput {
   title?: string
   difficulty?: RequiredDifficultyLevel
   blockOps: UpdateContentBlockOp[]
+  /**
+   * The ids of the saved lines that start a paragraph now. It is not an edit of a line: that would delete its cards.
+   * Without it, the page is from before the spaces, and they stay.
+   */
+  paragraphStarts?: string[]
   acknowledgeReviewCardDeletion?: boolean
   /** What the learner saw when the edit began. The save is refused when the lesson is different now. */
   expected?: {
     title: string
     difficulty: RequiredDifficultyLevel
     sentences: string[]
+    paragraphStarts?: string[]
   }
 }
 

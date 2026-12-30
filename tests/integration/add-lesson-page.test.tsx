@@ -167,9 +167,10 @@ describe("Paste Korean text", () => {
     await choose(/^Paste Korean text/);
     const field = screen.getByRole("textbox", { name: "Korean text" });
     for (const [text, count] of [
-      ["주말에 친구를 만났어요. 시장에 갔어요! 맛있었어요?", "3 sentences"],
-      ["노래 첫 줄\n노래 둘째 줄", "2 sentences"],
-      ["빵", "1 sentence"],
+      ["주말에 친구를 만났어요. 시장에 갔어요! 맛있었어요?", "3 sentences."],
+      ["노래 첫 줄\n노래 둘째 줄", "2 sentences."],
+      ["물이 끓어요. 차를 마셔요.\n\n비가 와요.", "3 sentences, 1 space."],
+      ["빵", "1 sentence."],
     ] as const) {
       fireEvent.change(field, { target: { value: text } });
       expect(await screen.findByText(count)).toBeVisible();

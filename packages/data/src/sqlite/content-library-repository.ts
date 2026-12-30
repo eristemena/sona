@@ -9,6 +9,7 @@ import type {
 import {
   buildContentBlockId,
   createDefaultReadingProgress,
+  moveMarks,
   normalizeSearchText,
   toDifficultyBadge,
   type Annotation,
@@ -74,6 +75,8 @@ interface ContentBlockRow {
   source_type: ContentBlock["sourceType"];
   audio_offset: number | null;
   sentence_ordinal: number;
+  /** Not there for a line that is read alone. */
+  starts_paragraph?: 0 | 1;
   created_at: number;
   /** Only in a lesson that is read, and only when it was made from this Korean. */
   translation?: string | null;
@@ -279,6 +282,7 @@ export class SqliteContentLibraryRepository {
             source_type,
             audio_offset,
             sentence_ordinal,
+            starts_paragraph,
             created_at
           FROM content_blocks
           WHERE content_item_id = ?
@@ -287,7 +291,7 @@ export class SqliteContentLibraryRepository {
       )
       .all(contentItemId) as ContentBlockRow[];
 
-    return rows.map(mapBlockRow);
+    return withoutFirstMark(rows).map(mapBlockRow);
   }
 
   deleteContent(contentItemId: string): DeleteContentResult {
@@ -311,6 +315,7 @@ export class SqliteContentLibraryRepository {
     title?: string
     difficulty?: RequiredDifficultyLevel
     blockOps: UpdateContentBlockOp[]
+    paragraphStarts?: string[]
     acknowledgeReviewCardDeletion?: boolean
     expected?: UpdateContentInput["expected"]
   }): UpdateContentResult {
@@ -338,15 +343,17 @@ export class SqliteContentLibraryRepository {
     }
 
     const { expected } = input;
+    const blocksBefore = this.getContentBlocks(input.contentItemId);
     if (expected) {
-      const sentences = this.getContentBlocks(input.contentItemId).map(
-        (block) => block.korean,
-      );
+      const sentences = blocksBefore.map((block) => block.korean);
+      const paragraphStarts = blocksBefore.filter((block) => block.startsParagraph).map(({ id }) => id);
 
       if (
         expected.title !== itemRow.title ||
         expected.difficulty !== itemRow.difficulty ||
-        JSON.stringify(expected.sentences) !== JSON.stringify(sentences)
+        JSON.stringify(expected.sentences) !== JSON.stringify(sentences) ||
+        // A page from before the spaces does not know them.
+        (expected.paragraphStarts && JSON.stringify(expected.paragraphStarts) !== JSON.stringify(paragraphStarts))
       ) {
         return {
           ok: false,
@@ -425,43 +432,43 @@ export class SqliteContentLibraryRepository {
         });
       }
 
-      const existingBlocks = this.database
-        .prepare(
-          `SELECT id, sentence_ordinal FROM content_blocks
-           WHERE content_item_id = ? ORDER BY sentence_ordinal ASC`,
-        )
-        .all(input.contentItemId) as Array<{
-        id: string;
-        sentence_ordinal: number;
-      }>;
+      const deletedIds = new Set(deleteOps.map((op) => op.blockId));
+      const existingBlocks = blocksBefore.filter(({ id }) => !deletedIds.has(id));
 
-      if (existingBlocks.length === 0 && addOps.length === 0) {
-        throw new Error(
-          "At least one sentence block is required.",
-        );
-      }
-
-      const merged: Array<{ id: string | null; isNew: boolean; korean?: string }> = [];
-      const addsByAfterOrdinal = new Map<number, Array<Extract<UpdateContentBlockOp, { op: "add" }>>>();
+      const addsByAfterOrdinal = new Map<number, typeof addOps>();
       for (const op of addOps) {
         const list = addsByAfterOrdinal.get(op.insertAfterOrdinal) ?? [];
         list.push(op);
         addsByAfterOrdinal.set(op.insertAfterOrdinal, list);
       }
+      const newLinesAfter = (ordinal: number) =>
+        (addsByAfterOrdinal.get(ordinal) ?? []).map((op) => ({
+          id: null,
+          korean: op.korean,
+          startsParagraph: op.startsParagraph ?? false,
+          // A new line without text is not saved.
+          isGone: !op.korean,
+        }));
 
-      const insertsAtStart = addsByAfterOrdinal.get(0) ?? [];
-      for (const op of insertsAtStart) {
-        merged.push({ id: null, isNew: true, korean: op.korean });
-      }
-
-      for (const block of existingBlocks) {
-        merged.push({ id: block.id, isNew: false });
-        const insertsAfterThis = addsByAfterOrdinal.get(block.sentence_ordinal) ?? [];
-        for (const op of insertsAfterThis) {
-          merged.push({ id: null, isNew: true, korean: op.korean });
-        }
-      }
-
+      // The deleted lines too: a space goes from them to the next line. Without the choice of the page, it is from
+      // before the spaces, and they stay.
+      const chosenStarts = input.paragraphStarts && new Set(input.paragraphStarts);
+      const allLines = [
+        ...newLinesAfter(0),
+        ...blocksBefore.flatMap((block) => [
+          {
+            id: block.id,
+            korean: block.korean,
+            startsParagraph: chosenStarts ? chosenStarts.has(block.id) : block.startsParagraph === true,
+            isGone: deletedIds.has(block.id),
+          },
+          ...(deletedIds.has(block.id) ? [] : newLinesAfter(block.sentenceOrdinal)),
+        ]),
+      ];
+      const marks = moveMarks(allLines);
+      const merged = allLines
+        .map((line, index) => ({ ...line, startsParagraph: marks[index]! }))
+        .filter(({ isGone }) => !isGone);
       if (merged.length === 0) {
         throw new Error(
           "At least one sentence block is required.",
@@ -470,14 +477,15 @@ export class SqliteContentLibraryRepository {
 
       const finalDifficulty = input.difficulty ?? itemRow.difficulty;
       const tempOffset = 100000;
-      const setOrdinal = this.database.prepare(
-        "UPDATE content_blocks SET sentence_ordinal = @ordinal WHERE id = @id",
+      const setPlace = this.database.prepare(
+        "UPDATE content_blocks SET sentence_ordinal = @ordinal, starts_paragraph = @starts_paragraph WHERE id = @id",
       );
 
       for (const block of existingBlocks) {
-        setOrdinal.run({
+        setPlace.run({
           id: block.id,
-          ordinal: block.sentence_ordinal + tempOffset,
+          ordinal: block.sentenceOrdinal + tempOffset,
+          starts_paragraph: 0,
         });
       }
 
@@ -485,17 +493,18 @@ export class SqliteContentLibraryRepository {
         `INSERT INTO content_blocks (
            id, content_item_id, sentence_ordinal, korean, romanization,
            tokens_json, annotations_json, difficulty, source_type,
-           audio_offset, created_at
+           audio_offset, starts_paragraph, created_at
          ) VALUES (
            @id, @content_item_id, @sentence_ordinal, @korean, NULL,
-           @tokens_json, '{}', @difficulty, @source_type, NULL, @created_at
+           @tokens_json, '{}', @difficulty, @source_type, NULL, @starts_paragraph, @created_at
          )`,
       );
 
       const newBlockTimestamp = Date.now();
       let ordinal = 1;
       for (const entry of merged) {
-        if (entry.isNew && entry.korean) {
+        const starts_paragraph = Number(entry.startsParagraph);
+        if (entry.id === null) {
           const tokens = localJsSegmenter
             .tokenize(entry.korean)
             .map((surface) => ({ surface, normalized: surface }));
@@ -513,10 +522,11 @@ export class SqliteContentLibraryRepository {
             tokens_json: JSON.stringify(tokens),
             difficulty: finalDifficulty,
             source_type: itemRow.source_type,
+            starts_paragraph,
             created_at: Date.now(),
           });
-        } else if (entry.id) {
-          setOrdinal.run({ id: entry.id, ordinal });
+        } else {
+          setPlace.run({ id: entry.id, ordinal, starts_paragraph });
         }
         ordinal++;
       }
@@ -656,6 +666,7 @@ export class SqliteContentLibraryRepository {
             source_type,
             audio_offset,
             sentence_ordinal,
+            starts_paragraph,
             created_at,
             (SELECT ${text} FROM ${table} WHERE block_id = content_blocks.id AND ${table}.korean = content_blocks.korean) AS translation
           FROM content_blocks
@@ -693,7 +704,7 @@ export class SqliteContentLibraryRepository {
       provenanceDetail: item.provenance_detail,
       ...this.markCardWords(
         contentItemId,
-        blocks.map((row) => {
+        withoutFirstMark(blocks).map((row) => {
           const breakdown = breakdowns.get(row.id);
           return { ...mapReadingBlockRow(row), ...(breakdown && { breakdown }) };
         }),
@@ -1715,6 +1726,7 @@ export class SqliteContentLibraryRepository {
           difficulty,
           source_type,
           audio_offset,
+          starts_paragraph,
           created_at
         ) VALUES (
           @id,
@@ -1727,6 +1739,7 @@ export class SqliteContentLibraryRepository {
           @difficulty,
           @source_type,
           @audio_offset,
+          @starts_paragraph,
           @created_at
         )
       `,
@@ -1809,6 +1822,7 @@ export class SqliteContentLibraryRepository {
           difficulty: block.difficulty,
           source_type: block.sourceType,
           audio_offset: block.audioOffset,
+          starts_paragraph: block.startsParagraph ? 1 : 0,
           created_at: block.createdAt,
         });
       }
@@ -1865,10 +1879,16 @@ export class SqliteContentLibraryRepository {
         sourceType: block.sourceType,
         audioOffset: block.audioOffset,
         sentenceOrdinal: block.sentenceOrdinal,
+        ...(block.startsParagraph && { startsParagraph: block.startsParagraph }),
         createdAt: block.createdAt,
       })),
     };
   }
+}
+
+/** After a way back, the version before can delete lines, so line 1 can have a mark. There is no space above it. */
+function withoutFirstMark(rows: ContentBlockRow[]): ContentBlockRow[] {
+  return rows.map((row, index) => (index === 0 ? { ...row, starts_paragraph: 0 } : row));
 }
 
 function mapBlockRow(
@@ -1887,6 +1907,7 @@ function mapBlockRow(
     sourceType: row.source_type,
     audioOffset: row.audio_offset,
     sentenceOrdinal: row.sentence_ordinal,
+    ...(row.starts_paragraph && { startsParagraph: true as const }),
     createdAt: row.created_at,
   };
 }
@@ -1924,6 +1945,7 @@ function mapReadingBlockRow(row: ContentBlockRow): ReadingBlock {
     }),
     audioOffset: row.audio_offset,
     sentenceOrdinal: row.sentence_ordinal,
+    ...(row.starts_paragraph && { startsParagraph: true as const }),
   };
 }
 

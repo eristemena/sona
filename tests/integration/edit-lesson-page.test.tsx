@@ -55,7 +55,8 @@ describe("Edit lesson", () => {
         { op: "edit", blockId: "s1", korean: "첫 문장이에요. 네." },
         { op: "add", korean: "새 문장.", insertAfterOrdinal: 1 },
       ],
-      expected: { title: "The lesson", difficulty: 1, sentences: SENTENCES },
+      paragraphStarts: [],
+      expected: { title: "The lesson", difficulty: 1, sentences: SENTENCES, paragraphStarts: [] },
     });
   });
 

@@ -59,12 +59,12 @@ function removeTags(html: string): string {
   return html.slice(0, end).replace(/<[^>]+>/g, ' ') + html.slice(end)
 }
 
-function stripHtml(html: string): string {
-  const text = ['script', 'style', 'noscript'].reduce(removeElements, html)
+const removeCode = (html: string) => ['script', 'style', 'noscript'].reduce(removeElements, html)
 
+function stripHtml(html: string): string {
   return decodeHtmlEntities(
     removeTags(
-      text
+      html
         .replace(/<br\s*(?:\/\s*)?>/gi, '\n')
         .replace(/<\/p>/gi, '\n\n')
         .replace(/<\/div>/gi, '\n'),
@@ -104,10 +104,20 @@ export function normalizeArticleUrl(url: string): string {
   return parsed.toString()
 }
 
-export function extractArticleSource(html: string): { title: string | null; text: string } {
+export interface ArticleSource {
+  title: string | null
+  text: string
+  /** The same text with only the line breaks that the page shows. It says where its paragraphs are. */
+  shownText: string
+}
+
+export function extractArticleSource(html: string): ArticleSource {
   const candidateHtml =
     firstElement(html, 'article') ?? firstElement(html, 'main') ?? firstElement(html, 'body') ?? html
-  const text = normalizeArticleText(stripHtml(candidateHtml))
+  const content = removeCode(candidateHtml)
+  const text = normalizeArticleText(stripHtml(content))
+  // A line break in the file of a page is only a blank.
+  const shownText = stripHtml(content.replace(/[\r\n]+/g, ' '))
 
   const title =
     findMetaTitle(html, /property=["']og:title["']/i)
@@ -118,6 +128,7 @@ export function extractArticleSource(html: string): { title: string | null; text
   return {
     title,
     text,
+    shownText,
   }
 }
 
