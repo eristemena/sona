@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { addAddress, BUILD, go, libraryAddress, LISTEN, openLesson, TODAY, usePage, type Page } from '../../lib/address'
-import { useFreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
+import { addAddress, BUILD, go, libraryAddress, LISTEN, openLesson, REVIEW, TODAY, usePage, type Page } from '../../lib/address'
+import { refreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
 import { useTopColour } from '../../lib/use-top-colour'
 import { cn } from '../../lib/utils'
@@ -34,8 +34,8 @@ const DESTINATIONS: Record<Page['name'], NavigationDestinationId | null> = {
   add: 'library',
   lesson: 'library',
   edit: 'library',
-  review: 'review',
-  // They start on Today, and the menu shows only when the round is over.
+  // The three kinds of practice start on Today, and the menu shows only when the round is over.
+  review: 'dashboard',
   listen: 'dashboard',
   build: 'dashboard',
   settings: 'settings',
@@ -45,32 +45,38 @@ const DESTINATIONS: Record<Page['name'], NavigationDestinationId | null> = {
 const ADDRESSES: Record<NavigationDestinationId, string> = {
   dashboard: TODAY,
   library: libraryAddress(),
-  review: '/review',
   settings: '/settings',
 }
 
 export function AppShell() {
-  const { ready, state } = useShellBootstrap()
+  const { ready } = useShellBootstrap()
   const page = usePage()
   const activeDestination = page && DESTINATIONS[page.name]
-  const [reviewDueCount, setReviewDueCount] = useState<number | null>(null)
   /** The card that Today showed. Its answer is open at once. */
   const [openCardId, setOpenCardId] = useState<string | null>(null)
   const [isRoundOpen, setIsRoundOpen] = useState(true)
   const [isExerciseOpen, setIsExerciseOpen] = useState(true)
+  const isReview = page?.name === 'review'
   const exercise = page?.name === 'listen' || page?.name === 'build' ? page.name : null
-  const isInRound = (page?.name === 'review' && isRoundOpen) || (exercise !== null && isExerciseOpen)
+  const isInRound = (isReview && isRoundOpen) || (exercise !== null && isExerciseOpen)
   const isLesson = page?.name === 'lesson' || page?.name === 'edit'
   const isAdd = page?.name === 'add'
   const mainRef = useRef<HTMLElement | null>(null)
-  const [freshCount, setFreshCount] = useState(0)
 
   useReturn()
   useNewVersion(page)
   useTopColour(page?.name)
-  useFreshNumbers(() => setFreshCount((count) => count + 1))
 
   const addLesson = () => go(addAddress())
+  const selectDestination = (destination: NavigationDestinationId) => {
+    if (destination === 'dashboard' && page?.name === 'today') {
+      // A card can be due again by now.
+      refreshNumbers()
+      mainRef.current!.scrollTop = 0
+    } else {
+      go(ADDRESSES[destination])
+    }
+  }
 
   useEffect(() => {
     if (mainRef.current) {
@@ -80,25 +86,6 @@ export function AppShell() {
       setOpenCardId(null)
     }
   }, [page?.name])
-
-  // Today and Review know the number themselves, and it changes there.
-  const needsDueCount =
-    ready && (activeDestination === 'library' || activeDestination === 'settings' || (exercise !== null && !isExerciseOpen))
-  useEffect(() => {
-    if (!needsDueCount || typeof window.sona?.review === 'undefined') {
-      return
-    }
-
-    let active = true
-    void window.sona.review.getQueue('chosen', 1).then(
-      (snapshot) => active && setReviewDueCount(snapshot.dueCount),
-      () => active && setReviewDueCount(null),
-    )
-
-    return () => {
-      active = false
-    }
-  }, [activeDestination, freshCount, needsDueCount])
 
   return (
     <div className="flex h-(--window-height) flex-col overflow-hidden" data-top={(page && TOPS[page.name]) ?? 'desk'}>
@@ -115,12 +102,7 @@ export function AppShell() {
       </a>
       {/* A lesson, Add a lesson and a round have their own way back. */}
       {page === null || isLesson || isAdd || isInRound ? null : (
-        <MainMenu
-          activeDestination={activeDestination}
-          navigation={state.navigation}
-          onSelect={(destination) => go(ADDRESSES[destination])}
-          reviewDueCount={reviewDueCount}
-        />
+        <MainMenu activeDestination={activeDestination} onSelect={selectDestination} />
       )}
       <main
         className={cn(
@@ -128,11 +110,11 @@ export function AppShell() {
           // These pages have squares that follow the width. A scroll bar that comes and goes would shake them.
           isInRound
             ? 'not-tall:[scrollbar-gutter:stable]'
-            : (activeDestination === 'dashboard' || activeDestination === 'review') && '[scrollbar-gutter:stable]',
+            : activeDestination === 'dashboard' && '[scrollbar-gutter:stable]',
         )}
         id="main-content"
-        // A new page starts at its top.
-        key={exercise ?? activeDestination}
+        // A new page starts at its top. Today and its three kinds of practice are pages of their own.
+        key={isReview ? 'review' : (exercise ?? activeDestination)}
         ref={mainRef}
         tabIndex={-1}
       >
@@ -160,30 +142,28 @@ export function AppShell() {
             <ListenScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={() => go(TODAY)} />
           ) : exercise === 'build' ? (
             <BuildScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={() => go(TODAY)} />
-          ) : activeDestination === 'dashboard' ? (
-            <HomeDashboardScreen
-              onAddLesson={addLesson}
-              onBuild={() => go(BUILD)}
-              onDueCountChange={setReviewDueCount}
-              onListen={() => go(LISTEN)}
-              onRead={openLesson}
-              onShowMeaning={(cardId) => {
-                setOpenCardId(cardId)
-                go(ADDRESSES.review)
-              }}
-            />
-          ) : activeDestination === 'library' ? (
-            <ContentLibraryScreen />
-          ) : activeDestination === 'review' ? (
+          ) : isReview ? (
             <ReviewScreen
               firstOpenCardId={openCardId}
               onAddLesson={addLesson}
-              onDueCountChange={setReviewDueCount}
               onMakeLesson={() => go(addAddress('cards'))}
               onRead={openLesson}
               onRoundOpenChange={setIsRoundOpen}
               onStop={() => go(TODAY)}
             />
+          ) : activeDestination === 'dashboard' ? (
+            <HomeDashboardScreen
+              onAddLesson={addLesson}
+              onBuild={() => go(BUILD)}
+              onListen={() => go(LISTEN)}
+              onRead={openLesson}
+              onShowMeaning={(cardId) => {
+                setOpenCardId(cardId)
+                go(REVIEW)
+              }}
+            />
+          ) : activeDestination === 'library' ? (
+            <ContentLibraryScreen />
           ) : activeDestination === 'settings' ? (
             <ThemeSettings />
           ) : (

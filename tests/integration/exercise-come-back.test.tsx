@@ -56,7 +56,8 @@ describe("a round in the whole app, with the real server", () => {
     await press(page, "Stop for now");
     await press(page, "Settings");
     await press(page, "Today");
-    await page.user.click((await screen.findAllByRole("button", { name: /^Start/ })).at(-1)!);
+    expect(await screen.findByText("line 3 of 5")).toBeVisible();
+    await page.user.click(screen.getAllByRole("button", { name: "Continue" }).at(-1)!);
     await screen.findByText("line 3 of 5");
     expect(meaning()).toBe(third);
     expect(message()).toBe("Build this line in Korean.");

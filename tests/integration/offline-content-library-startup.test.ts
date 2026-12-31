@@ -105,7 +105,6 @@ describe('offline content-library startup', () => {
     expect(bootstrapState.navigation.map((item: { label: string }) => item.label)).toEqual([
       'Today',
       'Library',
-      'Review',
       'Settings',
     ])
     expect(await ask('content/listLibraryItems')).toEqual([])

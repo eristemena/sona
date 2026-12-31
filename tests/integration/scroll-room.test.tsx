@@ -40,8 +40,8 @@ function areasAround(element: Element) {
 // goes away, they get larger again, and the page shakes without an end.
 it.each([
   ["a lesson", "/lessons/1", false, "Lesson text"],
-  ["Today with a lesson", "/", false, "No words to review now. Here is your lesson."],
-  ["the end of Review", "/review", false, "No words to review now."],
+  ["Today with a lesson", "/", false, "Lesson"],
+  ["the end of a round of cards", "/review", false, "No words to review now."],
   ["a card", "/review", true, "우산"],
   ["the answer of a card", "/review", true, "우산", /^Show the meaning/],
   ["Listen and build", "/listen", false, "Listen and build"],

@@ -15,6 +15,7 @@ import { SqliteContentLibraryRepository } from '../../packages/data/src/sqlite/c
 import { runShellMigrations } from '../../packages/data/src/sqlite/migrations/run-migrations.js'
 import { createShellBootstrapState } from '../../packages/domain/src/contracts/shell-bootstrap.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 const tempDirectories: string[] = []
 
@@ -142,7 +143,7 @@ describe('import-to-study-to-review boundary', () => {
 
     // The menu is not there while reading.
     await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
-    await user.click(await screen.findByRole('button', { name: /review/i }))
+    openAddress('/review')
 
     expect(await screen.findByText('No words to review now.')).toBeInTheDocument();
 

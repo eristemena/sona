@@ -30,6 +30,9 @@ export function useFreshNumbers(refresh: Refresh) {
   }, [])
 }
 
+/** Asks them now, on the page that is open. What is on it stays until the answer is there. */
+export const refreshNumbers = () => refreshers.forEach((refresh) => refresh.current(false))
+
 /** One small question. Its answer also says the version, and if the login still works. */
 async function askServer(): Promise<'answer' | 'login ended' | 'nothing'> {
   try {

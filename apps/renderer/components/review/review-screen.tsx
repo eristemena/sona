@@ -27,7 +27,6 @@ interface ReviewScreenProps {
   onAddLesson: () => void
   /** "From your cards", with the words of the round. */
   onMakeLesson: () => void
-  onDueCountChange: (dueCount: number | null) => void
   onRead: (contentItemId: string) => void
   /** A round uses the full page. It has its own way back. */
   onRoundOpenChange: (isOpen: boolean) => void
@@ -38,13 +37,12 @@ interface ReviewScreenProps {
 export function ReviewScreen({
   firstOpenCardId = null,
   onAddLesson,
-  onDueCountChange,
   onMakeLesson,
   onRead,
   onRoundOpenChange,
   onStop,
 }: ReviewScreenProps) {
-  usePageTitle('Review')
+  usePageTitle('Cards')
   const session = useReviewSession(firstOpenCardId)
   const { cardsDone, cardsInRound, currentCard, dueCount, errorMessage, failure, isBusy, isEditing, isFlipped } =
     session
@@ -59,13 +57,6 @@ export function ReviewScreen({
     onRoundOpenChange(isRoundOpen)
     return () => onRoundOpenChange(true)
   }, [isRoundOpen, onRoundOpenChange])
-
-  const isUnknown = dueCount === null && errorMessage !== null
-  useEffect(() => {
-    if (dueCount !== null || isUnknown) {
-      onDueCountChange(dueCount)
-    }
-  }, [dueCount, isUnknown, onDueCountChange])
 
   useReviewKeys({
     onOpen: currentCard && !isFlipped ? session.revealAnswer : null,
@@ -85,7 +76,7 @@ export function ReviewScreen({
   if (!isRoundOpen && dueCount === null && errorMessage) {
     return (
       <section className="sheet px-5 py-7 tablet:px-10 tablet:py-9">
-        <h1 className="title mb-5">Review</h1>
+        <h1 className="title mb-5">Cards</h1>
         <LoadError message={errorMessage} onRetry={() => void session.reload()} />
       </section>
     )
@@ -148,8 +139,8 @@ export function ReviewScreen({
   ) : null
 
   return (
-    <section aria-label="Review" className="flex min-h-0 flex-1 flex-col">
-      <h1 className="sr-only">Review</h1>
+    <section aria-label="Cards" className="flex min-h-0 flex-1 flex-col">
+      <h1 className="sr-only">Cards</h1>
       <ReviewHeader
         actions={
           <>

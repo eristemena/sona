@@ -15,7 +15,7 @@ import type {
 import { DEFAULT_ACTIVE_NEW_CARD_LIMIT } from '@sona/domain/content/review-pacing'
 import { pickCardTexts, type CardSides } from '@sona/domain/content/card-texts'
 import type { AskedLanguage, MeaningLanguage } from '@sona/domain/content/meaning-language'
-import type { HomeDashboardSnapshot } from '@sona/domain/content/home-dashboard'
+import type { HomeDashboardSnapshot, WaitingRound } from '@sona/domain/content/home-dashboard'
 import type {
   DueReviewCard,
   SqliteContentLibraryRepository,
@@ -32,6 +32,8 @@ interface DailyReviewServiceOptions {
   hasLinesToBuild?: () => boolean
   /** For the part "Build from meaning" on Today. */
   hasMeaningsToBuild?: (language: AskedLanguage | undefined) => boolean
+  /** The round of "Build from meaning" that is not finished. */
+  findWaitingRound?: (language: AskedLanguage | undefined) => WaitingRound | null
 }
 
 const DEFAULT_QUEUE_LIMIT = 50
@@ -84,22 +86,19 @@ export class DailyReviewService {
     const { repository } = this.options
     // The same question as Review asks, so both show the same card.
     const { cards, dueCount, generatedAt, language, roundSize } = this.getQueue(1, asked)
-    const words = repository.listRecentVocabulary(5)
-    const sides = repository.cardTexts.find(words.map(({ reviewCardId }) => reviewCardId))
 
     return {
       generatedAt,
       dueCount,
       roundSize,
       firstCard: cards[0] ?? null,
-      recentVocabulary: words.map((word) => {
-        const texts = pickCardTexts(sides.get(word.reviewCardId)!, wantedOf(asked, language))
-        return { ...word, meaning: texts.meaning, language: texts.language }
-      }),
+      recentVocabulary: [],
       lesson: repository.getLessonToContinue(),
       studyDays: repository.getStudyDays(generatedAt),
       hasLinesToBuild: this.options.hasLinesToBuild?.() ?? false,
       hasMeaningsToBuild: this.options.hasMeaningsToBuild?.(asked) ?? false,
+      waitingRound: this.options.findWaitingRound?.(asked) ?? null,
+      language,
     }
   }
 

@@ -40,6 +40,7 @@ const keyOf = <Key extends string>(names: Record<Key, string>, name: string | nu
   (Object.keys(names) as Key[]).find((key) => names[key] === name)
 
 export const TODAY = '/'
+export const REVIEW = '/review'
 export const LISTEN = '/listen'
 export const BUILD = '/build'
 export const libraryAddress = (filter: LibraryFilter = 'all') =>

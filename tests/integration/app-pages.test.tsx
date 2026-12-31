@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "../../apps/renderer/components/shell/app-shell.js";
 import { ThemeProvider } from "../../apps/renderer/lib/theme-provider.js";
 import { createWebSonaApi, SERVER_UNREACHABLE_MESSAGE } from "../../apps/renderer/lib/web-api.js";
+import { openAddress } from "../setup/address.js";
 
 // The real pages with the real web client. Only the server is made up.
 const LESSON = {
@@ -118,7 +119,7 @@ async function openPage(name: string) {
       <AppShell />
     </ThemeProvider>,
   );
-  await screen.findByRole("heading", { name: isServerRunning ? /Here is your lesson/ : "Today" });
+  await screen.findByRole("heading", { name: isServerRunning ? "Exercises" : "Today" });
   if (name !== "Today") {
     await user.click(within(screen.getByRole("navigation")).getByRole("button", { name: new RegExp(name) }));
   }
@@ -134,9 +135,8 @@ async function openLesson() {
 
 describe("the server has stopped", () => {
   it.each([
-    ["Today", "No words to review now. Here is your lesson.", /No words|Welcome/],
+    ["Today", "No words to review now.", /No words|This is for today/],
     ["Library", "1 lesson", /No lessons yet|0 lessons/],
-    ["Review", "No words to review now.", /0 cards|No words/],
     ["Settings", "First cards on Today", /The key is not set/],
   ])("%s gives the reason in the page, and 'Try again' works", async (name, content, untrue) => {
     isServerRunning = false;
@@ -151,6 +151,20 @@ describe("the server has stopped", () => {
 
     expect((await screen.findAllByText(content)).length).toBeGreaterThan(0);
     expect(screen.queryByText(SERVER_UNREACHABLE_MESSAGE)).not.toBeInTheDocument();
+  });
+
+  it("a round of cards gives the reason, with Today marked, and 'Try again' works", async () => {
+    isServerRunning = false;
+    const user = await openPage("Today");
+    openAddress("/review");
+    expect(await screen.findByRole("heading", { level: 1, name: "Cards" })).toBeVisible();
+    expect(document.title).toBe("Cards - Sona");
+    expect(screen.getByText(SERVER_UNREACHABLE_MESSAGE)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Today" })).toHaveAttribute("aria-current", "page");
+
+    isServerRunning = true;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "No words to review now." })).toBeVisible();
   });
 
   it("Reading gives the reason, and 'Try again' opens the lesson", async () => {
@@ -169,7 +183,7 @@ describe("the server has stopped", () => {
 });
 
 describe("the names in the browser tab", () => {
-  it.each(["Today", "Library", "Review", "Settings"])("%s", async (name) => {
+  it.each(["Today", "Library", "Settings"])("%s", async (name) => {
     await openPage(name);
     await waitFor(() => expect(document.title).toBe(`${name} - Sona`));
   });

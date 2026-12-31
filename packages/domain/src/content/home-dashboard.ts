@@ -1,16 +1,6 @@
 import type { MeaningLanguage } from './meaning-language.js'
 import type { ReviewQueueCard } from './review-card.js'
 
-export interface RecentVocabularyItem {
-  reviewCardId: string
-  surface: string
-  meaning: string | null
-  /** Of the meaning. */
-  language: MeaningLanguage
-  createdAt: number
-  sourceContentItemId: string
-}
-
 /** The lesson to go on with, at the sentence where the learner stopped. */
 export interface LessonToContinue {
   contentItemId: string
@@ -33,17 +23,29 @@ export interface StudyDays {
   total: number
 }
 
+/** A round of "Build from meaning" that is not finished. */
+export interface WaitingRound {
+  /** The line of now, from 1. */
+  line: number
+  lineCount: number
+}
+
 export interface HomeDashboardSnapshot {
   generatedAt: number
   dueCount: number
   roundSize: number
   /** The card that Review shows first. */
   firstCard: ReviewQueueCard | null
-  recentVocabulary: RecentVocabularyItem[]
+  /** Always empty. A page from before Phase 21 reads it, and breaks without it. */
+  recentVocabulary: []
   lesson: LessonToContinue | null
   studyDays: StudyDays
   /** At least one line for "Listen and build". */
   hasLinesToBuild: boolean
   /** At least one line for "Build from meaning". */
   hasMeaningsToBuild: boolean
+  /** A server from before Phase 21 does not send it. */
+  waitingRound?: WaitingRound | null
+  /** Of the meanings. A server from before Phase 21 does not send it. */
+  language?: MeaningLanguage
 }

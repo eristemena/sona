@@ -119,7 +119,7 @@ describe('review card flip', () => {
 
     render(<ReviewScreen {...reviewCalls()} />)
 
-    expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cards' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '천천히' })).toBeInTheDocument()
     expect(screen.queryByText('slowly')).not.toBeInTheDocument()
     expect(screen.queryByText('cheon-cheon-hi')).not.toBeInTheDocument()
@@ -159,7 +159,7 @@ describe('review card flip', () => {
     render(<ReviewScreen {...reviewCalls()} />);
 
     expect(
-      await screen.findByRole("heading", { name: "Review" }),
+      await screen.findByRole("heading", { name: "Cards" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { name: "천천히" }),

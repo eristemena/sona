@@ -102,7 +102,7 @@ describe.each(KINDS)("the word $one", ({ isSong, many, one, write }) => {
     const { answers } = reviewAnswers([reviewCard("c1", "빵", "bread")]);
     pretendServer({ ...answers, "shell/getHomeDashboard": () => ({ ...(answers["shell/getHomeDashboard"]!({}) as object), lesson }) });
     pretendWindow({ isPhone: false });
-    render(<HomeDashboardScreen {...({ onDueCountChange: vi.fn() } as any)} />);
+    render(<HomeDashboardScreen {...({} as any)} />);
     expect(await screen.findByText(`${one} 7 of 30`)).toBeVisible();
     cleanup();
 

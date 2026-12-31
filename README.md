@@ -24,8 +24,9 @@ The product direction is intentionally narrow:
 - **Listen and build**: hear a line without its text, then put its words in the order of the voice
 - **Build from meaning**: see the meaning of a line, then build it in Korean with its words, its particles and one of three verb forms. Claude prepares each line once
 
-**Review**
+**Practice**
 
+- **Today** has all practice of the day in one order: 1 Cards, 2 Lesson, 3 Exercises. A round of "Build from meaning" that you stopped goes on at the same line
 - **Cards** with FSRS scheduling, in small rounds, each with its sentence and the voice
 - **Known words**: Sona can start with the basic words of your level, so you do not study them again
 

@@ -1,11 +1,11 @@
 'use client'
 
-import { BookOpen, House, Layers, Settings, type LucideIcon } from 'lucide-react'
+import { BookOpen, House, Settings, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
-import type { NavigationDestination, NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
+import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { getNextNavigationDestination } from '../../lib/navigation'
+import { getNavigationDestinations, getNextNavigationDestination } from '../../lib/navigation'
 import { useFreshNumbers } from '../../lib/use-return'
 import { cn } from '../../lib/utils'
 import { Logo } from '../ui/logo'
@@ -13,21 +13,17 @@ import { Logo } from '../ui/logo'
 const ICONS: Record<NavigationDestinationId, LucideIcon> = {
   dashboard: House,
   library: BookOpen,
-  review: Layers,
   settings: Settings,
 }
 
 interface MainMenuProps {
   /** `null` on a page that does not exist. */
   activeDestination: NavigationDestinationId | null
-  navigation: NavigationDestination[]
-  /** `null` when it could not be loaded. */
-  reviewDueCount: number | null
   onSelect: (destinationId: NavigationDestinationId) => void
 }
 
 /** At the top of the page. On a phone, the same buttons stand at the bottom. */
-export function MainMenu({ activeDestination, navigation, reviewDueCount, onSelect }: MainMenuProps) {
+export function MainMenu({ activeDestination, onSelect }: MainMenuProps) {
   const buttons = useRef<Partial<Record<NavigationDestinationId, HTMLButtonElement | null>>>({})
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -45,11 +41,10 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
     <header className="order-last shrink-0 border-t border-(--line) bg-(--paper) pb-(--edge-bottom) tablet:order-none tablet:border-0 tablet:bg-transparent tablet:pb-0">
       <div className="mx-auto flex h-(--bar-row) w-full max-w-[1440px] items-center gap-9 tablet:h-[68px] tablet:px-8 desktop:px-12">
         <Logo className="hidden h-8 bg-(--paper) tablet:block" />
-        <nav aria-label="Main menu" className="grid w-full grid-cols-4 tablet:flex tablet:w-auto tablet:gap-[30px]">
-          {navigation.map(({ id, label }) => {
+        <nav aria-label="Main menu" className="grid w-full grid-cols-3 tablet:flex tablet:w-auto tablet:gap-[30px]">
+          {getNavigationDestinations().map(({ id, label }) => {
             const isActive = id === activeDestination
             const Icon = ICONS[id]
-            const dueCount = id === 'review' && reviewDueCount ? reviewDueCount : null
 
             return (
               <button
@@ -67,10 +62,7 @@ export function MainMenu({ activeDestination, navigation, reviewDueCount, onSele
                 type="button"
               >
                 <Icon aria-hidden="true" className="size-[23px] tablet:hidden" />
-                <span>
-                  <span className={cn(isActive && 'tablet:shadow-[0_3px_0_var(--red)]')}>{label}</span>
-                  {dueCount ? <span className="ml-[5px] text-(--red)">{dueCount}</span> : null}
-                </span>
+                <span className={cn(isActive && 'tablet:shadow-[0_3px_0_var(--red)]')}>{label}</span>
               </button>
             )
           })}

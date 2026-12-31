@@ -203,15 +203,14 @@ describe("the review dates", () => {
 });
 
 describe("Today", () => {
-  it("shows the last words and the first card in the chosen language, or in the other one", async () => {
-    server.addCards(["배가"], INDONESIAN, "id");
-    server.addCards(["우산이"]);
+  it.each([
+    ["the chosen language", INDONESIAN, "id", ["payung", "id"], [null, "en"]],
+    ["the other one", undefined, "en", ["umbrella", "en"], ["umbrella", "en"]],
+  ] as const)("shows the first card in %s", async (_name, texts, language, expected, forOldPage) => {
+    server.addCards(["우산이"], texts, language);
     await setLanguage("id");
-    const today = await server.api("shell/getHomeDashboard", { language: "chosen" });
-    expect(today.recentVocabulary.map(({ language, meaning }: any) => [meaning, language])).toEqual(
-      expect.arrayContaining([["payung", "id"], ["umbrella", "en"]]),
-    );
-    const old = await server.api("shell/getHomeDashboard");
-    expect(old.recentVocabulary.map(({ meaning }: any) => meaning)).toEqual(expect.arrayContaining([null, "umbrella"]));
+    const cardOf = ({ firstCard }: any) => [firstCard.back.meaning, firstCard.back.language];
+    expect(cardOf(await server.api("shell/getHomeDashboard", { language: "chosen" }))).toEqual(expected);
+    expect(cardOf(await server.api("shell/getHomeDashboard"))).toEqual(forOldPage);
   });
 });

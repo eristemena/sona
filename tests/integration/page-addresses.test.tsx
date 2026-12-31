@@ -87,7 +87,7 @@ describe("an address opens its page", () => {
     ["/library/add/web-page", "From a web page", false],
     ["/lessons/1798251867642", "Weekend at the market", false],
     ["/lessons/1798251867642/edit", "Edit Weekend at the market", false],
-    ["/review", "Review", true],
+    ["/review", "Cards", true],
     // Without a line to use, so the menu is there.
     ["/listen", "Listen and build", true],
     ["/build", "Build from meaning", true],

@@ -25,6 +25,7 @@ import {
 import { checkExercise } from '@sona/domain/content/exercise-checks'
 import { compareLines, findNextPiece } from '@sona/domain/content/exercise-compare'
 import type { AskedLanguage, MeaningLanguage } from '@sona/domain/content/meaning-language'
+import type { WaitingRound } from '@sona/domain/content/home-dashboard'
 import type { ReadingAudioAsset } from '@sona/domain/content/reading-audio'
 import { normalizeSpeechText } from '@sona/domain/content/speech-words'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
@@ -95,6 +96,12 @@ export class ExerciseService {
   hasLines(asked?: AskedLanguage): boolean {
     const { again, fresh, ready } = this.listLines(this.options.findLanguage(asked))
     return again.length + fresh.length + ready.length > 0
+  }
+
+  /** For Today. It starts no round, saves nothing and asks nobody. */
+  findWaitingRound(asked?: AskedLanguage): WaitingRound | null {
+    const open = this.findOpenLines(this.options.findLanguage(asked))
+    return open && { line: open.lines.indexOf(open.now) + 1, lineCount: open.lines.length }
   }
 
   /** The open round, or a new one. */
@@ -178,8 +185,8 @@ export class ExerciseService {
     return new Set(ids.flatMap((id) => this.options.repository.find(id) ?? []).map(textOf))
   }
 
-  /** Null when the last round is over, or when no line of it is left. */
-  private findOpen(language: MeaningLanguage): Round | null {
+  /** The lines of the open round that are still there. Null when the round is over, or when no line is left to go on with. */
+  private findOpenLines(language: MeaningLanguage) {
     const saved = this.options.rounds.findLast(language)
     if (!saved || isOver(saved)) {
       return null
@@ -189,9 +196,15 @@ export class ExerciseService {
       return line ? [{ line, place }] : []
     })
     const now = lines.find(({ place }) => place >= saved.place)
-    if (!now) {
+    return now ? { saved, lines, now } : null
+  }
+
+  private findOpen(language: MeaningLanguage): Round | null {
+    const open = this.findOpenLines(language)
+    if (!open) {
       return null
     }
+    const { lines, now, saved } = open
     return {
       id: saved.id,
       speed: this.options.getSpeed(),

@@ -173,6 +173,7 @@ export function createServices({
       settingsRepository,
       hasLinesToBuild: () => buildLineService.hasLines(),
       hasMeaningsToBuild: (asked) => exerciseService.hasLines(asked),
+      findWaitingRound: (asked) => exerciseService.findWaitingRound(asked),
     }),
     knownWordOnboardingService: new KnownWordOnboardingService({
       repository: contentRepository,

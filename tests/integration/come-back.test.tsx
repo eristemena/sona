@@ -132,19 +132,17 @@ describe("Today", () => {
 });
 
 describe("the other pages with numbers", () => {
-  it("the Library shows the lessons of now, and the menu the cards of now", async () => {
-    const { list, review } = await openApp("/library", { cards: 1 });
+  it("the Library shows the lessons of now, and nobody asks for the cards", async () => {
+    const { asked, list } = await openApp("/library", { cards: 1 });
     const row = await screen.findByRole("button", { name: "Open At the bakery" });
     row.focus();
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent("Review1"));
 
     list.lessons = [...list.lessons, libraryLesson("lesson:3", "A new one")];
-    review.giveBack(dueCards(2)[1]!);
     await away(NIGHT);
 
     expect(await screen.findByRole("button", { name: "Open A new one" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Open At the bakery" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent("Review2");
+    expect(asked("review/getQueue")).toEqual([]);
   });
 
   it("the Library is fresh too when Sona came back on Add a lesson", async () => {
@@ -231,14 +229,12 @@ describe("what the learner is doing stays", () => {
     expect(document.querySelector<HTMLElement>("[data-verb]")!.dataset.verb).toBe("샀어요");
   });
 
-  it("the end of a round of lines stays, with a fresh number after Review", async () => {
+  it("the end of a round of lines stays", async () => {
     const page = await openListen({ rounds: [roundOf(KOREAN.slice(0, 1))] });
     await page.hearFirst();
     await page.showAndGoOn(/^Finish/);
-    expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent("Review1");
-    page.review.take("c0");
     await away(10 * MINUTE);
-    expect(screen.getByRole("button", { name: /^Review/ })).toHaveTextContent(/^Review$/);
+    expect(page.asked("review/getQueue")).toEqual([]);
     expect(screen.getByText("One line done.")).toBeVisible();
   });
 

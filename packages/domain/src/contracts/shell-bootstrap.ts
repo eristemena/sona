@@ -1,6 +1,6 @@
 import { resolveThemePreference, type ResolvedTheme, type SystemTheme, type ThemePreferenceMode } from '../settings/theme-preference.js'
 
-export type NavigationDestinationId = 'dashboard' | 'library' | 'review' | 'settings'
+export type NavigationDestinationId = 'dashboard' | 'library' | 'settings'
 
 export interface NavigationDestination {
   id: NavigationDestinationId
@@ -11,6 +11,7 @@ export interface NavigationDestination {
 export interface ShellBootstrapState {
   appName: 'Sona'
   defaultDestination: NavigationDestinationId
+  /** Only a page from before Phase 21 reads it. The page of now has its own list. */
   navigation: NavigationDestination[]
   themePreference: ThemePreferenceMode
   resolvedTheme: ResolvedTheme
@@ -20,8 +21,7 @@ export interface ShellBootstrapState {
 export const DEFAULT_NAVIGATION_DESTINATIONS: NavigationDestination[] = [
   { id: 'dashboard', label: 'Today', order: 1 },
   { id: 'library', label: 'Library', order: 2 },
-  { id: 'review', label: 'Review', order: 3 },
-  { id: 'settings', label: 'Settings', order: 4 },
+  { id: 'settings', label: 'Settings', order: 3 },
 ]
 
 export function createShellBootstrapState(input: {

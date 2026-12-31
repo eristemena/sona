@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppShell } from '../../apps/renderer/components/shell/app-shell.js'
 import { createShellBootstrapState } from '../../packages/domain/src/contracts/shell-bootstrap.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
+import { openAddress } from '../setup/address.js'
 
 describe('content library delete integration', () => {
   const items = [
@@ -134,7 +135,7 @@ describe('content library delete integration', () => {
       ).toBeInTheDocument();
     })
 
-    await user.click(screen.getByRole('button', { name: /review/i }))
+    openAddress('/review')
 
     expect(await screen.findByText('No words to review now.')).toBeInTheDocument()
   })

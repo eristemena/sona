@@ -4,19 +4,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { MainMenu } from '../../apps/renderer/components/shell/main-menu.js'
-import { DEFAULT_NAVIGATION_DESTINATIONS } from '../../packages/domain/src/contracts/shell-bootstrap.js'
 
 describe('main menu keyboard navigation integration', () => {
   it('moves focus and emits the next destination on ArrowRight', () => {
     const onSelect = vi.fn()
 
     render(
-      <MainMenu
-        activeDestination="dashboard"
-        navigation={DEFAULT_NAVIGATION_DESTINATIONS}
-        reviewDueCount={0}
-        onSelect={onSelect}
-      />,
+      <MainMenu activeDestination="dashboard" onSelect={onSelect} />,
     );
 
     const dashboardButton = screen.getByRole('button', { name: /today/i })
@@ -33,12 +27,7 @@ describe('main menu keyboard navigation integration', () => {
     const onSelect = vi.fn()
 
     render(
-      <MainMenu
-        activeDestination="dashboard"
-        navigation={DEFAULT_NAVIGATION_DESTINATIONS}
-        reviewDueCount={0}
-        onSelect={onSelect}
-      />,
+      <MainMenu activeDestination="dashboard" onSelect={onSelect} />,
     );
 
     const dashboardButton = screen.getByRole('button', { name: /today/i })

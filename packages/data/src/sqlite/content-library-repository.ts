@@ -2,7 +2,6 @@ import type Database from "better-sqlite3";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
 import type {
   LessonToContinue,
-  RecentVocabularyItem,
   StudyDays,
 } from '@sona/domain/content/home-dashboard'
 
@@ -1295,25 +1294,6 @@ export class SqliteContentLibraryRepository {
       .get(now) as { total: number };
 
     return row.total;
-  }
-
-  /** With the English meaning. */
-  listRecentVocabulary(limit: number): Array<Omit<RecentVocabularyItem, "language">> {
-    return this.database
-      .prepare(
-        `
-          SELECT
-            id AS reviewCardId,
-            surface,
-            meaning,
-            created_at AS createdAt,
-            source_content_item_id AS sourceContentItemId
-          FROM review_cards
-          ORDER BY created_at DESC
-          LIMIT ?
-        `,
-      )
-      .all(limit) as Array<Omit<RecentVocabularyItem, "language">>;
   }
 
   /**

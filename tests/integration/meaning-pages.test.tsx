@@ -165,13 +165,12 @@ describe("Listen and build", () => {
 describe("the other pages in Indonesian", () => {
   const TEXTS = { meaning: "payung ini", grammarPattern: null, grammarDetails: null, sentenceTranslation: null };
 
-  it("Today, with the first card and the last words", async () => {
-    server.addCards(["우산이", "배가"], TEXTS, "id");
-    server.addCards(["바다가"]);
+  it("Today, with the red words of the exercises", async () => {
+    server.addCards(["우산이"], TEXTS, "id");
+    server.lesson(["비가 와요."]);
     await setLanguage("id");
     await openPages(server, "/");
-    expect((await screen.findAllByText("payung ini")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("umbrella").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { name: "우산이" })).toBeVisible();
     expect(screen.queryByText(/^Still in/)).toBeNull();
     expect(wrongLanguages()).toEqual([]);
   });

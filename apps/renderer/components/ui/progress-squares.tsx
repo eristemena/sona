@@ -46,6 +46,20 @@ export function SentenceSquares({ className, done, isNew = false, total }: Progr
   )
 }
 
+/** One square for each line of a round that waits. */
+export function LineSquares({ className, done, total }: ProgressSquaresProps) {
+  return (
+    <span aria-hidden="true" className={cn('flex shrink-0 gap-0.5', className)}>
+      {Array.from({ length: total }, (_, index) => (
+        <i
+          className={cn('size-[13px] border border-(--grid)', index < done ? DONE : index === done && NOW)}
+          key={index}
+        />
+      ))}
+    </span>
+  )
+}
+
 /** One square for each card of a round. A large round has smaller squares, and a very large one has a bar. */
 export function CardSquares({ className, done, total }: ProgressSquaresProps) {
   const width = 'max-w-[126px] tablet:max-w-[150px] desktop:max-w-[420px]'

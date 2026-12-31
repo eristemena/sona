@@ -138,14 +138,15 @@ There are four kinds.
 
 ### 1. Practice squares (one word, big)
 
-For the word on Home and on a review card. Each square has a thin cross inside in `--gridlo`.
+For the word on Today and on a review card. Each square has a thin cross inside in `--gridlo`.
 
 | Place | Square | Letter |
 |---|---|---|
 | Review, front | 212 px | 70% of the square |
-| Home | 186 px | 70% |
 | Review, back | 168 px | 70% |
-| Phone | 77 px | 70% |
+| Today | 90 px, 96 px from 641 to 1199 px, 70 px on a phone | 70% |
+| Today, an exercise | 64 px, 52 px below 768 px | 70% |
+| Phone, a review card | 77 px | 70% |
 | From your cards | 48 px, 46 px from 641 px, 31 px on a phone. No cross inside | 70% |
 
 These are the largest sizes. For a long word use `min(size, free width / number of letters)`, so the word always stays on one row.
@@ -191,7 +192,7 @@ One square is one sentence or one card. In [Listen and build](#listen-and-build)
 | Now | Filled yellow, red border |
 | Not yet | Empty, `--grid` border |
 
-In the Library and on Home: 9 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Narrower than that, or above 80 sentences, show one normal bar. (NOT DRAWN) For a lesson of 53 to 80 sentences, only Today on a phone does this now.
+In the Library and on Today: 9 × 13 px. For a round that waits on Today: 13 × 13 px. In the audio bar: 14 px high, yellow instead of red, and they share the full width. If a lesson is too long, make the squares narrower, down to 4 px. Narrower than that, or above 80 sentences, show one normal bar. (NOT DRAWN) For a lesson of 53 to 80 sentences, only Today does this now, at each width where its squares would be narrower than 4 px.
 
 ### 4. Calendar squares (days)
 
@@ -269,15 +270,15 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 - In a browser tab, `--edge-bottom` is 0 and the page looks as always. A new bar at the bottom needs `--edge-bottom` too.
 - The white or black screen at the start comes from the phone. Sona cannot colour it.
 
-**Coming back.** After 5 minutes or on another day, the numbers on Today, in the Library, at the end of Review and in the menu are loaded again. What is on the page stays until then. An open round, a lesson and a form never change by themselves. When the server has a new version, Sona loads again without a message, on Today at once and else on the next page.
+**Coming back.** After 5 minutes or on another day, the numbers on Today, in the Library and at the end of Review are loaded again. A tap on Today in the menu does this at once when Today is already open, and goes to its top. What is on the page stays until then. An open round, a lesson and a form never change by themselves. When the server has a new version, Sona loads again without a message, on Today at once and else on the next page.
 
 ---
 
 ## Parts used on many screens
 
-**Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Review, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. The number of due cards stands after Review in small red text. Hide it when it is 0. The menu is not shown in Reading, Add a lesson, or during a round.
+**Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. No number stands in the menu. All practice starts on Today, so Today is also marked at the end of a round. The menu is not shown in Reading, Add a lesson, or during a round.
 
-**Bottom menu (phone).** 78 px high, on paper, four icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a round. From its own icon, it is 98 px high.
+**Bottom menu (phone).** 78 px high, on paper, three icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a round. From its own icon, it is 98 px high.
 
 **Logo.** The mark, 32 px high. See [Logo and icons](#logo-and-icons).
 
@@ -310,46 +311,52 @@ A button that is working keeps its full colour, so the text stays easy to read. 
 
 ### Today (Home)
 
-**Main action:** "Show the meaning" of the first due card.
+All practice of the day is here, in one order. **Main action:** "Show the meaning" of the first due card.
 
-- Left, the big sheet: one line of welcome, the first card in practice squares, the sentence it came from, and the main button. **(NEW)**
-- Beside the button: "5 cards, about 2 minutes. The other 22 can wait." **(NEW)**
-- "Show the meaning", or the space key, opens the Review screen with the answer of this card already open.
-- Right, top: "Or keep reading", the lesson name, the current sentence, progress squares, and Continue. Continue opens the lesson at that sentence. A finished lesson is not shown here: take the last lesson that is not finished. If all are finished, show the last one with "Read again", without a sentence number. (NOT DRAWN)
-- Right, below that: one sheet with two rows, "Listen and build" ("Hear a line, then put its words in order.") and "Build from meaning" ("See a meaning, then build the line in Korean."). Each has the outline button "Start". On a phone each text has one row: "Hear a line, order its words." and "See a meaning, build the line." A row is there only when it has a line to use, and never with a number or a price. Without both rows the sheet is not there. They open [Listen and build](#listen-and-build) and [Build from meaning](#build-from-meaning).
-- Right, bottom: the last five saved words. From 1200 px only three with one exercise. With both, as many as fit, at most three: two at 1440 × 900 px.
-- Bottom: calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
-- Phone: the logo and the short date ("Fri 25 December") at the top, because there is no top menu. Below them the first card, "Or keep reading" and the two exercises only. See [Today on a phone](#today-on-a-phone).
+Three sheets, each with its number in the red pen before its name: **1 Cards, 2 Lesson, 3 Exercises**. The number is an order, not a duty. Never mark a sheet as done. From 1200 px they stand side by side with the same width and height. Below that they stand under each other, with the button in the first row of its sheet.
 
-| Case | What Home shows |
+- **Above the sheets:** one line of welcome, only from 1200 px. Below that it is the title of the page for a screen reader.
+- **Cards:** the next card in practice squares, its sentence with the sound, "Show the meaning", and "5 cards, about 2 minutes. The other 22 can wait." The second part shows only from 1200 px. "Show the meaning", or the space key, opens the round with the answer of this card already open.
+- **Lesson:** its name, the current sentence, progress squares, and Continue, which opens the lesson at that sentence. From 1200 px the name has at most two rows and the sentence three, then "…". Take the last lesson that is not finished. If all are finished, show the last one with "Read again" and "finished".
+- **Exercises:** [Listen and build](#listen-and-build) and [Build from meaning](#build-from-meaning), always both, in the same size. From 641 px each has the word it works with in squares, and the same word in the red pen in the language of "Meanings": 소리 "bunyi" or "sound", 의미 "arti" or "meaning". A screen reader does not read these words. Never a number of lines or a price.
+- **Bottom, from 641 px:** calendar squares for this month, and the number of study days so far. Today counts as soon as the first card is rated. Do not show a streak.
+- **One filled button:** "Show the meaning", or the button of the lesson when no card is due.
+
+| An exercise | Button | Text, from 641 px | Text, phone |
+|---|---|---|---|
+| Has a line | Start | "Hear a line, then put its words in order." / "See a meaning, then build the line in Korean." Below 1200 px the short ones of the phone | "Hear a line, order its words." / "See a meaning, build the line." |
+| A round waits | Continue | The same, and beside the button five squares and "line 3 of 5". Below 768 px without the squares | "line 3 of 5" |
+| Has no line | None, and empty squares | The same, and "Play a lesson first. Its lines come here." / "Play a lesson and open its meanings first. Its lines come here." | Only what to do first |
+
+A round that waits counts more than "no line": it can still be finished.
+
+| Case | What Today shows |
 |---|---|
-| Last study was yesterday or today | "Here is your next card." |
-| Longer ago | "Welcome back. Here is your first card." Never say how many days were missed. |
-| No cards are due | The lesson takes the big sheet, and "Read from sentence 7" is the main button. |
-| No lessons and no cards | "Add your first lesson" is the main button. Beside it: "Do you know some words already?" with "Add basic words". This replaces the "Known words you already own" box, which was in Review. |
-| Loading | The menu and empty sheets in the right size. (NOT DRAWN) |
+| Last study was yesterday or today, or never | "This is for today." |
+| Longer ago | "Welcome back. This is for today." Never say how many days were missed. |
+| No cards are due | "No words to review now." in the first sheet. The button of the lesson is filled. |
+| Cards but no lesson | "No lesson yet." with the outline button "Add a lesson". The data does not allow this today. |
+| No lessons and no cards | "Add your first lesson" is the main button. Beside it: "Do you know some words already?" with "Add basic words". No sheets. |
+| Loading | The menu and an empty sheet. |
+
+| Part | From 1200 px | 641 to 1199 px | Phone |
+|---|---|---|---|
+| Room in a sheet | 32 px and 36 px at the sides. 28 px below 1440 px, and in a window lower than 800 px | 26 px, 36 px, 28 px at the bottom | 14 px, 20 px, 16 px at the bottom |
+| Number | 55 px | 48 px | 39 px |
+| Name of the sheet | 32 px | 27 px | 20 px |
+| Squares of the card, at most | 90 px | 96 px | 70 px |
+| Sentence of the card | 22 px | 24 px | 20 px |
+| Lesson name | 27 px | 22 px | 17 px, one row |
+| Line of the lesson | 22 px, three rows | 20 px, three rows | 17 px, two rows |
+| Squares of an exercise | 64 px | 64 px, 52 px below 768 px | None |
 
 #### Today on a phone
 
-Up to 640 px, one card, the lesson and both exercises fit on 390 × 844 px without scrolling. With the menu, the page is 817 px high with a sentence of one row, and 835 px with a sentence of two rows. In a lower window it scrolls.
+Up to 640 px, one card, the lesson and both exercises fit on 390 × 844 px without scrolling. With the menu, the page is 790 px high, and 821 px with long texts and no line for the exercises. In a lower window it scrolls.
 
-Three texts are not shown on a phone: "from Comments about food", "The other 22 can wait." and "sentence 7 of 30". A screen reader still hears the last one, because it cannot see the squares.
+The logo and the short date ("Fri 25 December") stand at the top, because there is no top menu. 20 px page edge, also at the end. 16 px from the logo to the first sheet, 14 px between two sheets. The buttons are 46 px high.
 
-| Part | Rule |
-|---|---|
-| Page | 20 px edge, also at the end. 16 px from the logo to the first sheet, 14 px between two sheets |
-| First sheet | 18 px room at the top, 20 px at the sides, 16 px at the bottom |
-| Word | Squares of at most 77 px, 14 px under the welcome line |
-| Sentence | 20 px, line height 1.6, 10 px under the squares, with the sound button. Its touch area is 44 px, higher than the row |
-| "Show the meaning" | Full width, 54 px high, 12 px under the sentence |
-| Under it | "5 cards, about 2 minutes" in `--soft`, one row, without a full stop, 8 px under the button |
-| "Or keep reading" | 14 px room at the top, 16 px at the bottom. First row: the label, and "Continue" on the right, 46 px high |
-| Lesson name | Its own row under it, 20 px, bold. A longer name ends with "…". A screen reader hears the full name |
-| Line of the lesson | 17 px, line height 1.55, at most two rows, then "…" |
-| Progress squares | Under the line, over the full width. "finished" stands to the right of them, only for a finished lesson |
-| Exercises | 13 px room at the top, 14 px at the bottom. "Start" is 46 px high. 10 px above and below the line between the two rows |
-
-Without a card or without a lesson, all texts stay, and the distances are the same.
+"The other 22 can wait." and "sentence 7 of 30" are not shown on a phone. A screen reader still hears the second one, because it cannot see the squares. A longer lesson name ends with "…", and a screen reader hears all of it.
 
 ### Library
 
@@ -383,7 +390,7 @@ Without a card or without a lesson, all texts stay, and the distances are the sa
 #### Songs
 
 - A song shows only under All and Songs. Its row says "Song, 초급" and "38 lines", or "1 line". "12 of 38" and "finished" stay the same.
-- **For a song the app says "line"** in the place of "sentence": in the Library, at Delete, on Today ("Read from line 7", "line 7 of 38") and in Edit lesson.
+- **For a song the app says "line"** in the place of "sentence": in the Library, at Delete, on Today ("line 7 of 38"), at the end of Review ("Read from line 7") and in Edit lesson.
 - **No songs:** "No songs yet.", then in `--soft` "Paste a song, or open the menu of a lesson and choose “Move to Songs”.", and the outline button "Paste a song".
 - **The menu:** Edit, Move to Songs, Delete. For a song: Edit, Take out of Songs, Delete. It is 142 px high and at least 168 px wide, and opens upward when there is no room below. A generated lesson has only Edit and Delete.
 - There is no question first: the move is easy to take back.
@@ -620,6 +627,8 @@ Edit opens [Edit lesson](#edit-lesson).
 
 ### Review
 
+A round of cards. It opens from Today and has no place in the menu. In the app its page is called "Cards", also in the browser tab, and its address is `/review`.
+
 **Main action:** first "Show the meaning", then the four ratings.
 
 - Header: "Stop for now", one square for each card in this round, "card 2 of 5", and "I know this word". The back also has "Edit card".
@@ -654,7 +663,6 @@ Edit opens [Edit lesson](#edit-lesson).
 | Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card", with "Reload" |
 
 - If the server gives a reason, for example that it cannot be reached, show that reason in the place of the first text. "This card was already reviewed." and "This card is not there any more." are different after a rating: the next card opens and shows it, without a button. In Edit card the form stays open first, and the next card opens after "Cancel" or the way back.
-- The number after Review in the menu goes down after each rating and after "I know this word". After Undo it goes up again.
 - After a good "Save card", the form closes and the card shows the new text. No message.
 - If the login ends and there is no new text on the page, the login page opens at once.
 - The word note in Reading uses the same texts for "Add to deck", "I know this word" and "Undo", above its buttons.
@@ -773,7 +781,7 @@ From top to bottom:
 - After it, the voice stops, and nothing of the answer is on the page. The pieces have the same order, and the round stays at "line 4 of 5". Nothing says that it is a second time. It works from half a second after the line came, and "Next piece" from half a second after it, because on a phone both have the same place.
 - It is not called "Try again", which asks Claude on this page, and not "Make it again", which costs money in an open breakdown. "Listen and build" does not have it: a wrong order can already be corrected there.
 
-**The round waits for the learner** until "Finish", also on another device. Another page, "Stop for now" or a refresh does not end it. The same button on Today brings the learner back at once, to the same line. After "Check" the line, the answer and "Next line" are there again, and the voice says the line when the browser allows it. A line that is half built starts with an empty paper, and its pieces can have another order. No text says that a round waits, and there is no button to throw it away. Each language of the meanings has its own round.
+**The round waits for the learner** until "Finish", also on another device. Another page, "Stop for now" or a refresh does not end it. The same button on Today brings the learner back at once, to the same line. After "Check" the line, the answer and "Next line" are there again, and the voice says the line when the browser allows it. A line that is half built starts with an empty paper, and its pieces can have another order. On Today, "Continue" and "line 3 of 5" show that a round waits. There is no button to throw it away. Each language of the meanings has its own round.
 
 **Claude prepares the lines** once, for up to 5 lines in one request. Only a new round asks Claude: after "Start", "Try again" and the button for more lines. With 5 ready lines it starts at once, and Claude prepares the next lines while the learner builds. Nothing on the page shows this, also not when it fails. The table is for a round that has fewer.
 
@@ -927,7 +935,7 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 | Add and Edit a lesson | Above the main button. All text stays. | |
 
 - There is no bar at the top of the page for this.
-- Never show an empty library, "No words to review now", or 0 cards when the data did not load. Hide the number after Review in the menu.
+- Never show an empty library, "No words to review now", or 0 cards when the data did not load.
 - A page or a lesson that does not exist: a title, one line why, and one main button to go on. "This page does not exist" has the menu
   and "Open Today". "This lesson is not in your Library" has the header of a lesson and "Open the Library".
 - Back or Forward in the browser with text that is not saved: "Leave without saving?", with "Keep editing" and "Leave".
@@ -997,7 +1005,7 @@ The message stands under the address, in `--red`. Every text ends with "You can 
 | Width | Layout |
 |---|---|
 | 1440 px and more | The full layout. The content is at most 1344 px wide and stays in the middle. Reading uses the full width. |
-| 1200 to 1439 px | The same layout. In Reading, the word note shrinks from 510 px to 360 px, and the text keeps 20 columns. On Today, the calendar text is shorter: it does not show the last study day. |
+| 1200 to 1439 px | The same layout. In Reading, the word note shrinks from 510 px to 360 px, and the text keeps 20 columns. On Today, the sheets have less room at their edges, and the calendar text is shorter: it does not show the last study day. |
 | 641 to 1199 px | One column on every screen, 32 px page edge. A Library row has two lines. On a review card, the explanation goes under the sentence. In Reading, the word note is a sheet at the bottom, and the text uses as many 41 px columns as fit, up to 20. The top menu stays. Below 740 px it has no date, and the header of Review shows only the cross for "Stop for now". |
 | 640 px and less | Phone layout with the bottom menu. Reading has 10 columns and no sentence numbers. |
 
@@ -1105,6 +1113,8 @@ These are small, but they change what the app did.
 | A click on a lesson opens a side panel with four sentences and the source | It opens the lesson. The source is in Edit lesson |
 | Home shows a streak and a chart of seven days | A calendar of this month and the number of study days |
 | Review asks about known words | Today asks, and only when there are no lessons |
+| The menu has Review, with the number of due cards | Since 31 December 2026 all practice starts on Today, and the menu has three items |
+| Home shows the words saved last | Gone since 31 December 2026 |
 
 ## Other decisions
 
