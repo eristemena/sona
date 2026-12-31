@@ -1,6 +1,6 @@
 # Feature Specification: Practice on Today
 
-**Created**: 2026-12-31 | **Status**: Accepted on 2026-12-31, in work
+**Created**: 2026-12-31 | **Status**: Live since 2026-12-31, tested by the owner. Accepted on the same day
 
 **Input**: Phase 21. The owner wrote on 2026-12-31: "Love Sona so far, i think the next improvement we should do is about the navigation. That "Listen and build" and "Build from meaning" looks like an after thought." And then: "I like C, they're all part of Today. But so is Review right? because that's how i practice too."
 

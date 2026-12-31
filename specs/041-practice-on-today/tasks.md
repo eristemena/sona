@@ -45,8 +45,8 @@ Result of T015 on 2026-12-31: 205 files, 2687 of 2687 tests, types without error
 - [x] T019 `DESIGN.md` and `README.md`. The constitution check again
 - [x] T020 Pictures to the owner, also the calendar at 768 px and "No lesson yet."
 - [x] T021 **[YES]** Commit. Search it, then push
-- [ ] T022 **[YES]** Deploy. Look at the load of the Mac first
-- [ ] T023 The live release, and the page answers. Only numbers, no live texts
-- [ ] T024 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T025 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T026 The hand-over note in the shared folder. The vault is the work of the builder session
+- [x] T022 **[YES]** Deploy. Look at the load of the Mac first. *Live since 2026-12-31*
+- [x] T023 The live release, and the page answers. Only numbers, no live texts
+- [x] T024 The owner's test, see the spec. In the same question: the last docs commit. *"ok works", on 2026-12-31*
+- [x] T025 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T026 The hand-over note in the shared folder. The vault is the work of the builder session
