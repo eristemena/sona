@@ -195,7 +195,10 @@ function CardSheet({
               onClick={() => void sound.play()}
             />
             <div className="min-w-0">
-              <p className="font-ko text-[20px] leading-[1.6] tablet:text-[24px] desktop:text-[22px]" lang="ko">
+              <p
+                className="font-ko text-[20px] leading-[1.6] max-tablet:line-clamp-2 tablet:text-[24px] desktop:text-[22px]"
+                lang="ko"
+              >
                 <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
               </p>
               <SentenceSoundText className="mt-2" sound={sound} />

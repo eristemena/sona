@@ -190,6 +190,13 @@ describe("Today on a phone", () => {
     expect(screen.getByRole("heading", { name: longName })).toHaveClass("max-tablet:truncate");
   });
 
+  it("keeps the whole sentence of a card for a screen reader, with two rows on a phone", async () => {
+    const sentence = "아침에 시장에서 사과와 배를 사고 친구 집에서 차를 마셨어요.";
+    const [card] = cards(1);
+    await openToday(1, { firstCard: { ...card!, back: { ...card!.back, sentenceContext: sentence } } });
+    expect(within(sheet("Cards")).getByText((_, one) => one!.tagName === "P" && one!.textContent === sentence)).toHaveClass("max-tablet:line-clamp-2");
+  });
+
   it("still says that a lesson is finished", async () => {
     await openToday(2, { lesson: { ...pretendLesson, isFinished: true } });
     expect(screen.getByText("finished").className).not.toMatch(/hidden|sr-only/);

@@ -345,7 +345,7 @@ A round that waits counts more than "no line": it can still be finished.
 | Number | 55 px | 48 px | 39 px |
 | Name of the sheet | 32 px | 27 px | 20 px |
 | Squares of the card, at most | 90 px | 96 px | 70 px |
-| Sentence of the card | 22 px | 24 px | 20 px |
+| Sentence of the card | 22 px | 24 px | 20 px, two rows |
 | Lesson name | 27 px | 22 px | 17 px, one row |
 | Line of the lesson | 22 px, three rows | 20 px, three rows | 17 px, two rows |
 | Squares of an exercise | 64 px | 64 px, 52 px below 768 px | None |

@@ -204,6 +204,7 @@ On 2026-12-31, in Edge, the built page with invented texts and both rounds waiti
 | 1200 x 800, 1280 x 800, 1440 x 760, 1440 x 900 px | Fits | Fits | Fits |
 | 1280 x 680 px | 756, scrolls | 756, scrolls | 756, scrolls |
 
+- **Changed on 2027-01-01, after the deploy**: on a phone the sentence of a card has at most two rows, then "…". The case of three rows is now 822 px at 390 px and 843 px at 320 px, so SC-004 is met. The table and the next point are from before.
 - **SC-004 is not met for a card sentence of three rows** (35 signs). The waiting rounds do not cause it: the same texts give 854 px with two rounds, one round and no round. The Cards part of Today has no limit for its sentence. That is from 041, and this phase does not change it.
 - The texts are not the ones of 041, so the heights cannot be compared one by one.
 - Nothing goes over the edge, and nothing scrolls to the side.

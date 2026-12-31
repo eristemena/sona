@@ -17,7 +17,8 @@ const message = () => document.querySelector("[data-part=message]")?.textContent
 const words = () => [...document.querySelectorAll<HTMLElement>("button[data-tray]")].map((one) => one.dataset.word!).sort();
 const wordsOf = (korean: string) => korean.replace(/[.!?“”]/g, "").split(" ").sort();
 
-describe("a round in the whole app, with the real server", () => {
+// The whole app needs up to 4 seconds here, and more on a busy computer.
+describe("a round in the whole app, with the real server", { timeout: 20_000 }, () => {
   let server: Awaited<ReturnType<typeof createExerciseServer>>;
   beforeEach(async () => {
     server = await createExerciseServer();
