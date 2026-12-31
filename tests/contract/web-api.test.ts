@@ -164,7 +164,7 @@ describe("web API: review", () => {
     expect(events.n).toBe(1);
   });
 
-  it("refuses to save a card that is gone, because its sentence was changed in another tab", async () => {
+  it("refuses to save a card that is gone, because its word was taken out of the lesson in another tab", async () => {
     const { front: { id: reviewCardId }, back: { provenance } } = await addCard();
     const api = createWebSonaApi();
     const save = (meaning: string) =>
@@ -178,7 +178,7 @@ describe("web API: review", () => {
       api.content.updateContent({
         contentItemId: provenance.sourceContentItemId,
         acknowledgeReviewCardDeletion: true,
-        blockOps: [{ op: "edit", blockId: provenance.sourceBlockId, korean: "내일은 날씨가 좋아요." }],
+        blockOps: [{ op: "edit", blockId: provenance.sourceBlockId, korean: "우산이 없어요." }],
       }),
     ).resolves.toMatchObject({ ok: true });
 
@@ -262,7 +262,8 @@ describe("web API: content", () => {
     expect(await save()).toMatchObject({
       ok: false,
       reviewCardCount: 2,
-      message: "2 review cards will be lost. They come from sentences that you changed or deleted.",
+      lostWords: ["오늘", "내일도"],
+      message: "2 cards will be lost: 오늘, 내일도. Their words are not in the new lines.",
     });
     expect((await api.review.getQueue("en")).cards).toHaveLength(2);
     expect(await save(true)).toMatchObject({ ok: true });

@@ -87,7 +87,7 @@ describe("the missing cards", () => {
     cardTexts().edit("id", { reviewCardId: half!, meaning: null, grammarPattern: "pola saya", grammarDetails: null }, 1);
     const before = server.oldRows();
 
-    cardTexts().fill("id", [full!, half!, "gone"].map((id) => ({ id, texts: INDONESIAN })), "m");
+    cardTexts().fill("id", [full!, half!, "gone"].map((id, index) => ({ id, sentence: `${["하나", "둘"][index]} 좋아요.`, texts: INDONESIAN })), "m");
     expect(server.sides(full!).id).toEqual({ ...NOTHING, meaning: "satu" });
     expect(server.sides(half!).id).toEqual({ ...INDONESIAN, grammarPattern: "pola saya" });
     expect(server.oldRows()).toEqual(before);
@@ -118,7 +118,7 @@ describe("new cards and own changes", () => {
   it.each(["en", "id"] as const)("the form changes only the side %s, and the making never takes a typed text away", async (language) => {
     const other = language === "en" ? "id" : "en";
     const [id] = server.addCards(["우산이"]);
-    cardTexts().fill("id", [{ id: id!, texts: INDONESIAN }], "m");
+    cardTexts().fill("id", [{ id: id!, sentence: "우산이 좋아요.", texts: INDONESIAN }], "m");
     const before = server.sides(id!);
     const typed = { meaning: "my own", grammarPattern: null, grammarDetails: "note" };
 
@@ -131,7 +131,7 @@ describe("new cards and own changes", () => {
 
   it("a meaning that is deleted in one language is still there in the other, and can be made again", async () => {
     const [id] = server.addCards(["우산이"], INDONESIAN, "id");
-    cardTexts().fill("en", [{ id: id!, texts: { ...INDONESIAN, meaning: "umbrella" } }], "m");
+    cardTexts().fill("en", [{ id: id!, sentence: "우산이 좋아요.", texts: { ...INDONESIAN, meaning: "umbrella" } }], "m");
     await server.api("review/updateCardDetails", { reviewCardId: id, language: "id", meaning: null, grammarPattern: null, grammarDetails: null });
     const { cards } = await server.api("review/getQueue", { language: "id" });
     expect(cards[0].back).toMatchObject({ meaning: "umbrella", language: "en" });

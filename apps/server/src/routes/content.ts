@@ -131,6 +131,7 @@ export function registerContentRoutes(
           },
           5_000,
         ),
+        lines: list(object({ korean: text(500_000), startsParagraph: boolean }, ["startsParagraph"]), 50_000),
         paragraphStarts: list(id, 50_000),
         expected: object(
           {
@@ -142,7 +143,7 @@ export function registerContentRoutes(
           ["paragraphStarts"],
         ),
       },
-      ["title", "difficulty", "acknowledgeReviewCardDeletion", "paragraphStarts", "expected"],
+      ["title", "difficulty", "acknowledgeReviewCardDeletion", "lines", "paragraphStarts", "expected"],
     ),
     (input) => contentActions.updateContent(input),
   );

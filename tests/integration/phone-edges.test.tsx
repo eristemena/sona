@@ -182,6 +182,6 @@ describe.skipIf(!existsSync(out))("the built page", () => {
   it("has one viewport line, with the full screen", () => {
     const lines = readFileSync(out, "utf8").match(/<meta name="viewport"[^>]*>/g);
     expect(lines).toHaveLength(1);
-    expect(lines![0]).toContain('content="width=device-width, initial-scale=1, viewport-fit=cover"');
+    expect(lines![0]).toContain('content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"');
   });
 });

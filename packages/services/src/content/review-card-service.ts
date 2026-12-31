@@ -9,9 +9,8 @@ import type {
   AddToDeckResult,
   ReviewCardRecord,
 } from "@sona/domain/content/review-card";
+import { hashSentenceContext } from '@sona/data/sentence-hash'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
-
-import { hashSentenceContext } from './annotation-cache-service.js'
 
 interface ReviewCardServiceOptions {
   repository: SqliteContentLibraryRepository

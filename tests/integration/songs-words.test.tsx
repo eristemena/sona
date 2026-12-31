@@ -8,6 +8,7 @@ import { ContentLibraryScreen } from "../../apps/renderer/components/library/con
 import { LessonEditor } from "../../apps/renderer/components/library/lesson-editor.js";
 import { HomeDashboardScreen } from "../../apps/renderer/components/review/home-dashboard-screen.js";
 import { ReadButton } from "../../apps/renderer/components/review/lesson-place.js";
+import { chooseEditView } from "../setup/edit-view.js";
 import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
@@ -38,7 +39,8 @@ describe.each(KINDS)("the word $one", ({ isSong, many, one, write }) => {
       ]),
     ].join(" | ");
 
-  it("in Edit lesson", async () => {
+  it.each(["text", "list"] as const)("in Edit lesson, %s", async (view) => {
+    chooseEditView(view);
     pretendServer({
       "content/getContentBlocks": () =>
         ["첫 줄", "둘째 줄", "셋째 줄"].map((korean, index) => ({ id: `s${index}`, korean, sentenceOrdinal: index + 1 })),
@@ -52,22 +54,33 @@ describe.each(KINDS)("the word $one", ({ isSong, many, one, write }) => {
         onSave={vi.fn()}
       />,
     );
-    expect(await screen.findByText(`3 ${many}`)).toBeVisible();
+    if (view === "text") {
+      expect(await screen.findByText(`3 ${many}.`)).toBeVisible();
+      expect(allTexts()).toContain(isSong ? "Each line stays one line." : "Each line is one sentence.");
+      const field = screen.getByRole("textbox", { name: "Text of the lesson" });
+      await user.type(field, "!");
+      expect(screen.getByText(new RegExp(`^1 ${one} changed\\.`))).toBeVisible();
+      await user.clear(field);
+      expect(screen.getByText(`Add at least one ${one}. Then you can save.`)).toBeVisible();
+      return;
+    }
+    expect(await screen.findByText(`3 ${many}.`)).toBeVisible();
     expect(screen.getByRole("textbox", { name: `${Name} 3` })).toHaveAttribute("placeholder", write);
     expect(screen.getByRole("button", { name: `Add a ${one} after ${one} 3` })).toHaveTextContent(`Add a ${one} here`);
 
     await user.type(screen.getByRole("textbox", { name: `${Name} 1` }), "!");
-    expect(screen.getByText(`1 ${one} changed.`)).toBeVisible();
+    expect(screen.getByText(new RegExp(`^1 ${one} changed\\.`))).toBeVisible();
     expect(screen.getByRole("button", { name: `Add a ${one} at the start` })).toBeVisible();
     await click(user, `Add a ${one} after ${one} 1`);
-    expect(screen.getByText(`1 ${one} changed, 1 new.`)).toBeVisible();
+    await user.keyboard("새");
+    expect(screen.getByText(new RegExp(`^1 ${one} changed, 1 new\\.`))).toBeVisible();
     expect(allTexts()).not.toMatch(other);
 
     for (const _line of [1, 2, 3]) {
       await click(user, `Delete ${one} 1`);
     }
-    expect(screen.getByText(`2 ${many} deleted.`)).toBeVisible();
-    expect(screen.getByText(`1 ${one}`)).toBeVisible();
+    expect(screen.getByText(new RegExp(`^2 ${many} deleted\\.`))).toBeVisible();
+    expect(screen.getByText(`1 ${one}.`)).toBeVisible();
     await click(user, `Delete ${one} 1`);
     expect(screen.getByText(`Add at least one ${one}. Then you can save.`)).toBeVisible();
     await click(user, `Add a ${one} at the start`);

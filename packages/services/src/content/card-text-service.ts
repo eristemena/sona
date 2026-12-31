@@ -25,7 +25,7 @@ export class CardTextService {
       listMissing: ({ language }) => cardTexts.listMissing(language),
       write: async (cards, { language }) => {
         const texts = await text.writeCardTexts(cards, language);
-        const good = cards.flatMap(({ id }, index) => (texts[index] ? [{ id, texts: texts[index] }] : []));
+        const good = cards.flatMap(({ id, sentence }, index) => (texts[index] ? [{ id, sentence, texts: texts[index] }] : []));
         cardTexts.fill(language, good, text.modelId);
       },
       now,

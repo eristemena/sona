@@ -126,10 +126,13 @@ export interface UpdateContentInput {
   contentItemId: string
   title?: string
   difficulty?: RequiredDifficultyLevel
+  /** The steps of a page from before "Edit as text". With `lines` it is empty. */
   blockOps: UpdateContentBlockOp[]
+  /** All lines, as the lesson is after the save. Sona finds the old ones among them. It needs `expected`. */
+  lines?: Array<{ korean: string; startsParagraph?: boolean }>
   /**
-   * The ids of the saved lines that start a paragraph now. It is not an edit of a line: that would delete its cards.
-   * Without it, the page is from before the spaces, and they stay.
+   * The ids of the saved lines that start a paragraph now. Without it, the page is from before the spaces, and they
+   * stay.
    */
   paragraphStarts?: string[]
   acknowledgeReviewCardDeletion?: boolean
@@ -152,7 +155,9 @@ export interface UpdateContentBlockHasReviewCards {
   ok: false
   reason: 'block-has-review-cards'
   blockIds: string[]
+  /** Only the cards that are lost: their word is not in the lesson any more. */
   reviewCardCount: number
+  lostWords: string[]
   message: string
 }
 

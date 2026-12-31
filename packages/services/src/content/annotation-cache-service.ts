@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import {
   addWrittenWordType,
@@ -13,6 +13,7 @@ import {
   type WordLookupResult,
   type WordType,
 } from '@sona/domain/content'
+import { hashSentenceContext } from '@sona/data/sentence-hash'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import type {
   ReadingAnnotationProviderAdapter,
@@ -277,9 +278,6 @@ function wordTypeOf({ responseJson }: AnnotationCacheEntry, input: Pick<WordLook
   return canHaveWordType(input.token) ? undefined : null
 }
 
-export function hashSentenceContext(sentenceContext: string): string {
-  return createHash('sha256').update(sentenceContext.trim().replace(/\s+/g, ' ')).digest('hex')
-}
 
 function normalizeLookupToken(value: string): string {
   return value.trim().replace(/\s+/g, ' ')

@@ -89,13 +89,13 @@ describe("the words of a card in a lesson", () => {
     expect(marks(3)).toEqual(["우산을", "빌려줘요"]);
   });
 
-  it("goes with its sentence, and a new sentence has none", () => {
+  it("goes to the new sentence at the place of a deleted one, and only when its word is there", () => {
     const deleted = [3, 10].map((number) => block(number).id);
     change(
       ...deleted.map((blockId) => ({ op: "delete" as const, blockId })),
-      { op: "add", korean: "우산을 빌려줘요.", insertAfterOrdinal: 2 },
+      { op: "add", korean: "우산을 접어요.", insertAfterOrdinal: 2 },
     );
-    expect(marks(3)).toEqual([]);
+    expect(marks(3)).toEqual(["우산을"]);
     expect(open().cards).toEqual({ wordCount: 6, missing: ["빌려주세요"] });
     expect(
       study.database.prepare("SELECT COUNT(*) FROM lesson_card_marks WHERE block_id IN (?, ?)").pluck().get(...deleted),
@@ -152,5 +152,35 @@ describe("the words of a card in a lesson", () => {
     expect(count("review_cards")).toBe(6);
     expect(count("review_events")).toBe(6);
     expect(study.database.prepare("SELECT DISTINCT reps FROM review_cards").pluck().all()).toEqual([1]);
+  });
+});
+
+describe("the red words of a line that was cut", () => {
+  const save = (lines: string[]) => {
+    const { title } = study.database.prepare("SELECT title FROM content_library_items WHERE id = ?").get(lessonId) as { title: string };
+    return study.contentActions.updateContent({
+      contentItemId: lessonId,
+      blockOps: [],
+      lines: lines.map((korean) => ({ korean })),
+      expected: { title, difficulty: 1, sentences: open().blocks.map(({ korean }) => korean) },
+      acknowledgeReviewCardDeletion: true,
+    });
+  };
+
+  it("go to each piece that has them, also with a longer ending, and not to other lines", () => {
+    const lines = open().blocks.map(({ korean }) => korean);
+    expect(save([...lines.slice(0, 2), "친구가 우산을요", "빌려줘요 네", ...lines.slice(3), "우산을 또 사요."])).toMatchObject({ ok: true });
+    expect(marks(3)).toEqual(["우산을요"]);
+    expect(marks(4)).toEqual(["빌려줘요"]);
+    expect(marks(12)).toEqual([]);
+    expect(status(3, "우산을요")).toMatchObject({ eligibility: "already-in-deck", reviewCardId: cardIds[0], lessonCardWord: "우산" });
+    expect(count("review_cards")).toBe(6);
+  });
+
+  it("go to a new line when the old one is gone", () => {
+    const lines = open().blocks.map(({ korean }) => korean);
+    save([...lines.slice(0, 2), "바람이 불어요", "우산을 접어요", ...lines.slice(3)]);
+    expect(marks(3)).toEqual([]);
+    expect(marks(4)).toEqual(["우산을"]);
   });
 });

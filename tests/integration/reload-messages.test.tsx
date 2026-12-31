@@ -108,7 +108,7 @@ describe("new text", () => {
     ["there, but the login ended", "login", () => loginEnded, "Your login ended. Copy your new text, then reload the page."],
   ])("Edit lesson, the lesson is %s: the text stays until Reload, and the browser asks first", async (_name, _text, answer, message) => {
     const { user, version } = await openPage("/lessons/l/edit", { "content/updateContent": answer });
-    const field = await screen.findByDisplayValue("첫 문장.");
+    const field = await screen.findByDisplayValue(/첫 문장\./);
     await user.clear(field);
     await user.type(field, NEW_TEXT);
     await user.click(screen.getByRole("button", { name: "Save changes" }));

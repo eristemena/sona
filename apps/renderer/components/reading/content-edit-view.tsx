@@ -1,55 +1,60 @@
 'use client'
 
-import { Plus, Trash2, X } from 'lucide-react'
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
+import {
+  countChanges,
+  findNewSpaces,
+  matchLines,
+  readRows,
+  toSavedLines,
+  writeText,
+} from '@sona/domain/content/edited-lines'
 import { hasKorean } from '@sona/domain/content/korean-text'
-import { moveMarks } from '@sona/domain/content/paragraphs'
 import type { RequiredDifficultyLevel } from '@sona/domain/contracts/content-library'
 import type { UpdateContentInput, UpdateContentResult } from '@sona/domain/contracts/content-library'
 
-import { getPartCountLabel, getPartName, getSpaceCountLabel, type ContentBlockSummary, type getLessonSource } from '../../lib/content-library-filters'
+import {
+  getPartCountLabel,
+  getSpaceCountLabel,
+  type ContentBlockSummary,
+  type getLessonSource,
+} from '../../lib/content-library-filters'
+import { cutLine, describeChanges, describeCut, describeLongLines } from '../../lib/edit-changes'
+import { readEditView, saveEditView, type EditView } from '../../lib/edit-view-choice'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import { cn } from '../../lib/utils'
-import { Button, type ButtonProps } from '../ui/button'
+import { Button } from '../ui/button'
 import { ChoiceButtons, LEVEL_OPTIONS } from '../ui/choice-buttons'
-import { asksForReload, ErrorMessage, LoginEndedMessage } from '../ui/error-message'
+import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
-import { GrowingTextarea } from '../ui/growing-textarea'
 import { Question } from '../ui/question'
+import { EditList, findLines, findSpaceRows, toEditRows, type EditRow } from './edit-list'
+import { EditTextField, readTextRows } from './edit-text-field'
 import { LessonSource } from './lesson-source'
 
-interface EditBlock {
-  tempId: string
-  blockId: string | null
-  korean: string
-  originalKorean: string
-  isNew: boolean
-  sentenceOrdinal: number
-  /** There is a space before it. */
-  startsParagraph: boolean
-  /** The same, if the learner had not touched any space. So the two show what the learner added and removed. */
-  startedParagraph: boolean
+const VIEW_OPTIONS = [
+  { value: 'text', label: 'Text' },
+  { value: 'list', label: 'List' },
+] as const
+
+/** So many pixels stay free above and below the cursor. */
+const ROOM_AT_CURSOR = 8
+
+/** Where the learner is: a line, and a letter in it. */
+interface Cursor {
+  line: number
+  column: number
 }
 
-const isSpaceAdded = (block: EditBlock) => block.startsParagraph && !block.startedParagraph
-const isSpaceRemoved = (block: EditBlock) => !block.startsParagraph && block.startedParagraph
-
-/** The space before a line that goes away stays, before the next line. */
-function withoutBlock(blocks: EditBlock[], tempId: string): EditBlock[] {
-  const move = (mark: 'startsParagraph' | 'startedParagraph') =>
-    moveMarks(blocks.map((block) => ({ startsParagraph: block[mark], isGone: block.tempId === tempId })))
-  const starts = move('startsParagraph')
-  const started = move('startedParagraph')
-
-  return blocks
-    .map((block, index) => ({ ...block, startsParagraph: starts[index]!, startedParagraph: started[index]! }))
-    .filter((block) => block.tempId !== tempId)
+/** What must be the same after a switch. */
+interface Arrival {
+  /** This line stands so many pixels under the top of the page. */
+  view: { line: number; top: number } | null
+  /** Null when the cursor was not in the text. Then no field gets the focus, or a phone opens its keyboard. */
+  cursor: Cursor | null
 }
-
-/** The ids of the saved lines that start a paragraph. */
-const getParagraphStarts = (blocks: Array<{ id: string | null; startsParagraph?: boolean }>) =>
-  blocks.flatMap(({ id, startsParagraph }) => (id && startsParagraph ? [id] : []))
 
 interface ContentEditViewProps {
   contentItemId: string
@@ -75,161 +80,266 @@ export function ContentEditView({
 }: ContentEditViewProps) {
   const [title, setTitle] = useState(initialTitle)
   const [difficulty, setDifficulty] = useState<RequiredDifficultyLevel>(initialDifficulty)
-  const [blocks, setBlocks] = useState<EditBlock[]>(() =>
-    initialBlocks.map((b) => ({
-      tempId: b.id,
-      blockId: b.id,
-      korean: b.korean,
-      originalKorean: b.korean,
-      isNew: false,
-      sentenceOrdinal: b.sentenceOrdinal,
-      startsParagraph: b.startsParagraph === true,
-      startedParagraph: b.startsParagraph === true,
-    })),
-  )
+  const [old] = useState(initialBlocks)
   const [expected] = useState(() => ({
     title: initialTitle,
     difficulty: initialDifficulty,
     sentences: initialBlocks.map((b) => b.korean),
-    paragraphStarts: getParagraphStarts(initialBlocks),
+    paragraphStarts: initialBlocks.flatMap(({ id, startsParagraph }) => (startsParagraph ? [id] : [])),
   }))
-  const [deletedBlockIds, setDeletedBlockIds] = useState<string[]>([])
+
+  const [view, setView] = useState<EditView>(readEditView)
+  /** Only the one of the open view counts. A switch makes the other one from it. */
+  const [text, setText] = useState(() => writeText(old))
+  const [rows, setRows] = useState<EditRow[]>(() => (view === 'list' ? toEditRows(toSavedLines(old)) : []))
+  const [startKey, setStartKey] = useState<string | null>(null)
+
+  /** The lines that were cut last, and what "Undo" puts back at their place. */
+  const [lastCut, setLastCut] = useState<{ message: string; start: number; before: string; after: string } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [reviewCardWarning, setReviewCardWarning] = useState<string | null>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
-  /** The sentence that the learner is in. A new one can come after it. */
-  const [currentId, setCurrentId] = useState<string | null>(null)
-  const nextTempIdRef = useRef(1)
-  /** For a screen reader. */
-  const [spaceNews, setSpaceNews] = useState<{ text: string; count: number } | null>(null)
-  const addSpaceRef = useRef<HTMLButtonElement | null>(null)
-  const isSpaceJustRemoved = useRef(false)
 
-  // The X is gone. The button that brings the space back stands at its place.
-  useEffect(() => {
-    if (isSpaceJustRemoved.current) {
-      isSpaceJustRemoved.current = false
-      addSpaceRef.current?.focus()
-    }
-  }, [blocks])
+  const pageRef = useRef<HTMLDivElement | null>(null)
+  const columnRef = useRef<HTMLDivElement | null>(null)
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null)
+  const pressedFrom = useRef<Element | null>(null)
+  const arrival = useRef<Arrival | null>(null)
+  const nextCursor = useRef<number | null>(null)
+  const isCursorWanted = useRef(false)
 
-  const hasChanges = useMemo(() => {
-    if (title !== initialTitle) return true
-    if (difficulty !== initialDifficulty) return true
-    if (deletedBlockIds.length > 0) return true
-    if (blocks.some((b) => b.isNew)) return true
-    if (blocks.some(isEdited)) return true
-    if (blocks.some((b) => isSpaceAdded(b) || isSpaceRemoved(b))) return true
-    return false
-  }, [title, initialTitle, difficulty, initialDifficulty, deletedBlockIds, blocks])
+  const lines = useMemo(() => (view === 'text' ? readRows(text) : toSavedLines(rows)), [rows, text, view])
+  const found = useMemo(() => matchLines(old, lines), [lines, old])
+  const counts = useMemo(() => countChanges(old, lines, found), [found, lines, old])
+  const changes = describeChanges(counts, { isSong })
+  const [oldText] = useState(() => writeText(old))
+  const isTextChanged = useMemo(() => oldText !== writeText(lines), [lines, oldText])
+  const textRows = useMemo(() => (view === 'text' ? readTextRows(text) : []), [text, view])
+  const isMarked = (number: number) => {
+    const line = found[number - 1]
+    return !line || line.kind === 'changed'
+  }
+  const longLines =
+    isSong || view === 'list'
+      ? []
+      : textRows.flatMap((row) => {
+          const pieces = row.number !== null && isMarked(row.number) ? cutLine(row.text) : []
+          return pieces.length > 1 ? [{ ...row, number: row.number!, pieces, count: pieces.length }] : []
+        })
 
+  const lineOfRow = useMemo(() => findLines(rows), [rows])
+  const newSpaceRows = useMemo(
+    () => (view === 'list' ? findSpaceRows(rows, lineOfRow, new Set(findNewSpaces(old, lines, found))) : new Set()),
+    [found, lineOfRow, lines, old, rows, view],
+  )
+
+  const isNamedNew = title !== initialTitle || difficulty !== initialDifficulty
+  const hasChanges = isNamedNew || isTextChanged
   const isLoginEnded = useUnsavedText(hasChanges)
-  const canSave = blocks.length > 0 && hasChanges
+  const canSave = lines.length > 0 && hasChanges
 
-  function handleBlockTextChange(tempId: string, value: string) {
-    setBlocks((prev) =>
-      prev.map((b) => (b.tempId === tempId ? { ...b, korean: value } : b)),
-    )
-  }
+  /** From 1200 px only the text scrolls, and on a small screen the title too. */
+  const findScroller = () =>
+    [columnRef.current, pageRef.current].find(
+      (element) => element && /auto|scroll/.test(getComputedStyle(element).overflowY),
+    ) ?? null
+  const findLine = (number: number) => pageRef.current?.querySelector<HTMLElement>(`[data-line="${number}"]`) ?? null
 
-  function handleDeleteBlock(tempId: string) {
-    setBlocks((prev) => {
-      const block = prev.find((b) => b.tempId === tempId)
-      if (!block) return prev
-
-      if (!block.isNew && block.blockId) {
-        setDeletedBlockIds((ids) => [...ids, block.blockId!])
-      }
-
-      return withoutBlock(prev, tempId)
-    })
-  }
-
-  function handleAddBlock(afterIndex: number) {
-    const newTempId = `new-${nextTempIdRef.current++}`
-    const newBlock: EditBlock = {
-      tempId: newTempId,
-      blockId: null,
-      korean: '',
-      originalKorean: '',
-      isNew: true,
-      sentenceOrdinal: 0,
-      startsParagraph: false,
-      startedParagraph: false,
+  function findCursor(element: Element | null): Cursor | null {
+    if (!(element instanceof HTMLTextAreaElement)) {
+      return null
     }
-
-    setBlocks((prev) => {
-      const next = [...prev]
-      next.splice(afterIndex + 1, 0, newBlock)
-      return next
-    })
-    setCurrentId(newTempId)
+    if (element === fieldRef.current) {
+      const before = textRows.findLast(({ start }) => start <= element.selectionStart)!
+      const row = before.number === null ? textRows.findLast(({ number, start }) => number !== null && start < before.start) : before
+      return row
+        ? { line: row.number!, column: Math.min(element.selectionStart - row.start, row.text.length) }
+        : { line: 1, column: 0 }
+    }
+    const index = rows.findIndex(({ key }) => key === element.closest<HTMLElement>('[data-key]')?.dataset.key)
+    if (index < 0) {
+      return null
+    }
+    const line = lineOfRow[index]!
+    return line === null
+      ? { line: Math.max(1, lineOfRow.slice(0, index).filter((place) => place !== null).length), column: Infinity }
+      : { line: line + 1, column: element.selectionStart }
   }
 
-  /** The space after a line is saved at the next line. */
-  function setSpaceAfter(index: number, isThere: boolean) {
-    const next = blocks[index + 1]
-    if (!next || next.startsParagraph === isThere) {
+  function switchView(next: EditView) {
+    if (next === view) {
       return
     }
 
-    setBlocks((prev) => prev.map((b) => (b.tempId === next.tempId ? { ...b, startsParagraph: isThere } : b)))
-    setSpaceNews((news) => ({
-      text: isThere ? `Space added after ${partName} ${index + 1}.` : 'Space removed.',
-      count: (news?.count ?? 0) + 1,
-    }))
-    if (!isThere) {
-      isSpaceJustRemoved.current = true
-      setCurrentId(blocks[index]!.tempId)
+    const cursor = findCursor(pressedFrom.current ?? document.activeElement)
+    const scroller = findScroller()
+    let place: Arrival['view'] = null
+    if (scroller) {
+      const { bottom, top } = scroller.getBoundingClientRect()
+      const isInView = (element: HTMLElement | null) => {
+        const box = element?.getBoundingClientRect()
+        return box !== undefined && box.bottom > top && box.top < bottom
+      }
+      const ofCursor = cursor ? findLine(cursor.line) : null
+      const element = isInView(ofCursor)
+        ? ofCursor
+        : [...pageRef.current!.querySelectorAll<HTMLElement>('[data-line]')].find((line) => isInView(line))
+      if (element) {
+        place = { line: Number(element.dataset.line), top: Math.max(0, element.getBoundingClientRect().top - top) }
+      }
+    }
+    arrival.current = { cursor, view: place }
+    pressedFrom.current = null
+
+    if (next === 'list') {
+      const nextRows = toEditRows(lines)
+      setRows(nextRows)
+      setStartKey(cursor ? (nextRows[cursor.line - 1]?.key ?? null) : null)
+    } else {
+      setText(writeText(lines))
+      setLastCut(null)
+    }
+    setView(next)
+    saveEditView(next)
+  }
+
+  useLayoutEffect(() => {
+    if (!arrival.current) {
+      return
+    }
+    const { cursor, view: place } = arrival.current
+    arrival.current = null
+
+    const scroller = findScroller()
+    const element = place && findLine(place.line)
+    if (scroller && element) {
+      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - place.top
+    }
+    if (cursor) {
+      const line = findLine(cursor.line)
+      const row = textRows.find(({ number }) => number === cursor.line)
+      const field = view === 'text' ? fieldRef.current : line?.querySelector('textarea')
+      const column = (row?.start ?? 0) + Math.min(cursor.column, lines[cursor.line - 1]?.korean.length ?? 0)
+      field?.focus({ preventScroll: true })
+      field?.setSelectionRange(column, column)
+      line?.scrollIntoView?.({ block: 'nearest' })
+    }
+    // Only a switch brings an arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view])
+
+  function showCursor() {
+    const scroller = findScroller()
+    const element = document.activeElement
+    if (!scroller || !element || !scroller.contains(element)) {
+      return
+    }
+    if (element !== fieldRef.current) {
+      element.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    // A text field does not say where its cursor is, but its copy has the same letters at the same place.
+    const at = fieldRef.current.selectionEnd
+    const index = textRows.findLastIndex(({ start }) => start <= at)
+    const row = scroller.querySelectorAll('[data-row]')[index]
+    if (!row) {
+      return
+    }
+    const letters = row.querySelector('[data-letters]')?.firstChild
+    const range = document.createRange()
+    range.selectNodeContents(letters ?? row)
+    if (letters) {
+      range.setStart(letters, Math.min(at - textRows[index]!.start, letters.textContent!.length))
+      range.collapse(true)
+    }
+    const box = letters ? range.getBoundingClientRect() : row.getBoundingClientRect()
+    const { bottom, top } = scroller.getBoundingClientRect()
+    scroller.scrollTop += Math.max(0, box.bottom + ROOM_AT_CURSOR - bottom) || Math.min(0, box.top - ROOM_AT_CURSOR - top)
+  }
+
+  useLayoutEffect(() => {
+    // Only for a browser that cannot write into the field as the learner does.
+    if (nextCursor.current !== null) {
+      fieldRef.current?.setSelectionRange(nextCursor.current, nextCursor.current)
+      nextCursor.current = null
+    }
+    // The browser shows the cursor after a letter, but not after a text that Sona wrote.
+    if (isCursorWanted.current) {
+      isCursorWanted.current = false
+      showCursor()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
+
+  // The keyboard of a phone opens, or a new row comes into the bar. The cursor must not go behind it.
+  const showCursorNow = useRef(showCursor)
+  useLayoutEffect(() => {
+    showCursorNow.current = showCursor
+  })
+  useEffect(() => {
+    const page = pageRef.current
+    if (!page || typeof ResizeObserver === 'undefined') {
+      return
+    }
+    let height = page.clientHeight
+    const observer = new ResizeObserver(() => {
+      if (page.clientHeight < height) {
+        showCursorNow.current()
+      }
+      height = page.clientHeight
+    })
+    observer.observe(page)
+    return () => observer.disconnect()
+  }, [])
+
+  function changeText(next: string) {
+    setText(next)
+    setLastCut(null)
+  }
+
+  /** As if the learner had written it, so the keys for undo take it back in one step. */
+  function writeIntoField(start: number, end: number, piece: string) {
+    const field = fieldRef.current
+    if (!field) {
+      return
+    }
+    field.focus({ preventScroll: true })
+    field.setSelectionRange(start, end)
+    isCursorWanted.current = true
+    if (document.execCommand?.('insertText', false, piece) !== true) {
+      nextCursor.current = start + piece.length
+      changeText(text.slice(0, start) + piece + text.slice(end))
     }
   }
 
-  function buildUpdateInput(acknowledgeReviewCardDeletion?: boolean): UpdateContentInput {
-    const blockOps: UpdateContentInput['blockOps'] = []
-
-    for (const id of deletedBlockIds) {
-      blockOps.push({ op: 'delete', blockId: id })
+  /** One press, also when the keyboard of a phone is closed. Then it stays closed. */
+  function pressInField(event: MouseEvent, start: number, end: number, piece: string) {
+    const hadCursor = document.activeElement === fieldRef.current
+    writeIntoField(start, end, piece)
+    if (!hadCursor && event.detail > 0 && window.matchMedia?.('(pointer: coarse)').matches) {
+      fieldRef.current?.blur()
     }
+  }
 
-    for (const block of blocks) {
-      if (isEdited(block) && block.blockId) {
-        blockOps.push({ op: 'edit', blockId: block.blockId, korean: block.korean })
-      }
+  function cutLines(event: MouseEvent) {
+    const start = longLines[0]!.start
+    const last = longLines.at(-1)!
+    const end = last.start + last.text.length
+    let after = ''
+    let from = start
+    for (const line of longLines) {
+      after += text.slice(from, line.start) + line.pieces.join('\n')
+      from = line.start + line.text.length
     }
+    pressInField(event, start, end, after)
+    setLastCut({ message: describeCut(longLines), start, before: text.slice(start, end), after })
+  }
 
-    for (let i = 0; i < blocks.length; i++) {
-      const block = blocks[i]!
-      if (!block.isNew) continue
-
-      let insertAfterOrdinal = 0
-      for (let j = i - 1; j >= 0; j--) {
-        const prev = blocks[j]!
-        if (!prev.isNew && prev.blockId) {
-          insertAfterOrdinal = prev.sentenceOrdinal
-          break
-        }
-      }
-
-      blockOps.push({
-        op: 'add',
-        korean: block.korean,
-        insertAfterOrdinal,
-        ...(block.startsParagraph ? { startsParagraph: true } : {}),
-      })
-    }
-
-    return {
-      contentItemId,
-      ...(title !== initialTitle ? { title } : {}),
-      ...(difficulty !== initialDifficulty ? { difficulty } : {}),
-      blockOps,
-      paragraphStarts: getParagraphStarts(
-        blocks.map(({ blockId, startsParagraph }) => ({ id: blockId, startsParagraph })),
-      ),
-      expected,
-      ...(acknowledgeReviewCardDeletion ? { acknowledgeReviewCardDeletion: true } : {}),
-    }
+  function undoCut(event: MouseEvent) {
+    const { after, before, start } = lastCut!
+    pressInField(event, start, start + after.length, before)
+    setLastCut(null)
   }
 
   async function handleSave(acknowledgeReviewCardDeletion?: boolean) {
@@ -237,8 +347,15 @@ export function ContentEditView({
     setErrorMessage(null)
 
     try {
-      const input = buildUpdateInput(acknowledgeReviewCardDeletion)
-      const result = await onSave(input)
+      const result = await onSave({
+        contentItemId,
+        ...(title !== initialTitle ? { title } : {}),
+        ...(difficulty !== initialDifficulty ? { difficulty } : {}),
+        blockOps: [],
+        lines,
+        expected,
+        ...(acknowledgeReviewCardDeletion ? { acknowledgeReviewCardDeletion: true } : {}),
+      })
 
       if (result.ok) {
         return
@@ -271,26 +388,11 @@ export function ContentEditView({
     }
   }
 
-  // React gives the field again at each change on the page. It takes the focus only the first time.
-  const focusedFields = useRef(new WeakSet<HTMLTextAreaElement>())
-  const focusNewBlock = useCallback((el: HTMLTextAreaElement | null) => {
-    if (el && !focusedFields.current.has(el)) {
-      focusedFields.current.add(el)
-      el.focus()
-    }
-  }, [])
-
-  const lastId = blocks[blocks.length - 1]?.tempId
-  const addAfterId = blocks.some((block) => block.tempId === currentId) ? currentId : lastId
-  const partName = getPartName({ isSong })
-  const changes = describeChanges({
-    isSong,
-    changed: blocks.filter(isEdited).length,
-    added: blocks.filter(({ isNew }) => isNew).length,
-    deleted: deletedBlockIds.length,
-    spacesAdded: blocks.filter(isSpaceAdded).length,
-    spacesRemoved: blocks.filter(isSpaceRemoved).length,
-  })
+  const spaceCount = lines.filter(({ startsParagraph }) => startsParagraph).length
+  const countText =
+    lines.length > 0
+      ? `${getPartCountLabel({ isSong }, lines.length)}${spaceCount > 0 ? `, ${getSpaceCountLabel(spaceCount)}` : ''}.`
+      : null
 
   return (
     <section aria-label="Edit lesson" className="flex h-full flex-col bg-(--paper)">
@@ -300,128 +402,151 @@ export function ContentEditView({
           Stop editing
         </Button>
         <h1 className="hidden font-ko text-[20px] font-bold tablet:block">Edit lesson</h1>
-        <p className="justify-self-end px-2 text-(--soft)">
-          {getPartCountLabel({ isSong }, blocks.length)}
-        </p>
+        <div
+          className="justify-self-end pr-2.5 tablet:pr-2"
+          onKeyDown={() => (pressedFrom.current = null)}
+          // The cursor stays in the text until the switch takes it along.
+          onMouseDown={(event) => {
+            event.preventDefault()
+            pressedFrom.current = document.activeElement
+          }}
+        >
+          <ChoiceButtons
+            className="max-[359px]:flex-nowrap *:min-w-[66px] *:px-4 tablet:*:px-4"
+            label="Edit as"
+            onChange={switchView}
+            options={VIEW_OPTIONS}
+            value={view}
+          />
+        </div>
       </header>
 
-      {/* On a computer the sentences scroll, and the rest stays. On a small screen only the buttons stay. */}
-      <div
-        className={cn(
-          'mx-auto w-full max-w-[1440px] min-h-0 flex-1 max-desktop:overflow-y-auto desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]',
-          // The buttons never cover the field with the focus, also with "Reload" above them.
-          isLoginEnded || asksForReload(errorMessage)
-            ? 'max-desktop:scroll-pb-[calc(224px+max(16px,var(--edge-bottom)))]'
-            : 'max-desktop:scroll-pb-[calc(160px+max(16px,var(--edge-bottom)))]',
-        )}
-      >
-        <div className="space-y-5 px-5 pt-5 tablet:px-8 desktop:col-start-2 desktop:row-start-1 desktop:border-l desktop:border-(--line) desktop:pt-[38px] min-[1440px]:pl-12 min-[1440px]:pr-10">
-          <Field label="Title">
-            <input
-              className={cn(fieldClassName, 'font-ko text-[20px] font-bold desktop:text-[24px]')}
-              lang={hasKorean(title) ? 'ko' : undefined}
-              onChange={(e) => setTitle(e.target.value)}
-              type="text"
-              value={title}
-            />
-          </Field>
-          <LessonSource source={source} />
-          <div>
-            <p className="mb-2 font-semibold">Level</p>
-            <ChoiceButtons
-              className="max-tablet:*:flex-1 tablet:*:w-[110px]"
-              label="Level"
-              onChange={setDifficulty}
-              options={LEVEL_OPTIONS}
-              value={difficulty}
-            />
+      {/* On a computer the text scrolls, and the rest stays. On a small screen only the buttons stay. */}
+      <div className="mx-auto flex w-full max-w-[1440px] min-h-0 flex-1 flex-col desktop:grid desktop:grid-cols-[minmax(0,930px)_minmax(360px,1fr)] desktop:grid-rows-[auto_minmax(0,1fr)]">
+        <div className="min-h-0 flex-1 scroll-pb-2 overflow-y-auto desktop:contents" ref={pageRef}>
+          <div className="space-y-5 px-5 pt-5 tablet:px-8 desktop:col-start-2 desktop:row-start-1 desktop:border-l desktop:border-(--line) desktop:pt-[38px] min-[1440px]:pl-12 min-[1440px]:pr-10">
+            <Field label="Title">
+              <input
+                className={cn(fieldClassName, 'font-ko text-[20px] font-bold desktop:text-[24px]')}
+                lang={hasKorean(title) ? 'ko' : undefined}
+                onChange={(e) => setTitle(e.target.value)}
+                type="text"
+                value={title}
+              />
+            </Field>
+            <LessonSource source={source} />
+            <div>
+              <p className="mb-2 font-semibold">Level</p>
+              <ChoiceButtons
+                className="max-tablet:*:flex-1 tablet:*:w-[110px]"
+                label="Level"
+                onChange={setDifficulty}
+                options={LEVEL_OPTIONS}
+                value={difficulty}
+              />
+            </div>
+          </div>
+
+          <div
+            className="px-5 pb-10 pt-5 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:min-h-0 desktop:scroll-pb-4 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9"
+            ref={columnRef}
+          >
+            {view === 'text' || countText ? (
+              <p className="mb-3.5 text-(--soft)" data-part="count">
+                {countText ? <span className="text-(--ink)">{countText}</span> : null}
+                {view === 'text'
+                  ? ` ${isSong ? 'Each line stays one line.' : 'Each line is one sentence.'} An empty line makes a space.`
+                  : null}
+              </p>
+            ) : null}
+            {view === 'text' ? (
+              <EditTextField
+                isMarked={isMarked}
+                onChange={changeText}
+                onPasteText={(piece) =>
+                  writeIntoField(fieldRef.current!.selectionStart, fieldRef.current!.selectionEnd, piece)
+                }
+                ref={fieldRef}
+                rows={textRows}
+                text={text}
+              />
+            ) : (
+              <EditList
+                getTag={(row, index) => {
+                  const line = lineOfRow[index]!
+                  if (line === null) {
+                    return row.isAdded ? 'New' : null
+                  }
+                  return !found[line] ? 'New' : found[line].kind === 'changed' ? 'Edited' : null
+                }}
+                hasNewSpace={(index) => newSpaceRows.has(index)}
+                isSong={isSong}
+                lines={lineOfRow}
+                onChange={setRows}
+                rows={rows}
+                startKey={startKey}
+              />
+            )}
           </div>
         </div>
 
-        <div
-          className="px-5 pb-10 pt-6 tablet:px-8 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:overflow-y-auto desktop:pl-10 desktop:pr-9 desktop:pt-4"
-          // The focus moves the "Add" buttons. So a press on a button does not take it: the button would move away before
-          // the click. On a phone, the keyboard stays open too.
-          onMouseDown={(event) => {
-            if ((event.target as HTMLElement).closest('button')) {
-              event.preventDefault()
-            }
-          }}
-        >
-          <p className="sr-only" role="status">
-            {/* The same text a second time is read out only when something in it changed. */}
-            {spaceNews ? `${spaceNews.text}${spaceNews.count % 2 ? '' : '\u00a0'}` : null}
-          </p>
-          {blocks.length === 0 ? (
-            <p className="py-3 text-(--soft)">Add at least one {partName}. Then you can save.</p>
-          ) : null}
-          {blocks.length === 0 || blocks[0]?.tempId === currentId ? (
-            <div className={addRowClassName}>
-              <AddButton label={`Add a ${partName} at the start`} isAlone onClick={() => handleAddBlock(-1)} text={`Add a ${partName}`} />
-            </div>
-          ) : null}
-          {blocks.map((block, index) => (
-            <div key={block.tempId} onFocus={() => setCurrentId(block.tempId)}>
-              <EditBlockRow
-                block={block}
-                index={index}
-                isSong={isSong}
-                onDelete={() => handleDeleteBlock(block.tempId)}
-                onTextChange={(value) => handleBlockTextChange(block.tempId, value)}
-                {...(block.isNew ? { textareaRef: focusNewBlock } : {})}
-              />
-              {block.tempId === addAfterId ? (
-                <div className={addRowClassName}>
-                  <AddButton
-                    label={`Add a ${partName} after ${partName} ${index + 1}`}
-                    onClick={() => handleAddBlock(index)}
-                    text={`Add a ${partName}`}
-                  />
-                  {index < blocks.length - 1 ? (
-                    <AddButton
-                      // Not `disabled`: then the button loses the focus.
-                      aria-disabled={blocks[index + 1]!.startsParagraph}
-                      label={`Add a space after ${partName} ${index + 1}`}
-                      onClick={() => setSpaceAfter(index, true)}
-                      ref={addSpaceRef}
-                      text="Add a space"
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-              {blocks[index + 1]?.startsParagraph ? (
-                <SpaceRow
-                  isNew={isSpaceAdded(blocks[index + 1]!)}
-                  label={`Remove the space after ${partName} ${index + 1}`}
-                  onRemove={() => setSpaceAfter(index, false)}
-                />
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-(--paper) px-5 py-4 max-desktop:sticky max-desktop:bottom-0 max-desktop:pb-[max(16px,var(--edge-bottom))] max-desktop:z-10 max-desktop:border-t max-desktop:border-(--line) tablet:px-8 desktop:col-start-2 desktop:row-start-2 desktop:overflow-y-auto desktop:border-l desktop:border-(--line) desktop:pb-10 desktop:pt-8 min-[1440px]:pl-12 min-[1440px]:pr-10">
+        <div className="shrink-0 border-t border-(--line) bg-(--paper) px-5 pb-[max(16px,var(--edge-bottom))] pt-3 tablet:px-8 tablet:pt-4 keyboard:pb-2 keyboard:pt-2 desktop:col-start-2 desktop:row-start-2 desktop:min-h-0 desktop:overflow-y-auto desktop:border-l desktop:border-t-0 desktop:pb-10 desktop:pt-8 min-[1440px]:pl-12 min-[1440px]:pr-10">
           <div className="desktop:border-t desktop:border-(--gridlo) desktop:pt-7">
-            {isLoginEnded ? (
-              <LoginEndedMessage className="mb-4" />
-            ) : errorMessage ? (
-              <ErrorMessage className="mb-4">{errorMessage}</ErrorMessage>
-            ) : changes ? (
-              <p className="mb-4 text-[17px]">{changes}</p>
+            {lastCut ? (
+              <div className={cutRowClassName} data-part="cut">
+                <p>{lastCut.message}</p>
+                <Button className="px-1 keyboard:min-h-10" onClick={undoCut} onMouseDown={keepCursor} variant="plain">
+                  Undo
+                </Button>
+              </div>
+            ) : longLines.length > 0 ? (
+              <div className={cn(cutRowClassName, 'desktop:block')} data-part="cut">
+                <p>{describeLongLines(longLines)}</p>
+                <Button
+                  className="px-3 max-tablet:text-[15px] desktop:mt-[15px] desktop:min-h-12 desktop:px-5 keyboard:min-h-10"
+                  onClick={cutLines}
+                  onMouseDown={keepCursor}
+                >
+                  Cut into sentences
+                </Button>
+              </div>
             ) : null}
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              <Button
-                className="max-tablet:flex-1"
-                disabled={!canSave}
-                onClick={() => void handleSave()}
-                variant="primary"
-                working={isSaving && 'Saving...'}
-              >
-                Save changes
-              </Button>
-              <Button className="min-h-[54px] px-4" onClick={handleDiscard} variant="plain">
-                Discard
-              </Button>
+            {/* A screen reader hears that the text is another one now. */}
+            <p className="sr-only" role="status">
+              {lastCut?.message}
+            </p>
+            <div className="keyboard:flex keyboard:flex-wrap keyboard:items-center keyboard:justify-end keyboard:gap-x-3 keyboard:gap-y-2">
+              {isLoginEnded ? (
+                <LoginEndedMessage className={errorClassName} />
+              ) : errorMessage ? (
+                <ErrorMessage className={errorClassName}>{errorMessage}</ErrorMessage>
+              ) : (
+                <p
+                  className={cn(
+                    'mb-4 text-[17px] keyboard:mb-0 keyboard:min-w-0 keyboard:flex-1 keyboard:text-[14px] keyboard:leading-[18px]',
+                    changes.isSoft && 'text-(--soft)',
+                  )}
+                  data-part="changes"
+                >
+                  {changes.text}
+                  {changes.rest ? <span className="keyboard:hidden"> {changes.rest}</span> : null}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                <Button
+                  className="max-tablet:flex-1 keyboard:min-h-12 keyboard:px-4 keyboard:text-[16px]"
+                  disabled={!canSave}
+                  onClick={() => void handleSave()}
+                  variant="primary"
+                  working={isSaving && 'Saving...'}
+                >
+                  Save changes
+                </Button>
+                {/* "Stop editing" does the same, and a low window has no room. */}
+                <Button className="min-h-[54px] px-4 keyboard:hidden" onClick={handleDiscard} variant="plain">
+                  Discard
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -452,151 +577,9 @@ export function ContentEditView({
   )
 }
 
-const isEdited = (block: EditBlock) => !block.isNew && block.korean !== block.originalKorean
+const cutRowClassName =
+  'mb-2.5 mt-1 flex items-center justify-between gap-3 tablet:mb-4 tablet:mt-0 tablet:justify-start tablet:gap-4 desktop:mb-[22px] keyboard:mb-2 keyboard:mt-0.5 keyboard:text-[15px] keyboard:leading-5'
+const errorClassName = 'mb-4 keyboard:mb-0 keyboard:basis-full'
 
-/** "1 sentence changed, 1 new. 2 spaces added." */
-function describeChanges({
-  added,
-  changed,
-  deleted,
-  isSong,
-  spacesAdded,
-  spacesRemoved,
-}: {
-  added: number
-  changed: number
-  deleted: number
-  isSong: boolean
-  spacesAdded: number
-  spacesRemoved: number
-}): string | null {
-  const parts: string[] = []
-
-  if (changed > 0) {
-    parts.push(`${getPartCountLabel({ isSong }, changed)} changed`)
-  }
-  if (added > 0) {
-    parts.push(parts.length > 0 ? `${added} new` : `${added} new ${getPartName({ isSong }, added)}`)
-  }
-  if (deleted > 0) {
-    parts.push(parts.length > 0 ? `${deleted} deleted` : `${getPartCountLabel({ isSong }, deleted)} deleted`)
-  }
-
-  const spaces: string[] = []
-  if (spacesAdded > 0) {
-    spaces.push(`${getSpaceCountLabel(spacesAdded)} added`)
-  }
-  if (spacesRemoved > 0) {
-    spaces.push(`${spaces.length > 0 ? spacesRemoved : getSpaceCountLabel(spacesRemoved)} removed`)
-  }
-
-  const texts = [parts, spaces].filter(({ length }) => length > 0).map((list) => `${list.join(', ')}.`)
-  return texts.length > 0 ? texts.join(' ') : null
-}
-
-function EditBlockRow({
-  block,
-  index,
-  isSong,
-  onDelete,
-  onTextChange,
-  textareaRef,
-}: {
-  block: EditBlock
-  index: number
-  isSong: boolean
-  onDelete: () => void
-  onTextChange: (value: string) => void
-  textareaRef?: (el: HTMLTextAreaElement | null) => void
-}) {
-  const tag = block.isNew ? 'New' : isEdited(block) ? 'Edited' : null
-
-  return (
-    <div className="grid grid-cols-[34px_minmax(0,1fr)_44px] items-start border-b border-(--gridlo) focus-within:border-(--ink) focus-within:shadow-[0_1px_0_var(--ink)] tablet:min-h-[74px] tablet:grid-cols-[62px_minmax(0,1fr)_74px_44px]">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'pt-3.5 font-semibold tablet:pt-6',
-          block.isNew ? 'text-(--red)' : 'text-(--soft)',
-        )}
-      >
-        {index + 1}
-      </span>
-      <GrowingTextarea
-        aria-label={`${isSong ? 'Line' : 'Sentence'} ${index + 1}`}
-        className="w-full bg-transparent py-2 font-ko text-[19px] leading-[1.7] outline-none tablet:py-4 tablet:text-[24px]"
-        lang="ko"
-        onChange={(e) => onTextChange(e.target.value)}
-        placeholder={isSong ? 'Write a line' : 'Write a Korean sentence'}
-        value={block.korean}
-        {...(textareaRef ? { ref: textareaRef } : {})}
-      />
-      {tag ? (
-        <span className="text-[15px] font-medium text-(--red) max-tablet:col-start-2 max-tablet:row-start-2 max-tablet:-mt-1 max-tablet:pb-2 tablet:pt-6 tablet:text-center">
-          {tag}
-        </span>
-      ) : null}
-      <button
-        aria-label={`Delete ${getPartName({ isSong })} ${index + 1}`}
-        className="mt-1 grid size-11 place-items-center rounded-[3px] text-(--soft) hover:bg-(--gridlo) hover:text-(--ink) max-tablet:col-start-3 max-tablet:row-start-1 tablet:col-start-4 tablet:mt-3.5"
-        onClick={onDelete}
-        type="button"
-      >
-        <Trash2 aria-hidden="true" className="size-[18px]" />
-      </button>
-    </div>
-  )
-}
-
-/** On a phone they start at the edge of the text page, or two of them do not fit at 320 px. */
-const addRowClassName = '-ml-2 flex tablet:ml-[54px]'
-
-const AddButton = forwardRef<
-  HTMLButtonElement,
-  ButtonProps & {
-    /** Then its full text fits on a phone too. */
-    isAlone?: boolean
-    label: string
-    text: string
-  }
->(({ isAlone = false, label, text, ...props }, ref) => (
-  <Button
-    {...props}
-    aria-label={label}
-    className="gap-1.5 whitespace-nowrap font-medium text-(--soft) aria-disabled:opacity-45 tablet:gap-2.5"
-    ref={ref}
-    variant="plain"
-  >
-    <Plus aria-hidden="true" className="size-[18px]" />
-    <span>
-      {text}
-      <span className={isAlone ? undefined : 'max-tablet:hidden'}> here</span>
-    </span>
-  </Button>
-))
-
-AddButton.displayName = 'AddButton'
-
-function SpaceRow({ isNew, label, onRemove }: { isNew: boolean; label: string; onRemove: () => void }) {
-  return (
-    <div
-      className="grid h-11 grid-cols-[34px_minmax(0,1fr)_44px] items-center bg-(--desk) text-(--soft) max-tablet:-mx-5 max-tablet:px-5 tablet:grid-cols-[62px_minmax(0,1fr)_74px_44px]"
-      data-space=""
-    >
-      <span className="col-start-2 row-start-1">Space</span>
-      {isNew ? (
-        <span className="text-[15px] font-medium text-(--red) max-tablet:col-start-2 max-tablet:row-start-1 max-tablet:ml-[52px] tablet:col-start-3 tablet:text-center">
-          New
-        </span>
-      ) : null}
-      <button
-        aria-label={label}
-        className="grid size-11 place-items-center rounded-[3px] text-(--ink) hover:bg-(--gridlo) max-tablet:col-start-3 max-tablet:row-start-1 tablet:col-start-4"
-        onClick={onRemove}
-        type="button"
-      >
-        <X aria-hidden="true" className="size-5" />
-      </button>
-    </div>
-  )
-}
+/** The cursor stays in the text, and the keyboard of a phone stays open. */
+const keepCursor = (event: MouseEvent) => event.preventDefault()

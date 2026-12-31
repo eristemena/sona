@@ -16,11 +16,12 @@ import type { AskedLanguage } from '@sona/domain/content/meaning-language'
 import type { WordType } from '@sona/domain/content/word-type'
 import type { WordAudioInput } from '@sona/domain/content/reading-audio'
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
+import { hashSentenceContext } from '@sona/data/sentence-hash'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 import { runReadingExposureFlush } from '@sona/data/sqlite/workloads/reading-exposure-flush'
 
-import { AnnotationCacheService, hashSentenceContext } from './annotation-cache-service.js'
+import { AnnotationCacheService } from './annotation-cache-service.js'
 import { AudioCacheService } from './audio-cache-service.js'
 import { KnownWordService } from "./known-word-service.js";
 import { ReadingProgressService } from './reading-progress-service.js'

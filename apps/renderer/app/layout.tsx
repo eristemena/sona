@@ -22,8 +22,12 @@ export const metadata: Metadata = {
   },
 }
 
-/** Without this, an iPhone does not say how much room its line at the bottom needs. */
-export const viewport: Viewport = { viewportFit: 'cover' }
+export const viewport: Viewport = {
+  // Without this, an iPhone does not say how much room its line at the bottom needs.
+  viewportFit: 'cover',
+  // Chrome on Android puts its keyboard on top of the page, also on top of a bar at the bottom. So the page gets lower.
+  interactiveWidget: 'resizes-content',
+}
 
 /** Another one for every build. The server reads it in the page too, and so an open page sees that it is old. */
 const version = randomUUID()

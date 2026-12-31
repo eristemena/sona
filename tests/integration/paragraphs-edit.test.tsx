@@ -2,11 +2,16 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentEditView } from "../../apps/renderer/components/reading/content-edit-view";
+import { chooseEditView } from "../setup/edit-view";
 
-afterEach(cleanup);
+beforeEach(() => void chooseEditView("list"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 /** "하나 둘 /셋 넷": a space before 셋. */
 function openEdit(lines = "하나 둘 /셋 넷 /다섯 여섯", { isSong = true } = {}) {
@@ -42,6 +47,8 @@ const addSpace = async (user: User, number: number) => {
   await user.click(button(`Add a space after line ${number}`));
 };
 const removeSpace = (user: User, number: number) => user.click(button(`Remove the space after line ${number}`));
+const savedLines = (text: string) =>
+  text.split(" ").map((korean) => ({ korean: korean.replace("/", ""), startsParagraph: korean.startsWith("/") }));
 const saveButton = () => button("Save changes");
 /** The lines on the page, with "/" where a space is, and "+" for a new one. */
 function shown() {
@@ -50,7 +57,13 @@ function shown() {
     .join("")
     .trim();
 }
-const changes = () => saveButton().parentElement!.parentElement!.querySelector("p")?.textContent ?? null;
+/** Without the lines that stay. Null when nothing changed. */
+function changes() {
+  const text = document.querySelector('[data-part="changes"]')!.textContent!.replace(/\u00a0/g, " ");
+  return text === "The text is the same as before."
+    ? null
+    : text.replace(/ (\d+ stays? as (it is|they are)|No old (line|sentence) stays)\.$/, "");
+}
 
 describe("the buttons", () => {
   it("stand under the chosen line: a line and a space", async () => {
@@ -208,8 +221,8 @@ describe("what happens to a space", () => {
     expect(changes()).toBe("1 new line.");
     await user.click(saveButton());
     expect(onSave.mock.calls[0]![0]).toMatchObject({
-      blockOps: [{ op: "add", korean: "새", insertAfterOrdinal: 2 }],
-      paragraphStarts: ["s3", "s5"],
+      blockOps: [],
+      lines: savedLines("하나 둘 새 /셋 넷 /다섯 여섯"),
     });
   });
 
@@ -229,12 +242,13 @@ describe("what happens to a space", () => {
     await user.keyboard("새");
     await addSpace(user, 2);
     await removeSpace(user, 3);
-    expect(shown()).toBe("하나 둘 +/새 셋 넷 /다섯 여섯");
-    expect(changes()).toBe("1 new line. 1 space added, 1 removed.");
+    // The learner reads the same space as before, so it is no new one.
+    expect(shown()).toBe("하나 둘 /새 셋 넷 /다섯 여섯");
+    expect(changes()).toBe("1 new line.");
     await user.click(saveButton());
     expect(onSave.mock.calls[0]![0]).toMatchObject({
-      blockOps: [{ op: "add", korean: "새", insertAfterOrdinal: 2, startsParagraph: true }],
-      paragraphStarts: ["s5"],
+      blockOps: [],
+      lines: savedLines("하나 둘 /새 셋 넷 /다섯 여섯"),
     });
 
     // Without the new line, all is as before.
@@ -264,7 +278,7 @@ describe("saving", () => {
     expect(onSave).toHaveBeenCalledWith({
       contentItemId: "lesson",
       blockOps: [],
-      paragraphStarts: ["s2", "s3"],
+      lines: savedLines("하나 /둘 /셋 넷"),
       expected: { title: "The lesson", difficulty: 1, sentences: ["하나", "둘", "셋", "넷"], paragraphStarts: ["s4"] },
     });
 
@@ -272,10 +286,10 @@ describe("saving", () => {
     expect(changes()).toBe("1 line changed. 2 spaces added, 1 removed.");
   });
 
-  it("without any space, it still sends that there is none", async () => {
+  it("without any space, it sends that there is none", async () => {
     const { onSave, user } = openEdit("하나 둘");
     await user.type(line(1), "!");
     await user.click(saveButton());
-    expect(onSave.mock.calls[0]![0]).toMatchObject({ paragraphStarts: [], expected: { paragraphStarts: [] } });
+    expect(onSave.mock.calls[0]![0]).toMatchObject({ lines: savedLines("하나! 둘"), expected: { paragraphStarts: [] } });
   });
 });

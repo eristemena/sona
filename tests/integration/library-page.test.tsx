@@ -159,7 +159,7 @@ describe("the three dots", () => {
 
     await openMenu(user, "At the bakery");
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    expect(await screen.findByDisplayValue("둘째 문장.")).toBeVisible();
+    expect(await screen.findByDisplayValue(/둘째 문장\./)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Stop editing" }));
 
     await openMenu(user, "At the bakery");
@@ -174,7 +174,7 @@ describe("the three dots", () => {
     const { user } = await openLibrary(LESSONS);
     await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await screen.findByDisplayValue("둘째 문장.");
+    await screen.findByDisplayValue(/둘째 문장\./);
     await user.click(screen.getByRole("button", { name: "Stop editing" }));
     await waitFor(() => expect(screen.getByRole("region", { name: "Reading view" })).toBeVisible());
   });

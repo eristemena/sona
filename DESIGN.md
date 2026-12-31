@@ -390,7 +390,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 #### Songs
 
 - A song shows only under All and Songs. Its row says "Song, 초급" and "38 lines", or "1 line". "12 of 38" and "finished" stay the same.
-- **For a song the app says "line"** in the place of "sentence": in the Library, at Delete, on Today ("line 7 of 38"), at the end of Review ("Read from line 7") and in Edit lesson.
+- **For a song the app says "line"** in the place of "sentence": in the Library, at Delete, on Today ("line 7 of 38"), at the end of Review ("Read from line 7") and in Edit lesson, where a song has no "Cut into sentences".
 - **No songs:** "No songs yet.", then in `--soft` "Paste a song, or open the menu of a lesson and choose “Move to Songs”.", and the outline button "Paste a song".
 - **The menu:** Edit, Move to Songs, Delete. For a song: Edit, Take out of Songs, Delete. It is 142 px high and at least 168 px wide, and opens upward when there is no room below. A generated lesson has only Edit and Delete.
 - There is no question first: the move is easy to take back.
@@ -599,13 +599,33 @@ Edit opens [Edit lesson](#edit-lesson).
 
 **Main action:** "Save changes".
 
-- The same page as Reading, without squares and without the audio bar. Typing in squares is slow, so sentences are normal lines, 24 px.
-- Each sentence is an input with its number, and a bin to remove it. A changed sentence says "Edited", a new one says "New".
+- The same page as Reading, without squares and without the audio bar. Typing in squares is slow, so sentences are normal lines.
+- **Text or List.** A switch at the top right, "Edit as" for a screen reader, 130 px wide. Both show the same text, so nothing is lost at a change, and the line in view and the cursor stay. The device remembers the last one. The first time it is Text.
+- Above the lines: "17 lines, 3 spaces." in `--ink`. In Text then in `--soft`: "Each line stays one line. An empty line makes a space." For a text: "Each line is one sentence. An empty line makes a space."
+
+**Text**
+
+- One field with the whole lesson, 22 px on rows of 38.5 px, on a phone 20 px on rows of 35 px. The page scrolls, never the field. A thin line in `--gridlo` under each row, and 2 px in `--ink` under the last one.
+- One row is one sentence. Its number stands on the left in `--soft`. A long sentence goes on in the next row without a number. A number over 999 is 13 px on a phone.
+- An empty row is a space: a row in `--desk`, without a number. More empty rows together are one space, and empty rows at the start or the end are none.
+- A changed or new line has a red number and a red line of 3 px on its left. No words there: the learner is typing.
+- The empty field says "Write or paste the text".
+- **Cut into sentences**, only for a text that is not a song, and only when a row has more than one sentence: "Line 4 has 3 sentences.", "Lines 4 and 9 have more than one sentence.", and from four rows "4 lines have more than one sentence." Then the button in outline. After it: "Line 4 is now 3 lines." and a plain "Undo". Ctrl+Z takes the cut back in one step too. Sona never cuts by itself.
+
+**List**
+
+- Each sentence is an input of 24 px with its number, and a bin to remove it. A changed sentence says "Edited", a new one says "New".
+- Enter cuts the sentence at the cursor, and a pasted text with more lines gives more sentences. A sentence without text is no sentence, and has no number.
 - "Add a sentence here" shows under the sentence you are in. For a song it is "Add a line here", see [Songs](#songs). Beside it stands "Add a space here". On a phone the two say "Add a sentence" and "Add a space". When the space is already there, its button has 45% and does nothing. After the last sentence and above the first one there is none.
 - **A space** is a row of 44 px in `--desk`: "Space" in `--soft`, and an X in the column of the bins. A new one says "New" in red, on a phone directly after "Space". On a phone the row goes from edge to edge.
   - After "Add a space here", the cursor stays in the sentence. After the X, the sentence above is the one you are in, so one tap brings the space back.
   - When the first sentence of a paragraph is deleted, the space stays before the next one. When a whole paragraph is deleted, one space stays. There is never one above the first sentence.
-  - What changed: "1 line changed, 2 new. 2 spaces added, 1 removed." A space that was added and removed again is no change, and spaces that move because a sentence was deleted do not count.
+
+**Both**
+
+- **What changed**, above "Save changes": "2 lines changed, 2 new, 1 deleted, 1 moved. 1 space added. 15 stay as they are." Nothing old left: "2 new lines, 17 deleted. No old line stays." No change: "The text is the same as before." No text: "Add at least one line. Then you can save." The last two in `--soft`. A number stays in one row with its word.
+- A line that moved is the same line. A line cut in three is one changed and two new lines.
+- A space that was added and removed again is no change, and spaces that move because a sentence was deleted do not count.
 - **A press on a button does not take the cursor away** before the click. The buttons under the sentence would move, and the first press would miss.
 - On the right: title, where the lesson comes from, level, what changed, and the two buttons.
 - **The source** stands under the title, in `--soft`:
@@ -622,8 +642,10 @@ Edit opens [Edit lesson](#edit-lesson).
 - After a login that ended, the message stands above the buttons. After a login in another tab, saving works again and the message goes away. "Discard" then opens the login page.
 - "Save changes" is disabled when nothing changed or no sentence is left.
 - "Stop editing" and "Discard" do the same. They ask first if there are changes.
-- If a saved change touches review cards, ask first, with the app's words: "2 review cards will be lost. They come from sentences that you changed or deleted." The buttons are "Save anyway" (red outline) and "Go back".
+- **Cards.** A card stays, with its dates, when its word is still in the lesson. It goes with its line, to the piece of a cut line that has the word, or to another line that has it. Only when the word is gone, Sona asks first: "3 cards will be lost: 월세를, 생선을, 시장에. Their words are not in the new lines." The buttons are "Save anyway" (red outline) and "Go back".
+- Saving asks Claude and Azure for nothing. A line that stays keeps its voice, its meaning and its breakdown.
 - Phone: title and level first, then the sentences, and "Save changes" stays at the bottom. "Stop editing" at the top also discards.
+- **An open keyboard on a phone** makes the page lower, so the bar stands above the keyboard. In a window up to 640 px wide and less than 500 px high the bar is one row of 65 px: what changed, without "stay as they are", and "Save changes". "Discard" is away, because "Stop editing" does the same. With "Cut into sentences" it is 115 px. The cursor is never behind the bar.
 
 ### Review
 
@@ -1058,6 +1080,7 @@ Keep it small and short.
 | Breakdown of a line | B opens it, and the meaning too when that is closed. B on an open breakdown closes only the breakdown. On "Try again" it tries again. While Claude writes, or with nothing to break down, it does nothing. E, Esc and the X close all of it. It also works with a Korean keyboard (ㅠ). Focus stays on the button. |
 | Audio squares, number of sentences | They work as a slider with the arrow keys. A screen reader hears "sentence 7 of 30". |
 | Questions | Focus starts on the safe button, for example "Keep it". Tab stays inside. Esc closes, and focus goes back to the button before. For Delete in the Library, that is the three dots. After a delete, it is the next row. |
+| Edit lesson | The switch, "Cut into sentences" and "Undo" leave the cursor in the text, so the keyboard of a phone stays open. A screen reader hears what changed. |
 | Spaces in Edit lesson | After "Add a space here" the focus stays, and a screen reader hears "Space added after line 4." After the X it goes to "Add a space here" at the same place: "Space removed." |
 | Move to Songs | Focus stays on the three dots. When the row is gone, it goes to "Undo", and after "Undo" back to the three dots. A screen reader hears the sentence of the move, not "Moved". |
 

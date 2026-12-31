@@ -10,6 +10,7 @@ export * from "./article-source.js";
 export * from "./sentence-splitter.js";
 export * from "./song-lines.js";
 export * from "./paragraphs.js";
+export * from "./edited-lines.js";
 export * from "./reading-session.js";
 export * from "./reading-audio.js";
 export * from "./annotation-cache.js";

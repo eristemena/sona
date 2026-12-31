@@ -158,7 +158,7 @@ describe("Back and Forward", () => {
     await at("/lessons/1798251867642", "Weekend at the market");
     await press(user, "Edit");
     await at("/lessons/1798251867642/edit", "Edit Weekend at the market");
-    await screen.findByDisplayValue("첫 문장.");
+    await screen.findByDisplayValue(/첫 문장\./);
 
     back();
     await at("/lessons/1798251867642", "Weekend at the market");

@@ -148,13 +148,13 @@ describe("the lesson on Today", () => {
 });
 
 describe("the question about lost cards", () => {
-  it("speaks about lines for a song, and about sentences for all others", async () => {
+  it("names the words, for a song and for all others", async () => {
     const { blocks, item } = await paste("비가 와요\n우산이 없어요", { isSong: true });
     await server.api("reading/addToDeck", { blockId: blocks[0].id, token: "비가", canonicalForm: "비", sentenceContext: "-" });
     const remove = () =>
       server.api("content/updateContent", { contentItemId: item.id, blockOps: [{ op: "delete", blockId: blocks[0].id }] });
-    expect((await remove()).message).toBe("1 review card will be lost. It comes from lines that you changed or deleted.");
+    expect((await remove()).message).toBe("1 card will be lost: 비가. Its word is not in the new lines.");
     await move(item.id, false);
-    expect((await remove()).message).toBe("1 review card will be lost. It comes from sentences that you changed or deleted.");
+    expect((await remove()).message).toBe("1 card will be lost: 비가. Its word is not in the new lines.");
   });
 });

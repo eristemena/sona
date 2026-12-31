@@ -2,11 +2,16 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentEditView } from "../../apps/renderer/components/reading/content-edit-view";
+import { chooseEditView } from "../setup/edit-view";
 
-afterEach(cleanup);
+beforeEach(() => void chooseEditView("list"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const SENTENCES = ["첫 문장이에요.", "둘째 문장이에요.", "셋째 문장이에요."];
 
@@ -36,7 +41,7 @@ describe("Edit lesson", () => {
     expect(saveButton()).toBeDisabled();
 
     await user.type(screen.getByRole("textbox", { name: "Sentence 1" }), " 네.");
-    expect(screen.getByText("1 sentence changed.")).toBeInTheDocument();
+    expect(screen.getByText(/^1 sentence changed\./)).toBeInTheDocument();
     expect(screen.getByText("Edited")).toBeInTheDocument();
 
     // The button for a new sentence is after the sentence that has the focus.
@@ -45,17 +50,13 @@ describe("Edit lesson", () => {
     expect(screen.getByRole("textbox", { name: "Sentence 2" })).toHaveFocus();
     await user.keyboard("새 문장.");
     await click(user, "Delete sentence 4");
-    expect(screen.getByText("1 sentence changed, 1 new, 1 deleted.")).toBeInTheDocument();
+    expect(screen.getByText(/^1 sentence changed, 1 new, 1 deleted\./)).toBeInTheDocument();
 
     await user.click(saveButton());
     expect(onSave).toHaveBeenCalledWith({
       contentItemId: "lesson",
-      blockOps: [
-        { op: "delete", blockId: "s3" },
-        { op: "edit", blockId: "s1", korean: "첫 문장이에요. 네." },
-        { op: "add", korean: "새 문장.", insertAfterOrdinal: 1 },
-      ],
-      paragraphStarts: [],
+      blockOps: [],
+      lines: ["첫 문장이에요. 네.", "새 문장.", "둘째 문장이에요."].map((korean) => ({ korean, startsParagraph: false })),
       expected: { title: "The lesson", difficulty: 1, sentences: SENTENCES, paragraphStarts: [] },
     });
   });
@@ -74,7 +75,7 @@ describe("Edit lesson", () => {
     await click(user, "Add a sentence at the start");
     await user.keyboard("맨 앞.");
     await user.click(saveButton());
-    expect(onSave.mock.calls[0]![0].blockOps).toEqual([{ op: "add", korean: "맨 앞.", insertAfterOrdinal: 0 }]);
+    expect(onSave.mock.calls[0]![0].lines.map(({ korean }: any) => korean)).toEqual(["맨 앞.", ...SENTENCES]);
   });
 
   it("does not count a sentence that has its old text again", async () => {

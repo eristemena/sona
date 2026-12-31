@@ -7,10 +7,15 @@ import type {
 
 import {
   buildContentBlockId,
+  cleanLine,
   createDefaultReadingProgress,
+  describeLostCards,
+  isEmptyLine,
+  matchLines,
   moveMarks,
   normalizeSearchText,
   toDifficultyBadge,
+  toSavedLines,
   type Annotation,
   type AnnotationCacheEntry,
   type ContentBlock,
@@ -40,13 +45,13 @@ import type {
   SaveContentResult,
   LibraryLesson,
   SaveContentSuccess,
-  UpdateContentBlockOp,
   UpdateContentFailure,
   SetSongInput,
   UpdateContentInput,
   UpdateContentResult,
 } from "@sona/domain/contracts/content-library";
 
+import { CardMove, type EditedLine } from "./card-move.js";
 import { SqliteCardTextRepository } from "./card-text-repository.js";
 import { SqliteCardWordTypeRepository } from "./card-word-type-repository.js";
 import { SqliteLineBreakdownRepository } from "./line-breakdown-repository.js";
@@ -185,8 +190,66 @@ export interface SaveContentDraft {
   confirmDuplicate?: boolean;
 }
 
-function countReviewCards(count: number): string {
-  return count === 1 ? "1 review card" : `${count} review cards`;
+/** An old line has its id. */
+type LineToSave = Omit<EditedLine, "id"> & { id: string | null };
+type BlockBefore = Pick<SaveContentSuccess["blocks"][number], "id" | "korean" | "sentenceOrdinal" | "startsParagraph">;
+
+/** The whole text of a page. An old line that did not change keeps its text letter for letter. */
+function readLines(before: BlockBefore[], lines: NonNullable<UpdateContentInput["lines"]>): LineToSave[] {
+  const rows = toSavedLines(lines);
+  return matchLines(before, rows).map((from, index) => {
+    const row = rows[index]!;
+    if (!from) {
+      return { ...row, id: null, kind: "new" };
+    }
+    const { id, korean } = before[from.index]!;
+    return { ...row, id, kind: from.kind, ...(from.kind !== "changed" && { korean }) };
+  });
+}
+
+/** The steps of a page from before "Edit as text". It says itself which line is which. */
+function readSteps(
+  before: BlockBefore[],
+  { blockOps, paragraphStarts }: Pick<UpdateContentInput, "blockOps" | "paragraphStarts">,
+): LineToSave[] {
+  const deletedIds = new Set(blockOps.flatMap((op) => (op.op === "delete" ? [op.blockId] : [])));
+  const newTexts = new Map(blockOps.flatMap((op) => (op.op === "edit" ? [[op.blockId, cleanLine(op.korean)]] : [])));
+  const newLinesAfter = (ordinal: number) =>
+    blockOps.flatMap((op) => {
+      if (op.op !== "add" || op.insertAfterOrdinal !== ordinal) {
+        return [];
+      }
+      const korean = cleanLine(op.korean);
+      return [
+        {
+          line: { id: null, korean, kind: "new" as const },
+          startsParagraph: op.startsParagraph ?? false,
+          isGone: isEmptyLine(korean),
+        },
+      ];
+    });
+
+  // The deleted lines too: a space goes from them to the next line. Without the choice of the page, it is from before the
+  // spaces, and they stay.
+  const chosenStarts = paragraphStarts && new Set(paragraphStarts);
+  const all = [
+    ...newLinesAfter(0),
+    ...before.flatMap(({ id, korean, sentenceOrdinal, startsParagraph }) => {
+      const newText = newTexts.get(id) ?? null;
+      const isChanged = newText !== null && newText !== cleanLine(korean);
+      const isDeleted = deletedIds.has(id);
+      return [
+        {
+          line: { id, korean: isChanged ? newText : korean, kind: isChanged ? ("changed" as const) : ("same" as const) },
+          startsParagraph: chosenStarts ? chosenStarts.has(id) : startsParagraph === true,
+          isGone: isDeleted || (newText !== null && isEmptyLine(newText)),
+        },
+        ...(isDeleted ? [] : newLinesAfter(sentenceOrdinal)),
+      ];
+    }),
+  ];
+  const starts = moveMarks(all);
+  return all.flatMap(({ isGone, line }, index) => (isGone ? [] : [{ ...line, startsParagraph: starts[index]! }]));
 }
 
 export class SqliteContentLibraryRepository {
@@ -309,15 +372,7 @@ export class SqliteContentLibraryRepository {
     );
   }
 
-  updateContent(input: {
-    contentItemId: string
-    title?: string
-    difficulty?: RequiredDifficultyLevel
-    blockOps: UpdateContentBlockOp[]
-    paragraphStarts?: string[]
-    acknowledgeReviewCardDeletion?: boolean
-    expected?: UpdateContentInput["expected"]
-  }): UpdateContentResult {
+  updateContent(input: UpdateContentInput): UpdateContentResult {
     const itemRow = this.database
       .prepare(
         `SELECT id, title, source_type, is_song, difficulty, source_locator,
@@ -342,6 +397,11 @@ export class SqliteContentLibraryRepository {
     }
 
     const { expected } = input;
+    // Without `expected`, a text of another tab could be written over.
+    if (input.lines && (!expected || input.blockOps.length > 0 || input.paragraphStarts)) {
+      return { ok: false, reason: "invalid-input", message: "Your changes were not saved." } satisfies UpdateContentFailure;
+    }
+
     const blocksBefore = this.getContentBlocks(input.contentItemId);
     if (expected) {
       const sentences = blocksBefore.map((block) => block.korean);
@@ -363,189 +423,59 @@ export class SqliteContentLibraryRepository {
       }
     }
 
-    const deleteOps = input.blockOps.filter(
-      (op): op is Extract<UpdateContentBlockOp, { op: "delete" }> =>
-        op.op === "delete",
+    const lines = this.addNewIds(
+      input.lines ? readLines(blocksBefore, input.lines) : readSteps(blocksBefore, input),
+      itemRow,
     );
-
-    const editOps = input.blockOps.filter(
-      (op): op is Extract<UpdateContentBlockOp, { op: "edit" }> =>
-        op.op === "edit",
-    );
-
-    // A card belongs to the words of its sentence, so it goes away with a change too.
-    const blockIds = [...deleteOps, ...editOps].map((op) => op.blockId);
-    if (blockIds.length > 0 && !input.acknowledgeReviewCardDeletion) {
-      const { reviewCardCount } = this.database
-        .prepare(
-          `SELECT COUNT(*) AS reviewCardCount FROM review_cards
-           WHERE source_block_id IN (${blockIds.map(() => "?").join(",")})`,
-        )
-        .get(...blockIds) as { reviewCardCount: number };
-
-      if (reviewCardCount > 0) {
-        return {
-          ok: false,
-          reason: "block-has-review-cards",
-          blockIds,
-          reviewCardCount,
-          message: `${countReviewCards(reviewCardCount)} will be lost. ${reviewCardCount === 1 ? "It comes" : "They come"} from ${itemRow.is_song ? "lines" : "sentences"} that you changed or deleted.`,
-        };
-      }
+    if (lines.length === 0) {
+      return {
+        ok: false,
+        reason: "invalid-input",
+        message: "At least one sentence block is required.",
+      } satisfies UpdateContentFailure;
     }
 
-    const addOps = input.blockOps.filter(
-      (op): op is Extract<UpdateContentBlockOp, { op: "add" }> =>
-        op.op === "add",
-    );
+    const cardMove = new CardMove(this.database, blocksBefore, lines);
+    const cards = cardMove.plan();
+    if (cards.lost.length > 0 && !input.acknowledgeReviewCardDeletion) {
+      const lostWords = cards.lost.map(({ word }) => word);
+      return {
+        ok: false,
+        reason: "block-has-review-cards",
+        blockIds: [...new Set(cards.lost.map(({ blockId }) => blockId))],
+        reviewCardCount: lostWords.length,
+        lostWords,
+        message: describeLostCards(lostWords),
+      };
+    }
 
-    const transaction = this.database.transaction(() => {
-      const deleteReviewCards = this.database.prepare(
-        "DELETE FROM review_cards WHERE source_block_id = ?",
-      );
-      const deleteBlock = this.database.prepare(
-        "DELETE FROM content_blocks WHERE id = ?",
-      );
+    const newTitle = input.title ?? itemRow.title;
+    const newDifficulty = input.difficulty ?? itemRow.difficulty;
+    const keptIds = new Set(lines.map(({ id }) => id));
+    const deletedBlocks = blocksBefore.filter(({ id }) => !keptIds.has(id));
 
-      for (const op of deleteOps) {
-        deleteReviewCards.run(op.blockId);
-        deleteBlock.run(op.blockId);
+    // The order matters: a number is there only once in a lesson, and a line with a card cannot be deleted.
+    this.database.transaction(() => {
+      this.keepReadingPlace(input.contentItemId, blocksBefore, lines);
+      this.database
+        .prepare("UPDATE content_blocks SET sentence_ordinal = sentence_ordinal + 100000 WHERE content_item_id = ?")
+        .run(input.contentItemId);
+      this.writeLines(lines, itemRow, newDifficulty);
+      cardMove.write(cards);
+      cardMove.copyRedWords();
+      const deleteBlock = this.database.prepare("DELETE FROM content_blocks WHERE id = ?");
+      deletedBlocks.forEach(({ id }) => deleteBlock.run(id));
+
+      if (input.difficulty !== undefined) {
+        this.database
+          .prepare("UPDATE content_blocks SET difficulty = ? WHERE content_item_id = ?")
+          .run(newDifficulty, input.contentItemId);
       }
 
-      const updateBlock = this.database.prepare(
-        `UPDATE content_blocks
-         SET korean = @korean, tokens_json = @tokens_json,
-             annotations_json = '{}', romanization = NULL
-         WHERE id = @id`,
-      );
-
-      for (const op of editOps) {
-        const tokens = localJsSegmenter
-          .tokenize(op.korean)
-          .map((surface) => ({ surface, normalized: surface }));
-        deleteReviewCards.run(op.blockId);
-        updateBlock.run({
-          id: op.blockId,
-          korean: op.korean,
-          tokens_json: JSON.stringify(tokens),
-        });
-      }
-
-      const deletedIds = new Set(deleteOps.map((op) => op.blockId));
-      const existingBlocks = blocksBefore.filter(({ id }) => !deletedIds.has(id));
-
-      const addsByAfterOrdinal = new Map<number, typeof addOps>();
-      for (const op of addOps) {
-        const list = addsByAfterOrdinal.get(op.insertAfterOrdinal) ?? [];
-        list.push(op);
-        addsByAfterOrdinal.set(op.insertAfterOrdinal, list);
-      }
-      const newLinesAfter = (ordinal: number) =>
-        (addsByAfterOrdinal.get(ordinal) ?? []).map((op) => ({
-          id: null,
-          korean: op.korean,
-          startsParagraph: op.startsParagraph ?? false,
-          // A new line without text is not saved.
-          isGone: !op.korean,
-        }));
-
-      // The deleted lines too: a space goes from them to the next line. Without the choice of the page, it is from
-      // before the spaces, and they stay.
-      const chosenStarts = input.paragraphStarts && new Set(input.paragraphStarts);
-      const allLines = [
-        ...newLinesAfter(0),
-        ...blocksBefore.flatMap((block) => [
-          {
-            id: block.id,
-            korean: block.korean,
-            startsParagraph: chosenStarts ? chosenStarts.has(block.id) : block.startsParagraph === true,
-            isGone: deletedIds.has(block.id),
-          },
-          ...(deletedIds.has(block.id) ? [] : newLinesAfter(block.sentenceOrdinal)),
-        ]),
-      ];
-      const marks = moveMarks(allLines);
-      const merged = allLines
-        .map((line, index) => ({ ...line, startsParagraph: marks[index]! }))
-        .filter(({ isGone }) => !isGone);
-      if (merged.length === 0) {
-        throw new Error(
-          "At least one sentence block is required.",
-        );
-      }
-
-      const finalDifficulty = input.difficulty ?? itemRow.difficulty;
-      const tempOffset = 100000;
-      const setPlace = this.database.prepare(
-        "UPDATE content_blocks SET sentence_ordinal = @ordinal, starts_paragraph = @starts_paragraph WHERE id = @id",
-      );
-
-      for (const block of existingBlocks) {
-        setPlace.run({
-          id: block.id,
-          ordinal: block.sentenceOrdinal + tempOffset,
-          starts_paragraph: 0,
-        });
-      }
-
-      const insertBlock = this.database.prepare(
-        `INSERT INTO content_blocks (
-           id, content_item_id, sentence_ordinal, korean, romanization,
-           tokens_json, annotations_json, difficulty, source_type,
-           audio_offset, starts_paragraph, created_at
-         ) VALUES (
-           @id, @content_item_id, @sentence_ordinal, @korean, NULL,
-           @tokens_json, '{}', @difficulty, @source_type, NULL, @starts_paragraph, @created_at
-         )`,
-      );
-
-      const newBlockTimestamp = Date.now();
-      let ordinal = 1;
-      for (const entry of merged) {
-        const starts_paragraph = Number(entry.startsParagraph);
-        if (entry.id === null) {
-          const tokens = localJsSegmenter
-            .tokenize(entry.korean)
-            .map((surface) => ({ surface, normalized: surface }));
-          const blockId = buildContentBlockId({
-            sourceType: itemRow.source_type,
-            sourceLocator: itemRow.source_locator,
-            contentItemCreatedAt: newBlockTimestamp,
-            sentenceOrdinal: ordinal,
-          });
-          insertBlock.run({
-            id: blockId,
-            content_item_id: input.contentItemId,
-            sentence_ordinal: ordinal,
-            korean: entry.korean,
-            tokens_json: JSON.stringify(tokens),
-            difficulty: finalDifficulty,
-            source_type: itemRow.source_type,
-            starts_paragraph,
-            created_at: Date.now(),
-          });
-        } else {
-          setPlace.run({ id: entry.id, ordinal, starts_paragraph });
-        }
-        ordinal++;
-      }
-
-      const newTitle = input.title ?? itemRow.title;
-      if (input.title !== undefined || input.difficulty !== undefined) {
-        const allKoreans = (
-          this.database
-            .prepare(
-              `SELECT korean FROM content_blocks
-               WHERE content_item_id = ? ORDER BY sentence_ordinal ASC`,
-            )
-            .all(input.contentItemId) as Array<{ korean: string }>
-        ).map((r) => r.korean);
-
-        const searchText = normalizeSearchText(
-          [newTitle, itemRow.provenance_detail, ...allKoreans].join(" "),
-        );
-        const duplicateCheckText = normalizeSearchText(allKoreans.join(" "));
-
+      const isSameText =
+        deletedBlocks.length === 0 && lines.every(({ kind }) => kind === "same") && lines.length === blocksBefore.length;
+      if (!isSameText || input.title !== undefined || input.difficulty !== undefined) {
+        const koreans = lines.map(({ korean }) => korean);
         this.database
           .prepare(
             `UPDATE content_library_items
@@ -556,76 +486,118 @@ export class SqliteContentLibraryRepository {
           .run({
             id: input.contentItemId,
             title: newTitle,
-            difficulty: finalDifficulty,
-            search_text: searchText,
-            duplicate_check_text: duplicateCheckText,
-          });
-
-        if (input.difficulty !== undefined) {
-          this.database
-            .prepare(
-              "UPDATE content_blocks SET difficulty = ? WHERE content_item_id = ?",
-            )
-            .run(finalDifficulty, input.contentItemId);
-        }
-      } else if (editOps.length > 0 || deleteOps.length > 0 || addOps.length > 0) {
-        const allKoreans = (
-          this.database
-            .prepare(
-              `SELECT korean FROM content_blocks
-               WHERE content_item_id = ? ORDER BY sentence_ordinal ASC`,
-            )
-            .all(input.contentItemId) as Array<{ korean: string }>
-        ).map((r) => r.korean);
-
-        const searchText = normalizeSearchText(
-          [newTitle, itemRow.provenance_detail, ...allKoreans].join(" "),
-        );
-        const duplicateCheckText = normalizeSearchText(allKoreans.join(" "));
-
-        this.database
-          .prepare(
-            `UPDATE content_library_items
-             SET search_text = @search_text, duplicate_check_text = @duplicate_check_text
-             WHERE id = @id`,
-          )
-          .run({
-            id: input.contentItemId,
-            search_text: searchText,
-            duplicate_check_text: duplicateCheckText,
+            difficulty: newDifficulty,
+            search_text: normalizeSearchText([newTitle, itemRow.provenance_detail, ...koreans].join(" ")),
+            duplicate_check_text: normalizeSearchText(koreans.join(" ")),
           });
       }
-    });
-
-    transaction();
-
-    const updatedItemRow = this.database
-      .prepare(
-        `SELECT id, title, source_type, is_song, difficulty, provenance_label,
-                provenance_detail, created_at,
-                (SELECT COUNT(*) FROM content_blocks WHERE content_item_id = content_library_items.id) AS block_count
-         FROM content_library_items WHERE id = ?`,
-      )
-      .get(input.contentItemId) as ContentLibraryItemRow & { block_count: number };
+    })();
 
     const updatedBlocks = this.getContentBlocks(input.contentItemId);
 
     return {
       ok: true,
       item: {
-        id: updatedItemRow.id,
-        title: updatedItemRow.title,
-        sourceType: updatedItemRow.source_type,
-        isSong: updatedItemRow.is_song === 1,
-        difficulty: updatedItemRow.difficulty,
-        difficultyBadge: toDifficultyBadge(updatedItemRow.difficulty),
-        provenanceLabel: updatedItemRow.provenance_label,
-        provenanceDetail: updatedItemRow.provenance_detail,
-        createdAt: updatedItemRow.created_at,
+        id: itemRow.id,
+        title: newTitle,
+        sourceType: itemRow.source_type,
+        isSong: itemRow.is_song === 1,
+        difficulty: newDifficulty,
+        difficultyBadge: toDifficultyBadge(newDifficulty),
+        provenanceLabel: itemRow.provenance_label,
+        provenanceDetail: itemRow.provenance_detail,
+        createdAt: itemRow.created_at,
         blockCount: updatedBlocks.length,
       },
       blocks: updatedBlocks,
     };
+  }
+
+  /** Two saves can come in the same moment, so an id that is already there gets the next one. */
+  private addNewIds(
+    lines: LineToSave[],
+    item: Pick<ContentLibraryItemRow, "source_type"> & { source_locator: string },
+  ): EditedLine[] {
+    const isUsed = this.database.prepare("SELECT 1 FROM content_blocks WHERE id = ?").pluck();
+    let createdAt = Date.now();
+
+    return lines.map((line, index) => {
+      if (line.id !== null) {
+        return { ...line, id: line.id };
+      }
+      const build = () =>
+        buildContentBlockId({
+          sourceType: item.source_type,
+          sourceLocator: item.source_locator,
+          contentItemCreatedAt: createdAt,
+          sentenceOrdinal: index + 1,
+        });
+      while (isUsed.get(build())) {
+        createdAt += 1;
+      }
+      return { ...line, id: build() };
+    });
+  }
+
+  /**
+   * The place stays at its line, also when that moved. A changed line starts at its beginning. When the line is gone: the
+   * next old line, or the last one before it. The trigger of migration 013 does the same, but the numbers change here
+   * before the line goes away. `updated_at` stays, so this alone does not make the lesson finished.
+   */
+  private keepReadingPlace(contentItemId: string, before: Array<{ id: string }>, lines: EditedLine[]): void {
+    const place = this.database
+      .prepare("SELECT active_block_id FROM reading_progress WHERE content_item_id = ?")
+      .pluck()
+      .get(contentItemId) as string | null | undefined;
+    const index = before.findIndex(({ id }) => id === place);
+    const kept = new Map(lines.map((line) => [line.id, line]));
+    if (index === -1 || (kept.has(place!) && kept.get(place!)!.kind !== "changed")) {
+      return;
+    }
+
+    const next = [...before.slice(index), ...before.slice(0, index).reverse()].find(({ id }) => kept.has(id));
+    this.database
+      .prepare(
+        `UPDATE reading_progress
+         SET active_block_id = ?, playback_state = 'idle', current_time_ms = 0, highlighted_token_index = NULL
+         WHERE content_item_id = ?`,
+      )
+      .run(next?.id ?? null, contentItemId);
+  }
+
+  private writeLines(
+    lines: EditedLine[],
+    item: Pick<ContentLibraryItemRow, "id" | "source_type">,
+    difficulty: RequiredDifficultyLevel,
+  ): void {
+    const setPlace = this.database.prepare(
+      "UPDATE content_blocks SET sentence_ordinal = ?, starts_paragraph = ? WHERE id = ?",
+    );
+    const setText = this.database.prepare(
+      "UPDATE content_blocks SET korean = ?, tokens_json = ?, annotations_json = '{}', romanization = NULL WHERE id = ?",
+    );
+    const insert = this.database.prepare(
+      `INSERT INTO content_blocks (
+         id, content_item_id, sentence_ordinal, korean, romanization,
+         tokens_json, annotations_json, difficulty, source_type,
+         audio_offset, starts_paragraph, created_at
+       ) VALUES (?, ?, ?, ?, NULL, ?, '{}', ?, ?, NULL, ?, ?)`,
+    );
+    const tokensOf = (korean: string) =>
+      JSON.stringify(localJsSegmenter.tokenize(korean).map((surface) => ({ surface, normalized: surface })));
+
+    lines.forEach(({ id, kind, korean, startsParagraph }, index) => {
+      const ordinal = index + 1;
+      const mark = Number(startsParagraph);
+      if (kind === "new") {
+        insert.run(id, item.id, ordinal, korean, tokensOf(korean), difficulty, item.source_type, mark, Date.now());
+        return;
+      }
+      if (kind === "changed") {
+        setText.run(korean, tokensOf(korean), id);
+      }
+      setPlace.run(ordinal, mark, id);
+    });
   }
 
   getReadingSession(contentItemId: string, language: MeaningLanguage = "en"): ReadingLesson | null {

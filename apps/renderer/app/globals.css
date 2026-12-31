@@ -16,6 +16,8 @@
 @custom-variant tall (@media (min-height: 600px));
 /* A phone window without room for ten words and the paper. */
 @custom-variant low (@media (max-width: 640px) and (max-height: 759px));
+/* The room above the open keyboard of a phone. */
+@custom-variant keyboard (@media (max-width: 640px) and (max-height: 499px));
 /* Room for the labels above the pieces in "Build from meaning". */
 @custom-variant roomy (@media (min-height: 900px) or ((max-width: 640px) and (min-height: 840px)));
 
