@@ -76,7 +76,14 @@ export async function createListenServer(options: TestServerOptions = {}) {
     hear,
     say,
     heardLesson,
-    round: (without: string[] = []) => result("listen/getRound", { without }),
+    /** The next round, after the learner finished the one that is open. */
+    async round(without: string[] = []) {
+      const id = server.database.prepare("SELECT id FROM listen_rounds").pluck().get();
+      if (id) {
+        await server.post("listen/goTo", { round: id, line: null, isShown: false });
+      }
+      return result("listen/getRound", { without });
+    },
     clip: (blockId: string, korean: string, speed: SpeechSpeed = "slow") =>
       result("listen/ensureClip", { blockId, korean, speed }),
     /** Every row of every table, without the logins. */

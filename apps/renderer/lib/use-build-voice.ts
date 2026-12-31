@@ -39,13 +39,15 @@ interface BuildVoiceOptions {
   audioRef: RefObject<HTMLAudioElement | null>
   /** Empty when the page does not know them before it needs them. */
   lines: VoiceLine[]
+  /** The number of the line to start with. */
+  first?: number
   speed: SpeechSpeed
   /** The voice said the line to its end. */
   onEnd: () => void
 }
 
 /** One voice for all lines of a round. A phone allows the sound only where a tap started it once. */
-export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: BuildVoiceOptions) {
+export function useBuildVoice({ audioRef, first = 0, lines, onEnd, speed: firstSpeed }: BuildVoiceOptions) {
   const [state, setState] = useState<VoiceState>({
     status: 'idle',
     timeMs: 0,
@@ -61,7 +63,7 @@ export function useBuildVoice({ audioRef, lines, onEnd, speed: firstSpeed }: Bui
 
   const [speed, setSpeed] = useState(firstSpeed)
   const speedNow = useRef(speed)
-  const [line, setLine] = useState(lines[0] ?? null)
+  const [line, setLine] = useState(lines[first] ?? null)
   const lineNow = useRef(line)
 
   const nameOf = ({ blockId }: VoiceLine) => `${speedNow.current} ${blockId}`

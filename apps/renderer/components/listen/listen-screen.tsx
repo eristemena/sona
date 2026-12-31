@@ -20,7 +20,7 @@ interface ListenScreenProps {
   onStop: () => void
 }
 
-/** Hear a line, then put its words in the order of the voice. Only this page knows the round. */
+/** Hear a line, then put its words in the order of the voice. The server keeps the round until its end. */
 export function ListenScreen({ onRead, onRoundOpenChange, onStop }: ListenScreenProps) {
   usePageTitle('Listen and build')
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -112,7 +112,7 @@ export function ListenScreen({ onRead, onRoundOpenChange, onStop }: ListenScreen
       ) : (
         <LineRound
           audioRef={audioRef}
-          key={round.lines.map(({ blockId }) => blockId).join()}
+          key={round.id ?? round.lines.map(({ blockId }) => blockId).join()}
           onDone={() => setIsDone(true)}
           onRead={onRead}
           onStop={onStop}

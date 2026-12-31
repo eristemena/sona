@@ -2,6 +2,8 @@
 
 **Created**: 2026-12-27 | **Status**: The owner said yes to this spec on 2026-12-27, with the advice for A to D, and to the code on the same day. Live since 2026-12-27. The owner tested it on the same day.
 
+**Changed later**: [042](../042-listen-and-build-waits/spec.md) (Phase 22) changes choice D ("A refresh starts a new round"), "known only while the page is open" in choice C, and "Nothing is saved". A round then waits until it is finished.
+
 **Input**: Phase 15. The owner hears a line without text, then taps its words in the order of the voice. A round has 5 lines.
 
 ## Why

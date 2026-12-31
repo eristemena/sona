@@ -192,8 +192,10 @@ describe("Listen and build", () => {
     await lines(both[0]!.blockIds[0]!, "en");
     await lines(both[1]!.blockIds[0]!, "id");
     for (const [language, index] of [["en", 0], ["id", 1]] as const) {
-      const { lines: found } = await server.api("listen/getRound", { without: [], language });
+      const { id, lines: found } = await server.api("listen/getRound", { without: [], language });
       expect(found.map(({ blockId }: any) => blockId)).toEqual([both[index]!.blockIds[0]]);
+      // A round that waits keeps its copy, also in the other language.
+      await server.api("listen/goTo", { round: id, line: null, isShown: false });
     }
   });
 });

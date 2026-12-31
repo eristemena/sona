@@ -30,6 +30,9 @@ describe("the lines of a round", () => {
       speed: "slow",
       more: 0,
       language: "en",
+      id: expect.any(String),
+      place: 0,
+      isShown: false,
       lines: [
         {
           blockId,
@@ -81,7 +84,7 @@ describe("the lines of a round", () => {
   });
 
   it("are only three when there are only three, and none without any", async () => {
-    expect(await server.round()).toEqual({ speed: "slow", lines: [], more: 0, language: "en" });
+    expect(await server.round()).toMatchObject({ speed: "slow", lines: [], more: 0, language: "en" });
     expect((await today()).hasLinesToBuild).toBe(false);
     await server.heardLesson(LINES.slice(0, 3));
     expect((await server.round()).lines).toHaveLength(3);
@@ -209,16 +212,17 @@ describe("no clip can be made", () => {
 });
 
 describe("a whole round", () => {
-  it("changes no row of any table, and asks nobody", async () => {
+  it("changes only the row of the round, and asks nobody", async () => {
     await server.heardLesson(LINES);
-    const before = server.tables();
+    const others = () => ({ ...server.tables(), listen_rounds: null });
+    const before = others();
     const first = await server.round();
     for (const { clip } of first.lines) {
       expect((await server.inject({ url: clip.audioUrl })).statusCode).toBe(200);
     }
     await server.round(first.lines.map(({ blockId }: any) => blockId));
     await today();
-    expect(server.tables()).toEqual(before);
+    expect(others()).toEqual(before);
     expect(server.speak).not.toHaveBeenCalled();
     expect(askClaude).not.toHaveBeenCalled();
   });

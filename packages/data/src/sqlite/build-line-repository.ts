@@ -15,6 +15,25 @@ export interface HeardLine {
 export class SqliteBuildLineRepository {
   constructor(private readonly database: Database.Database) {}
 
+  /** This line, also when nobody heard it. Null when it is gone. */
+  findLine(blockId: string, language: MeaningLanguage): HeardLine | null {
+    const { table, text } = LINE_TEXTS[language];
+    const row = this.database
+      .prepare(
+        `
+          SELECT blocks.id AS blockId, blocks.content_item_id AS contentItemId, items.title AS lessonTitle,
+            blocks.korean, texts.${text} AS translation
+          FROM content_blocks AS blocks
+          JOIN content_library_items AS items ON items.id = blocks.content_item_id
+          LEFT JOIN ${table} AS texts
+            ON texts.block_id = blocks.id AND texts.korean = blocks.korean
+          WHERE blocks.id = ?
+        `,
+      )
+      .get(blockId) as HeardLine | undefined;
+    return row ?? null;
+  }
+
   /** The lines that the voice said in a lesson: first the ones with a translation in this language, then the ones that were heard last. */
   listHeardLines(language: MeaningLanguage): HeardLine[] {
     const { table, text } = LINE_TEXTS[language];

@@ -9,7 +9,7 @@ import type {
   LineToCheck,
   NextPiece,
 } from "../content/exercise.js";
-import type { BuildClipInput, BuildRound, BuildRoundInput } from '../content/build-line.js'
+import type { BuildClipInput, BuildRound, BuildRoundInput, BuildStep } from '../content/build-line.js'
 import type { BreakdownAnswer } from '../content/breakdown.js'
 import type { CardKindsSnapshot } from '../content/card-kinds.js'
 import type { CardTextsSnapshot } from '../content/card-texts.js'
@@ -230,10 +230,12 @@ export interface WindowSona {
     clearKnownWord(input: ClearKnownWordInput): Promise<ClearKnownWordResult>;
   };
   listen: {
-    /** Up to five lines that the voice already said. It saves nothing. */
+    /** The open round, or a new one with up to five lines that the voice already said. */
     getRound(input: BuildRoundInput & { language: AskedLanguage }): Promise<BuildRound>;
     /** The clip of the text on the page, never of a text that was edited in the meantime. */
     ensureClip(input: BuildClipInput): Promise<ReadingAudioAsset>;
+    /** Saves where the learner is. The page does not wait for it. */
+    goTo(input: BuildStep): Promise<void>;
   };
   build: {
     /** The open round, or a new one. When not enough lines are ready, Claude prepares some, so this can take a while. */

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { MeaningLanguage } from "../../packages/domain/src/content/meaning-language.js";
 import { BOUGHT, createExerciseServer, GOOD_EXERCISES } from "../setup/exercise-server.js";
+import { LINES } from "../setup/listen.js";
 
 let server: Awaited<ReturnType<typeof createExerciseServer>>;
 beforeEach(async () => {
@@ -80,6 +81,46 @@ describe("the round that waits, on Today", () => {
     run("UPDATE content_library_items SET is_song = 1");
     expect(await today("id")).toMatchObject({ hasMeaningsToBuild: false, waitingRound: { line: 4, lineCount: 5 } });
     expect(await server.open()).toMatchObject({ id: round, place: 3 });
+  });
+});
+
+describe("the round of Listen and build that waits, on Today", () => {
+  const result = async (method: string, input: unknown) => (await server.post(method, input)).json().result;
+  const open = () => result("listen/getRound", { without: [] });
+  const goTo = (round: string, line: string | null) => result("listen/goTo", { round, line, isShown: false });
+
+  it("is not there before the first round, at its first line when it was left at once, and gone after Finish", async () => {
+    await server.heardLesson(LINES.slice(0, 5));
+    expect(await today()).toMatchObject({ waitingListenRound: null, hasLinesToBuild: true });
+    expect(server.tables().listen_rounds).toEqual([]);
+    const { id } = await open();
+    expect((await today()).waitingListenRound).toEqual({ line: 1, lineCount: 5 });
+    await goTo(id, null);
+    expect((await today()).waitingListenRound).toBeNull();
+  });
+
+  it("both rounds wait: ten answers change no row, make no clip and ask nobody", async () => {
+    await server.heardLesson(LINES.slice(0, 5));
+    server.readyLines(BOUGHT);
+    const listen = await open();
+    await goTo(listen.id, listen.lines[2].blockId);
+    const build = await server.open();
+    await server.goTo(build.id, build.lines[3].id);
+    // No line of the round has a clip in this speed.
+    await server.post("settings/saveReadingPreferences", { speed: "normal" });
+    const before = server.tables();
+    for (let time = 0; time < 10; time += 1) {
+      expect(await today("id")).toMatchObject({
+        waitingListenRound: { line: 3, lineCount: 5 },
+        waitingRound: { line: 4, lineCount: 5 },
+        hasLinesToBuild: false,
+      });
+    }
+    // One round for both languages.
+    expect(await today("en")).toMatchObject({ waitingListenRound: { line: 3, lineCount: 5 }, waitingRound: null });
+    expect(server.tables()).toEqual(before);
+    expect(server.speak).not.toHaveBeenCalled();
+    expect(server.asked).toEqual([]);
   });
 });
 

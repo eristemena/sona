@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { splitWords, type BuildLine, type BuildRound } from '@sona/domain/content/build-line'
 
@@ -19,11 +19,15 @@ interface BuildRoundOptions {
   onDone: () => void
 }
 
-/** The steps of a round. Nothing of it is saved. */
-export function useBuildRound({ audioRef, onDone, round: { lines, speed } }: BuildRoundOptions) {
-  const [index, setIndex] = useState(0)
+/** The steps of a round. The server keeps the place, so the learner can come back to it. The placed words are not saved. */
+export function useBuildRound({
+  audioRef,
+  onDone,
+  round: { id: roundId, isShown: isFirstShown = false, lines, place: firstPlace = 0, speed },
+}: BuildRoundOptions) {
+  const [index, setIndex] = useState(firstPlace)
   /** First only the voice, then the words, then the line itself. */
-  const [step, setStep] = useState<'listen' | 'build' | 'line'>('listen')
+  const [step, setStep] = useState<'listen' | 'build' | 'line'>(isFirstShown ? 'line' : 'listen')
   const line = lines[index]!
   const [words, setWords] = useState(() => startWords(wordsOf(line)))
   const [isNotYet, setIsNotYet] = useState(false)
@@ -32,10 +36,22 @@ export function useBuildRound({ audioRef, onDone, round: { lines, speed } }: Bui
 
   const voice = useBuildVoice({
     audioRef,
+    first: firstPlace,
     lines,
     speed,
     onEnd: () => setStep((before) => (before === 'listen' ? 'build' : before)),
   })
+
+  // The learner came back to a line that was there. Without a tap, no clip is made for it.
+  const speakFirst = useRef(() => isFirstShown && line.clip && voice.start(line))
+  useEffect(() => void speakFirst.current(), [])
+
+  /** The page never waits for it. When it does not arrive, the learner comes back one step earlier. */
+  function save(line: string | null, isShown = false) {
+    if (roundId) {
+      window.sona.listen.goTo({ round: roundId, line, isShown }).catch(() => undefined)
+    }
+  }
 
   const isLast = index === lines.length - 1
   /** What the large button does. */
@@ -62,6 +78,7 @@ export function useBuildRound({ audioRef, onDone, round: { lines, speed } }: Bui
   function showLine() {
     setStep('line')
     setIsNotYet(false)
+    save(line.blockId, true)
     voice.start(line)
   }
 
@@ -84,6 +101,7 @@ export function useBuildRound({ audioRef, onDone, round: { lines, speed } }: Bui
       return
     }
     const next = lines[index + 1]
+    save(next?.blockId ?? null)
     if (!next) {
       onDone()
       return

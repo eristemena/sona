@@ -23,7 +23,7 @@ export interface StudyDays {
   total: number
 }
 
-/** A round of "Build from meaning" that is not finished. */
+/** A round of an exercise that is not finished. */
 export interface WaitingRound {
   /** The line of now, from 1. */
   line: number
@@ -44,8 +44,10 @@ export interface HomeDashboardSnapshot {
   hasLinesToBuild: boolean
   /** At least one line for "Build from meaning". */
   hasMeaningsToBuild: boolean
-  /** A server from before Phase 21 does not send it. */
+  /** Of "Build from meaning". A server from before Phase 21 does not send it. */
   waitingRound?: WaitingRound | null
+  /** Of "Listen and build". A server from before Phase 22 does not send it. */
+  waitingListenRound?: WaitingRound | null
   /** Of the meanings. A server from before Phase 21 does not send it. */
   language?: MeaningLanguage
 }

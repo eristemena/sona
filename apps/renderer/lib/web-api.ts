@@ -183,6 +183,7 @@ export function createWebSonaApi(): WindowSona {
     listen: {
       getRound: (input) => call('listen/getRound', input),
       ensureClip: (input) => call('listen/ensureClip', input),
+      goTo: (input) => save('listen/goTo', input),
     },
     build: {
       getRound: (input) => call('build/getRound', input),

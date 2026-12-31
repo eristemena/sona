@@ -26,7 +26,7 @@ The product direction is intentionally narrow:
 
 **Practice**
 
-- **Today** has all practice of the day in one order: 1 Cards, 2 Lesson, 3 Exercises. A round of "Build from meaning" that you stopped goes on at the same line
+- **Today** has all practice of the day in one order: 1 Cards, 2 Lesson, 3 Exercises. A round of an exercise that you stopped goes on at the same line, also on another device
 - **Cards** with FSRS scheduling, in small rounds, each with its sentence and the voice
 - **Known words**: Sona can start with the basic words of your level, so you do not study them again
 

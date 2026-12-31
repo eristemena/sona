@@ -683,7 +683,7 @@ A list of the words with their marks can come here **(LATER)**.
 
 ### Listen and build
 
-The learner hears a line without its text, then puts its words in the order of the voice. A round has 5 lines. Nothing of it is saved: no score, no study day, no number of hints.
+The learner hears a line without its text, then puts its words in the order of the voice. A round has 5 lines. Nothing about how it went is saved: no score, no study day, no number of hints.
 
 **Main action:** the large button at the bottom. It is always the same button: "Play the line", "Check", "Next line", and "Finish" on the last line.
 
@@ -727,6 +727,8 @@ On a phone the texts are shorter, so that each fits on one row: "The first 2 wor
 **The end:** the same as in Review, with "Five lines done." and "Stop here, or hear some more." Then "5 more lines" (filled) and "Back to Today". The button says the real number. With no more lines, only "Back to Today" is there, and it is filled. The menus are back, with "Today" marked.
 
 **No line to use:** "No lines to build yet.", "Play a lesson first. Its lines come here." and "Back to Today".
+
+**The round waits for the learner** until "Finish", also on another device, as in [Build from meaning](#build-from-meaning). A line that was not there yet starts with "Play the line", also when some words were placed. A line that was there opens with its text and "Next line", and the voice says it when the browser allows it and its clip is there. There is one round for all languages of the meanings. A line that was changed or deleted leaves the round. The next round first takes other lines.
 
 ### Build from meaning
 
@@ -1097,7 +1099,7 @@ Sona could not do these before the redesign.
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
-| Listen and build | Home, its own page | Yes, on 27 December 2026. Nothing is saved |
+| Listen and build | Home, its own page | Yes, on 27 December 2026. Since Phase 22 the round waits until its end |
 | Build from meaning | Home, its own page | Yes, on 29 December 2026. Claude prepares each line once. How it went is not saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
 | Songs | Library, Add a lesson | Yes, on 27 December 2026. Each line stays one line |

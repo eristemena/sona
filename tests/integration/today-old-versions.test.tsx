@@ -35,6 +35,16 @@ it("a new page works with a server from before", async () => {
   expect(screen.queryByText("Words you saved last")).toBeNull();
 });
 
+it("a new page works with a server that knows only the round of Build from meaning", async () => {
+  await openApp("/", {
+    change: {
+      "shell/getHomeDashboard": () => ({ ...(oldServer["shell/getHomeDashboard"]() as object), waitingRound: { line: 3, lineCount: 5 } }),
+    },
+  });
+  expect(await screen.findByRole("button", { name: "Continue", description: "Build from meaning line 3 of 5" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Start", description: "Listen and build" })).toBeVisible();
+});
+
 it("the address /review still works, also without a card", async () => {
   await openApp("/review", { cards: 0 });
   expect(await screen.findByRole("heading", { name: "No words to review now." })).toBeVisible();

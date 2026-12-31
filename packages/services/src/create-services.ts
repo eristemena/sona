@@ -5,6 +5,7 @@ import { SqliteBuildLineRepository } from "@sona/data/sqlite/build-line-reposito
 import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-repository";
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
 import { SqliteExerciseRoundRepository } from "@sona/data/sqlite/exercise-round-repository";
+import { SqliteListenRoundRepository } from "@sona/data/sqlite/listen-round-repository";
 import { SqliteLineBreakdownRepository } from "@sona/data/sqlite/line-breakdown-repository";
 import { SqliteLineExerciseRepository } from "@sona/data/sqlite/line-exercise-repository";
 import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
@@ -93,6 +94,7 @@ export function createServices({
   });
   const buildLineService = new BuildLineService({
     repository: new SqliteBuildLineRepository(database),
+    rounds: new SqliteListenRoundRepository(database),
     contentRepository,
     clips,
     getSpeed,
@@ -174,6 +176,7 @@ export function createServices({
       hasLinesToBuild: () => buildLineService.hasLines(),
       hasMeaningsToBuild: (asked) => exerciseService.hasLines(asked),
       findWaitingRound: (asked) => exerciseService.findWaitingRound(asked),
+      findWaitingListenRound: () => buildLineService.findWaitingRound(),
     }),
     knownWordOnboardingService: new KnownWordOnboardingService({
       repository: contentRepository,

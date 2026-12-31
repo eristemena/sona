@@ -56,6 +56,7 @@ const days = (last: string | null, ...thisMonth: string[]) => ({
 });
 
 const WAITS = { waitingRound: { line: 3, lineCount: 5 }, language: "id" } as const;
+const LISTEN_WAITS = { waitingListenRound: { line: 2, lineCount: 4 }, language: "id" } as const;
 const LINES = { hasLinesToBuild: true, hasMeaningsToBuild: true };
 
 describe("Today with cards", () => {
@@ -315,6 +316,25 @@ describe("the exercises", () => {
       "done", "done", "now", "later", "later",
     ]);
     expect(exercise("Listen and build").getByRole("button", { name: "Start" })).toBeVisible();
+    expect(filled()).toHaveLength(1);
+  });
+
+  it.each([[true], [false]])("the same for Listen and build (%s)", async (hasLinesToBuild) => {
+    await openToday(2, { ...LISTEN_WAITS, hasLinesToBuild, hasMeaningsToBuild: true });
+    const listen = exercise("Listen and build");
+    expect(listen.getByRole("button", { name: "Continue" })).toHaveAccessibleDescription("Listen and build line 2 of 4");
+    expect(listen.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(listen.queryByText(/first\. Its lines/)).toBeNull();
+    expect(listen.getByText("line 2 of 4").querySelectorAll("i")).toHaveLength(4);
+    expect(exercise("Build from meaning").getByRole("button", { name: "Start" })).toBeVisible();
+    expect(filled()).toHaveLength(1);
+  });
+
+  it("both can wait, each with its own line", async () => {
+    await openToday(2, { ...WAITS, ...LISTEN_WAITS, ...LINES });
+    expect(exercise("Listen and build").getByText("line 2 of 4")).toBeVisible();
+    expect(exercise("Build from meaning").getByText("line 3 of 5")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(filled()).toHaveLength(1);
   });
 });

@@ -34,6 +34,8 @@ interface DailyReviewServiceOptions {
   hasMeaningsToBuild?: (language: AskedLanguage | undefined) => boolean
   /** The round of "Build from meaning" that is not finished. */
   findWaitingRound?: (language: AskedLanguage | undefined) => WaitingRound | null
+  /** The round of "Listen and build" that is not finished. */
+  findWaitingListenRound?: () => WaitingRound | null
 }
 
 const DEFAULT_QUEUE_LIMIT = 50
@@ -98,6 +100,7 @@ export class DailyReviewService {
       hasLinesToBuild: this.options.hasLinesToBuild?.() ?? false,
       hasMeaningsToBuild: this.options.hasMeaningsToBuild?.(asked) ?? false,
       waitingRound: this.options.findWaitingRound?.(asked) ?? null,
+      waitingListenRound: this.options.findWaitingListenRound?.() ?? null,
       language,
     }
   }

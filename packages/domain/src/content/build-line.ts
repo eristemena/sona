@@ -25,8 +25,11 @@ export interface BuildLine<Clip = PlayableReadingAudioAsset> {
   korean: string
   /** The saved one in the language of the round, or null. */
   translation: string | null
-  /** In the speed of the round. The `tokenIndex` of a time is the number of the word in `splitWords`. */
-  clip: Clip
+  /**
+   * In the speed of the round. The `tokenIndex` of a time is the number of the word in `splitWords`. Null when a line of a
+   * round that waited has none now. A tap on Play makes it.
+   */
+  clip: Clip | null
 }
 
 export interface BuildRound<Clip = PlayableReadingAudioAsset> {
@@ -36,6 +39,21 @@ export interface BuildRound<Clip = PlayableReadingAudioAsset> {
   lines: BuildLine<Clip>[]
   /** How many lines another round would have. */
   more: number
+  /** Null when there is no line. A server from before Phase 22 does not send this and the next two, and saves no round. */
+  id?: string | null
+  /** The number of the line where the learner is. */
+  place?: number
+  /** The learner saw this line before. */
+  isShown?: boolean
+}
+
+/** Where the learner is now. */
+export interface BuildStep {
+  round: string
+  /** Null: the round is over. */
+  line: string | null
+  /** The learner sees the line itself. */
+  isShown: boolean
 }
 
 export interface BuildRoundInput {

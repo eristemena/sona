@@ -300,12 +300,18 @@ function ExercisesSheet({
   onListen,
   snapshot,
 }: Pick<TodayActions, 'onBuild' | 'onListen'> & { snapshot: HomeDashboardSnapshot }) {
-  const { hasLinesToBuild, hasMeaningsToBuild, language, waitingRound = null } = snapshot
+  const { hasLinesToBuild, hasMeaningsToBuild, language, waitingListenRound = null, waitingRound = null } = snapshot
 
   return (
     <Sheet className="max-tablet:pb-3.5" number={3} title="Exercises">
       <div className="order-1 mt-2 grid w-full tablet:mt-3.5 tablet:gap-7 tablet:max-desktop:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] desktop:mt-[26px] desktop:flex desktop:flex-1 desktop:flex-col desktop:justify-between desktop:gap-2.5">
-        <Exercise hasLines={hasLinesToBuild} language={language} onStart={onListen} texts={LISTEN_AND_BUILD} />
+        <Exercise
+          hasLines={hasLinesToBuild}
+          language={language}
+          onStart={onListen}
+          texts={LISTEN_AND_BUILD}
+          waitingRound={waitingListenRound}
+        />
         <i className="block bg-(--gridlo) max-tablet:my-2.5 max-tablet:h-px desktop:h-px" />
         <Exercise
           hasLines={hasMeaningsToBuild}
