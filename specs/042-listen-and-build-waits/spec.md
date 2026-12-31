@@ -1,6 +1,6 @@
 # Feature Specification: Listen and Build Waits
 
-**Created**: 2026-12-31 | **Status**: Accepted on 2026-12-31, with the advice for A to C ("Yes, start the code"). Not live yet
+**Created**: 2026-12-31 | **Status**: Live since 2027-01-01, tested by the owner. Accepted on 2026-12-31, with the advice for A to C
 
 **Input**: Phase 22. The owner wrote on 2026-12-31, after the test of Phase 21: "ok works, but i just realize Listen and build is not continuable? maybe this for the next improvement, we should treat it similar to Build from meaning".
 

@@ -46,9 +46,9 @@ All lines in tests are invented, with a pretend Claude and a pretend voice. Noth
 - [x] T019 By hand once: come back to a line before and after "Check", with a refresh and with "Continue"
 - [x] T020 `DESIGN.md` and `README.md`. The constitution check again
 - [x] T021 Pictures to the owner
-- [ ] T022 **[YES]** Commit. Search it, then push. `0 0`
-- [ ] T023 **[YES]** Deploy, with the migration. Look at the load of the Mac first
-- [ ] T024 The live release, and the page answers. Only numbers, no live texts
-- [ ] T025 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T026 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T027 The hand-over note `phase-22-listen-waits.md` in the shared folder. The vault is the work of the builder session
+- [x] T022 **[YES]** Commit. Search it, then push. `0 0`
+- [x] T023 **[YES]** Deploy, with the migration. Look at the load of the Mac first *Live since 2027-01-01*
+- [x] T024 The live release, and the page answers. Only numbers, no live texts
+- [x] T025 The owner's test, see the spec. In the same question: the last docs commit *"Works, commit docs", on 2027-01-01*
+- [x] T026 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T027 The hand-over note `phase-22-listen-waits.md` in the shared folder. The vault is the work of the builder session
