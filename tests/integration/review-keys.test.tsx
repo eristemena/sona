@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { setupUser } from "../setup/taps.js";
 
 let review: ReturnType<typeof reviewAnswers>;
-let user: ReturnType<typeof userEvent.setup>;
+let user: ReturnType<typeof setupUser>;
 
 beforeEach(async () => {
   review = reviewAnswers([
@@ -18,7 +18,7 @@ beforeEach(async () => {
     reviewCard("c3", "집", "house"),
   ]);
   pretendServer(review.answers);
-  user = userEvent.setup();
+  user = setupUser();
   render(<ReviewScreen {...reviewCalls()} />);
   await screen.findByRole("heading", { name: "빵" });
 });

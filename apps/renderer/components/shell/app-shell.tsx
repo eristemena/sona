@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { addAddress, BUILD, go, libraryAddress, LISTEN, openLesson, REVIEW, TODAY, usePage, type Page } from '../../lib/address'
+import { addAddress, BUILD, go, leaveFor, libraryAddress, LISTEN, openLesson, REVIEW, TODAY, usePage, type Page } from '../../lib/address'
 import { refreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
 import { useTopColour } from '../../lib/use-top-colour'
@@ -67,14 +67,16 @@ export function AppShell() {
   useNewVersion(page)
   useTopColour(page?.name)
 
-  const addLesson = () => go(addAddress())
+  /** A round that is over is no place to come back to. */
+  const open = (next: string) => ((isReview || exercise) && !isInRound ? leaveFor(next) : go(next))
+  const stopRound = () => leaveFor(TODAY)
   const selectDestination = (destination: NavigationDestinationId) => {
     if (destination === 'dashboard' && page?.name === 'today') {
       // A card can be due again by now.
       refreshNumbers()
       mainRef.current!.scrollTop = 0
     } else {
-      go(ADDRESSES[destination])
+      open(ADDRESSES[destination])
     }
   }
 
@@ -139,21 +141,21 @@ export function AppShell() {
           {!ready || page === null ? (
             <div className="sheet after-a-moment h-[60vh]" />
           ) : exercise === 'listen' ? (
-            <ListenScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={() => go(TODAY)} />
+            <ListenScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
           ) : exercise === 'build' ? (
-            <BuildScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={() => go(TODAY)} />
+            <BuildScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
           ) : isReview ? (
             <ReviewScreen
               firstOpenCardId={openCardId}
-              onAddLesson={addLesson}
-              onMakeLesson={() => go(addAddress('cards'))}
-              onRead={openLesson}
+              onAddLesson={() => open(addAddress())}
+              onMakeLesson={() => open(addAddress('cards'))}
+              onRead={(id) => openLesson(id, { replace: true })}
               onRoundOpenChange={setIsRoundOpen}
-              onStop={() => go(TODAY)}
+              onStop={stopRound}
             />
           ) : activeDestination === 'dashboard' ? (
             <HomeDashboardScreen
-              onAddLesson={addLesson}
+              onAddLesson={() => go(addAddress())}
               onBuild={() => go(BUILD)}
               onListen={() => go(LISTEN)}
               onRead={openLesson}

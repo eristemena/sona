@@ -2,11 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { closeFormStep, openFormStep, useIsFormStep } from '../../lib/address'
 import { hasUnsavedText } from '../../lib/unsaved-text'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
 import { useReviewSession } from '../../lib/use-review-session'
+import { useSecondTap } from '../../lib/use-second-tap'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
@@ -47,7 +49,9 @@ export function ReviewScreen({
   const { cardsDone, cardsInRound, currentCard, dueCount, errorMessage, failure, isBusy, isEditing, isFlipped } =
     session
   const { audioRef, ...sound } = useReviewSentenceAudio(currentCard, isFlipped)
-  const [isAskingToLeave, setIsAskingToLeave] = useState(false)
+  /** What happens with new text after "Discard changes". */
+  const [discard, setDiscard] = useState<(() => void) | null>(null)
+  const isFormStep = useIsFormStep()
 
   const isRoundOpen = session.isLoading || currentCard !== null
   const canRate = isFlipped && !isEditing && !isBusy
@@ -63,10 +67,36 @@ export function ReviewScreen({
     onRate: canRate ? (rating) => void session.submitRating(rating) : null,
   })
 
+  const { stopEditing } = session
+  useLayoutEffect(() => {
+    if (isEditing && !isFormStep) {
+      // Back in the browser, or a button of the form.
+      stopEditing()
+    } else if (!isEditing && isFormStep) {
+      // The card is saved, or the learner came here with Forward or a refresh.
+      closeFormStep()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, isFormStep])
+
+  function startEditing() {
+    setDiscard(null)
+    session.startEditing()
+    openFormStep()
+  }
+  /** Asks first when there is new text. */
+  const leaveForm = (leave: () => void) => (hasUnsavedText() ? setDiscard(() => leave) : leave())
+  const closeForm = () =>
+    leaveForm(() => {
+      setDiscard(null)
+      closeFormStep()
+    })
+
   // The keys work at once, and space never presses a button of the card before.
   const answerRef = useRef<HTMLParagraphElement | null>(null)
   const revealRef = useRef<HTMLButtonElement | null>(null)
   const currentCardId = currentCard?.front.id
+  useSecondTap(`${currentCardId} ${isFlipped} ${isEditing}`)
   useEffect(() => {
     if (currentCardId && !isEditing) {
       ;(isFlipped ? answerRef : revealRef).current?.focus({ preventScroll: true })
@@ -122,7 +152,7 @@ export function ReviewScreen({
 
   const editButton =
     currentCard && isFlipped ? (
-      <Button className="font-medium tablet:text-(--soft)" disabled={isBusy || isEditing} onClick={session.startEditing} variant="plain">
+      <Button className="font-medium tablet:text-(--soft)" disabled={isBusy || isEditing} onClick={startEditing} variant="plain">
         Edit card
       </Button>
     ) : null
@@ -151,8 +181,8 @@ export function ReviewScreen({
         cardsDone={cardsDone}
         cardsInRound={cardsInRound}
         isEditing={isEditing}
-        onCancelEdit={session.stopEditing}
-        onStop={() => (hasUnsavedText() ? setIsAskingToLeave(true) : onStop())}
+        onCancelEdit={closeForm}
+        onStop={() => leaveForm(onStop)}
       />
 
       {currentCard ? (
@@ -177,14 +207,14 @@ export function ReviewScreen({
                           ) : null
                         }
                         isSaving={session.isSavingDetails}
-                        onCancel={session.stopEditing}
+                        onCancel={closeForm}
                         onSave={session.saveCardDetails}
                       />
                     ) : null
                   }
                   isBusy={isBusy}
                   isOtherLanguage={session.isOtherLanguage}
-                  onEdit={session.startEditing}
+                  onEdit={startEditing}
                   sound={sound}
                 />
               ) : (
@@ -230,9 +260,10 @@ export function ReviewScreen({
 
       <Question
         noLabel="Keep editing"
-        onNo={() => setIsAskingToLeave(false)}
-        onYes={onStop}
-        open={isAskingToLeave}
+        onNo={() => setDiscard(null)}
+        onYes={() => discard?.()}
+        // While it asks, the card can be saved.
+        open={discard !== null && isEditing}
         title="Leave without saving?"
         yesLabel="Discard changes"
       >

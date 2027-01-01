@@ -86,6 +86,13 @@ export function readPage(address: string): Page {
 let address = TODAY
 /** Counts the steps in the history of this tab, also after a refresh. */
 let step = 0
+/** The address one step back. Not known for a page that was opened by its address, also after a login. */
+let before: string | null = null
+/** This step is only the open form of the page, with the same address. */
+let isForm = false
+let isGoingBack = false
+/** Out of a round, there can be two steps back. */
+let leavingFor: string | null = null
 /** So many steps away, after Back or Forward in the browser with text that is not saved. */
 let askedSteps: number | null = null
 let mayLoseText = false
@@ -95,13 +102,21 @@ const readAddress = () => window.location.pathname + window.location.search
 const changed = () => listeners.forEach((listener) => listener())
 
 /** What Next.js keeps in the history stays there. Next.js leaves an entry with its own mark alone. */
-const entry = () => ({ ...(window.history.state as object | null), sonaStep: step })
+const entry = () => ({
+  ...(window.history.state as object | null),
+  sonaStep: step,
+  sonaBefore: before,
+  sonaForm: isForm,
+})
+type Entry = { sonaStep?: number; sonaBefore?: string | null; sonaForm?: boolean } | null
 
 function arrive(event: PopStateEvent) {
   // Next.js knows only one page and would load it again.
   event.stopImmediatePropagation()
 
-  const nextStep = (event.state as { sonaStep?: number } | null)?.sonaStep ?? step + 1
+  isGoingBack = false
+  const state = event.state as Entry
+  const nextStep = state?.sonaStep ?? step + 1
   const next = readAddress()
   if (nextStep === step) {
     // The way back after the question.
@@ -109,7 +124,7 @@ function arrive(event: PopStateEvent) {
   }
 
   const [from, to] = [readPage(address), readPage(next)]
-  const isSameForm = from.name === to.name && ('key' in from ? from.key : null) === ('key' in to ? to.key : null)
+  const isSameForm = !isForm && from.name === to.name && ('key' in from ? from.key : null) === ('key' in to ? to.key : null)
   if (!mayLoseText && !isSameForm && hasTextToLose()) {
     askedSteps = nextStep - step
     window.history.go(-askedSteps)
@@ -118,14 +133,27 @@ function arrive(event: PopStateEvent) {
     mayLoseText = false
     address = next
     step = nextStep
+    before = state?.sonaBefore ?? null
+    isForm = state?.sonaForm ?? false
     window.history.replaceState(entry(), '')
+
+    const goal = leavingFor
+    leavingFor = null
+    if (goal !== null && goal !== address) {
+      // That was only the way out of the form.
+      leaveFor(goal)
+      return
+    }
   }
   changed()
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   address = readAddress()
-  step = (window.history.state as { sonaStep?: number } | null)?.sonaStep ?? 0
+  const state = window.history.state as Entry
+  step = state?.sonaStep ?? 0
+  before = state?.sonaBefore ?? null
+  isForm = state?.sonaForm ?? false
   window.history.replaceState(entry(), '')
   // Before the listener of Next.js.
   window.addEventListener('popstate', arrive, true)
@@ -137,6 +165,10 @@ export function go(next: string, { replace = false } = {}) {
     return
   }
 
+  isForm = false
+  if (!replace) {
+    before = address
+  }
   address = next
   if (replace) {
     window.history.replaceState(entry(), '', next)
@@ -150,12 +182,51 @@ export function go(next: string, { replace = false } = {}) {
 /** One step back in the history. A page that was opened by its address has none, and then `instead` opens. */
 export function goBack(instead: string, { losesText = false } = {}) {
   if (step > 0) {
-    mayLoseText = losesText
-    window.history.back()
+    stepBack(losesText)
   } else {
     go(instead, { replace: true })
   }
 }
+
+/** Once, also after two quick taps. The browser answers later. */
+function stepBack(losesText: boolean) {
+  if (!isGoingBack) {
+    isGoingBack = true
+    mayLoseText = losesText
+    window.history.back()
+  }
+}
+
+/**
+ * Leaves a page that is over, such as a round. Back in the browser does not come here again, and a page is never there
+ * twice in a row. Text that is not saved is lost: the page asked already.
+ */
+export function leaveFor(next: string) {
+  if (isForm || before === next) {
+    leavingFor = next
+    stepBack(true)
+  } else {
+    go(next, { replace: true })
+  }
+}
+
+/** The form of a page is a step of its own, so Back in the browser closes only the form. */
+export function openFormStep() {
+  before = address
+  isForm = true
+  step += 1
+  window.history.pushState(entry(), '', address)
+  changed()
+}
+
+/** The text in it is lost: the page asked already, or it is saved. */
+export function closeFormStep() {
+  if (isForm) {
+    stepBack(true)
+  }
+}
+
+export const useIsFormStep = () => useSyncExternalStore(subscribe, () => isForm, () => false)
 
 /** The full ids of the lessons that were opened here, so nothing has to wait for the list. */
 const lessonIds = new Map<string, string>()

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { setupUser } from "../setup/taps.js";
 import { says } from "../setup/text.js";
 
 const UNREACHABLE = "Sona cannot reach the server. Check that it is running.";
@@ -22,14 +22,14 @@ function openReview(cards = [reviewCard("c1", "빵", "bread"), reviewCard("c2", 
   const review = reviewAnswers(cards);
   const server = pretendServer(review.answers);
   const good = { ...review.answers };
-  const user = userEvent.setup();
+  const user = setupUser();
   render(<ReviewScreen {...reviewCalls()} />);
   return { ...review, ...server, good, user };
 }
 
 const button = (name: RegExp) => screen.getByRole("button", { name });
 
-async function openAnswer(user: ReturnType<typeof userEvent.setup>, meaning = "bread") {
+async function openAnswer(user: ReturnType<typeof setupUser>, meaning = "bread") {
   await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
   await screen.findByText(meaning);
 }
@@ -99,7 +99,7 @@ it("a saved rating does not bring the card back when the next cards cannot be lo
 });
 
 describe("the card form", () => {
-  async function openForm(user: ReturnType<typeof userEvent.setup>) {
+  async function openForm(user: ReturnType<typeof setupUser>) {
     await openAnswer(user);
     await user.click(button(/edit card/i));
     const field = screen.getByLabelText("Meaning");
@@ -165,6 +165,7 @@ describe("the card form", () => {
       const { user } = await saveGoneCard();
       expect(find()).toBeEnabled();
       await user.click(find());
+      await user.click(button(/discard changes/i));
       expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
       expect(screen.queryByText("water")).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
@@ -178,12 +179,14 @@ describe("the card form", () => {
       await user.click(button(/save card/i));
       expect(await screen.findByText(UNREACHABLE)).toBeVisible();
       await user.click(button(/cancel/i));
+      await user.click(button(/discard changes/i));
       expect(await screen.findByRole("heading", { name: "물" })).toBeVisible();
     });
 
     it("ends the round when it was the last card", async () => {
       const { user } = await saveGoneCard([reviewCard("c1", "빵", "bread")]);
       await user.click(button(/cancel/i));
+      await user.click(button(/discard changes/i));
       expect(await screen.findByText("No words to review now.")).toBeVisible();
       expect(screen.queryByRole("heading", { name: "빵" })).toBeNull();
     });
@@ -196,6 +199,7 @@ describe("the card form", () => {
     await user.click(button(/save card/i));
     await screen.findByRole("alert");
     await user.click(button(/cancel/i));
+    await user.click(button(/discard changes/i));
     await settle();
     expect(screen.getByRole("heading", { name: "빵" })).toBeVisible();
     expect(screen.getByText("bread")).toBeVisible();
@@ -208,7 +212,8 @@ describe("the card form", () => {
 
     expect(button(/^Good/)).toBeDisabled();
     await user.click(button(/cancel/i));
-    expect(button(/^Good/)).toBeEnabled();
+    await user.click(button(/discard changes/i));
+    await waitFor(() => expect(button(/^Good/)).toBeEnabled());
   });
 });
 

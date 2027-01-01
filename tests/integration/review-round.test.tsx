@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ReviewScreen } from "../../apps/renderer/components/review/review-screen.js";
 import { endPretendServer, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { setupUser } from "../setup/taps.js";
 import { says } from "../setup/text.js";
 
 const WORDS = ["빵", "물", "집", "문", "책", "밥", "산", "강"];
@@ -21,7 +21,7 @@ async function openReview(count: number, roundSize = 5) {
   const review = reviewAnswers(WORDS.slice(0, count).map((_, index) => card(index)), roundSize);
   const server = pretendServer(review.answers);
   const calls = reviewCalls();
-  const user = userEvent.setup();
+  const user = setupUser();
   render(<ReviewScreen {...calls} />);
   if (count > 0) {
     await screen.findByRole("heading", { name: WORDS[0]! });
@@ -31,7 +31,7 @@ async function openReview(count: number, roundSize = 5) {
 
 const word = (name: string) => screen.findByRole("heading", { name });
 const place = () => screen.getByText(/^card \d+ of \d+$/).textContent;
-const click = async (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
+const click = async (user: ReturnType<typeof setupUser>, name: string | RegExp) =>
   user.click(await screen.findByRole("button", { name }));
 
 describe("a round", () => {

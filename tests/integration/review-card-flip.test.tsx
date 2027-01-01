@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
 import { reviewCalls } from '../setup/review-cards.js'
+import { setupUser } from '../setup/taps.js'
 
 const playMock = vi.fn().mockResolvedValue(undefined);
 const loadMock = vi.fn();
@@ -114,7 +114,7 @@ describe('review card flip', () => {
   })
 
   it('reveals the answer side only after the learner flips the current card', async () => {
-    const user = userEvent.setup()
+    const user = setupUser()
     const { ensureSentenceAudio, submitRating } = installReviewWindowSona();
 
     render(<ReviewScreen {...reviewCalls()} />)
@@ -152,7 +152,7 @@ describe('review card flip', () => {
   })
 
   it("says why there is no audio, and the card still works", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const reason = "The voice service has no key yet. You can still read the text.";
     installReviewWindowSona(reason);
 

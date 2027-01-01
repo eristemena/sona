@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
 import { reviewCalls } from '../setup/review-cards.js'
+import { setupUser } from '../setup/taps.js'
 
 function installReviewWindowSona() {
   window.sona = {
@@ -81,7 +81,7 @@ describe('review rating buttons layout', () => {
   })
 
   it('keeps the four recall ratings together, and shows them only with the answer', async () => {
-    const user = userEvent.setup()
+    const user = setupUser()
     installReviewWindowSona()
 
     render(<ReviewScreen {...reviewCalls()} />)
@@ -99,7 +99,7 @@ describe('review rating buttons layout', () => {
   })
 
   it('keeps the card open when the server stops, and does not say that nothing is due', async () => {
-    const user = userEvent.setup()
+    const user = setupUser()
     installReviewWindowSona()
     render(<ReviewScreen {...reviewCalls()} />)
 

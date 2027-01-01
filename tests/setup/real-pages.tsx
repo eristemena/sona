@@ -1,5 +1,4 @@
 import { cleanup, render } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { AppShell } from "../../apps/renderer/components/shell/app-shell.js";
@@ -9,6 +8,7 @@ import { openAddress } from "./address.js";
 import { pretendWindow } from "./library.js";
 import { pretendMedia } from "./media.js";
 import type { Meanings } from "./meanings.js";
+import { setupUser } from "./taps.js";
 
 /** The whole app in the page, with the real server behind it. Only Claude and the voice are made up. */
 export async function openPages(server: Meanings, address: string, { isPhone = false } = {}) {
@@ -28,7 +28,7 @@ export async function openPages(server: Meanings, address: string, { isPhone = f
   pretendMedia();
   window.sona = createWebSonaApi();
   openAddress(address);
-  const user = userEvent.setup({ advanceTimers: (ms) => void (vi.isFakeTimers() && vi.advanceTimersByTime(ms)) });
+  const user = setupUser({ advanceTimers: (ms) => void (vi.isFakeTimers() && vi.advanceTimersByTime(ms)) });
   const page = render(
     <ThemeProvider>
       <AppShell />

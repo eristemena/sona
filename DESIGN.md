@@ -655,6 +655,7 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 
 - Header: "Stop for now", one square for each card in this round, "card 2 of 5", and "I know this word". The back also has "Edit card".
 - "Stop for now" keeps all ratings that are already given.
+- **A double tap does only the first action.** After the card, its side or the round changes, or Edit card opens or closes, a second tap at the same place (less than 100 px away) does nothing for 0.7 seconds, whatever is there now: a rating, a button of the end page, or the menu. Nothing turns grey or moves. Another place and the keys work at once.
 - After a rating, the next card opens. At the bottom of its sheet, small text in `--soft` says when the last card comes back: "빵 comes back in 3 days.". For 1 day: "빵 comes back tomorrow." For less than 1 day: "빵 comes back soon." Never "in 0 days". It stays until the next card is rated.
 - After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
@@ -665,7 +666,7 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.
 - **A card without the [chosen language](#settings)** shows all its texts in the other one, and "Still in English" or "Still in Indonesian" in `--soft` under the meaning, or under the kind of the word. One sign for the whole card, in the free space there. On a card without the kind of the word, nothing moves from 641 px, and on a phone the sentence moves 4 px. The circle never touches it. The ratings work as normal. No button beside it: the cards are made in Settings.
 - Keys: space shows the meaning. 1, 2, 3, 4 rate the card. **(NEW)**
-- **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page. Below 1200 px the four ratings are hidden while the form is open, so "Save card" is not under them. Each field grows with its text: never cut the last line.
+- **Edit card** opens the form in the place of the explanation: Meaning, Pattern, Explanation. The ratings are disabled until "Save card" or "Cancel". On a phone it is its own page. Back in the browser closes only the form, and the round stays open. With new text, "Cancel", the arrow and "Stop for now" ask first: "Leave without saving?", with "Keep editing" and "Discard changes". Below 1200 px the four ratings are hidden while the form is open, so "Save card" is not under them. Each field grows with its text: never cut the last line.
 - The form changes only the language that the card shows. 16 px above "Save card" it says in `--soft`: "Only the Indonesian text changes." or "Only the English text changes."
 - A card without a meaning says "No meaning yet." in `--soft`, with "Edit card" beside it. Without a sentence, the space stays empty.
 - The sound button is always there. Without a clip it is at 45%, and the reason stands under the sentence.
@@ -964,6 +965,7 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 - A page or a lesson that does not exist: a title, one line why, and one main button to go on. "This page does not exist" has the menu
   and "Open Today". "This lesson is not in your Library" has the header of a lesson and "Open the Library".
 - Back or Forward in the browser with text that is not saved: "Leave without saving?", with "Keep editing" and "Leave".
+- **A round that is over, or that you stopped, is no place to come back to.** From all three kinds of practice, "Stop for now", "Done for today" and "Back to Today" open Today, and Back does not open the round after it. From the end page, the next page takes the place of the round, so Back opens Today. A lesson that opens from a line of an open round is different: Back goes to that line.
 - **A text that says "reload the page" always has the button "Reload" below it**, and no "Try again". The app on a phone has no reload button of its own. The rule stands in the shared error message, so a new text gets the button too.
 - "Reload" never loses new text without a question. The browser asks: "Reload site? Changes you made may not be saved." An iPhone does not ask.
 - "Sona is not ready yet. Reload the page." and "That item was not found. Reload the page." use the same places.

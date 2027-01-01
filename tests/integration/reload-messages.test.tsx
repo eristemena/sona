@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
@@ -15,6 +14,7 @@ import { openLesson } from "../setup/lesson.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, loginEnded, pretendServer, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { setupUser } from "../setup/taps.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const CHANGED = "This lesson was changed in another tab. Copy your new text, then reload the page.";
@@ -76,7 +76,7 @@ describe("a message that says 'reload the page'", () => {
       expect(tryAgain()).toBeNull();
       expect(reloads()).toHaveLength(1);
       expect(version.loads).toBe(index);
-      await userEvent.click(reloads()[0]!);
+      await setupUser().click(reloads()[0]!);
       expect(version.loads).toBe(index + 1);
       cleanup();
     }
@@ -98,7 +98,7 @@ async function openPage(address: string, change: Record<string, (input: any) => 
   pretendWindow({ isPhone: false });
   openAddress(address);
   render(<ContentLibraryScreen />);
-  return { ...server, user: userEvent.setup() };
+  return { ...server, user: setupUser() };
 }
 
 describe("new text", () => {
@@ -148,7 +148,7 @@ describe("new text", () => {
     openAddress("/review");
     const { answers } = reviewAnswers([reviewCard("c1", "빵", "bread")]);
     const { version } = pretendServer({ ...answers, "review/updateCardDetails": () => loginEnded });
-    const user = userEvent.setup();
+    const user = setupUser();
     render(<ReviewScreen {...reviewCalls()} />);
     await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
     await user.click(await screen.findByRole("button", { name: /edit card/i }));
@@ -191,7 +191,7 @@ describe("something that is gone", () => {
     openAddress("/review");
     const review = reviewAnswers([reviewCard("c1", "빵", "bread"), reviewCard("c2", "물", "water")]);
     const server = pretendServer(review.answers);
-    const user = userEvent.setup();
+    const user = setupUser();
     render(<ReviewScreen {...reviewCalls()} />);
     await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
     await screen.findByText("bread");
@@ -211,7 +211,7 @@ describe("the language of the Korean parts", () => {
   it("the rating buttons keep their names, and the Korean half is Korean", async () => {
     const { answers } = reviewAnswers([reviewCard("c1", "빵", "bread")]);
     pretendServer(answers);
-    const user = userEvent.setup();
+    const user = setupUser();
     render(<ReviewScreen {...reviewCalls()} />);
     await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
     for (const [english, korean] of [["Again", "다시"], ["Hard", "어려움"], ["Good", "좋음"], ["Easy", "쉬움"]] as const) {

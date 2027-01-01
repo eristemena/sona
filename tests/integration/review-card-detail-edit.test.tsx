@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReviewScreen } from '../../apps/renderer/components/review/review-screen.js'
 import type { WindowSona } from '../../packages/domain/src/contracts/window-sona.js'
 import { reviewCalls } from '../setup/review-cards.js'
+import { setupUser } from '../setup/taps.js'
 
 function installReviewWindowSona() {
   let queueVersion = 0
@@ -113,7 +113,7 @@ describe('review card detail edit', () => {
   })
 
   it('lets the learner fill missing review-card details and refreshes the card after save', async () => {
-    const user = userEvent.setup()
+    const user = setupUser()
     const { updateCardDetails, getQueue } = installReviewWindowSona()
 
     render(<ReviewScreen {...reviewCalls()} />)

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
@@ -9,6 +8,7 @@ import { ReviewScreen } from "../../apps/renderer/components/review/review-scree
 import { openAddress } from "../setup/address.js";
 import { endPretendServer, loginEnded, pretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { setupUser } from "../setup/taps.js";
 
 const MESSAGE = "Your login ended. Copy your new text, then reload the page.";
 
@@ -69,7 +69,7 @@ function openLibrary() {
     "reading/saveReadingProgress": () => ({}),
     "reading/flushExposureLog": () => ({}),
   });
-  const user = userEvent.setup();
+  const user = setupUser();
   openAddress("/library");
   render(<ContentLibraryScreen />);
   return { ...server, user };
@@ -95,7 +95,7 @@ async function editCard() {
   openAddress("/review");
   const { answers } = reviewAnswers([reviewCard("c1", "빵", "안녕")]);
   const server = pretendServer(answers);
-  const user = userEvent.setup();
+  const user = setupUser();
   render(<ReviewScreen {...reviewCalls()} />);
   await user.click(await screen.findByRole("button", { name: /^Show the meaning/ }));
   await user.click(await screen.findByRole("button", { name: /edit card/i }));
@@ -136,7 +136,7 @@ for (const [name, open, save, here, after] of [
       expect(openedPages).toEqual([]);
 
       await leave();
-      if (name === "Edit lesson") {
+      if (name === "Edit lesson" || name === "Edit card") {
         expect(openedPages).toEqual([]);
         await user.click(screen.getByRole("button", { name: "Discard changes" }));
       }
