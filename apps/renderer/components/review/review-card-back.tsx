@@ -6,6 +6,7 @@ import type { ReviewQueueCard } from '@sona/domain/content'
 import { showSyllables } from '@sona/domain/content/latin-syllables'
 import { LANGUAGE_NAMES } from '@sona/domain/content/meaning-language'
 
+import { findCardMark } from '../../lib/card-mark'
 import { useFreeWidth } from '../../lib/use-free-width'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
@@ -87,7 +88,7 @@ export function ReviewCardBack({ answerRef, card, form, isBusy, isOtherLanguage,
         <div className="mt-6 tablet:mt-9" ref={widthRef}>
           {sentenceContext ? (
             <>
-              <TextSquares sentence={sentenceContext} width={width} word={card.front.surface} />
+              <TextSquares mark={findCardMark(card)} sentence={sentenceContext} width={width} />
               <div className="mt-3 flex items-start gap-1.5">
                 <SoundButton className="-ml-2.5" disabled={!sound.canPlay} onClick={() => void sound.play()} />
                 {sentenceTranslation ? (

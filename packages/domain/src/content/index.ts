@@ -24,6 +24,7 @@ export * from "./line-text.js";
 export * from "./meaning-language.js";
 export * from "./word-prompts.js";
 export * from "./word-type.js";
+export * from "./word-place.js";
 export * from "./card-kinds.js";
 export * from "./card-texts.js";
 export * from "./card-work.js";

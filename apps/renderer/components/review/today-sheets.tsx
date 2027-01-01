@@ -8,6 +8,7 @@ import { hasKorean } from '@sona/domain/content/korean-text'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 import type { ReviewQueueCard } from '@sona/domain/content/review-card'
 
+import { findCardMark } from '../../lib/card-mark'
 import { getPartName } from '../../lib/content-library-filters'
 import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
@@ -199,7 +200,7 @@ function CardSheet({
                 className="font-ko text-[20px] leading-[1.6] max-tablet:line-clamp-2 tablet:text-[24px] desktop:text-[22px]"
                 lang="ko"
               >
-                <SentenceWithWord sentence={sentenceContext} word={card.front.surface} />
+                <SentenceWithWord mark={findCardMark(card)} sentence={sentenceContext} />
               </p>
               <SentenceSoundText className="mt-2" sound={sound} />
             </div>

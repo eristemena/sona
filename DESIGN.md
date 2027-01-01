@@ -659,6 +659,7 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 - After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
+- **The red mark of the word** is at the same letters on Today (a red line) and on both sides of the card (the circle). It marks the word where it stands as a whole word, or else, from two syllables on, the start of a longer one: 우산 in 우산을. Then the same with its basic form. Only the first place has it. When the letters stand only inside another word, as 물 in 선물, there is no mark.
 - **Back:** the same word, the meaning in red pen, how to say it (with hyphens, as in the word note), the kind of the word, the sentence with its translation, and on the right the pattern and the lesson it came from.
 - **The kind of the word** is the same line as in the word note. It stands under the meaning and the Latin letters, 8 px below them, on a phone 4 px. It is in the language of the card's texts. An older card gets it with one tap in [Settings](#settings). Until then it has no line, and looks as before.
 - The four rating buttons stand in the same place as "Show the meaning", 122 px high. Nothing moves when the answer opens.

@@ -94,6 +94,13 @@ describe("a card whose line was cut, joined or corrected", () => {
     expect(lineOf(cardId)).toBe("우산이 없어요");
   });
 
+  it("goes only to a line where its mark has a place", async () => {
+    const { blockIds, id } = open("하나", "선물로 물 주세요", "둘");
+    const cardId = await addCard(blockIds[1]!, "물");
+    await save(id, ["하나", "선물 주세요", "이제 물 주세요", "둘"]);
+    expect(lineOf(cardId)).toBe("이제 물 주세요");
+  });
+
   it("a waiting card and a known one go along too", async () => {
     const { blockIds, id } = open(LONG);
     const waits = await addCard(blockIds[0]!, "우산을");

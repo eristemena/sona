@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { hasKorean } from '@sona/domain/content/korean-text'
+import type { WordPlace } from '@sona/domain/content/word-place'
 
 import { copySentences } from '../../lib/copy-sentences'
 import { fitSquares, splitRow, squaresIn, squareStyle, type Square } from '../../lib/text-squares'
@@ -12,12 +13,12 @@ interface TextSquaresProps {
   sentence: string
   /** The free width, from `useFreeWidth`. */
   width: number
-  /** It gets a circle with the red pen. */
-  word?: string
+  /** This word gets a circle with the red pen. */
+  mark?: WordPlace | null
 }
 
 /** A sentence on Korean writing paper. */
-export function TextSquares({ className, sentence, width, word }: TextSquaresProps) {
+export function TextSquares({ className, mark, sentence, width }: TextSquaresProps) {
   const { rows, size } = useMemo(() => fitSquares(sentence, width), [sentence, width])
 
   if (!hasKorean(sentence)) {
@@ -25,7 +26,6 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
   }
 
   const columns = squaresIn(rows[0] ?? [])
-  const wordStart = word ? sentence.indexOf(word) : -1
   const gap = size < 41 ? 8 : 11
 
   return (
@@ -39,7 +39,7 @@ export function TextSquares({ className, sentence, width, word }: TextSquaresPro
       <span className="sr-only select-none">{sentence}</span>
       <span aria-hidden="true">
         {rows.map((row, rowIndex) =>
-          splitRow(row, wordStart, wordStart === -1 ? -1 : wordStart + word!.length).map(
+          splitRow(row, mark?.start ?? -1, mark?.end ?? -1).map(
             ({ isMarked, squares }, partIndex) =>
               isMarked ? (
                 <span

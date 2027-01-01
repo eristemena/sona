@@ -2,6 +2,7 @@
 
 import type { ReviewQueueCard } from '@sona/domain/content'
 
+import { findCardMark } from '../../lib/card-mark'
 import { useFreeWidth } from '../../lib/use-free-width'
 import { KoreanText } from '../ui/korean-text'
 import { PracticeSquares } from '../ui/practice-squares'
@@ -29,7 +30,7 @@ export function ReviewCardFront({ card, sound }: { card: ReviewQueueCard; sound:
         {sentenceContext ? (
           <>
             <div className="relative flex flex-col items-center">
-              <TextSquares sentence={sentenceContext} width={width} word={card.front.surface} />
+              <TextSquares mark={findCardMark(card)} sentence={sentenceContext} width={width} />
               <SoundButton
                 className="mt-1 tablet:absolute tablet:right-full tablet:top-1/2 tablet:mr-4 tablet:mt-0 tablet:-translate-y-1/2"
                 disabled={!sound.canPlay}

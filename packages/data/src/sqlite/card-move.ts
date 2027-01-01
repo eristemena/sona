@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 
 import { letterPairs, type LineKind } from "@sona/domain/content/edited-lines";
 import { cleanLine } from "@sona/domain/content/song-lines";
+import { findWordPlace } from "@sona/domain/content/word-place";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
 
 import { hashSentenceContext } from "../sentence-hash.js";
@@ -87,7 +88,7 @@ export class CardMove {
     for (const lines of [this.place.get(old.id) ?? [], this.lines]) {
       // The basic form counts only when no line has the word as it stands on the card.
       for (const word of [card.surface, card.canonical_form]) {
-        const withWord = lines.filter((line) => findWord(this.wordsOf(line), word) !== null);
+        const withWord = lines.filter((line) => findWordPlace(line.korean, [word]) !== null);
         if (withWord.length > 0) {
           const likeness = withWord.map((line) => compareLetters(pairs, letterPairs(line.korean)));
           return withWord[likeness.indexOf(Math.max(...likeness))]!;
@@ -171,10 +172,7 @@ function findPlaces(before: SavedLine[], lines: EditedLine[]): Map<string, Edite
   return places;
 }
 
-/**
- * The word as it stands in the line, or null. 우산 is in 우산을 too. One syllable must be the whole word, because one such
- * as 이 starts many words.
- */
+/** The whole word as it stands in the line, as a red word of a lesson needs it, or null. The rule is the one of `findWordPlace`. */
 function findWord(words: string[], word: string): string | null {
   const wanted = word.normalize("NFC");
   const same = words.find((one) => one.normalize("NFC") === wanted);

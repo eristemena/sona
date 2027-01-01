@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TextSquares } from "../../apps/renderer/components/ui/text-squares";
+import { findWordPlace } from "../../packages/domain/src/content/word-place.js";
 import { localJsSegmenter } from "../../packages/domain/src/tokenizer/local-js-segmenter.js";
 import { endAway } from "../setup/away.js";
 import { openLesson } from "../setup/lesson";
@@ -80,7 +81,7 @@ describe("an English word in the squares of a lesson", () => {
 });
 
 it("review and Today have the same box, with one circle and a normal copy", () => {
-  render(<TextSquares sentence={LINE} width={900} word="coffee를" />);
+  render(<TextSquares mark={findWordPlace(LINE, ["coffee를"])} sentence={LINE} width={900} />);
   const circled = box().parentElement!;
   expect(circled).toHaveTextContent("coffee를");
   expect(circled.querySelectorAll("svg")).toHaveLength(1);
