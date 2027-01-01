@@ -1,6 +1,6 @@
 # Feature Specification: The Right Place of the Red Mark
 
-**Created**: 2027-01-01 | **Status**: The owner said yes to the spec on 2027-01-01, with the advice for A, B and C. Built, not live yet
+**Created**: 2027-01-01 | **Status**: Live since 2027-01-01, tested by the owner. The owner said yes to the spec on 2027-01-01, with the advice for A, B and C
 
 **Input**: two faults that were found in the code in Phase 23. The owner said on 2027-01-01: "Yes, ask builder to fix the red marks". A small fix without a
 phase number, so there is only this file.
@@ -104,4 +104,4 @@ Only invented lines.
 - **Edge at 390, 768 and 1440 px, light and dark, on a test server with three invented cards**: 물 beside 선물, 우산을 in a line with 우산이, and 비가 와요. Today, the front
   and the back have the mark at the same letters. 비가 와요 over two rows has a circle in each row. Nothing is wider than the page.
 - One old test gave the word to the squares. It now gives the place.
-- Not checked: the live site and the phone of the owner.
+- **The owner, on the live site on 2027-01-01**: "All good".
