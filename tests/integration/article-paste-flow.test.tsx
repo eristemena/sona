@@ -130,13 +130,13 @@ describe('article paste flow', () => {
     await user.click(screen.getByRole('button', { name: 'Save the text' }))
 
     expect(await screen.findByRole('heading', { name: '서울 시장 산책' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Back to library' }))
+    await user.click(screen.getByRole('link', { name: 'Back to Library' }))
 
     await user.click(await screen.findByRole('button', { name: 'Articles' }))
 
     const results = screen.getByRole('region', { name: 'Lessons' })
     await waitFor(() => {
-      expect(within(results).getByRole('button', { name: 'Open 서울 시장 산책' })).toBeInTheDocument()
+      expect(within(results).getByRole('link', { name: 'Open 서울 시장 산책' })).toBeInTheDocument()
     })
 
     await user.click(screen.getByRole('button', { name: 'Add a lesson' }))

@@ -8,6 +8,7 @@ import { FIVE, lineToBuild, openBuild, roundToBuild, UMBRELLA } from "../setup/b
 import { BOUGHT, createExerciseServer } from "../setup/exercise-server.js";
 import { endPretendServer } from "../setup/pretend-server.js";
 import { closePages, openPages } from "../setup/real-pages.js";
+import { roleOf } from "../setup/links.js";
 
 const AGAIN = /^Build this line again/;
 const main = () => document.querySelector<HTMLButtonElement>("[data-part=main]")!;
@@ -36,7 +37,7 @@ describe("a round in the whole app, with the real server", () => {
     return { load, page: await load(), meanings: lines.map((line: { meaning: string }) => line.meaning) };
   }
   type Page = Awaited<ReturnType<typeof openPages>>;
-  const press = (page: Page, name: RegExp | string) => page.user.click(screen.getByRole("button", { name }));
+  const press = (page: Page, name: RegExp | string) => page.user.click(screen.getByRole(roleOf(name), { name }));
   /** Half a second after the line came, "Next line" works. */
   const goOn = async (page: Page) => {
     await new Promise((resolve) => setTimeout(resolve, 520));

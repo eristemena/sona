@@ -83,6 +83,23 @@ export function readPage(address: string): Page {
       : unknown
 }
 
+/** The pages that a lesson can go back to. Each of them passes its own place on to the next pages. */
+const PLACES: Partial<Record<Page['name'], string>> = {
+  today: 'Today',
+  library: 'Library',
+  listen: 'Listen and build',
+  build: 'Build from meaning',
+}
+const placeName = (of: string) => PLACES[readPage(of).name]
+
+/** How the learner left the list of the Library. It stays in the history of this tab, and goes nowhere else. */
+export interface ListNote {
+  search: string
+  sort: string
+  /** The place in the list, in px. */
+  top: number
+}
+
 let address = TODAY
 /** Counts the steps in the history of this tab, also after a refresh. */
 let step = 0
@@ -90,6 +107,13 @@ let step = 0
 let before: string | null = null
 /** This step is only the open form of the page, with the same address. */
 let isForm = false
+/** The last place before this page, and its step. */
+let way: { address: string; step: number } | null = null
+let list: ListNote | null = null
+/** Counts the pages that were opened, also by Back. Another filter of the Library is not a new one. */
+let visit = 0
+/** The open page writes down what it has to remember. */
+let saveNow: (() => void) | null = null
 let isGoingBack = false
 /** Out of a round, there can be two steps back. */
 let leavingFor: string | null = null
@@ -107,8 +131,33 @@ const entry = () => ({
   sonaStep: step,
   sonaBefore: before,
   sonaForm: isForm,
+  // `at` is this step. A version of Sona from before these notes copies them to other steps, and there they are wrong.
+  sonaWay: way && { ...way, at: step },
+  sonaList: list && { ...list, at: step },
 })
-type Entry = { sonaStep?: number; sonaBefore?: string | null; sonaForm?: boolean } | null
+type Entry = {
+  sonaStep?: number
+  sonaBefore?: string | null
+  sonaForm?: boolean
+  sonaWay?: { address: string; step: number; at: number } | null
+  sonaList?: (ListNote & { at: number }) | null
+} | null
+
+function readEntry(state: Entry, ownStep: number) {
+  step = ownStep
+  before = state?.sonaBefore ?? null
+  isForm = state?.sonaForm ?? false
+  const [savedWay, savedList] = [state?.sonaWay, state?.sonaList]
+  way =
+    savedWay?.at === step && savedWay.step < step
+      ? { address: savedWay.address, step: savedWay.step }
+      : before !== null && !isForm && placeName(before)
+        ? { address: before, step: step - 1 }
+        : null
+  list = savedList?.at === step ? { search: savedList.search, sort: savedList.sort, top: savedList.top } : null
+  visit += 1
+  window.history.replaceState(entry(), '')
+}
 
 function arrive(event: PopStateEvent) {
   // Next.js knows only one page and would load it again.
@@ -132,10 +181,7 @@ function arrive(event: PopStateEvent) {
     askedSteps = null
     mayLoseText = false
     address = next
-    step = nextStep
-    before = state?.sonaBefore ?? null
-    isForm = state?.sonaForm ?? false
-    window.history.replaceState(entry(), '')
+    readEntry(state, nextStep)
 
     const goal = leavingFor
     leavingFor = null
@@ -151,13 +197,12 @@ function arrive(event: PopStateEvent) {
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   address = readAddress()
   const state = window.history.state as Entry
-  step = state?.sonaStep ?? 0
-  before = state?.sonaBefore ?? null
-  isForm = state?.sonaForm ?? false
-  window.history.replaceState(entry(), '')
+  readEntry(state, state?.sonaStep ?? 0)
   // Before the listener of Next.js.
   window.addEventListener('popstate', arrive, true)
 }
+
+const isLibrary = (of: string) => readPage(of).name === 'library'
 
 /** Opens a page. With `replace`, Back in the browser does not come here again. */
 export function go(next: string, { replace = false } = {}) {
@@ -165,9 +210,15 @@ export function go(next: string, { replace = false } = {}) {
     return
   }
 
+  saveNow?.()
   isForm = false
   if (!replace) {
     before = address
+    way = placeName(address) ? { address, step } : way
+  }
+  if (!(replace && isLibrary(address) && isLibrary(next))) {
+    list = null
+    visit += 1
   }
   address = next
   if (replace) {
@@ -182,31 +233,64 @@ export function go(next: string, { replace = false } = {}) {
 /** One step back in the history. A page that was opened by its address has none, and then `instead` opens. */
 export function goBack(instead: string, { losesText = false } = {}) {
   if (step > 0) {
-    stepBack(losesText)
+    stepBack({ losesText })
   } else {
     go(instead, { replace: true })
   }
 }
 
 /** Once, also after two quick taps. The browser answers later. */
-function stepBack(losesText: boolean) {
+function stepBack({ losesText = true, steps = 1 } = {}) {
   if (!isGoingBack) {
     isGoingBack = true
     mayLoseText = losesText
-    window.history.back()
+    window.history.go(-steps)
   }
 }
 
+/** Where the arrow of a page goes: the last place before it. Without one, it is the Library. */
+export const wayBack = () => {
+  const to = way?.address ?? libraryAddress()
+  return { address: to, name: placeName(to)! }
+}
+
+/** Goes there, as far back as it is. So Back in the browser does not open this page again. Text that is not saved is lost. */
+export function leavePage() {
+  if (way) {
+    stepBack({ steps: step - way.step })
+  } else {
+    go(libraryAddress(), { replace: true })
+  }
+}
+
+/** The Library that the learner came from, or a new one in the place of this page. */
+export const leaveForLibrary = () => (way && isLibrary(way.address) ? leavePage() : leaveFor(libraryAddress()))
+
+/** On a phone, the list of ways is the page before the form. */
+const isAfterWays = () => before === addAddress() && address !== before && readPage(address).name === 'add'
+
 /**
- * Leaves a page that is over, such as a round. Back in the browser does not come here again, and a page is never there
- * twice in a row. Text that is not saved is lost: the page asked already.
+ * Leaves a page that is over, such as a round or a form. Back in the browser does not come here again, and a page is
+ * never there twice in a row. Text that is not saved is lost: the page asked already.
  */
 export function leaveFor(next: string) {
-  if (isForm || before === next) {
+  const page = readPage(address)
+  const isPartOfPageBefore = isForm || isAfterWays() || (page.name === 'edit' && before === `/lessons/${page.key}`)
+  if (isPartOfPageBefore || before === next) {
     leavingFor = next
-    stepBack(true)
+    stepBack()
   } else {
     go(next, { replace: true })
+  }
+}
+
+/** From the end of a round. The round is over, and Today is always the page before the next one. */
+export function leaveRound(next: string) {
+  if (next !== TODAY && before !== TODAY) {
+    go(TODAY, { replace: true })
+    go(next)
+  } else {
+    leaveFor(next)
   }
 }
 
@@ -222,7 +306,7 @@ export function openFormStep() {
 /** The text in it is lost: the page asked already, or it is saved. */
 export function closeFormStep() {
   if (isForm) {
-    stepBack(true)
+    stepBack()
   }
 }
 
@@ -234,9 +318,10 @@ export const knownLessonId = (key: string) => lessonIds.get(key)
 
 export const lessonAddress = (id: string) => `/lessons/${lessonKey(id)}`
 
-export function openLesson(id: string, options?: { replace?: boolean }) {
+/** `open` is another way to leave the page of now. */
+export function openLesson(id: string, open: (next: string) => void = go) {
   lessonIds.set(lessonKey(id), id)
-  go(lessonAddress(id), options)
+  open(lessonAddress(id))
 }
 
 export const editLesson = (id: string) => go(`${lessonAddress(id)}/edit`)
@@ -252,6 +337,44 @@ const subscribe = (listener: () => void) => {
 export function usePage(): Page | null {
   const now = useSyncExternalStore<string | null>(subscribe, currentAddress, () => null)
   return useMemo(() => (now === null ? null : readPage(now)), [now])
+}
+
+/** The word and the address of the arrow, also after Back and Forward. */
+export function useWayBack() {
+  useSyncExternalStore(subscribe, () => wayBack().address, () => null)
+  return { ...wayBack(), isAfterWays: isAfterWays() }
+}
+
+/** Another number for each page that was opened. */
+export const useVisit = () => useSyncExternalStore(subscribe, () => visit, () => 0)
+
+export const rememberedList = () => list
+
+export function rememberList(note: ListNote) {
+  if (isLibrary(address)) {
+    list = note
+    window.history.replaceState(entry(), '')
+  }
+}
+
+/** `save` is called before the learner opens the next page. */
+export function onNextPage(save: () => void) {
+  saveNow = save
+  return () => {
+    saveNow = null
+  }
+}
+
+/** All lessons, without a search, from the top. Where that is open already, no step is added. */
+export function openFreshLibrary(open: (next: string) => void) {
+  if (address === libraryAddress()) {
+    list = null
+    visit += 1
+    window.history.replaceState(entry(), '')
+    changed()
+  } else {
+    open(libraryAddress())
+  }
 }
 
 /** Back or Forward waits for an answer, because a text is not saved. */

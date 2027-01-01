@@ -45,7 +45,7 @@ async function openToday(count: number, change: Partial<HomeDashboardSnapshot> =
 }
 
 const menu = () => within(screen.getByRole("navigation", { name: "Main menu" }));
-const menuItems = () => menu().getAllByRole("button").map(({ textContent }) => textContent);
+const menuItems = () => menu().getAllByRole("link").map(({ textContent }) => textContent);
 /** The three sheets, in their order. */
 const sheets = () => within(screen.getAllByRole("list")[0]!).getAllByRole("listitem");
 const sheet = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("li")!;
@@ -237,8 +237,8 @@ describe("Today without cards", () => {
   it("starts with a lesson, and offers the basic words of the level", async () => {
     const { answers, requests, user } = await openToday(0, { lesson: null, ...days(null) });
     answers["review/getKnownWordOnboardingStatus"] = () => ({ shouldOnboard: true, availableSeedPacks: [] });
-    await user.click(menu().getByRole("button", { name: "Settings" }));
-    await user.click(menu().getByRole("button", { name: "Today" }));
+    await user.click(menu().getByRole("link", { name: "Settings" }));
+    await user.click(menu().getByRole("link", { name: "Today" }));
 
     expect(await screen.findByText("Do you know some words already?")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "Welcome to Sona." })).toBeVisible();
@@ -359,7 +359,7 @@ it("the calendar shows today and the study days", async () => {
 });
 
 describe("Today in the menu", () => {
-  const today = () => menu().getByRole("button", { name: "Today" });
+  const today = () => menu().getByRole("link", { name: "Today" });
   const asks = (requests: Array<{ method: string }>, name: string) => requests.filter(({ method }) => method === name).length;
 
   it("asks the numbers again when Today is open, keeps the page until then, and goes to its top", async () => {
@@ -406,8 +406,8 @@ describe("Today in the menu", () => {
   it("the Library and Settings do not ask for the cards", async () => {
     const { requests, user } = await openToday(2);
     for (const name of ["Library", "Settings"]) {
-      await user.click(menu().getByRole("button", { name }));
-      expect(menu().getByRole("button", { name })).toHaveAttribute("aria-current", "page");
+      await user.click(menu().getByRole("link", { name }));
+      expect(menu().getByRole("link", { name })).toHaveAttribute("aria-current", "page");
       expect(menuItems()).toEqual(["Today", "Library", "Settings"]);
     }
     expect(asks(requests, "review/getQueue")).toBe(0);

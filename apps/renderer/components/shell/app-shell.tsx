@@ -4,7 +4,20 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { addAddress, BUILD, go, leaveFor, libraryAddress, LISTEN, openLesson, REVIEW, TODAY, usePage, type Page } from '../../lib/address'
+import {
+  addAddress,
+  BUILD,
+  go,
+  leaveFor,
+  leaveRound,
+  LISTEN,
+  openFreshLibrary,
+  openLesson,
+  REVIEW,
+  TODAY,
+  usePage,
+  type Page,
+} from '../../lib/address'
 import { refreshNumbers, useNewVersion, useReturn } from '../../lib/use-return'
 import { useShellBootstrap } from '../../lib/use-shell-bootstrap'
 import { useTopColour } from '../../lib/use-top-colour'
@@ -16,7 +29,7 @@ import { HomeDashboardScreen } from '../review/home-dashboard-screen'
 import { ReviewScreen } from '../review/review-screen'
 import { ThemeSettings } from '../settings/theme-settings'
 import { LeaveQuestion } from './leave-question'
-import { MainMenu } from './main-menu'
+import { ADDRESSES, MainMenu } from './main-menu'
 import { UnknownPage } from './unknown-page'
 
 /** The colour at the top of each page. In its own window on a phone, the strip above the page has the same one. */
@@ -42,12 +55,6 @@ const DESTINATIONS: Record<Page['name'], NavigationDestinationId | null> = {
   unknown: null,
 }
 
-const ADDRESSES: Record<NavigationDestinationId, string> = {
-  dashboard: TODAY,
-  library: libraryAddress(),
-  settings: '/settings',
-}
-
 export function AppShell() {
   const { ready } = useShellBootstrap()
   const page = usePage()
@@ -62,26 +69,34 @@ export function AppShell() {
   const isLesson = page?.name === 'lesson' || page?.name === 'edit'
   const isAdd = page?.name === 'add'
   const mainRef = useRef<HTMLElement | null>(null)
+  /** The page of now, and the one before it. */
+  const [[pageName, lastPageName], setPageNames] = useState([page?.name, undefined as Page['name'] | undefined])
+  if (page?.name !== pageName) {
+    setPageNames([page?.name, pageName])
+  }
 
   useReturn()
   useNewVersion(page)
   useTopColour(page?.name)
 
-  /** A round that is over is no place to come back to. */
-  const open = (next: string) => ((isReview || exercise) && !isInRound ? leaveFor(next) : go(next))
+  /** A round that is over is no place to come back to, and a wrong address neither. */
+  const open = (isReview || exercise) && !isInRound ? leaveRound : page?.name === 'unknown' ? leaveFor : go
   const stopRound = () => leaveFor(TODAY)
   const selectDestination = (destination: NavigationDestinationId) => {
     if (destination === 'dashboard' && page?.name === 'today') {
       // A card can be due again by now.
       refreshNumbers()
       mainRef.current!.scrollTop = 0
+    } else if (destination === 'library') {
+      openFreshLibrary(open)
     } else {
       open(ADDRESSES[destination])
     }
   }
 
   useEffect(() => {
-    if (mainRef.current) {
+    // The Library knows its own place.
+    if (mainRef.current && page?.name !== 'library') {
       mainRef.current.scrollTop = 0
     }
     if (page?.name !== 'review') {
@@ -141,24 +156,25 @@ export function AppShell() {
           {!ready || page === null ? (
             <div className="sheet after-a-moment h-[60vh]" />
           ) : exercise === 'listen' ? (
-            <ListenScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
+            <ListenScreen onRead={(id) => openLesson(id)} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
           ) : exercise === 'build' ? (
-            <BuildScreen onRead={openLesson} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
+            <BuildScreen onRead={(id) => openLesson(id)} onRoundOpenChange={setIsExerciseOpen} onStop={stopRound} />
           ) : isReview ? (
             <ReviewScreen
               firstOpenCardId={openCardId}
               onAddLesson={() => open(addAddress())}
               onMakeLesson={() => open(addAddress('cards'))}
-              onRead={(id) => openLesson(id, { replace: true })}
+              onRead={(id) => openLesson(id, leaveRound)}
               onRoundOpenChange={setIsRoundOpen}
               onStop={stopRound}
             />
           ) : activeDestination === 'dashboard' ? (
             <HomeDashboardScreen
+              isAfterLesson={lastPageName === 'lesson' || lastPageName === 'edit'}
               onAddLesson={() => go(addAddress())}
               onBuild={() => go(BUILD)}
               onListen={() => go(LISTEN)}
-              onRead={openLesson}
+              onRead={(id) => openLesson(id)}
               onShowMeaning={(cardId) => {
                 setOpenCardId(cardId)
                 go(REVIEW)

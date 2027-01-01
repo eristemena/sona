@@ -128,7 +128,7 @@ describe('reading fallback review continuity integration', () => {
   it('keeps playback moving while fallback lookup messaging and add-to-deck remain available together', async () => {
     const user = userEvent.setup()
     const { addToDeck } = installReadingWindowSona()
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByText('Fallback and review continuity')).toBeInTheDocument()
     const audio = container.querySelector('audio')

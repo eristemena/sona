@@ -150,7 +150,7 @@ describe("Make practice sentences", () => {
     expect(asked("content/generatePracticeSentences")).toHaveLength(1);
 
     // The lesson is saved anyway, so there is nothing to lose.
-    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await screen.findByText("Weekend at the market");
     const lesson = libraryLesson("added", "Coffee");
@@ -264,18 +264,18 @@ describe("Subtitle file", () => {
 describe("leaving", () => {
   it("without new text goes back at once", async () => {
     const { user } = await openPage();
-    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     expect(await screen.findByText("Weekend at the market")).toBeVisible();
   });
 
   it("with new text asks first", async () => {
     const { user } = await openPage();
     await user.type(topic(), "coffee");
-    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Keep writing" }));
     expect(topic()).toHaveValue("coffee");
-    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     await user.click(screen.getByRole("button", { name: "Leave" }));
     expect(await screen.findByText("Weekend at the market")).toBeVisible();
   });
@@ -290,7 +290,7 @@ describe("on a phone", () => {
     expect(screen.queryByRole("group", { name: "Ways to add a lesson" })).toBeNull();
     await user.type(topic(), "coffee");
 
-    await user.click(screen.getByRole("button", { name: "Add a lesson" }));
+    await user.click(screen.getByRole("link", { name: "Back to Add a lesson" }));
     expect(screen.getByRole("group", { name: "Ways to add a lesson" })).toBeVisible();
     await choose(/^Make practice sentences/);
     expect(topic()).toHaveValue("coffee");

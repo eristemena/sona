@@ -1,14 +1,16 @@
-import { Button } from './button'
+import { ButtonLink } from './page-link'
 
 /** The address is wrong, or what it opened is gone. */
 export function MissingPage({
-  button,
   children,
+  href,
+  link,
   onGo,
   title,
 }: {
-  button: string
   children: string
+  href: string
+  link: string
   onGo: () => void
   title: string
 }) {
@@ -16,9 +18,9 @@ export function MissingPage({
     <>
       <h1 className="title">{title}</h1>
       <p className="mt-4 text-[19px]">{children}</p>
-      <Button className="mt-7" onClick={onGo} variant="primary">
-        {button}
-      </Button>
+      <ButtonLink className="mt-7" href={href} onOpen={onGo} variant="primary">
+        {link}
+      </ButtonLink>
     </>
   )
 }

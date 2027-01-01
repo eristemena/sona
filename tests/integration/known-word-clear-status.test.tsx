@@ -150,7 +150,7 @@ describe('known word clear status', () => {
     const user = userEvent.setup()
     const { addToDeck, clearKnownWord, getWordStudyStatus } = installReadingWindowSona()
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
     expect(await screen.findByText('You know this word.')).toBeInTheDocument()

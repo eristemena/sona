@@ -39,7 +39,7 @@ describe("Korean inside English text", () => {
     pretendWindow({ isPhone: false });
     openAddress("/library");
     render(<ContentLibraryScreen />);
-    expect(korean(await screen.findByRole("button", { name: "Open Buying 빵" }))).toEqual(["빵"]);
+    expect(korean(await screen.findByRole("link", { name: "Open Buying 빵" }))).toEqual(["빵"]);
     expect(korean(screen.getByRole("button", { name: "More options for Buying 빵" }))).toEqual(["빵"]);
   });
 

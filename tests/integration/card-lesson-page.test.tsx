@@ -10,6 +10,7 @@ import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, Refusal } from "../setup/pretend-server.js";
 import { says } from "../setup/text.js";
+import { roleOf } from "../setup/links.js";
 
 const WORDS: CardWord[] = [
   { reviewCardId: "c1", word: "우산", meaning: "umbrella", lastRating: "again" },
@@ -69,7 +70,7 @@ async function open(address: string, { change = {}, isPhone = false, lessons = [
   };
 }
 
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const button = (name: string | RegExp) => screen.getByRole(roleOf(name), { name });
 const PAGE = "/library/add/cards";
 
 describe("From your cards", () => {
@@ -220,8 +221,8 @@ describe("the Library", () => {
   it("shows a lesson that was ready before the page changed", async () => {
     const { finish, user } = await open(PAGE, { state: { status: "making", startedAt: 1 } });
     finish({ status: "ready", contentItemId: MADE.id });
-    await user.click(button("Library"));
-    expect(await screen.findByRole("button", { name: "Open My words, 26 December" })).toBeVisible();
+    await user.click(button("Back to Library"));
+    expect(await screen.findByRole("link", { name: "Open My words, 26 December" })).toBeVisible();
   });
 
   it("says why it failed until Close is clicked", async () => {
@@ -258,7 +259,7 @@ describe("the Library", () => {
     expect(asked("content/startCardLesson")).toHaveLength(0);
 
     // The reason was read there, so the Library does not say it again.
-    await user.click(button("Library"));
+    await user.click(button("Back to Library"));
     await pass(20);
     expect(screen.queryByText(FAILED)).toBeNull();
   });

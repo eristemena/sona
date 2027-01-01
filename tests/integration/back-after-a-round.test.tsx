@@ -13,6 +13,7 @@ import { pretendMedia } from "../setup/media.js";
 import { endPretendServer, loginEnded, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
 import { setupUser } from "../setup/taps.js";
+import { roleOf } from "../setup/links.js";
 
 afterEach(() => {
   cleanup();
@@ -62,7 +63,7 @@ const back = async () => {
   await act(async () => window.history.back());
   await settle();
 };
-const press = async (user: User, name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
+const press = async (user: User, name: string | RegExp) => user.click(await screen.findByRole(roleOf(name), { name }));
 
 const ROUNDS = [
   ["/review", "Cards", async (user: User) => press(user, /^Show the meaning/)],

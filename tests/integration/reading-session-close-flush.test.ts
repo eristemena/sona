@@ -101,9 +101,8 @@ describe('reading session close flush integration', () => {
 
   it('buffers exposures during playback and flushes them once when the learner leaves the reading view', async () => {
     const user = userEvent.setup()
-    const onBack = vi.fn(() => unmount())
     const { flushExposureLog } = installReadingWindowSona()
-    const { container, unmount } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack }))
+    const { container, unmount } = render(createElement(ReadingView, { contentItemId: 'item-1' }))
 
     expect(await screen.findByRole('button', { name: '안녕하세요' })).toBeInTheDocument()
     const audio = container.querySelector('audio')
@@ -127,9 +126,8 @@ describe('reading session close flush integration', () => {
 
     expect(flushExposureLog).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Back to library' }))
-
-    expect(onBack).toHaveBeenCalledTimes(1)
+    // The shell takes the page away.
+    unmount()
     await waitFor(() => {
       expect(flushExposureLog).toHaveBeenCalledTimes(1)
     })
@@ -144,7 +142,7 @@ describe('reading session close flush integration', () => {
   it('saves the place and the exposures when the page is closed during playback', async () => {
     const user = userEvent.setup()
     const { flushExposureLog } = installReadingWindowSona()
-    const { container } = render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
+    const { container } = render(createElement(ReadingView, { contentItemId: 'item-1' }))
 
     await startPlayback(user)
     const audio = container.querySelector('audio')!
@@ -175,7 +173,7 @@ describe('reading session close flush integration', () => {
       ...snapshot,
       progress: { ...snapshot.progress, playbackState: 'playing' as const, currentTimeMs: 900 },
     }))
-    render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
+    render(createElement(ReadingView, { contentItemId: 'item-1' }))
 
     expect(await findPlay()).toBeInTheDocument()
     // Nothing is yellow before the voice plays again.

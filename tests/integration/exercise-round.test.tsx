@@ -18,7 +18,7 @@ const WAITING = "Claude prepares your lines.This takes about 20 seconds, once fo
 const NO_ANSWER = "Claude does not answer. Try again later.";
 const HELP = "These lines need Claude once. Listen and build still works.";
 const menu = () => screen.queryByRole("navigation", { name: "Main menu" });
-const isToday = () => within(menu()!).getByRole("button", { name: "Today" }).getAttribute("aria-current") === "page";
+const isToday = () => within(menu()!).getByRole("link", { name: "Today" }).getAttribute("aria-current") === "page";
 const rounds = (page: BuildPage) => page.asked("build/getRound").map(({ input }) => input);
 const ids = (cases = FIVE) => cases.map((one) => lineToBuild(one).id);
 async function finish(page: BuildPage, lines: number) {

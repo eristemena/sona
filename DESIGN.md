@@ -278,7 +278,18 @@ M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 
 **Top menu (desktop).** 68 px high, on the desk. Logo, Today, Library, Settings, and the date on the right. The current page is in `--ink` with a 3 px red line under it. No number stands in the menu. All practice starts on Today, so Today is also marked at the end of a round. The menu is not shown in Reading, Add a lesson, or during a round.
 
+A click on "Library" opens it fresh, also when it is open already: all lessons, no search, "Last read", at the top.
+
 **Bottom menu (phone).** 78 px high, on paper, three icons with names. The current one is red. Not shown in Reading, Add a lesson, or during a round. From its own icon, it is 98 px high.
+
+**The way back.** The arrow at the top left of a lesson, Edit lesson while it loads, and Add a lesson.
+
+- Its word is the name of the page it opens: "Today", "Library", "Build from meaning" or "Listen and build". That is the page the learner came from. Without one, for example in a new tab, it is "Library".
+- Back in the browser opens the same page as the arrow. A lesson or a form that was closed never opens again with Back.
+- On a phone a lesson has only the arrow, 44 × 44 px, with the icon 18 px from the edge. Add a lesson keeps its word, and a form says "Add a lesson" when the list of ways is the page before it.
+- A screen reader hears "Back to Today".
+
+**Links.** What opens a page is a link: the name of a lesson in the Library, the menu, the way back, "from ..." in the two exercises, and "Open Today" and "Open the Library" on a page that does not exist. Cmd + click and the middle button open a new tab. A link looks the same as the button it was, without an underline. All other controls stay buttons.
 
 **Logo.** The mark, 32 px high. See [Logo and icons](#logo-and-icons).
 
@@ -366,6 +377,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 - A row shows: name, kind and level, progress squares **(NEW)**, "7 of 30" **(NEW)**, and a menu with three dots.
 - **Finished lesson:** all squares are red, and "finished" stands in `--red`, weight 600, in the place of "7 of 30". **New lesson:** all squares are empty, and it says "30 sentences" in `--soft`. (NOT DRAWN)
 - **Two lessons with the same name:** each of them shows its date in small `--soft` text after the name: "added 3 August". Add the year if it is not this year. Other rows show no date.
+- **The Library keeps its search, its order and its place** for Back, Forward, the arrow and a refresh. After a lesson its row has the focus, and the list moves only when that row is not on the screen.
 - **A click on the row opens the lesson at once.** There is no side panel. The source of the lesson, which is in the panel today, moves to Edit lesson.
 - The three dots hold Edit, Move to Songs and Delete, see [Songs](#songs). Delete asks first.
 - If the list cannot load, the title is "Lessons" without a number, and there is no "add your first lesson" text.
@@ -410,7 +422,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 
 **Main action:** the button at the bottom. Its text says what will happen, for example "Make 10 sentences".
 
-- This is a full page, not a dialog. The back link goes to the Library.
+- This is a full page, not a dialog. Its arrow is [the way back](#parts-used-on-many-screens). After a lesson is saved, Back does not open the form or the list of ways.
 - Left: the six ways, in this order: Make practice sentences, From your cards, Paste Korean text, Paste a song, From a web page, Subtitle file.
 - Right: only the fields for the chosen way.
 
@@ -451,7 +463,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 
 **Main action:** Play. It is the yellow round button.
 
-- Header, 64 px: back to the Library, lesson name, squares switch **(NEW)**, level, Edit. A long name gets shorter with "…". Edit is never cut.
+- Header, 64 px: the way back, lesson name, squares switch **(NEW)**, level, Edit. A long name gets shorter with "…". Edit is never cut.
 - **Lessons open with squares.** The switch remembers the last choice.
 - Sentences stand on the left with their number. The current sentence is in `--ink`, its squares in `--grid`, its number in red with a sound icon. The other sentences are in `--dim` with `--gridlo`.
 - **A space between two paragraphs** or verses is empty: no line, no number, no sign, and a tap does nothing. The numbers of the sentences go on.
@@ -973,7 +985,7 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 - A page or a lesson that does not exist: a title, one line why, and one main button to go on. "This page does not exist" has the menu
   and "Open Today". "This lesson is not in your Library" has the header of a lesson and "Open the Library".
 - Back or Forward in the browser with text that is not saved: "Leave without saving?", with "Keep editing" and "Leave".
-- **A round that is over, or that you stopped, is no place to come back to.** From all three kinds of practice, "Stop for now", "Done for today" and "Back to Today" open Today, and Back does not open the round after it. From the end page, the next page takes the place of the round, so Back opens Today. A lesson that opens from a line of an open round is different: Back goes to that line.
+- **A round that is over, or that you stopped, is no place to come back to.** From all three kinds of practice, "Stop for now", "Done for today" and "Back to Today" open Today, and Back does not open the round after it. From the end page, the next page takes the place of the round, so Back opens Today, also when the round was opened by its address. A lesson that opens from a line of an open round is different: Back goes to that line.
 - **A text that says "reload the page" always has the button "Reload" below it**, and no "Try again". The app on a phone has no reload button of its own. The rule stands in the shared error message, so a new text gets the button too.
 - "Reload" never loses new text without a question. The browser asks: "Reload site? Changes you made may not be saved." An iPhone does not ask.
 - "Sona is not ready yet. Reload the page." and "That item was not found. Reload the page." use the same places.
@@ -1081,7 +1093,8 @@ Keep it small and short.
 | Where | Keys |
 |---|---|
 | Everywhere | Tab goes through the controls in reading order. The first stop is "Go to the content", which shows only when it has focus. |
-| Today | Space opens the first card. |
+| Main menu, and all links | Enter opens a link. Space and the arrow keys do nothing there, so Command + Left is Back in the browser. |
+| Today | Space opens the first card. After a lesson, the focus is on "Continue" of that lesson. |
 | Review | Space shows the meaning. 1 to 4 rate the card. |
 | Listen and build | 1 to 9 and 0 place a word. Backspace takes the last placed word back. H is the voice button, also with a Korean keyboard (ㅗ). Enter is always the large button, also from a word and from the voice button. Space presses the button with the focus. |
 | Build from meaning | 1 to 9 and 0 place a piece: first the words, then the particles. A, S and D choose the form, also with a Korean keyboard (ㅁ, ㄴ, ㅇ). Left and right move the red line. Backspace takes back the piece before it. Enter is the large button. H is the voice, B the breakdown, and R "Build this line again" (ㄱ), all only after "Check". Command and R still loads the page again. |

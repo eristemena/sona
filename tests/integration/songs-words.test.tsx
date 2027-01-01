@@ -49,7 +49,6 @@ describe.each(KINDS)("the word $one", ({ isSong, many, one, write }) => {
     render(
       <LessonEditor
         lesson={libraryLesson("a", "Rain in my shoes", { isSong })}
-        onBackToLibrary={vi.fn()}
         onClose={vi.fn()}
         onSave={vi.fn()}
       />,
@@ -90,7 +89,7 @@ describe.each(KINDS)("the word $one", ({ isSong, many, one, write }) => {
   it("in Edit lesson that could not load", async () => {
     pretendServer({ "content/getContentBlocks": () => new Refusal(500, "x") });
     render(
-      <LessonEditor lesson={libraryLesson("a", "Rain", { isSong })} onBackToLibrary={vi.fn()} onClose={vi.fn()} onSave={vi.fn()} />,
+      <LessonEditor lesson={libraryLesson("a", "Rain", { isSong })} onClose={vi.fn()} onSave={vi.fn()} />,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(`The ${many} could not be loaded.`);
   });

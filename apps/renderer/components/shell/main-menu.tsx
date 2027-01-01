@@ -1,19 +1,27 @@
 'use client'
 
 import { BookOpen, House, Settings, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { NavigationDestinationId } from '@sona/domain/contracts/shell-bootstrap'
 
-import { getNavigationDestinations, getNextNavigationDestination } from '../../lib/navigation'
+import { libraryAddress, TODAY } from '../../lib/address'
+import { getNavigationDestinations } from '../../lib/navigation'
 import { useFreshNumbers } from '../../lib/use-return'
 import { cn } from '../../lib/utils'
 import { Logo } from '../ui/logo'
+import { PageLink } from '../ui/page-link'
 
 const ICONS: Record<NavigationDestinationId, LucideIcon> = {
   dashboard: House,
   library: BookOpen,
   settings: Settings,
+}
+
+export const ADDRESSES: Record<NavigationDestinationId, string> = {
+  dashboard: TODAY,
+  library: libraryAddress(),
+  settings: '/settings',
 }
 
 interface MainMenuProps {
@@ -22,21 +30,8 @@ interface MainMenuProps {
   onSelect: (destinationId: NavigationDestinationId) => void
 }
 
-/** At the top of the page. On a phone, the same buttons stand at the bottom. */
+/** At the top of the page. On a phone, the same links stand at the bottom. */
 export function MainMenu({ activeDestination, onSelect }: MainMenuProps) {
-  const buttons = useRef<Partial<Record<NavigationDestinationId, HTMLButtonElement | null>>>({})
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
-      return
-    }
-
-    event.preventDefault()
-    const next = getNextNavigationDestination(activeDestination, event.key === 'ArrowRight' ? 'next' : 'previous')
-    onSelect(next)
-    buttons.current[next]?.focus()
-  }
-
   return (
     <header className="order-last shrink-0 border-t border-(--line) bg-(--paper) pb-(--edge-bottom) tablet:order-none tablet:border-0 tablet:bg-transparent tablet:pb-0">
       <div className="mx-auto flex h-(--bar-row) w-full max-w-[1440px] items-center gap-9 tablet:h-[68px] tablet:px-8 desktop:px-12">
@@ -47,23 +42,19 @@ export function MainMenu({ activeDestination, onSelect }: MainMenuProps) {
             const Icon = ICONS[id]
 
             return (
-              <button
+              <PageLink
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'grid min-h-14 justify-items-center content-center gap-[3px] whitespace-nowrap rounded-[3px] text-[13px] font-medium focus-visible:-outline-offset-2 tablet:flex tablet:min-h-11 tablet:items-center tablet:text-[16px] tablet:focus-visible:outline-offset-0',
                   isActive ? 'text-(--red) tablet:font-semibold tablet:text-(--ink)' : 'text-(--soft) hover:text-(--ink)',
                 )}
+                href={ADDRESSES[id]}
                 key={id}
-                onClick={() => onSelect(id)}
-                onKeyDown={handleKeyDown}
-                ref={(element) => {
-                  buttons.current[id] = element
-                }}
-                type="button"
+                onOpen={() => onSelect(id)}
               >
                 <Icon aria-hidden="true" className="size-[23px] tablet:hidden" />
                 <span className={cn(isActive && 'tablet:shadow-[0_3px_0_var(--red)]')}>{label}</span>
-              </button>
+              </PageLink>
             )
           })}
         </nav>

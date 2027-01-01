@@ -83,7 +83,7 @@ describe('reading timing fallback integration', () => {
   })
 
   it('falls back to estimated word timing when provider timing metadata is unavailable', async () => {
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByText(/estimated timing/i)).toBeInTheDocument()
 

@@ -26,14 +26,13 @@ import { WordNote } from './word-note'
 
 interface ReadingViewProps {
   contentItemId: string
-  onBack: () => void
   onEdit?: (() => void) | undefined
   /** What the Library knows already. */
   title?: string | undefined
   level?: string | undefined
 }
 
-export function ReadingView({ contentItemId, level, onBack, onEdit, title }: ReadingViewProps) {
+export function ReadingView({ contentItemId, level, onEdit, title }: ReadingViewProps) {
   const { errorMessage, reloadSession, session } = useReadingSession(contentItemId)
   const [chosenSquares, setChosenSquares] = useState<boolean | null>(null)
 
@@ -41,7 +40,6 @@ export function ReadingView({ contentItemId, level, onBack, onEdit, title }: Rea
     title: session?.itemTitle ?? title ?? 'Lesson',
     level,
     squares: chosenSquares ?? session?.squares ?? true,
-    onBack,
     onEdit,
     onSquaresChange(squares: boolean) {
       setChosenSquares(squares)
@@ -67,7 +65,6 @@ interface PageProps {
   title: string
   level: string | undefined
   squares: boolean
-  onBack: () => void
   onEdit: (() => void) | undefined
   onSquaresChange: (squares: boolean) => void
 }

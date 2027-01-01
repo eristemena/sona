@@ -79,7 +79,7 @@ describe("the limit is explained", () => {
   it("for a clip in reading", async () => {
     pretendMedia();
     const user = userEvent.setup();
-    render(<ReadingView contentItemId="lesson" onBack={vi.fn()} />);
+    render(<ReadingView contentItemId="lesson" />);
     await user.click(await findPlay());
     expect(await screen.findByText(LIMIT)).toBeInTheDocument();
     expect(screen.getByText("Saved audio still plays.")).toBeInTheDocument();

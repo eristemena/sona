@@ -121,14 +121,14 @@ async function openPage(name: string) {
   );
   await screen.findByRole("heading", { name: isServerRunning ? "Exercises" : "Today" });
   if (name !== "Today") {
-    await user.click(within(screen.getByRole("navigation")).getByRole("button", { name: new RegExp(name) }));
+    await user.click(within(screen.getByRole("navigation")).getByRole("link", { name: new RegExp(name) }));
   }
   return user;
 }
 
 async function openLesson() {
   const user = await openPage("Library");
-  await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
+  await user.click(await screen.findByRole("link", { name: "Open At the bakery" }));
   await screen.findByRole("button", { name: "주세요" });
   return user;
 }
@@ -160,7 +160,7 @@ describe("the server has stopped", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Cards" })).toBeVisible();
     expect(document.title).toBe("Cards - Sona");
     expect(screen.getByText(SERVER_UNREACHABLE_MESSAGE)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
 
     isServerRunning = true;
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -169,7 +169,7 @@ describe("the server has stopped", () => {
 
   it("Reading gives the reason, and 'Try again' opens the lesson", async () => {
     const user = await openPage("Library");
-    const open = await screen.findByRole("button", { name: "Open At the bakery" });
+    const open = await screen.findByRole("link", { name: "Open At the bakery" });
 
     isServerRunning = false;
     await user.click(open);
@@ -199,7 +199,7 @@ describe("the names in the browser tab", () => {
 
     await user.click(screen.getByRole("button", { name: /Stop editing/ }));
     await screen.findByRole("button", { name: "주세요" });
-    await user.click(screen.getByRole("button", { name: /library/i }));
+    await user.click(screen.getByRole("link", { name: /library/i }));
     expect(await screen.findByRole("navigation", { name: "Main menu" })).toBeInTheDocument();
     expect(document.title).toBe("Library - Sona");
   });

@@ -100,7 +100,7 @@ describe('repeated word lookup context integration', () => {
       },
     } as unknown as WindowSona
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     const tokenButtons = await screen.findAllByRole('button', { name: '오늘' })
     await user.click(tokenButtons[2])

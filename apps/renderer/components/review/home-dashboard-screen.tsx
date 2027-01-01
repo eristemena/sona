@@ -17,7 +17,7 @@ import { StudyCalendar } from './study-calendar'
 import { TodaySheets, type TodayActions } from './today-sheets'
 
 /** All practice of today: the cards, the lesson and the exercises. */
-export function HomeDashboardScreen(actions: TodayActions) {
+export function HomeDashboardScreen({ isAfterLesson = false, ...actions }: TodayActions & { isAfterLesson?: boolean }) {
   const { snapshot, errorMessage, reload } = useHomeDashboard()
   usePageTitle('Today')
 
@@ -54,7 +54,7 @@ export function HomeDashboardScreen(actions: TodayActions) {
         ) : (
           <>
             <h1 className="text-[19px] max-desktop:sr-only desktop:pb-[18px] desktop:pt-1.5">{describeWelcome(studyDays)}</h1>
-            <TodaySheets actions={actions} snapshot={snapshot} />
+            <TodaySheets actions={actions} isAfterLesson={isAfterLesson} snapshot={snapshot} />
           </>
         )}
         <StudyCalendar studyDays={studyDays} />

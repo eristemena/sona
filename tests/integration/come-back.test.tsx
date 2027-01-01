@@ -134,14 +134,14 @@ describe("Today", () => {
 describe("the other pages with numbers", () => {
   it("the Library shows the lessons of now, and nobody asks for the cards", async () => {
     const { asked, list } = await openApp("/library", { cards: 1 });
-    const row = await screen.findByRole("button", { name: "Open At the bakery" });
+    const row = await screen.findByRole("link", { name: "Open At the bakery" });
     row.focus();
 
     list.lessons = [...list.lessons, libraryLesson("lesson:3", "A new one")];
     await away(NIGHT);
 
-    expect(await screen.findByRole("button", { name: "Open A new one" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Open At the bakery" })).toHaveFocus();
+    expect(await screen.findByRole("link", { name: "Open A new one" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open At the bakery" })).toHaveFocus();
     expect(asked("review/getQueue")).toEqual([]);
   });
 
@@ -149,8 +149,8 @@ describe("the other pages with numbers", () => {
     const { list, user } = await openApp("/library/add");
     list.lessons = [libraryLesson("lesson:3", "A new one")];
     await away(NIGHT);
-    await user.click(screen.getByRole("button", { name: "Library" }));
-    expect(await screen.findByRole("button", { name: "Open A new one" })).toBeVisible();
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
+    expect(await screen.findByRole("link", { name: "Open A new one" })).toBeVisible();
   });
 
   it("the end of Review counts the cards again, but does not open a card by itself", async () => {

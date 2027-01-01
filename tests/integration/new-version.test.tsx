@@ -65,7 +65,7 @@ describe("a new version on the server", () => {
 
     answers["reading/saveReadingProgress"] = () => new Promise((resolve) => (saved = () => resolve(null)));
     await user.click(screen.getByRole("button", { name: "Next sentence" }));
-    await user.click(screen.getByRole("button", { name: "Back to library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     await wait(500);
     expect(asked("reading/saveReadingProgress").at(-1)!.input.activeBlockId).toBe("s3");
     expect(version.loads).toBe(0);
@@ -77,14 +77,14 @@ describe("a new version on the server", () => {
 
   it("does not load again for another filter of the Library", async () => {
     const { user, version } = await openApp("/library");
-    await screen.findByRole("button", { name: "Open At the bakery" });
+    await screen.findByRole("link", { name: "Open At the bakery" });
     version.current = "new";
     await away(SHORT);
     await user.click(screen.getByRole("button", { name: "Articles" }));
     await wait(50);
     expect(window.location.search).toBe("?show=articles");
     expect(version.loads).toBe(0);
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("link", { name: "Settings" }));
     await wait(50);
     expect(version.loads).toBe(1);
   });
@@ -166,7 +166,7 @@ describe("no version to compare", () => {
     version.current = "new";
     mark.remove();
     await away(SHORT);
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("link", { name: "Settings" }));
     await wait(50);
     expect(version.loads).toBe(0);
   });

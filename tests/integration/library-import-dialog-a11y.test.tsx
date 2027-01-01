@@ -59,7 +59,7 @@ describe('library import dialog accessibility', () => {
 
     expect(screen.getByRole('region', { name: 'Add a lesson' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Library' }))
+    await user.click(screen.getByRole('link', { name: 'Back to Library' }))
 
     expect(await screen.findByText('No lessons yet')).toBeInTheDocument()
   })

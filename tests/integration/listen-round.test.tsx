@@ -56,7 +56,7 @@ describe("a round", () => {
     expect(screen.getByRole("button", { name: button })).toBeVisible();
     expect(document.querySelector("main")!.textContent).not.toMatch(/study day|hint|right|correct|good/i);
     // The menu is back, on Today.
-    expect(within(menu()!).getByRole("button", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    expect(within(menu()!).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
     expect(page.asked("listen/ensureClip")).toHaveLength(0);
     await page.press("Back to Today");
     expect(window.location.pathname).toBe("/");
@@ -98,7 +98,7 @@ describe("a round", () => {
     const page = await openListen({ rounds: [] });
     expect(screen.getByRole("heading", { level: 1, name: "No lines to build yet." })).toHaveFocus();
     expect(screen.getByText("Play a lesson first. Its lines come here.")).toBeVisible();
-    expect(within(menu()!).getByRole("button", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    expect(within(menu()!).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
     await page.press("Back to Today");
     expect(window.location.pathname).toBe("/");
   });

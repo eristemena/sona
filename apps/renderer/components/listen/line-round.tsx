@@ -18,6 +18,7 @@ import { Button } from '../ui/button'
 import { KeyHint } from '../ui/key-hint'
 import { KoreanText } from '../ui/korean-text'
 import { MeaningText } from '../ui/meaning-text'
+import { PageLink } from '../ui/page-link'
 import { fitPaper, paperWidth } from '../ui/paper-parts'
 import { LinePaper } from './line-paper'
 import { LineVoice, PlayCircle } from './line-voice'
@@ -237,18 +238,13 @@ function AfterLine({
       </div>
       <p className="text-(--soft) tablet:text-[17px]">
         from{' '}
-        <a
+        <PageLink
           className="-my-2.5 inline-block py-2.5 font-medium text-(--ink) underline decoration-1 underline-offset-4"
           href={lessonAddress(contentItemId)}
-          onClick={(event) => {
-            if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
-              event.preventDefault()
-              onRead(contentItemId)
-            }
-          }}
+          onOpen={() => onRead(contentItemId)}
         >
           <KoreanText>{lessonTitle}</KoreanText>
-        </a>
+        </PageLink>
       </p>
     </div>
   )

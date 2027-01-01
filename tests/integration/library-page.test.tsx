@@ -26,8 +26,8 @@ async function openLibrary(lessons: LibraryLesson[], change: Record<string, (inp
   return { ...server, user };
 }
 
-const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getByRole("button", { name: /^Open / }).title);
-const row = (title: string) => screen.getByRole("button", { name: `Open ${title}` }).closest("li")!;
+const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getByRole("link", { name: /^Open / }).title);
+const row = (title: string) => screen.getByRole("link", { name: `Open ${title}` }).closest("li")!;
 const LESSONS = [
   libraryLesson("new", "A new one", { createdAt: 9 }),
   libraryLesson("started", "At the bakery", { sourceType: "generated", difficulty: 2, difficultyBadge: "중급", place: place(7, 50) }),
@@ -38,7 +38,7 @@ describe("the rows", () => {
   it("start with the last read lesson and show how far each one is", async () => {
     await openLibrary(LESSONS);
 
-    await screen.findByRole("button", { name: "Open At the bakery" });
+    await screen.findByRole("link", { name: "Open At the bakery" });
     expect(names()).toEqual(["After school", "At the bakery", "A new one"]);
     expect(screen.getByRole("combobox", { name: "Sort library" })).toHaveDisplayValue("Last read");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("3 lessons");
@@ -54,7 +54,7 @@ describe("the rows", () => {
 
   it("say the place with the button, so a screen reader hears it too", async () => {
     await openLibrary(LESSONS);
-    expect(await screen.findByRole("button", { name: "Open At the bakery" })).toHaveAccessibleDescription("7 of 30 Generated, 중급");
+    expect(await screen.findByRole("link", { name: "Open At the bakery" })).toHaveAccessibleDescription("7 of 30 Generated, 중급");
   });
 
   it("have one bar above 80 sentences", async () => {
@@ -101,13 +101,13 @@ describe("two lessons with the same name", () => {
 describe("one click on a row", () => {
   it("opens the lesson at its place, and saves nothing", async () => {
     const { asked, user } = await openLibrary(LESSONS);
-    await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
+    await user.click(await screen.findByRole("link", { name: "Open At the bakery" }));
 
     const reading = await screen.findByRole("region", { name: "Reading view" });
     await waitFor(() => expect(reading.querySelector("[aria-current]")).toHaveAttribute("data-block-id", "s2"));
 
-    await user.click(within(reading).getByRole("button", { name: "Back to library" }));
-    await screen.findByRole("button", { name: "Open At the bakery" });
+    await user.click(within(reading).getByRole("link", { name: "Back to Library" }));
+    await screen.findByRole("link", { name: "Open At the bakery" });
     expect(asked("reading/saveReadingProgress")).toEqual([]);
     expect(asked("reading/ensureBlockAudio")).toEqual([]);
   });
@@ -123,9 +123,9 @@ describe("one click on a row", () => {
           };
         }),
     });
-    await user.click(await screen.findByRole("button", { name: "Open A new one" }));
+    await user.click(await screen.findByRole("link", { name: "Open A new one" }));
     await user.click(await screen.findByRole("button", { name: "Next sentence" }));
-    await user.click(screen.getByRole("button", { name: "Back to library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
 
     await waitFor(() => expect(asked("reading/saveReadingProgress")).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -137,14 +137,14 @@ describe("one click on a row", () => {
     await screen.findByText("3 of 30");
     expect(names()[0]).toBe("A new one");
     // The keyboard goes on where it was.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open A new one" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("link", { name: "Open A new one" })).toHaveFocus());
   });
 
   it("a place that could not be saved does not keep the Library away", async () => {
     const { user } = await openLibrary(LESSONS, { "reading/saveReadingProgress": () => new Refusal(500, "No.") });
-    await user.click(await screen.findByRole("button", { name: "Open A new one" }));
+    await user.click(await screen.findByRole("link", { name: "Open A new one" }));
     await user.click(await screen.findByRole("button", { name: "Next sentence" }));
-    await user.click(screen.getByRole("button", { name: "Back to library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     expect(await screen.findByText("7 of 30")).toBeVisible();
   });
 });
@@ -166,13 +166,13 @@ describe("the three dots", () => {
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "!");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByRole("button", { name: "Open At the bakery" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Open At the bakery" })).toBeVisible();
     expect(saved).toHaveBeenCalledOnce();
   });
 
   it("Edit from Reading goes back to Reading", async () => {
     const { user } = await openLibrary(LESSONS);
-    await user.click(await screen.findByRole("button", { name: "Open At the bakery" }));
+    await user.click(await screen.findByRole("link", { name: "Open At the bakery" }));
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await screen.findByDisplayValue(/둘째 문장\./);
     await user.click(screen.getByRole("button", { name: "Stop editing" }));
@@ -184,7 +184,7 @@ describe("the three dots", () => {
     await openMenu(user, "At the bakery");
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Sona cannot reach the server.");
-    expect(screen.getByRole("button", { name: "Back to library" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to Library" })).toBeVisible();
 
     answers["content/getContentBlocks"] = () => [];
     await user.click(screen.getByRole("button", { name: "Try again" }));

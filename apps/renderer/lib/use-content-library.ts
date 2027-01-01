@@ -11,7 +11,8 @@ import type {
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { currentAddress } from './address'
-import { applyContentLibraryQuery, fitsFilter, type LibrarySortOption } from './content-library-filters'
+import { applyContentLibraryQuery, fitsFilter } from './content-library-filters'
+import { savedSearch, savedSort } from './use-list-note'
 import { placesSaved } from './use-reading-session'
 import { errorStatus, explainError, NOT_READY_MESSAGE } from './web-api'
 
@@ -35,8 +36,8 @@ export interface LastMove {
 }
 
 export function useContentLibrary(filter: LibraryFilter) {
-  const [sort, setSort] = useState<LibrarySortOption>('last-read')
-  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState(savedSort)
+  const [search, setSearch] = useState(savedSearch)
   const deferredSearch = useDeferredValue(search)
   /** `null` until they are loaded once. After a failed reload the known ones stay. */
   const [lessons, setLessons] = useState<LibraryLesson[] | null>(null)
@@ -197,6 +198,8 @@ export function useContentLibrary(filter: LibraryFilter) {
     search,
     setSearch,
     setSort,
+    /** The list follows the search a moment later. */
+    isSearchDone: search === deferredSearch,
     /** How many fit the filter and the search. */
     resultCount: shownLessons.filter((lesson) => fitsFilter(lesson, filter)).length,
     shownLessons,

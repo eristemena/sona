@@ -82,7 +82,7 @@ describe('reading view offline fallback integration', () => {
       },
     } as unknown as WindowSona
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByRole('button', { name: '오늘도' })).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Play' }))
@@ -161,7 +161,7 @@ describe('reading view offline fallback integration', () => {
       },
     } as unknown as WindowSona
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByText('Offline reading resume')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')

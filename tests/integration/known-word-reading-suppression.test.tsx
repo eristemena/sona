@@ -132,7 +132,7 @@ describe('known word reading suppression', () => {
     const user = userEvent.setup()
     const { addToDeck, getWordStudyStatus } = installReadingWindowSona()
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
 

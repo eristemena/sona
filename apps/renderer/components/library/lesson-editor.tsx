@@ -9,13 +9,12 @@ import { LessonFrame } from './lesson-frame'
 
 interface LessonEditorProps {
   lesson: LibraryLesson
-  onBackToLibrary: () => void
   onClose: () => void
   onSave: (input: UpdateContentInput) => Promise<UpdateContentResult>
 }
 
 /** Loads the sentences, and then opens Edit lesson. */
-export function LessonEditor({ lesson, onBackToLibrary, onClose, onSave }: LessonEditorProps) {
+export function LessonEditor({ lesson, onClose, onSave }: LessonEditorProps) {
   const { isSong } = lesson
   const [blocks, setBlocks] = useState<ContentBlockSummary[] | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -51,7 +50,6 @@ export function LessonEditor({ lesson, onBackToLibrary, onClose, onSave }: Lesso
   return (
     <LessonFrame
       errorMessage={errorMessage}
-      onBackToLibrary={onBackToLibrary}
       onRetry={() => setLoadCount((count) => count + 1)}
     />
   )

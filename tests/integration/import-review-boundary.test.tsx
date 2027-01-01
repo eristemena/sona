@@ -130,11 +130,11 @@ describe('import-to-study-to-review boundary', () => {
     const user = userEvent.setup()
     render(<AppShell />)
 
-    await user.click(await screen.findByRole('button', { name: /library/i }))
+    await user.click(await screen.findByRole('link', { name: /library/i }))
     const results = await screen.findByRole('region', { name: 'Lessons' })
     expect(within(results).getByText('sample-drama')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Open sample-drama' }))
+    await user.click(screen.getByRole('link', { name: 'Open sample-drama' }))
 
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
     expect(
@@ -142,15 +142,15 @@ describe('import-to-study-to-review boundary', () => {
     ).toBeInTheDocument();
 
     // The menu is not there while reading.
-    await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
+    await user.click(within(readingView).getByRole('link', { name: 'Back to Library' }))
     openAddress('/review')
 
     expect(await screen.findByText('No words to review now.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /library/i }))
+    await user.click(screen.getByRole('link', { name: /library/i }))
     const returnedResults = await screen.findByRole('region', { name: 'Lessons' })
     await user.click(
-      within(returnedResults).getByRole("button", {
+      within(returnedResults).getByRole("link", {
         name: "Open sample-drama",
       }),
     );

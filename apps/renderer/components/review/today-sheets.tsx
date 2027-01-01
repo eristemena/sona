@@ -1,7 +1,7 @@
 'use client'
 
 import { Play, Plus } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import type { HomeDashboardSnapshot, LessonToContinue, WaitingRound } from '@sona/domain/content/home-dashboard'
 import { hasKorean } from '@sona/domain/content/korean-text'
@@ -36,7 +36,16 @@ export interface TodayActions {
 }
 
 /** All practice of today, in its order. From 1200 px the three sheets stand side by side. */
-export function TodaySheets({ actions, snapshot }: { actions: TodayActions; snapshot: HomeDashboardSnapshot }) {
+export function TodaySheets({
+  actions,
+  isAfterLesson,
+  snapshot,
+}: {
+  actions: TodayActions
+  /** The learner comes back from a lesson. */
+  isAfterLesson: boolean
+  snapshot: HomeDashboardSnapshot
+}) {
   const { firstCard, lesson } = snapshot
 
   return (
@@ -50,7 +59,7 @@ export function TodaySheets({ actions, snapshot }: { actions: TodayActions; snap
         </Sheet>
       )}
       {lesson ? (
-        <LessonSheet isMain={!firstCard} lesson={lesson} onRead={actions.onRead} />
+        <LessonSheet hasFocus={isAfterLesson} isMain={!firstCard} lesson={lesson} onRead={actions.onRead} />
       ) : (
         <Sheet
           action={
@@ -213,16 +222,26 @@ function CardSheet({
 }
 
 function LessonSheet({
+  hasFocus,
   isMain,
   lesson,
   onRead,
 }: {
+  /** Its button gets the focus once, when nothing else has it. */
+  hasFocus: boolean
   /** No card is due. */
   isMain: boolean
   lesson: LessonToContinue
   onRead: (contentItemId: string) => void
 }) {
   const titleId = useId()
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (hasFocus && document.activeElement === document.body) {
+      // Today starts at its top.
+      buttonRef.current?.focus({ preventScroll: true })
+    }
+  }, [hasFocus])
 
   return (
     <Sheet
@@ -231,6 +250,7 @@ function LessonSheet({
           aria-describedby={titleId}
           className={SMALL_BUTTON}
           onClick={() => onRead(lesson.contentItemId)}
+          ref={buttonRef}
           variant={isMain ? 'primary' : 'secondary'}
         >
           <Play aria-hidden="true" className="size-[15px] fill-current desktop:size-4" />

@@ -9,6 +9,7 @@ import { ThemeProvider } from "../../apps/renderer/lib/theme-provider.js";
 import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, place, pretendWindow } from "../setup/library.js";
 import { loginEnded, endPretendServer } from "../setup/pretend-server.js";
+import { roleOf } from "../setup/links.js";
 
 const KEY = { configured: true, lastValidatedAt: null, lastValidationState: "idle" };
 const MARKET = "article:article-paste%3A1798251867642:1798251867642";
@@ -71,9 +72,9 @@ const at = async (expected: string, title: string) => {
   expect(address()).toBe(expected);
 };
 const press = async (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
-  user.click(await screen.findByRole("button", { name }));
+  user.click(await screen.findByRole(roleOf(name), { name }));
 const menu = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(within(await screen.findByRole("navigation", { name: "Main menu" })).getByRole("button", { name }));
+  user.click(within(await screen.findByRole("navigation", { name: "Main menu" })).getByRole(roleOf(name), { name }));
 const question = () => screen.findByRole("dialog", { name: "Leave without saving?" });
 
 describe("an address opens its page", () => {
@@ -117,9 +118,9 @@ describe("an address opens its page", () => {
 
     await press(user, "Open At the bakery");
     await at("/lessons/1798251867653", "At the bakery");
-    await press(user, "Back to library");
+    await press(user, "Back to Library");
     await at("/library?show=generated", "Generated - Library");
-    expect(await screen.findByRole("button", { name: "Open At the bakery" })).toHaveFocus();
+    expect(await screen.findByRole("link", { name: "Open At the bakery" })).toHaveFocus();
   });
 });
 
@@ -136,7 +137,7 @@ describe("a page that is not there", () => {
     expect(await screen.findByRole("heading", { name: "This lesson is not in your Library" })).toBeVisible();
     await waitFor(() => expect(document.title).toBe("Lesson not found - Sona"));
     expect(asked("reading/getReadingSession")).toEqual([]);
-    await press(user, "Open the Library");
+    await user.click(screen.getByRole("link", { name: "Open the Library" }));
     await at("/library", "Library");
   });
 
@@ -164,7 +165,7 @@ describe("Back and Forward", () => {
     await at("/lessons/1798251867642", "Weekend at the market");
     back();
     await at("/library", "Library");
-    expect(await screen.findByRole("button", { name: "Open Weekend at the market" })).toHaveFocus();
+    expect(await screen.findByRole("link", { name: "Open Weekend at the market" })).toHaveFocus();
     back();
     await at("/", "Today");
     forward();
@@ -255,7 +256,7 @@ describe("with text that is not saved", () => {
 
   it("Forward asks too, and goes on after 'Leave'", async () => {
     const { user } = await openSona("/library/add");
-    await press(user, "Library");
+    openAddress("/library");
     await at("/library", "Library");
     back();
     await user.type(await screen.findByRole("textbox", { name: "What should it be about?" }), "글");

@@ -16,14 +16,14 @@ describe('main menu navigation integration', () => {
 
     expect(screen.getByRole('navigation', { name: 'Main menu' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Sona' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['Today', 'Library', 'Settings'])
-    expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Today', 'Library', 'Settings'])
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
     expect(onSelect).toHaveBeenCalledWith('settings')
 
     rerender(<MainMenu activeDestination="settings" onSelect={onSelect} />)
-    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Today' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
   })
 })

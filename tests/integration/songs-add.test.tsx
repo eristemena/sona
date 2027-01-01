@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ContentLibraryScreen } from "../../apps/renderer/components/library/content-library-screen.js";
 import { splitSongLines } from "../../packages/domain/src/content/song-lines.js";
 import type { LibraryLesson } from "../../packages/domain/src/contracts/content-library.js";
+import { go } from "../../apps/renderer/lib/address.js";
 import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, Refusal } from "../setup/pretend-server.js";
+import { roleOf } from "../setup/links.js";
 
 afterEach(() => {
   cleanup();
@@ -32,7 +34,8 @@ async function openPage(change: Record<string, (input: any) => unknown> = {}, { 
   pretendWindow({ isPhone });
   const user = userEvent.setup();
   openAddress("/library/add");
-  openAddress("/library/add/song");
+  // As the learner does it on a phone.
+  go("/library/add/song");
   render(<ContentLibraryScreen />);
   await screen.findByRole("textbox", { name: "Song text" });
   await waitFor(() => expect(server.asked("content/listLibraryItems")).toHaveLength(1));
@@ -41,7 +44,7 @@ async function openPage(change: Record<string, (input: any) => unknown> = {}, { 
 
 const field = () => screen.getByRole("textbox", { name: "Song text" });
 const write = (value: string) => fireEvent.change(field(), { target: { value } });
-const button = (name: string) => screen.getByRole("button", { name });
+const button = (name: string) => screen.getByRole(roleOf(name), { name });
 const same = (...matchingItemIds: string[]) => ({
   "content/createArticleFromPaste": ({ confirmDuplicate }: { confirmDuplicate: boolean }) =>
     confirmDuplicate
@@ -155,7 +158,7 @@ describe("the text on the page", () => {
   it("is not lost without a question", async () => {
     const { user } = await openPage();
     write("첫 줄");
-    await user.click(button("Library"));
+    await user.click(button("Back to Library"));
     expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeVisible();
   });
 
@@ -163,7 +166,7 @@ describe("the text on the page", () => {
     const { user } = await openPage({}, { isPhone: true });
     expect(screen.getByRole("heading", { level: 1, name: "Paste a song" })).toBeVisible();
     write("첫 줄");
-    await user.click(button("Add a lesson"));
+    await user.click(button("Back to Add a lesson"));
     await user.click(await screen.findByRole("button", { name: /^Paste a song/ }));
     expect(field()).toHaveValue("첫 줄");
   });

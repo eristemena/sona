@@ -87,7 +87,7 @@ describe('reading view provider unavailable integration', () => {
       },
     } as unknown as WindowSona
 
-    render(createElement(ReadingView, { contentItemId: 'item-1', onBack: vi.fn() }))
+    render(createElement(ReadingView, { contentItemId: 'item-1' }))
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
 

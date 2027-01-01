@@ -100,7 +100,7 @@ describe('synced reading audio integration', () => {
   it('supports play, pause, repeat and speed changes while keeping word highlighting in sync', async () => {
     const user = userEvent.setup()
     const { saveReadingProgress } = installReadingWindowSona()
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByRole('button', { name: '안녕하세요' })).toBeInTheDocument()
 
@@ -166,7 +166,7 @@ describe('synced reading audio integration', () => {
       blockId === 'block-1' ? clip : new Promise((resolve) => { finish = resolve }),
     )
 
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
     await user.click(await findPlay())
     const audio = container.querySelector('audio')!
     await waitFor(() => expect(audio).toHaveAttribute('src', '/tmp/greeting-practice.mp3'))

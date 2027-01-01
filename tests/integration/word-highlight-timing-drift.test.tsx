@@ -87,7 +87,7 @@ describe('word highlight timing drift integration', () => {
   })
 
   it('keeps repeated words mapped to the correct occurrence instead of drifting to the first match', async () => {
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
     await waitFor(() => {
       expect(container.querySelector('[data-token-index="0"]')).not.toBeNull()
       expect(container.querySelector('[data-token-index="1"]')).not.toBeNull()

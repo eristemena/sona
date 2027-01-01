@@ -53,8 +53,8 @@ async function openLibrary(address = "", change: Record<string, (input: any) => 
 }
 
 const heading = () => screen.getByRole("heading", { level: 1 });
-const names = () => screen.queryAllByRole("button", { name: /^Open / }).map(({ title }) => title);
-const row = (title: string) => screen.getByRole("button", { name: `Open ${title}` }).closest("li")!;
+const names = () => screen.queryAllByRole("link", { name: /^Open / }).map(({ title }) => title);
+const row = (title: string) => screen.getByRole("link", { name: `Open ${title}` }).closest("li")!;
 const dots = (title: string) => screen.getByRole("button", { name: `More options for ${title}` });
 const filter = (name: string) => within(screen.getByRole("group", { name: "Kind of lesson" })).getByRole("button", { name });
 const undo = () => screen.queryByRole("button", { name: "Undo" });
@@ -113,7 +113,7 @@ describe("the filter Songs", () => {
     await user.click(await screen.findByRole("button", { name: "Paste a song" }));
     expect(await screen.findByRole("textbox", { name: "Song text" })).toBeVisible();
     expect(window.location.pathname).toBe("/library/add/song");
-    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("link", { name: "Back to Library" }));
     expect(await screen.findByText("No songs yet.")).toBeVisible();
   });
 });
@@ -173,7 +173,7 @@ describe("a move under All", () => {
 
     // A screen reader hears the sentence, and not "Moved".
     expect(said()).toBe("“Rain in my shoes” is in Songs now.");
-    expect(screen.getByRole("button", { name: "Open Rain in my shoes" })).toHaveAccessibleDescription("3 of 28 Song, 초급");
+    expect(screen.getByRole("link", { name: "Open Rain in my shoes" })).toHaveAccessibleDescription("3 of 28 Song, 초급");
 
     await user.click(dots("Rain in my shoes"));
     await user.click(screen.getByRole("menuitem", { name: "Take out of Songs" }));
@@ -183,7 +183,7 @@ describe("a move under All", () => {
 
   it("Moved goes away with another move, another filter or another page, and not by itself", async () => {
     const { choose, user } = await openLibrary();
-    const isMoved = () => screen.queryAllByText("Moved").map((text) => text.closest("li")!.querySelector("button")!.title);
+    const isMoved = () => screen.queryAllByText("Moved").map((text) => text.closest("li")!.querySelector("a")!.title);
     await choose("Rain in my shoes", "Move to Songs");
     await waitFor(() => expect(isMoved()).toEqual(["Rain in my shoes"]));
     await user.selectOptions(screen.getByRole("combobox"), "Name A to Z");
@@ -199,9 +199,9 @@ describe("a move under All", () => {
 
     await choose("A letter from Busan", "Move to Songs");
     await waitFor(() => expect(isMoved()).toEqual(["A letter from Busan"]));
-    await user.click(screen.getByRole("button", { name: "Open Small talk" }));
-    await user.click(await screen.findByRole("button", { name: "Back to library" }));
-    await screen.findByRole("button", { name: "Open A letter from Busan" });
+    await user.click(screen.getByRole("link", { name: "Open Small talk" }));
+    await user.click(await screen.findByRole("link", { name: "Back to Library" }));
+    await screen.findByRole("link", { name: "Open A letter from Busan" });
     expect(isMoved()).toEqual([]);
   });
 
@@ -331,7 +331,7 @@ describe("a move that fails", () => {
     });
     await choose("Rain in my shoes", "Move to Songs");
     await waitFor(() => expect(names()).toEqual(["A letter from Busan"]));
-    expect(screen.getByRole("button", { name: "Open A letter from Busan" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Open A letter from Busan" })).toHaveFocus();
     expect(said()).toBe("This lesson was already deleted.");
     expect(screen.queryByText(FAILED)).toBeNull();
   });

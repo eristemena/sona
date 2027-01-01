@@ -1,4 +1,4 @@
-import { ArrowLeft, Ellipsis, Pencil } from 'lucide-react'
+import { Ellipsis, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { SpeechSpeed } from '@sona/domain/settings/study-preferences'
@@ -7,6 +7,7 @@ import { SPEED_OPTIONS } from '../../lib/speed-options'
 import { Button } from '../ui/button'
 import { ChoiceButtons } from '../ui/choice-buttons'
 import { KoreanText } from '../ui/korean-text'
+import { BackLink } from '../ui/page-link'
 import { Switch } from '../ui/switch'
 
 interface ReadingHeaderProps {
@@ -17,22 +18,18 @@ interface ReadingHeaderProps {
   /** On a phone it stands in the menu. Null while the lesson is loading. */
   speed: SpeechSpeed | null
   squares: boolean
-  onBack: () => void
   onEdit: (() => void) | undefined
   onSpeedChange: (speed: SpeechSpeed) => void
   onSquaresChange: (squares: boolean) => void
 }
 
 export function ReadingHeader(props: ReadingHeaderProps) {
-  const { level, onBack, onEdit, onSquaresChange, placeText, squares, title } = props
+  const { level, onEdit, onSquaresChange, placeText, squares, title } = props
 
   // Only a long name gets shorter. What stands beside it never gets narrower than its content.
   return (
     <header className="relative z-30 grid h-[60px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-3 border-b border-(--line) bg-(--paper) px-1.5 tablet:h-16 tablet:px-6 desktop:px-8">
-      <Button aria-label="Back to library" className="min-w-max justify-self-start font-medium" onClick={onBack} variant="plain">
-        <ArrowLeft aria-hidden="true" className="size-5" />
-        <span className="hidden tablet:inline">Library</span>
-      </Button>
+      <BackLink className="justify-self-start tablet:min-w-max" isShortOnPhone />
 
       <h1 className="truncate font-ko text-[18px] font-bold tablet:text-[20px]">
         <KoreanText>{title}</KoreanText>

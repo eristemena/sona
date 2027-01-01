@@ -230,13 +230,13 @@ describe('content library browse integration', () => {
     openAddress('/library')
     render(<ContentLibraryScreen />)
 
-    await user.click(await screen.findByRole('button', { name: 'Open Drama Episode 1' }))
+    await user.click(await screen.findByRole('link', { name: 'Open Drama Episode 1' }))
 
     const readingView = await screen.findByRole('region', { name: 'Reading view' })
     await waitFor(() => expect(readingView.querySelector('[data-sentence="지금 가면 늦지 않을까?"]')).toBeInTheDocument())
-    expect(within(readingView).getByRole('button', { name: 'Back to library' })).toBeInTheDocument()
+    expect(within(readingView).getByRole('link', { name: 'Back to Library' })).toBeInTheDocument()
 
-    await user.click(within(readingView).getByRole('button', { name: 'Back to library' }))
+    await user.click(within(readingView).getByRole('link', { name: 'Back to Library' }))
 
     expect(await screen.findByRole('region', { name: 'Lessons' })).toBeInTheDocument()
   })

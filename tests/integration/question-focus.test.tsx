@@ -13,13 +13,14 @@ import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer, pretendServer, Refusal } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCalls, reviewCard } from "../setup/review-cards.js";
+import { roleOf } from "../setup/links.js";
 
 afterEach(() => {
   cleanup();
   endPretendServer();
 });
 
-const button = (name: string) => screen.getByRole("button", { name });
+const button = (name: string) => screen.getByRole(roleOf(name), { name });
 
 /** Opens a question with the keyboard, closes it with Esc and then with the safe button. */
 async function closesTo(user: ReturnType<typeof userEvent.setup>, title: string, safe: string, opener: () => HTMLElement, open?: () => Promise<void>) {
@@ -88,7 +89,7 @@ describe("after a question, the focus is on the button that opened it", () => {
     openAddress("/library/add");
     render(<ContentLibraryScreen />);
     await user.type(await screen.findByRole("textbox", { name: "What should it be about?" }), "coffee");
-    await closesTo(user, "Leave without saving?", "Keep writing", () => button("Library"));
+    await closesTo(user, "Leave without saving?", "Keep writing", () => button("Back to Library"));
   });
 
   it("in Review", async () => {
@@ -107,7 +108,7 @@ describe("after a question, the focus is on the button that opened it", () => {
     pretendWindow({ isPhone: false });
     const user = userEvent.setup();
     render(<ContentLibraryScreen />);
-    await screen.findByRole("button", { name: "Open The first" });
+    await screen.findByRole("link", { name: "Open The first" });
 
     const dots = () => button("More options for The first");
     const chooseDelete = () => user.keyboard("{Enter}{ArrowDown}{ArrowDown}{Enter}");

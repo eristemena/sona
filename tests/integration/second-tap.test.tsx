@@ -9,6 +9,7 @@ import { openAddress } from "../setup/address.js";
 import { libraryLesson, libraryServer, pretendWindow } from "../setup/library.js";
 import { endPretendServer } from "../setup/pretend-server.js";
 import { reviewAnswers, reviewCard } from "../setup/review-cards.js";
+import { roleOf } from "../setup/links.js";
 
 const WORDS = ["빵", "물", "집", "문"];
 
@@ -39,7 +40,7 @@ async function openRound(count: number, roundSize = 5) {
   return { ...review, ...server, known };
 }
 
-const button = (name: string | RegExp) => screen.getAllByRole("button", { name })[0]!;
+const button = (name: string | RegExp) => screen.getAllByRole(roleOf(name), { name })[0]!;
 /** The buttons stand at the same place of a phone, so a double tap hits both. */
 const tap = (name: string | RegExp, clientX = 200, clientY = 780) => fireEvent.click(button(name), { detail: 1, clientX, clientY });
 const word = (name: string) => screen.findByRole("heading", { name });

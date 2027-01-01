@@ -13,6 +13,7 @@ import { cn } from '../../lib/utils'
 import { LineBreakdown } from '../reading/line-breakdown'
 import { KoreanText } from '../ui/korean-text'
 import { MeaningText } from '../ui/meaning-text'
+import { PageLink } from '../ui/page-link'
 import type { Paper } from '../ui/paper-parts'
 import { PAPER_ROWS } from './exercise-paper'
 import { WrittenLine } from './written-line'
@@ -164,18 +165,13 @@ function FromLesson({ contentItemId, onRead, title }: { contentItemId: string; o
   return (
     <p className="min-w-0 text-(--soft) desktop:text-[17px]">
       from{' '}
-      <a
+      <PageLink
         className="-my-2.5 inline-block py-2.5 font-medium text-(--ink) underline decoration-1 underline-offset-4"
         href={lessonAddress(contentItemId)}
-        onClick={(event) => {
-          if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
-            event.preventDefault()
-            onRead(contentItemId)
-          }
-        }}
+        onOpen={() => onRead(contentItemId)}
       >
         <KoreanText>{title}</KoreanText>
-      </a>
+      </PageLink>
     </p>
   )
 }

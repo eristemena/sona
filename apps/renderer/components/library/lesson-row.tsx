@@ -3,10 +3,12 @@ import { useEffect, useId, useRef } from 'react'
 
 import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
+import { lessonAddress } from '../../lib/address'
 import { getKindLabel, getPartCountLabel } from '../../lib/content-library-filters'
 import { MOVE_FAILED_MESSAGE } from '../../lib/use-content-library'
 import { cn } from '../../lib/utils'
 import { KoreanText } from '../ui/korean-text'
+import { PageLink } from '../ui/page-link'
 import { SentenceSquares } from '../ui/progress-squares'
 import { LessonMenu, type MenuOption } from './lesson-menu'
 
@@ -49,7 +51,7 @@ export function LessonRow({
   onOpen,
 }: LessonRowProps) {
   const id = useId()
-  const openRef = useRef<HTMLButtonElement | null>(null)
+  const openRef = useRef<HTMLAnchorElement | null>(null)
   const { blockCount, place, title } = lesson
   const hasFocus = focus === 'name'
   const placeText = !place
@@ -83,17 +85,17 @@ export function LessonRow({
       )}
     >
       <div className="flex min-w-0 items-baseline gap-x-3 max-tablet:flex-wrap">
-        <button
+        <PageLink
           aria-describedby={`${id}-added ${id}-place ${id}-kind`}
           className="lesson-name min-w-0 truncate py-1 text-left after:absolute after:inset-0 group-hover:text-(--red) focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--ink)"
-          onClick={onOpen}
+          href={lessonAddress(lesson.id)}
+          onOpen={onOpen}
           ref={openRef}
           title={title}
-          type="button"
         >
           <span className="sr-only">Open </span>
           <KoreanText>{title}</KoreanText>
-        </button>
+        </PageLink>
         {addedText ? (
           <span className="shrink-0 text-(--soft) max-tablet:pb-1.5 max-tablet:text-[14px]" id={`${id}-added`}>
             {addedText}

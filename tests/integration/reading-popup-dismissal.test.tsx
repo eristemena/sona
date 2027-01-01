@@ -106,7 +106,7 @@ describe('closing the word note', () => {
       },
     } as unknown as WindowSona
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
     const note = () => screen.queryByRole('heading', { name: '천천히' })

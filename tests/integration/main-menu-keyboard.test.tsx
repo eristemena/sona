@@ -1,42 +1,24 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 
-import { MainMenu } from '../../apps/renderer/components/shell/main-menu.js'
+import { MainMenu } from "../../apps/renderer/components/shell/main-menu.js";
 
-describe('main menu keyboard navigation integration', () => {
-  it('moves focus and emits the next destination on ArrowRight', () => {
-    const onSelect = vi.fn()
+afterEach(cleanup);
 
-    render(
-      <MainMenu activeDestination="dashboard" onSelect={onSelect} />,
-    );
+it.each([{ key: "ArrowLeft" }, { key: "ArrowRight" }, { key: "ArrowLeft", metaKey: true }])(
+  "the browser keeps its keys in the main menu: %o",
+  (init) => {
+    const onSelect = vi.fn();
+    render(<MainMenu activeDestination="library" onSelect={onSelect} />);
+    const library = screen.getByRole("link", { name: "Library" });
+    library.focus();
 
-    const dashboardButton = screen.getByRole('button', { name: /today/i })
-    const libraryButton = screen.getByRole('button', { name: /library/i })
-
-    dashboardButton.focus()
-    fireEvent.keyDown(dashboardButton, { key: 'ArrowRight' })
-
-    expect(onSelect).toHaveBeenCalledWith('library')
-    expect(document.activeElement).toBe(libraryButton)
-  })
-
-  it('wraps focus to the last destination on ArrowLeft from the first item', () => {
-    const onSelect = vi.fn()
-
-    render(
-      <MainMenu activeDestination="dashboard" onSelect={onSelect} />,
-    );
-
-    const dashboardButton = screen.getByRole('button', { name: /today/i })
-    const settingsButton = screen.getByRole('button', { name: /settings/i })
-
-    dashboardButton.focus()
-    fireEvent.keyDown(dashboardButton, { key: 'ArrowLeft' })
-
-    expect(onSelect).toHaveBeenCalledWith('settings')
-    expect(document.activeElement).toBe(settingsButton)
-  })
-})
+    const event = createEvent.keyDown(library, init);
+    fireEvent(library, event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(library).toHaveFocus();
+  },
+);

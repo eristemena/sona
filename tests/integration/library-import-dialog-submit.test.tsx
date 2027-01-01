@@ -197,8 +197,8 @@ describe('library import dialog submit integration', () => {
 
     // The new lesson opens at once.
     expect(await screen.findByRole('heading', { name: 'Drama Episode 5' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Back to library' }))
-    expect(await screen.findByRole('button', { name: 'Open Drama Episode 5' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Back to Library' }))
+    expect(await screen.findByRole('link', { name: 'Open Drama Episode 5' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add a lesson' }))
     await user.click(screen.getByRole('button', { name: /Paste Korean text/ }))
@@ -216,8 +216,8 @@ describe('library import dialog submit integration', () => {
 
     // The new lesson opens at once.
     expect(await screen.findByRole('heading', { name: 'Market Notes' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Back to library' }))
-    expect(await screen.findByRole('button', { name: 'Open Market Notes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Back to Library' }))
+    expect(await screen.findByRole('link', { name: 'Open Market Notes' })).toBeInTheDocument()
   })
 
   it('defaults generated practice to 10 sentences and submits the selected count', async () => {
@@ -242,7 +242,7 @@ describe('library import dialog submit integration', () => {
       confirmDuplicate: false,
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Back to library' }))
+    await user.click(await screen.findByRole('link', { name: 'Back to Library' }))
     await user.click(await screen.findByRole('button', { name: 'Add a lesson' }))
     await user.click(screen.getByRole('button', { name: /Make practice sentences/ }))
     await user.type(screen.getByRole('textbox', { name: 'What should it be about?' }), 'ordering coffee')

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
 import { splitTextParagraphs } from '@sona/domain/content/paragraphs'
@@ -12,7 +12,7 @@ import type {
 } from '@sona/domain/contracts/content-library'
 import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
-import { addAddress, go, goBack, type Way } from '../../lib/address'
+import { addAddress, go, leavePage, type Way } from '../../lib/address'
 import { getPartCountLabel, getSpaceCountLabel } from '../../lib/content-library-filters'
 import { hasLoginEnded, useUnsavedText } from '../../lib/unsaved-text'
 import type { SaveLesson } from '../../lib/use-content-library'
@@ -23,6 +23,7 @@ import { ChoiceButtons } from '../ui/choice-buttons'
 import { ErrorMessage, LoginEndedMessage } from '../ui/error-message'
 import { Field, fieldClassName } from '../ui/field'
 import { KoreanText } from '../ui/korean-text'
+import { BackLink } from '../ui/page-link'
 import { Question } from '../ui/question'
 import { CardLessonForm } from './card-lesson-form'
 import { SentenceCount } from './sentence-count'
@@ -67,7 +68,6 @@ interface AddLessonPageProps {
   lessons: LibraryLesson[]
   /** `isOpen` is false when the learner did not wait for it. */
   onAdded: (id: string, isOpen: boolean) => void
-  onBack: () => void
   /** A lesson from the cards. The server saved it already. */
   onCardLessonReady: (id: string) => void
   onSave: SaveLesson
@@ -79,7 +79,6 @@ interface AddLessonPageProps {
 export function AddLessonPage({
   lessons,
   onAdded,
-  onBack,
   onCardLessonReady,
   onSave,
   way: chosenWay,
@@ -230,13 +229,11 @@ export function AddLessonPage({
     }
   }
 
-  function stepBack() {
-    if (isPhone && chosenWay !== null) {
-      goBack(addAddress())
-    } else if (hasNewText && !isSaving) {
+  function leave() {
+    if (hasNewText && !isSaving) {
       setIsLeaving(true)
     } else {
-      onBack()
+      leavePage()
     }
   }
 
@@ -294,10 +291,7 @@ export function AddLessonPage({
   return (
     <>
       <header className="flex h-[60px] shrink-0 items-center px-3 tablet:h-[68px] tablet:px-0">
-        <Button className="font-medium tablet:-ml-2" onClick={stepBack} variant="plain">
-          <ArrowLeft aria-hidden="true" className="size-5" />
-          {isPhone && chosenWay !== null ? 'Add a lesson' : 'Library'}
-        </Button>
+        <BackLink className="tablet:-ml-2" onLeave={leave} toWays={isPhone} />
       </header>
 
       <section
@@ -457,7 +451,7 @@ export function AddLessonPage({
       <Question
         noLabel="Keep writing"
         onNo={() => setIsLeaving(false)}
-        onYes={onBack}
+        onYes={leavePage}
         open={isLeaving}
         title="Leave without saving?"
         yesLabel="Leave"

@@ -10,7 +10,7 @@ import {
   type CardWordChoice,
 } from '@sona/domain/content/card-lesson'
 
-import { go, libraryAddress } from '../../lib/address'
+import { go, leaveForLibrary, REVIEW } from '../../lib/address'
 import { closeCardLesson, useCardLesson } from '../../lib/use-card-lesson'
 import { cn } from '../../lib/utils'
 import { explainError } from '../../lib/web-api'
@@ -205,7 +205,7 @@ function TooFewWords({ nextRoundSize, wordCount }: { nextRoundSize: number; word
       </p>
       <Button
         className="max-tablet:w-full"
-        onClick={() => go(canReview ? '/review' : libraryAddress())}
+        onClick={() => (canReview ? go(REVIEW) : leaveForLibrary())}
         variant="primary"
       >
         {canReview ? `Review ${nextRoundSize} ${nextRoundSize === 1 ? 'word' : 'words'}` : 'Open the Library'}

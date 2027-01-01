@@ -124,7 +124,7 @@ describe("the colour of the top strip", () => {
     pretendWindow({ isPhone: false });
     openAddress(address);
     render(<ThemeProvider><AppShell /></ThemeProvider>);
-    await screen.findAllByRole("button");
+    await waitFor(() => expect(document.querySelectorAll("main a, main button").length).toBeGreaterThan(0));
     expect(top()).toBe(expected);
   });
 });
@@ -160,7 +160,7 @@ describe("the colour for an iPhone before iOS 26", () => {
     expect(colour()).toBe("rgb(1, 2, 3)");
 
     html.style.background = "rgb(4, 5, 6)";
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
     await waitFor(() => expect(colour()).toBe("rgb(4, 5, 6)"));
 
     html.style.background = "rgb(7, 8, 9)";

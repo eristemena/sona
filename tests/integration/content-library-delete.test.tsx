@@ -107,7 +107,7 @@ describe('content library delete integration', () => {
 
     render(<AppShell />)
 
-    await user.click(await screen.findByRole('button', { name: /library/i }))
+    await user.click(await screen.findByRole('link', { name: /library/i }))
     expect(
       await screen.findByRole("button", {
         name: "More options for Drama Episode 1",
@@ -145,7 +145,7 @@ describe('content library delete integration', () => {
     window.sona.content.listLibraryItems = vi.fn(async () => Promise.reject(new Error('stopped')))
     render(<AppShell />)
 
-    await user.click(await screen.findByRole('button', { name: 'Library' }))
+    await user.click(await screen.findByRole('link', { name: 'Library' }))
 
     expect(await screen.findByText('The lessons could not be loaded.')).toBeInTheDocument()
     expect(screen.queryByText('No lessons yet')).not.toBeInTheDocument()

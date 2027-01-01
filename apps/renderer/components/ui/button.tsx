@@ -4,17 +4,18 @@ import * as React from 'react'
 import { cn } from '../../lib/utils'
 
 const buttonVariants = cva(
+  // `not-disabled`, and not `enabled`: a link is never enabled.
   'inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 rounded-[3px] font-semibold disabled:opacity-45',
   {
     variants: {
       variant: {
         /** One on each page. */
-        primary: 'min-h-[54px] bg-(--btn) px-[26px] text-[17px] text-(--btnt) enabled:hover:opacity-88',
-        secondary: 'border-[1.5px] border-(--ink) px-[18px] text-(--ink) enabled:hover:bg-(--gridlo)',
+        primary: 'min-h-[54px] bg-(--btn) px-[26px] text-[17px] text-(--btnt) not-disabled:hover:opacity-88',
+        secondary: 'border-[1.5px] border-(--ink) px-[18px] text-(--ink) not-disabled:hover:bg-(--gridlo)',
         /** Soft text is too weak on the hover colour, so it gets --ink there. */
-        plain: 'min-w-11 px-2 text-(--ink) enabled:hover:bg-(--gridlo) enabled:hover:text-(--ink)',
+        plain: 'min-w-11 px-2 text-(--ink) not-disabled:hover:bg-(--gridlo) not-disabled:hover:text-(--ink)',
         /** Only Clear and Delete, and throwing away new text. */
-        danger: 'border-[1.5px] border-(--red) px-[18px] text-(--red) enabled:hover:bg-(--red) enabled:hover:text-(--paper)',
+        danger: 'border-[1.5px] border-(--red) px-[18px] text-(--red) not-disabled:hover:bg-(--red) not-disabled:hover:text-(--paper)',
       },
     },
     defaultVariants: {
@@ -22,6 +23,11 @@ const buttonVariants = cva(
     },
   },
 )
+
+export type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>['variant']>
+
+/** For a link that looks like a button. */
+export const buttonClassName = (variant: ButtonVariant, className?: string) => cn(buttonVariants({ variant }), className)
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,

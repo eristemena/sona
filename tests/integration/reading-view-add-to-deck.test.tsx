@@ -135,7 +135,7 @@ describe('reading view add-to-deck integration', () => {
       message: "In your deck.",
     });
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    render(<ReadingView contentItemId="item-1" />)
 
     await user.click(await screen.findByRole('button', { name: '천천히' }))
     expect(getWordStudyStatus).toHaveBeenCalledWith({
@@ -176,7 +176,7 @@ describe('reading view add-to-deck integration', () => {
       },
     );
 
-    render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />);
+    render(<ReadingView contentItemId="item-1" />);
 
     await user.click(await screen.findByRole("button", { name: "천천히" }));
 

@@ -109,7 +109,7 @@ describe('reading progress persistence integration', () => {
   it('restores the saved sentence, and the time in it when reading is reopened', async () => {
     const { ensureBlockAudio } = installReadingWindowSona()
 
-    const { container } = render(<ReadingView contentItemId="item-1" onBack={vi.fn()} />)
+    const { container } = render(<ReadingView contentItemId="item-1" />)
 
     expect(await screen.findByText('Restored reading session')).toBeInTheDocument()
     expect(container.querySelector('[data-block-id="block-2"]')).toHaveAttribute('aria-current', 'true')
