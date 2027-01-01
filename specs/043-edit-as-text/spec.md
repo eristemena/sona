@@ -1,6 +1,6 @@
 # Feature Specification: Edit as Text
 
-**Created**: 2027-01-01 | **Status**: The owner accepted this spec on 2027-01-01 ("Yes, start the code"), with the advice for the open question
+**Created**: 2027-01-01 | **Status**: Live since 2027-01-01, tested by the owner. Accepted on 2027-01-01, with the advice for the open question
 
 **Input**: Phase 23. The owner wrote on 2027-01-01: "During editing a lesson, we should be able to edit it in a plain text, just like when we create a new lesson. This way, it gives me more flexibility on breaking words, adding text, even replacing the whole content with a more structured sentences. Because today, it's quite a hard work to edit one by one."
 

@@ -54,9 +54,9 @@ All lines in tests and pictures are invented. Nothing in this phase is paid.
 - [x] T027 By hand once: the test of the owner, with invented data
 - [x] T028 `DESIGN.md`: Edit lesson, Songs, Review. `README.md` when it says something about it. The constitution check again
 - [x] T029 Pictures to the owner, as PNG in the chat
-- [ ] T030 **[YES]** Commit. Search it, then push. `0 0`
-- [ ] T031 **[YES]** Deploy. Look at the load of the Mac first
-- [ ] T032 The live release, and the page answers. Only numbers, no live texts
-- [ ] T033 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T034 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T035 The hand-over note `phase-23-edit-as-text.md` in the shared folder. The vault is the work of the builder session
+- [x] T030 **[YES]** Commit. Search it, then push. `0 0`
+- [x] T031 **[YES]** Deploy. Look at the load of the Mac first *Live since 2027-01-01*
+- [x] T032 The live release, and the page answers. Only numbers, no live texts
+- [x] T033 The owner's test, see the spec. In the same question: the last docs commit *"Good, commit docs", on 2027-01-01*
+- [x] T034 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T035 The hand-over note `phase-23-edit-as-text.md` in the shared folder. The vault is the work of the builder session
