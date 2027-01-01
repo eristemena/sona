@@ -1,6 +1,6 @@
 # Feature Specification: Undo a Rating
 
-**Created**: 2027-01-01 | **Status**: Accepted on 2027-01-01, with the advice for all three questions. In work
+**Created**: 2027-01-01 | **Status**: Live since 2027-01-01, tested by the owner. Accepted on 2027-01-01, with the advice for all three questions
 
 **Input**: Phase 24. A wrong tap on a rating cannot be taken back today. The owner chose this point from a review of the cards on a phone.
 

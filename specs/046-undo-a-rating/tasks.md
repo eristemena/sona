@@ -43,9 +43,9 @@ All words in tests are invented. Nothing in this phase is paid.
 - [x] T019 The built page in a real browser with invented data, light and dark: 1440 x 900, 768 x 1024, 390 x 844, 375 x 667 and 320 x 640 px. In a round, at the end, a known word, a long word, an error. The sizes go into the spec (SC-004, SC-005)
 - [x] T020 `DESIGN.md`. The constitution check again
 - [x] T021 Pictures to the owner *Shown with the question for the commit*
-- [ ] T022 **[YES]** Commit. Search it, then push. `0 0`
-- [ ] T023 **[YES]** Deploy, with the migration. Look at the load of the Mac first
-- [ ] T024 The live release, and the page answers. Only numbers, no live texts
-- [ ] T025 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T026 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T027 The hand-over note `phase-24-undo-a-rating.md` in the shared folder. The vault is the work of the builder session
+- [x] T022 **[YES]** Commit. Search it, then push. `0 0` *`ed26489`*
+- [x] T023 **[YES]** Deploy, with the migration. Look at the load of the Mac first *Yes on 2027-01-01. Both versions opened a copy of the real data in the deploy*
+- [x] T024 The live release, and the page answers. Only numbers, no live texts *Live since 2027-01-01*
+- [x] T025 The owner's test, see the spec. In the same question: the last docs commit *"Good, commit docs", 2027-01-01*
+- [x] T026 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T027 The hand-over note `phase-24-undo-a-rating.md` in the shared folder. The vault is the work of the builder session
