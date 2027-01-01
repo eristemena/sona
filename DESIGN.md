@@ -656,8 +656,13 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 - Header: "Stop for now", one square for each card in this round, "card 2 of 5", and "I know this word". The back also has "Edit card".
 - "Stop for now" keeps all ratings that are already given.
 - **A double tap does only the first action.** After the card, its side or the round changes, or Edit card opens or closes, a second tap at the same place (less than 100 px away) does nothing for 0.7 seconds, whatever is there now: a rating, a button of the end page, or the menu. Nothing turns grey or moves. Another place and the keys work at once.
-- After a rating, the next card opens. At the bottom of its sheet, small text in `--soft` says when the last card comes back: "빵 comes back in 3 days.". For 1 day: "빵 comes back tomorrow." For less than 1 day: "빵 comes back soon." Never "in 0 days". It stays until the next card is rated.
-- After "I know this word", the same place says "You know 빵. It does not come back." with a plain "Undo" button. After Undo, the word is the next card again.
+- After a rating, the next card opens. At the bottom of its sheet, small text in `--soft` says when the last card comes back: "빵 comes back in 3 days.". For 1 day: "빵 comes back tomorrow." For less than 1 day: "빵 comes back soon." Never "in 0 days".
+- After "I know this word", the same place says "You know 빵. It does not come back."
+- **Undo.** Both texts have a plain "Undo". It works for the last card only, and the line stays until the next card is rated or known, or the round is left. No timer.
+  - After Undo the card is the next card again, with its old dates and its answer closed. An open answer of another card closes, and that card comes after it. The number goes back: "3 of 5" is "2 of 5" again. At the end of a round, the round opens again. The line goes away, and nothing says that Undo worked.
+  - The text is 16 px in `--soft`. On a phone the last letter of "Undo" stands at the right edge of the text. From 641 px "Undo" stands 14 px beside the text, on the same baseline.
+  - A long text gets two rows, and "Undo" stands in the middle of their height. Nothing is cut.
+  - While Undo works, the line, the button and all the rest keep their place and colour, and a second tap does nothing. While Edit card is open, "Undo" is disabled.
 - If a rating fails, the card stays open with its answer, so the user can choose again at once.
 - **Front:** the word in practice squares, and the sentence it came from with the word circled. No meaning, no Latin letters.
 - **The red mark of the word** is at the same letters on Today (a red line) and on both sides of the card (the circle). It marks the word where it stands as a whole word, or else, from two syllables on, the start of a longer one: 우산 in 우산을. Then the same with its basic form. Only the first place has it. When the letters stand only inside another word, as 물 in 선물, there is no mark.
@@ -681,7 +686,8 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 |---|---|---|
 | A rating | Your rating was not saved. | The strip at the bottom of the card. Then in `--soft`: "Choose your rating again." |
 | I know this word | This word was not saved. | The same strip, on the front and on the back. Then in `--soft`: "Try again." |
-| Undo | Undo did not work. | The same strip, and "Undo" stays |
+| Undo | Undo did not work. | In the place of the line. Then in `--soft`: "Try again." "Undo" stays |
+| Undo, the card changed since then | This card was reviewed again. | The same place, without "Undo": it cannot work any more. Also "This card is not there any more." and "You know this word." |
 | Edit card | The card was not saved. Try again. | Above "Save card". The form stays open with the text |
 | Edit card, the card is gone | This card is not there any more. | Above "Save card". Then in `--soft`: "It cannot be saved. Copy your new text." The form stays open with the text. No "Reload": it would end the round |
 | Edit card, login ended | Your login ended. Copy your new text, then reload the page. | Above "Save card", with "Reload" |
@@ -692,6 +698,8 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 - The word note in Reading uses the same texts for "Add to deck", "I know this word" and "Undo", above its buttons.
 
 **End of the round:** one filled red square for each card, "Five words done.", and the number of study days. Then three choices: read on, 5 more words, done for today. If no cards are left, hide "5 more words".
+
+**The line with "Undo" at the end of a round** is there only once. From 641 px it stands at the bottom of the sheet, as in a round. On a phone that place is below the edge of the screen, so there it stands directly under the study day, or under the text of "No words to review now.": at least 44 px high, with 6 px free above and below the text. The button under it then follows after 8 px, not 20 px. Without a line there is no empty place.
 
 **"Make a lesson from these words"** stands under the study days, because it is about these words. From 641 px it is as wide as its text, on a phone it has the full width. It opens [From your cards](#add-a-lesson). With fewer than 3 reviewed words it is hidden. One button is filled:
 
@@ -1088,7 +1096,7 @@ Keep it small and short.
 | Move to Songs | Focus stays on the three dots. When the row is gone, it goes to "Undo", and after "Undo" back to the three dots. A screen reader hears the sentence of the move, not "Moved". |
 
 - The space and number keys do nothing while the user types, while a question or "Edit card" is open, or when the focus is on a button. There, space presses that button.
-- After a rating, focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
+- After a rating, and after "Undo", focus goes to "Show the meaning". After "Show the meaning", it goes to the meaning, not to a rating. So a second press of space cannot rate the card by accident.
 - In Listen and build, the focus goes with the step: to the voice while the line is heard first, to the next word after a word is placed, to "Check" after the last one, and to the large button when the line is there. A screen reader gets "모래, place 2 of 6" for a placed word, and "place 3 of 6, free". The text above the paper is read when it changes, but not "Listen. The words come after the voice.": the voice speaks then.
 - In Build from meaning, a screen reader gets "particle 에서" for a particle, and "에서, place 3" after a piece is placed. The three forms are one group of choices. The number of places is never said.
 - Messages such as "빵 comes back in 3 days." and all errors are read by the screen reader without moving the focus (`aria-live`).
@@ -1125,6 +1133,7 @@ Sona could not do these before the redesign.
 | Listen to one word | Word note | Yes. The word alone, always slow |
 | Sort lessons by "Last read" | Library | Yes, with the final yes |
 | Word list at the end of Review | Review | Later |
+| Undo a rating | Review | Yes, on 1 January 2027. Only the last card |
 | Listen and build | Home, its own page | Yes, on 27 December 2026. Since Phase 22 the round waits until its end |
 | Build from meaning | Home, its own page | Yes, on 29 December 2026. Claude prepares each line once. How it went is not saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |

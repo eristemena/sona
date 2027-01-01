@@ -5,6 +5,7 @@ import type {
   CompleteKnownWordOnboardingInput,
   MarkKnownWordInput,
   SubmitReviewRatingInput,
+  UndoReviewRatingInput,
   UpdateReviewCardDetailsInput,
 } from "@sona/domain/contracts/content-review";
 import type { AskedLanguage, MeaningLanguage } from "@sona/domain/content/meaning-language";
@@ -77,6 +78,9 @@ export function registerReviewRoutes(
       ["expectedDueAt", "sessionCompletion"],
     ),
     (input) => dailyReviewService.submitRating(input),
+  );
+  rpc<UndoReviewRatingInput>(app, "review/undoRating", object({ reviewCardId: id, ratingId: id }), (input) =>
+    dailyReviewService.undoRating(input),
   );
   const detail = nullable(text());
   rpc<UpdateReviewCardDetailsInput>(

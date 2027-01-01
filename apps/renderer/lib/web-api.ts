@@ -168,6 +168,7 @@ export function createWebSonaApi(): WindowSona {
       getQueue: (language, limit) => call<Awaited<ReturnType<Review['getQueue']>>>('review/getQueue', { limit, language }),
       ensureSentenceAudio: (input) => call('review/ensureSentenceAudio', input),
       submitRating: (input) => call('review/submitRating', input),
+      undoRating: (input) => call('review/undoRating', input),
       updateCardDetails: (input) => call('review/updateCardDetails', input),
       getCardTexts: () => call('review/getCardTexts'),
       startCardTexts: (language) => call('review/startCardTexts', language),

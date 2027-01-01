@@ -105,16 +105,17 @@ describe("a round", () => {
     expect(screen.queryByText("meaning 1")).toBeNull();
   });
 
-  it("Undo waits when another answer is open", async () => {
+  it("Undo closes another answer that is open, and the word comes at once", async () => {
     const { user } = await openReview(3);
     await click(user, "I know this word");
     await word("물");
     await user.keyboard(" ");
     await click(user, "Undo");
-    await waitFor(() => expect(place()).toBe("card 1 of 3"));
-    expect(screen.getByText("meaning 1")).toBeVisible();
-    await user.keyboard("3");
     await word("빵");
+    expect(place()).toBe("card 1 of 3");
+    await user.keyboard(" 3");
+    await word("물");
+    expect(screen.queryByText("meaning 1")).toBeNull();
   });
 });
 

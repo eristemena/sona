@@ -18,6 +18,8 @@ export type {
   PlayableReviewSentenceAudioAsset as ReviewSentenceAudioAsset,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
+  UndoReviewRatingInput,
+  UndoReviewRatingResult,
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
 } from "../content/review-card.js";

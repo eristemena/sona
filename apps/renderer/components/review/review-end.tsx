@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 import { useCanMakeCardLesson } from '../../lib/use-card-lesson'
 import { useFreeWidth } from '../../lib/use-free-width'
+import { useIsPhone } from '../../lib/use-is-phone'
 import { useHomeDashboard } from '../../lib/use-home-dashboard'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
@@ -56,7 +57,9 @@ export function ReviewEnd({
   const isMakeMain = canMakeLesson === true && snapshot !== null && (!lesson || lesson.isFinished)
   const isMoreMain = canMakeLesson === false && snapshot !== null && !lesson
   const loadError = errorMessage ? <LoadError message={errorMessage} onRetry={() => void reload()} /> : null
-  const strip = message ? <div className="border-t border-(--gridlo) px-5 py-3 tablet:px-16">{message}</div> : null
+  // On a phone, the bottom of this page is below the edge of the screen.
+  const isPhone = useIsPhone()
+  const strip = message && !isPhone ? <div className="border-t border-(--gridlo) px-5 py-3 tablet:px-16">{message}</div> : null
   const addButton = (
     <Button className="max-tablet:w-full" onClick={onAddLesson} variant="primary">
       <Plus aria-hidden="true" className="size-5" />
@@ -72,6 +75,7 @@ export function ReviewEnd({
             No words to review now.
           </h1>
           <p className="mt-2 text-(--soft) tablet:text-[19px]">Your next words come from what you read.</p>
+          {isPhone ? message : null}
           <div className="mt-10 min-h-[220px] tablet:mt-14" ref={widthRef}>
             {loadError ??
               (lesson ? (
@@ -103,11 +107,13 @@ export function ReviewEnd({
               <KoreanText>{describeStudyDay(snapshot.studyDays.today, snapshot.studyDays.total)}</KoreanText>
             ) : null}
           </p>
+          {isPhone ? message : null}
           {canMakeLesson === false ? null : (
             <Button
               // Its place is free until the server says that there are enough words.
               className={cn(
                 'mt-5 min-h-[54px] px-2 text-[17px] max-tablet:w-full tablet:px-[26px] tablet:mt-[26px] desktop:mt-[34px]',
+                message && 'max-tablet:mt-2',
                 canMakeLesson === null && 'invisible',
               )}
               onClick={onMakeLesson}

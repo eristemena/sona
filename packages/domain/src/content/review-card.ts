@@ -68,6 +68,8 @@ export interface SubmitReviewRatingInput {
 }
 
 export interface SubmitReviewRatingResult {
+  /** For Undo. A server from before Undo does not give it. */
+  ratingId?: string;
   reviewCardId: string;
   rating: ReviewRating;
   fsrsGrade: 1 | 2 | 3 | 4;
@@ -75,6 +77,17 @@ export interface SubmitReviewRatingResult {
   nextDueAt: number;
   fsrsState: string;
   scheduledDays: number;
+}
+
+export interface UndoReviewRatingInput {
+  reviewCardId: string;
+  ratingId: string;
+}
+
+export interface UndoReviewRatingResult {
+  reviewCardId: string;
+  /** As before the rating. */
+  dueAt: number;
 }
 
 export interface UpdateReviewCardDetailsInput {

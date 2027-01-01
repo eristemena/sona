@@ -22,10 +22,14 @@ class NotReadyError extends Error {}
 
 /** Where the learner looks when it fails: the reason, and then what to do. */
 interface ReviewFailure {
+  /** Another one for each failure. */
+  id: number
   place: 'card' | 'form' | 'undo'
   text: string
   help: string | null
 }
+
+let failures = 0
 
 function describeFailure(
   place: ReviewFailure['place'],
@@ -33,21 +37,36 @@ function describeFailure(
   fallback: string,
   nextStep: string,
 ): ReviewFailure {
+  const id = ++failures
   if (error instanceof NotReadyError) {
-    return { place, text: NOT_READY_MESSAGE, help: null }
+    return { id, place, text: NOT_READY_MESSAGE, help: null }
   }
 
   // With a status, the server said why. The same action does not help then.
   return {
+    id,
     place,
     text: explainError(error, fallback),
     help: errorStatus(error) === null ? nextStep : null,
   }
 }
 
+/** The server says that Undo does not work any more, and why. A server from before Undo says 404. */
+const isUndoRefused = (error: unknown) => errorStatus(error) === 409
+const isUndoUnknown = (error: unknown) => errorStatus(error) === 404
+
 function describeReturn(surface: string, days: number): string {
   const when = days < 1 ? 'soon' : days === 1 ? 'tomorrow' : `in ${days} days`
   return `${surface} comes back ${when}.`
+}
+
+/** A rating or a known word. Only the last one can be taken back. */
+interface LastAction {
+  text: string
+  /** As it was in the list. */
+  card: ReviewQueueCard
+  /** Null when the server gave no id for the rating. */
+  takeBack: ((reviewApi: WindowSona['review']) => Promise<unknown>) | null
 }
 
 interface Round {
@@ -78,9 +97,10 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
   const [isUpdatingKnownWord, setIsUpdatingKnownWord] = useState(false)
   const [isStartingRound, setIsStartingRound] = useState(false)
   const [hasRoundFailed, setHasRoundFailed] = useState(false)
-  const [submissionMessage, setSubmissionMessage] = useState<string | null>(null)
+  const [isUndoing, setIsUndoing] = useState(false)
   const [failure, setFailure] = useState<ReviewFailure | null>(null)
-  const [undoKnownWord, setUndoKnownWord] = useState<ReviewQueueCard | null>(null)
+  /** It stays until another card is rated or known, or the round is left. */
+  const [lastAction, setLastAction] = useState<LastAction | null>(null)
   const isBusy = useRef(false)
 
   useEffect(() => {
@@ -118,11 +138,12 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
 
     isBusy.current = true
     setIsRunning(true)
-    setSubmissionMessage(null)
-    setFailure(null)
+    // A failed Undo keeps its text until the next answer, so that nothing jumps.
+    setFailure((current) => (current?.place === 'undo' ? current : null))
 
     try {
       await action(getReviewApi())
+      setFailure(null)
     } catch (error) {
       // The form has its own message for a login that ended.
       setFailure(hasLoginEnded() ? null : explain(error))
@@ -137,13 +158,14 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
       return
     }
 
-    const { id: reviewCardId, dueAt: expectedDueAt, surface } = currentCard.front
+    const card = currentCard
+    const { id: reviewCardId, dueAt: expectedDueAt, surface } = card.front
     const isLastCard = round !== null && cardsDone + 1 >= cardsInRound
 
     await run(
       setIsSubmitting,
       async (reviewApi) => {
-        const result = await reviewApi.submitRating({
+        const { ratingId, scheduledDays } = await reviewApi.submitRating({
           reviewCardId,
           rating,
           expectedDueAt,
@@ -158,8 +180,11 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
         })
         setRound((current) => current && { ...current, ratedIds: [...current.ratedIds, reviewCardId] })
         closeCard(reviewCardId)
-        setUndoKnownWord(null)
-        setSubmissionMessage(describeReturn(surface, result.scheduledDays))
+        setLastAction({
+          text: describeReturn(surface, scheduledDays),
+          card,
+          takeBack: ratingId ? (api) => api.undoRating({ reviewCardId, ratingId }) : null,
+        })
         void refresh()
       },
       (error) => {
@@ -215,7 +240,8 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
       return
     }
 
-    const { id: reviewCardId, canonicalForm, surface } = currentCard.front
+    const card = currentCard
+    const { id: reviewCardId, canonicalForm, surface } = card.front
 
     await run(
       setIsUpdatingKnownWord,
@@ -228,43 +254,65 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
           reviewCardId,
         })
         closeCard(reviewCardId)
-        setUndoKnownWord(currentCard)
+        setLastAction({
+          text: `You know ${surface}. It does not come back.`,
+          card,
+          takeBack: (api) => api.clearKnownWord({ canonicalForm, reviewCardId }),
+        })
         void refresh()
       },
       (error) => describeFailure('card', error, 'This word was not saved.', 'Try again.'),
     )
   }
 
-  async function undoMarkKnownWord() {
-    if (!undoKnownWord) {
+  /** The card of the last action is the next card again, with its answer closed. */
+  async function undo() {
+    if (!lastAction?.takeBack) {
       return
     }
 
-    const { canonicalForm, id: reviewCardId } = undoKnownWord.front
+    const { card, takeBack } = lastAction
+    const reviewCardId = card.front.id
 
     await run(
-      setIsUpdatingKnownWord,
+      setIsUndoing,
       async (reviewApi) => {
-        await reviewApi.clearKnownWord({ canonicalForm, reviewCardId })
-        setUndoKnownWord(null)
+        await takeBack(reviewApi)
+        setLastAction(null)
+        setRound((current) => current && { ...current, ratedIds: current.ratedIds.filter((id) => id !== reviewCardId) })
         setNextCardId(reviewCardId)
-        changeCards((current) => [undoKnownWord, ...current.filter(({ front }) => front.id !== reviewCardId)])
+        setOpenCardId(null)
+        // After Again it can be in the list already.
+        changeCards((current) => [card, ...current.filter(({ front }) => front.id !== reviewCardId)])
         void refresh()
       },
-      (error) => describeFailure('undo', error, 'Undo did not work.', 'Try again.'),
+      (error) => {
+        if (isUndoRefused(error)) {
+          setLastAction(null)
+          void refresh()
+        }
+
+        return describeFailure('undo', isUndoUnknown(error) ? null : error, 'Undo did not work.', 'Try again.')
+      },
     )
   }
 
   async function startNextRound() {
+    if (isBusy.current) {
+      // Undo can open this round again.
+      return
+    }
+
+    isBusy.current = true
     setIsStartingRound(true)
     setFailure(null)
     const next = await refreshForRound()
+    isBusy.current = false
     setIsStartingRound(false)
     setHasRoundFailed(!next)
 
     if (next) {
-      setSubmissionMessage(null)
-      setUndoKnownWord(null)
+      setLastAction(null)
       setOpenCardId(null)
       setNextCardId(null)
       setRound(startRound(next))
@@ -293,16 +341,16 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     cardsInRound,
     isFlipped,
     isEditing,
-    isBusy: isSubmitting || isSavingDetails || isUpdatingKnownWord || isStartingRound,
+    isBusy: isSubmitting || isSavingDetails || isUpdatingKnownWord || isUndoing || isStartingRound,
     isSavingDetails,
     isUpdatingKnownWord,
     isStartingRound,
     /** Why the next round did not start. */
     roundFailure: hasRoundFailed ? errorMessage : null,
-    message:
-      submissionMessage ?? (undoKnownWord ? `You know ${undoKnownWord.front.surface}. It does not come back.` : null),
+    /** What happened to the last card. */
+    message: lastAction?.text ?? null,
     failure,
-    canUndo: undoKnownWord !== null,
+    canUndo: Boolean(lastAction?.takeBack),
     revealAnswer: () => setOpenCardId(currentCard?.front.id ?? null),
     startEditing: () => setEditingCardId(currentCard?.front.id ?? null),
     stopEditing: () => {
@@ -316,7 +364,7 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     markCurrentCardKnown,
     saveCardDetails,
     submitRating,
-    undoMarkKnownWord,
+    undo,
     startNextRound,
     reload: refresh,
   }

@@ -60,6 +60,8 @@ import type {
   ReviewQueueSnapshot,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
+  UndoReviewRatingInput,
+  UndoReviewRatingResult,
   ReviewSentenceAudioAsset,
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
@@ -209,6 +211,8 @@ export interface WindowSona {
     submitRating(
       input: SubmitReviewRatingInput,
     ): Promise<SubmitReviewRatingResult>;
+    /** Only the last rating of a card. The same request again changes nothing. */
+    undoRating(input: UndoReviewRatingInput): Promise<UndoReviewRatingResult>;
     updateCardDetails(
       input: InLanguage<UpdateReviewCardDetailsInput>,
     ): Promise<UpdateReviewCardDetailsResult>;

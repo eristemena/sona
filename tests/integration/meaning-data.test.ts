@@ -29,7 +29,7 @@ describe("the new tables", () => {
 
     expect(server.oldRows()).toEqual(before);
     tables.forEach((table) => expect(server.rowsOf(table)).toEqual([]));
-    expect(server.database.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get()).toBe(23);
+    expect(server.database.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get()).toBe(24);
   });
 
   it("lose the Indonesian together with its card and its line", async () => {
@@ -161,7 +161,7 @@ describe("the review dates", () => {
       const [{ front, back }] = cards;
       expect(back.language).toBe(language);
       const result = await one.api("review/submitRating", { reviewCardId: front.id, rating: RATINGS[index % 4], expectedDueAt: front.dueAt });
-      const { reviewCardId: _id, ...rest } = result;
+      const { ratingId: _ratingId, reviewCardId: _id, ...rest } = result;
       seen.push([front.surface, dueCount, roundSize, cards.map((card: any) => card.front.surface), rest]);
     }
     expect(one.rowsOf("card_indonesian")).toEqual(texts);

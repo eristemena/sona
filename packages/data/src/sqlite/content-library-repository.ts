@@ -54,6 +54,7 @@ import type {
 import { CardMove, type EditedLine } from "./card-move.js";
 import { SqliteCardTextRepository } from "./card-text-repository.js";
 import { SqliteCardWordTypeRepository } from "./card-word-type-repository.js";
+import { SqliteLastRatingRepository } from "./last-rating-repository.js";
 import { SqliteLineBreakdownRepository } from "./line-breakdown-repository.js";
 import { LINE_TEXTS } from "./line-text-repository.js";
 
@@ -252,15 +253,27 @@ function readSteps(
   return all.flatMap(({ isGone, line }, index) => (isGone ? [] : [{ ...line, startsParagraph: starts[index]! }]));
 }
 
+/** The end of a round. */
+export interface StudySessionRecord {
+  id: string;
+  startedAt: number;
+  endedAt: number;
+  cardsReviewed: number;
+  minutesStudied: number;
+  source: "review-session";
+}
+
 export class SqliteContentLibraryRepository {
   /** The texts that cards show. Apart from the saved cards, so no text gets into the wrong language. */
   readonly cardTexts: SqliteCardTextRepository;
   readonly cardWordTypes: SqliteCardWordTypeRepository;
+  readonly lastRatings: SqliteLastRatingRepository;
   private readonly lineBreakdowns: SqliteLineBreakdownRepository;
 
   constructor(private readonly database: Database.Database) {
     this.cardTexts = new SqliteCardTextRepository(database, this);
     this.cardWordTypes = new SqliteCardWordTypeRepository(database);
+    this.lastRatings = new SqliteLastRatingRepository(database);
     this.lineBreakdowns = new SqliteLineBreakdownRepository(database);
   }
 
@@ -1332,14 +1345,7 @@ export class SqliteContentLibraryRepository {
     };
   }
 
-  recordStudySession(input: {
-    id: string;
-    startedAt: number;
-    endedAt: number;
-    cardsReviewed: number;
-    minutesStudied: number;
-    source: "review-session";
-  }): void {
+  private recordStudySession(input: StudySessionRecord): void {
     this.database
       .prepare(
         `
@@ -1577,10 +1583,15 @@ export class SqliteContentLibraryRepository {
       });
   }
 
-  applyReviewUpdate(card: ReviewCardRecord, event: ReviewEventRecord): void {
+  /** With the end of the round when it was its last card. All of it, or nothing. */
+  applyReviewUpdate(card: ReviewCardRecord, event: ReviewEventRecord, session: StudySessionRecord | null = null): void {
     const transaction = this.database.transaction(() => {
+      this.lastRatings.remember({ reviewCardId: card.id, ratingId: event.id, studySessionId: session?.id ?? null });
       this.saveReviewCard(card);
       this.saveReviewEvent(event);
+      if (session) {
+        this.recordStudySession(session);
+      }
     });
 
     transaction();

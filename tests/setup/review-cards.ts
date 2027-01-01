@@ -44,6 +44,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
   let due = [...cards];
   let loaded = 0;
   const saved: Array<{ reviewCardId: string; rating: string }> = [];
+  const undone: Array<{ reviewCardId: string; ratingId: string }> = [];
   /** The card is due again. */
   const giveBack = (card: ReviewQueueCard) => {
     due = [...due, card];
@@ -54,6 +55,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
 
   return {
     saved,
+    undone,
     giveBack,
     take,
     answers: {
@@ -79,7 +81,13 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
       "review/submitRating": (input: { reviewCardId: string; rating: string }) => {
         saved.push({ reviewCardId: input.reviewCardId, rating: input.rating });
         take(input.reviewCardId);
-        return { reviewCardId: input.reviewCardId, scheduledDays: 3 };
+        return { reviewCardId: input.reviewCardId, scheduledDays: 3, ratingId: `rating-${saved.length}` };
+      },
+      "review/undoRating": (input: { reviewCardId: string; ratingId: string }) => {
+        undone.push(input);
+        take(input.reviewCardId);
+        due = [...cards.filter(({ front }) => front.id === input.reviewCardId), ...due];
+        return { reviewCardId: input.reviewCardId, dueAt: 1 };
       },
       "review/updateCardDetails": (input: { reviewCardId: string; meaning: string }) => {
         due = due.map((card) =>

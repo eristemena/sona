@@ -28,7 +28,8 @@ function toVersionBefore() {
     DROP TRIGGER study_day_of_rating;
     DROP TRIGGER study_day_of_session;
     DROP TABLE study_days;
-    DELETE FROM schema_migrations WHERE version = 12;
+    DROP TABLE last_ratings;
+    DELETE FROM schema_migrations WHERE version IN (12, 24);
   `);
 }
 

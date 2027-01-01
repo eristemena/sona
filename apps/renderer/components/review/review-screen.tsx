@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { closeFormStep, openFormStep, useIsFormStep } from '../../lib/address'
 import { hasUnsavedText } from '../../lib/unsaved-text'
+import { useIsPhone } from '../../lib/use-is-phone'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useReviewKeys } from '../../lib/use-review-keys'
 import { useReviewSentenceAudio } from '../../lib/use-review-sentence-audio'
@@ -13,9 +14,9 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorMessage, LoadError } from '../ui/error-message'
 import { KeyHint } from '../ui/key-hint'
-import { KoreanText } from '../ui/korean-text'
 import { Loading } from '../ui/loading'
 import { Question } from '../ui/question'
+import { LastActionLine } from './last-action-line'
 import { ReviewCardBack } from './review-card-back'
 import { ReviewCardForm } from './review-card-form'
 import { ReviewCardFront } from './review-card-front'
@@ -52,6 +53,7 @@ export function ReviewScreen({
   /** What happens with new text after "Discard changes". */
   const [discard, setDiscard] = useState<(() => void) | null>(null)
   const isFormStep = useIsFormStep()
+  const isPhone = useIsPhone()
 
   const isRoundOpen = session.isLoading || currentCard !== null
   const canRate = isFlipped && !isEditing && !isBusy
@@ -112,25 +114,17 @@ export function ReviewScreen({
     )
   }
 
-  const undoButton = session.canUndo ? (
-    <Button disabled={isBusy || isEditing} onClick={() => void session.undoMarkKnownWord()} variant="plain">
-      Undo
-    </Button>
-  ) : null
-
+  const lineFailure = failure && failure.place !== 'form' ? failure : null
   const message =
-    failure && failure.place !== 'form' ? (
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <ErrorMessage help={failure.help}>{failure.text}</ErrorMessage>
-        {failure.place === 'undo' ? undoButton : null}
-      </div>
-    ) : session.message ? (
-      <div className="flex min-h-11 items-center justify-between gap-x-3" role="status">
-        <p className="text-(--soft)">
-          <KoreanText>{session.message}</KoreanText>
-        </p>
-        {undoButton}
-      </div>
+    lineFailure || session.message ? (
+      <LastActionLine
+        failure={lineFailure}
+        isDisabled={isEditing}
+        isUnderStudyDay={!isRoundOpen && isPhone}
+        isWorking={isBusy}
+        onUndo={session.canUndo && (!lineFailure || lineFailure.place === 'undo') ? () => void session.undo() : null}
+        text={session.message}
+      />
     ) : null
 
   if (!isRoundOpen) {

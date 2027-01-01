@@ -9,6 +9,8 @@ import type {
   ReviewQueueSnapshot,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
+  UndoReviewRatingInput,
+  UndoReviewRatingResult,
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
 } from '@sona/domain/content/review-card'
@@ -20,6 +22,7 @@ import type {
   DueReviewCard,
   SqliteContentLibraryRepository,
 } from '@sona/data/sqlite/content-library-repository'
+import type { UndoRefusal } from '@sona/data/sqlite/last-rating-repository'
 import type { CardWordType } from '@sona/domain/content/word-type'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
 
@@ -49,6 +52,19 @@ export class ReviewCardGoneError extends Error {
 export class ReviewAlreadyRecordedError extends Error {
   constructor() {
     super('This card was already reviewed.')
+  }
+}
+
+const UNDO_REFUSALS: Record<UndoRefusal, string> = {
+  gone: 'This card is not there any more.',
+  known: 'You know this word.',
+  'rated-again': 'This card was reviewed again.',
+}
+
+/** The card changed since the rating, so it cannot be taken back. */
+export class UndoRefusedError extends Error {
+  constructor(refusal: UndoRefusal) {
+    super(UNDO_REFUSALS[refusal])
   }
 }
 
@@ -138,34 +154,38 @@ export class DailyReviewService {
       updatedAt: reviewedAt,
     }
 
-    this.options.repository.applyReviewUpdate(updatedCard, {
-      id: randomUUID(),
-      reviewCardId: currentCard.id,
-      rating: input.rating,
-      fsrsGrade: toFsrsGrade(input.rating),
-      reviewedAt,
-      previousState: currentCard.fsrsState,
-      nextState: updatedCard.fsrsState,
-      previousDueAt: currentCard.dueAt,
-      nextDueAt: updatedCard.dueAt,
-      scheduledDays: updatedCard.scheduledDays,
-    })
-
-    if (input.sessionCompletion && input.sessionCompletion.cardsReviewed > 0) {
-      this.options.repository.recordStudySession({
-        id: randomUUID(),
-        startedAt: input.sessionCompletion.startedAt,
-        endedAt: reviewedAt,
-        cardsReviewed: input.sessionCompletion.cardsReviewed,
-        minutesStudied: Math.max(
-          1,
-          Math.round((reviewedAt - input.sessionCompletion.startedAt) / 60000),
-        ),
-        source: 'review-session',
-      })
-    }
+    const ratingId = randomUUID()
+    this.options.repository.applyReviewUpdate(
+      updatedCard,
+      {
+        id: ratingId,
+        reviewCardId: currentCard.id,
+        rating: input.rating,
+        fsrsGrade: toFsrsGrade(input.rating),
+        reviewedAt,
+        previousState: currentCard.fsrsState,
+        nextState: updatedCard.fsrsState,
+        previousDueAt: currentCard.dueAt,
+        nextDueAt: updatedCard.dueAt,
+        scheduledDays: updatedCard.scheduledDays,
+      },
+      input.sessionCompletion && input.sessionCompletion.cardsReviewed > 0
+        ? {
+            id: randomUUID(),
+            startedAt: input.sessionCompletion.startedAt,
+            endedAt: reviewedAt,
+            cardsReviewed: input.sessionCompletion.cardsReviewed,
+            minutesStudied: Math.max(
+              1,
+              Math.round((reviewedAt - input.sessionCompletion.startedAt) / 60000),
+            ),
+            source: 'review-session',
+          }
+        : null,
+    )
 
     return {
+      ratingId,
       reviewCardId: currentCard.id,
       rating: input.rating,
       fsrsGrade: toFsrsGrade(input.rating),
@@ -174,6 +194,22 @@ export class DailyReviewService {
       fsrsState: updatedCard.fsrsState,
       scheduledDays: updatedCard.scheduledDays,
     }
+  }
+
+  /** The card gets its numbers from before the rating. What else changed since then stays. */
+  undoRating({ ratingId, reviewCardId }: UndoReviewRatingInput): UndoReviewRatingResult {
+    const { repository } = this.options
+    const refusal = repository.lastRatings.undo({
+      reviewCardId,
+      ratingId,
+      newCardLimit: this.activeNewCardLimit,
+      now: this.now(),
+    })
+    if (refusal) {
+      throw new UndoRefusedError(refusal)
+    }
+
+    return { reviewCardId, dueAt: repository.getReviewCard(reviewCardId)!.dueAt }
   }
 
   /**
