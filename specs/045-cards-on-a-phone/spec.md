@@ -1,6 +1,6 @@
 # Feature Specification: Double Tap, Back and Edit Card on a Phone
 
-**Created**: 2027-01-01 | **Status**: Built, not live yet. The owner said yes to the spec on 2027-01-01, with the advice for A, B and C
+**Created**: 2027-01-01 | **Status**: Live since 2027-01-01, tested by the owner. The owner said yes to the spec on 2027-01-01, with the advice for A, B and C
 
 **Input**: points 1, 3 and 4 of the review of Today and Cards on a phone. The owner chose them on 2027-01-01. A small fix without a phase number, so there is
 only this file. Undo for a rating is point 2, and comes later as Phase 24.
@@ -110,16 +110,15 @@ Only invented words and lines.
 1. **[YES]** This spec, with the choices A, B and C.
 2. **[YES]** The code, with `DESIGN.md` in the same change.
 3. **[YES]** The commit.
-4. **[ ]** The deploy.
+4. **[YES]** The deploy.
 
 ## Checked after the code
 
-- The new tests failed first: 37 of 47 on the old code. Now all 2971 tests in 216 files pass, with the type check and the builds. The last full run had a time
-  limit of 30 seconds for each test, because other programs kept the computer busy. With the normal 5 seconds, two other tests failed in each run, and each of them passes in
-  another run.
+- The new tests failed first: 37 of 47 on the old code. Now all 2971 tests in 216 files pass, with the type check and the builds, also in the deploy.
 - **Chrome with touch at 390 x 844, 375 x 667 and 320 x 640 px, on a test server with invented cards**: double taps of 0.09 to 0.7 seconds, also on the last card and on
   "5 more words". A quick rating at another place works. The double taps on cards in the middle of a round ran on a processor made four times slower.
 - **The same sizes and 1440 px**: "Stop for now" and Back in all three kinds of practice, from Today and by address, also after a refresh. Edit card with the arrow,
   "Cancel", Back, "Save card", Forward and a refresh. At 1440 px also a double click, and space and numbers at once.
 - Old tests pressed all buttons at the same place without a pause, so they looked like double taps. Their clicks now have a place of their own. Where they press "Cancel" with
   new text, they now answer the question.
+- **The owner, on the live site on 2027-01-01**: "All good".
