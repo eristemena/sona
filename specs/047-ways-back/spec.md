@@ -1,6 +1,6 @@
 # Feature Specification: Ways Back
 
-**Created**: 2027-01-02 | **Status**: Built, not live yet. Accepted on 2027-01-02, with the advice for the question
+**Created**: 2027-01-02 | **Status**: Live since 2027-01-02, tested by the owner. Accepted on 2027-01-02, with the advice for the question
 
 **Input**: Phase 25. The owner mostly uses Sona on a desktop. After a review of the navigation, the owner chose how to leave a lesson, and three more points: real links, no arrow keys in the main menu, and a Library that remembers.
 

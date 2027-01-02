@@ -41,9 +41,9 @@ All lessons in tests are invented. Nothing in this phase is paid.
 - [x] T017 The page of the version before on the same history, then the new one again (FR-018)
 - [x] T018 `DESIGN.md`. The constitution check again
 - [x] T019 Pictures to the owner
-- [x] T020 **[YES]** Commit. Search it, then push. `0 0`
-- [ ] T021 **[YES]** Deploy. Look at the load of the Mac first
-- [ ] T022 The live release, and the page answers. Only numbers, no live texts
-- [ ] T023 The owner's test, see the spec. In the same question: the last docs commit
-- [ ] T024 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T025 The hand-over note `phase-25-ways-back.md` in the shared folder. The vault is the work of the builder session
+- [x] T020 **[YES]** Commit. Search it, then push. `0 0` *`8da3173`*
+- [x] T021 **[YES]** Deploy. Look at the load of the Mac first *Yes on 2027-01-02. Both versions opened a copy of the real data in the deploy*
+- [x] T022 The live release, and the page answers. Only numbers, no live texts *Live since 2027-01-02*
+- [x] T023 The owner's test, see the spec. In the same question: the last docs commit *"All good, commit docs", 2027-01-02*
+- [x] T024 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T025 The hand-over note `phase-25-ways-back.md` in the shared folder. The vault is the work of the builder session
