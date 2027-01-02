@@ -247,3 +247,128 @@ describe("the translation on a card", () => {
     expect(server.sides(stays)[language]).toMatchObject({ meaning: expect.any(String), sentenceTranslation: expect.any(String) });
   });
 });
+
+describe("only the ending of the word changed", () => {
+  const nameWord = (cardId: string, kind: string, basicForm: string) =>
+    server.database.prepare("INSERT INTO card_word_types VALUES (?, ?, ?, NULL, NULL, 1, 1)").run(cardId, kind, basicForm);
+  async function addNoun(blockId: string, word = "우산을", basicForm = "우산") {
+    const cardId = await addCard(blockId, word);
+    nameWord(cardId, "noun", basicForm);
+    return cardId;
+  }
+
+  it("the card goes along, and keeps its word, its dates and all its other texts, without a request", async () => {
+    const { blockIds, id } = open("하나", LONG, "둘");
+    const cardId = await addNoun(blockIds[1]!);
+    server.database.prepare("UPDATE review_cards SET reps = 3, stability = 4.5, due_at = 99, last_review_at = 5, fsrs_state = 'Review' WHERE id = ?").run(cardId);
+    const before = { rest: restOf(cardId), kinds: server.rowsOf("card_word_types"), asked: server.requests.length };
+    const text = LONG.replace("우산을", "우산이");
+    expect(await save(id, ["하나", text, "둘"])).toMatchObject({ ok: true });
+    expect(lineOf(cardId)).toBe(text);
+    expect(card(cardId)).toMatchObject({
+      surface: "우산을",
+      sentence_context: text,
+      sentence_context_hash: hashSentenceContext(text),
+      sentence_translation: null,
+    });
+    expect({ rest: restOf(cardId), kinds: server.rowsOf("card_word_types"), asked: server.requests.length }).toEqual(before);
+  });
+
+  it("again and again", async () => {
+    const { blockIds, id } = open("하나", LONG);
+    const cardId = await addNoun(blockIds[1]!);
+    for (const word of ["우산이", "우산도", "우산입니다", "우산을"]) {
+      expect(await save(id, ["하나", `이제 노란 ${word}`])).toMatchObject({ ok: true });
+      expect(lineOf(cardId)).toBe(`이제 노란 ${word}`);
+    }
+  });
+
+  it("the steps of an old page do the same", async () => {
+    const { blockIds, id } = open("하나", LONG);
+    const cardId = await addNoun(blockIds[1]!);
+    const blockOps = [{ op: "edit", blockId: blockIds[1], korean: "노란 우산이 좋아요" }];
+    expect(await server.api("content/updateContent", { contentItemId: id, blockOps })).toMatchObject({ ok: true });
+    expect(lineOf(cardId)).toBe("노란 우산이 좋아요");
+  });
+
+  it("a waiting card and a known one go along too", async () => {
+    const { blockIds, id } = open("우산을 모자를 사요");
+    const waits = await addNoun(blockIds[0]!);
+    const known = await addNoun(blockIds[0]!, "모자를", "모자");
+    server.database.prepare("UPDATE review_cards SET activation_state = 'deferred' WHERE id = ?").run(waits);
+    server.database.prepare("UPDATE review_cards SET activation_state = 'known' WHERE id = ?").run(known);
+    await save(id, ["우산이 모자가 좋아요"]);
+    expect([lineOf(waits), card(waits)!.activation_state]).toEqual(["우산이 모자가 좋아요", "deferred"]);
+    expect([lineOf(known), card(known)!.activation_state]).toEqual(["우산이 모자가 좋아요", "known"]);
+  });
+
+  it("a rating from before the edit can be taken back", async () => {
+    const { blockIds, id } = open("하나", LONG);
+    const cardId = await addNoun(blockIds[1]!);
+    const { due_at } = card(cardId)!;
+    const { ratingId } = await server.api("review/submitRating", { reviewCardId: cardId, rating: "good" });
+    await save(id, ["하나", "노란 우산이 좋아요"]);
+    await server.api("review/undoRating", { reviewCardId: cardId, ratingId });
+    expect(card(cardId)).toMatchObject({ due_at, reps: 0, sentence_context: "노란 우산이 좋아요" });
+  });
+
+  it.each<[string, string[], string]>([
+    ["the word itself in another line comes first, as before", ["하나", "노란 우산이 좋아요", "둘", "저는 우산을 사요"], "저는 우산을 사요"],
+    ["two pieces have it: the one that is more like the old line", ["하나", "우산도 사요", "비가 와서 저는 노란 우산이", "둘", "셋"], "비가 와서 저는 노란 우산이"],
+    ["the same piece two times: the first", ["하나", "노란 우산이", "노란 우산이", "둘", "셋"], "노란 우산이"],
+    ["a longer word is not it", ["하나", "비가 와서 저는 노란 우산꽂이", "우산이 좋아요", "둘", "셋"], "우산이 좋아요"],
+  ])("%s", async (_name, lines, expected) => {
+    const { blockIds, id } = open("하나", LONG, "둘", "셋");
+    const cardId = await addNoun(blockIds[1]!);
+    expect(await save(id, lines)).toMatchObject({ ok: true });
+    expect(lineOf(cardId)).toBe(expected);
+  });
+
+  it.each<[string, string[]]>([
+    ["only another line has it", ["하나", "비가 와요", "둘", "저는 우산이 좋아요"]],
+    ["only a longer word has it", ["하나", "노란 우산꽂이", "둘", "저는 우산이 좋아요"]],
+  ])("the question comes when %s", async (_name, lines) => {
+    const { blockIds, id } = open("하나", LONG, "둘", "저는 우산이 좋아요");
+    await addNoun(blockIds[1]!);
+    expect(await save(id, lines)).toMatchObject({ ok: false, lostWords: ["우산을"] });
+  });
+
+  it.each<[string, string, string, ((cardId: string) => void) | null]>([
+    ["a verb", "먹었어요", "먹어요", (cardId) => nameWord(cardId, "verb", "먹다")],
+    ["one syllable", "물을", "물이", (cardId) => nameWord(cardId, "noun", "물")],
+    ["a kind that is not clear", "우산을", "우산이", (cardId) => nameWord(cardId, "unclear", "")],
+    ["a card without a kind", "우산을", "우산이", null],
+    ["a word with Latin letters", "coffee를", "coffee가", null],
+  ])("the question comes for %s, and Claude is not asked", async (_name, word, other, prepare) => {
+    const { blockIds, id } = open("하나", `오늘 ${word}`);
+    const cardId = await addCard(blockIds[1]!, word);
+    prepare?.(cardId);
+    const asked = server.requests.length;
+    expect(await save(id, ["하나", `오늘 ${other}`])).toMatchObject({
+      ok: false,
+      message: `1 card will be lost: ${word}. Its word is not in the new lines.`,
+    });
+    expect(server.requests).toHaveLength(asked);
+  });
+
+  it("the question names only the card that really goes", async () => {
+    const { blockIds, id } = open("하나", "우산을 모자를 사요");
+    const kept = await addNoun(blockIds[1]!);
+    const lost = await addNoun(blockIds[1]!, "모자를", "모자");
+    const lines = ["하나", "우산이 좋아요"];
+    expect(await save(id, lines)).toMatchObject({ ok: false, reviewCardCount: 1, lostWords: ["모자를"] });
+    expect(await save(id, lines, { acknowledgeReviewCardDeletion: true })).toMatchObject({ ok: true });
+    expect([lineOf(kept), card(lost)]).toEqual(["우산이 좋아요", undefined]);
+  });
+
+  it("a card of the new word stays beside it, and a tap finds that one", async () => {
+    const { blockIds, id } = open("우산을 사요", "우산이 좋아요");
+    const old = await addNoun(blockIds[0]!);
+    const other = await addNoun(blockIds[1]!, "우산이");
+    await save(id, ["우산이 예뻐요", "우산이 좋아요"]);
+    expect([lineOf(old), lineOf(other)]).toEqual(["우산이 예뻐요", "우산이 좋아요"]);
+    const statusOf = (word: string) => server.api("reading/getWordStudyStatus", { canonicalForm: word, surface: word, blockId: blockIds[0]! });
+    expect(await statusOf("우산이")).toMatchObject({ reviewCardId: other });
+    expect(await statusOf("우산도")).toMatchObject({ eligibility: "eligible" });
+  });
+});

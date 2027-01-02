@@ -1,11 +1,14 @@
 import type Database from "better-sqlite3";
 
 import { letterPairs, type LineKind } from "@sona/domain/content/edited-lines";
+import { findOtherEnding } from "@sona/domain/content/other-ending";
 import { cleanLine } from "@sona/domain/content/song-lines";
 import { findWordPlace } from "@sona/domain/content/word-place";
+import type { CardWordType } from "@sona/domain/content/word-type";
 import { localJsSegmenter } from "@sona/domain/tokenizer/local-js-segmenter";
 
 import { hashSentenceContext } from "../sentence-hash.js";
+import { SqliteCardWordTypeRepository } from "./card-word-type-repository.js";
 
 /** A line as the lesson has it after the save. */
 export interface EditedLine {
@@ -58,12 +61,13 @@ export class CardMove {
          ORDER BY blocks.sentence_ordinal, cards.created_at, cards.rowid`,
       )
       .all(JSON.stringify(touched.map(({ id }) => id))) as CardRow[];
+    const wordTypes = new SqliteCardWordTypeRepository(this.database).find(cards.map(({ id }) => id));
     const oldLines = new Map(touched.map((line) => [line.id, line]));
 
     const plan: CardPlan = { moved: [], lost: [] };
     for (const card of cards) {
       const old = oldLines.get(card.source_block_id)!;
-      const line = this.findLine(card, old, !kept.has(old.id));
+      const line = this.findLine(card, old, { isDeleted: !kept.has(old.id), wordType: wordTypes.get(card.id) });
       if (line) {
         plan.moved.push({ cardId: card.id, line, hasNewText: cleanLine(line.korean) !== cleanLine(old.korean) });
       } else {
@@ -75,9 +79,14 @@ export class CardMove {
 
   /**
    * First the pieces at the old place of the line, then all others. For a deleted line the same line somewhere else comes
-   * before them. With more than one: the one that is most like the old line, then the first.
+   * before them. At last the pieces at the old place where only the ending of the word is another one. With more than one:
+   * the one that is most like the old line, then the first.
    */
-  private findLine(card: CardRow, old: SavedLine, isDeleted: boolean): EditedLine | null {
+  private findLine(
+    card: CardRow,
+    old: SavedLine,
+    { isDeleted, wordType }: { isDeleted: boolean; wordType: CardWordType | undefined },
+  ): EditedLine | null {
     const text = cleanLine(old.korean);
     const same = isDeleted ? this.lines.find((line) => cleanLine(line.korean) === text) : undefined;
     if (same) {
@@ -85,17 +94,23 @@ export class CardMove {
     }
 
     const pairs = letterPairs(text);
-    for (const lines of [this.place.get(old.id) ?? [], this.lines]) {
+    const findMostAlike = (lines: EditedLine[], hasWord: (korean: string) => boolean) => {
+      const withWord = lines.filter(({ korean }) => hasWord(korean));
+      const likeness = withWord.map(({ korean }) => compareLetters(pairs, letterPairs(korean)));
+      return withWord[likeness.indexOf(Math.max(...likeness))];
+    };
+
+    const pieces = this.place.get(old.id) ?? [];
+    for (const lines of [pieces, this.lines]) {
       // The basic form counts only when no line has the word as it stands on the card.
       for (const word of [card.surface, card.canonical_form]) {
-        const withWord = lines.filter((line) => findWordPlace(line.korean, [word]) !== null);
-        if (withWord.length > 0) {
-          const likeness = withWord.map((line) => compareLetters(pairs, letterPairs(line.korean)));
-          return withWord[likeness.indexOf(Math.max(...likeness))]!;
+        const line = findMostAlike(lines, (korean) => findWordPlace(korean, [word]) !== null);
+        if (line) {
+          return line;
         }
       }
     }
-    return null;
+    return findMostAlike(pieces, (korean) => findOtherEnding(korean, wordType) !== null) ?? null;
   }
 
   /** Needs the new lines in the database. */
