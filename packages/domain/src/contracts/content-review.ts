@@ -16,6 +16,8 @@ export type {
   ReviewQueueSnapshot,
   ReviewRating,
   PlayableReviewSentenceAudioAsset as ReviewSentenceAudioAsset,
+  RoundEnd,
+  RoundEndResult,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
   UndoReviewRatingInput,

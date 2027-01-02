@@ -56,15 +56,26 @@ export interface ReviewQueueSnapshot {
   cards: ReviewQueueCard[];
 }
 
+/** The end of a round, as the page knows it. */
+export interface RoundEnd {
+  /** The server knows a round by this. */
+  startedAt: number;
+  /** Only the rated ones. */
+  cardsReviewed: number;
+}
+
+export interface RoundEndResult {
+  /** For Undo. Null when no card was rated since the start. */
+  studySessionId: string | null;
+}
+
 export interface SubmitReviewRatingInput {
   reviewCardId: string;
   rating: ReviewRating;
   /** Due time of the card as the screen saw it. A different value means it was already reviewed. */
   expectedDueAt?: number;
-  sessionCompletion?: {
-    startedAt: number;
-    cardsReviewed: number;
-  };
+  /** With the last card of a round. */
+  sessionCompletion?: RoundEnd;
 }
 
 export interface SubmitReviewRatingResult {
@@ -82,6 +93,8 @@ export interface SubmitReviewRatingResult {
 export interface UndoReviewRatingInput {
   reviewCardId: string;
   ratingId: string;
+  /** The end of the round, when it was not saved with this rating. */
+  studySessionId?: string;
 }
 
 export interface UndoReviewRatingResult {

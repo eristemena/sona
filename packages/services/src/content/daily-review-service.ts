@@ -7,6 +7,8 @@ import type {
   ReviewQueueCard,
   ReviewRating,
   ReviewQueueSnapshot,
+  RoundEnd,
+  RoundEndResult,
   SubmitReviewRatingInput,
   SubmitReviewRatingResult,
   UndoReviewRatingInput,
@@ -25,6 +27,8 @@ import type {
 import type { UndoRefusal } from '@sona/data/sqlite/last-rating-repository'
 import type { CardWordType } from '@sona/domain/content/word-type'
 import type { SqliteSettingsRepository } from '@sona/data/sqlite/settings-repository'
+
+import { saveRoundEnd, toStudySession } from './round-end.js'
 
 interface DailyReviewServiceOptions {
   repository: SqliteContentLibraryRepository
@@ -169,19 +173,7 @@ export class DailyReviewService {
         nextDueAt: updatedCard.dueAt,
         scheduledDays: updatedCard.scheduledDays,
       },
-      input.sessionCompletion && input.sessionCompletion.cardsReviewed > 0
-        ? {
-            id: randomUUID(),
-            startedAt: input.sessionCompletion.startedAt,
-            endedAt: reviewedAt,
-            cardsReviewed: input.sessionCompletion.cardsReviewed,
-            minutesStudied: Math.max(
-              1,
-              Math.round((reviewedAt - input.sessionCompletion.startedAt) / 60000),
-            ),
-            source: 'review-session',
-          }
-        : null,
+      input.sessionCompletion ? toStudySession(input.sessionCompletion, reviewedAt) : null,
     )
 
     return {
@@ -197,19 +189,30 @@ export class DailyReviewService {
   }
 
   /** The card gets its numbers from before the rating. What else changed since then stays. */
-  undoRating({ ratingId, reviewCardId }: UndoReviewRatingInput): UndoReviewRatingResult {
+  undoRating({ ratingId, reviewCardId, studySessionId }: UndoReviewRatingInput): UndoReviewRatingResult {
     const { repository } = this.options
-    const refusal = repository.lastRatings.undo({
-      reviewCardId,
-      ratingId,
-      newCardLimit: this.activeNewCardLimit,
-      now: this.now(),
+    const refusal = repository.inOneStep(() => {
+      const reason = repository.lastRatings.undo({
+        reviewCardId,
+        ratingId,
+        newCardLimit: this.activeNewCardLimit,
+        now: this.now(),
+      })
+      if (!reason && studySessionId) {
+        repository.deleteStudySession(studySessionId)
+      }
+      return reason
     })
     if (refusal) {
       throw new UndoRefusedError(refusal)
     }
 
     return { reviewCardId, dueAt: repository.getReviewCard(reviewCardId)!.dueAt }
+  }
+
+  /** For a round whose last card is gone, so no action can save its end. */
+  endRound(end: RoundEnd): RoundEndResult {
+    return { studySessionId: saveRoundEnd(this.options.repository, end) }
   }
 
   /**

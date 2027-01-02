@@ -89,6 +89,7 @@ export function reviewAnswers(cards: ReviewQueueCard[], roundSize = 5) {
         due = [...cards.filter(({ front }) => front.id === input.reviewCardId), ...due];
         return { reviewCardId: input.reviewCardId, dueAt: 1 };
       },
+      "review/endRound": () => ({ studySessionId: "end" }),
       "review/updateCardDetails": (input: { reviewCardId: string; meaning: string }) => {
         due = due.map((card) =>
           card.front.id === input.reviewCardId

@@ -169,6 +169,7 @@ export function createWebSonaApi(): WindowSona {
       ensureSentenceAudio: (input) => call('review/ensureSentenceAudio', input),
       submitRating: (input) => call('review/submitRating', input),
       undoRating: (input) => call('review/undoRating', input),
+      endRound: (input) => save('review/endRound', input),
       updateCardDetails: (input) => call('review/updateCardDetails', input),
       getCardTexts: () => call('review/getCardTexts'),
       startCardTexts: (language) => call('review/startCardTexts', language),

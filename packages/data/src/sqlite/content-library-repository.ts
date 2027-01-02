@@ -1345,7 +1345,31 @@ export class SqliteContentLibraryRepository {
     };
   }
 
-  private recordStudySession(input: StudySessionRecord): void {
+  /** All of it, or nothing. */
+  inOneStep<Result>(work: () => Result): Result {
+    return this.database.transaction(work)();
+  }
+
+  /** The time of the newest rating since then. */
+  getLastRatingTime(since: number): number | null {
+    return this.database.prepare("SELECT MAX(reviewed_at) FROM review_events WHERE reviewed_at >= ?").pluck().get(since) as
+      | number
+      | null;
+  }
+
+  deleteStudySession(id: string): void {
+    this.database.prepare("DELETE FROM study_sessions WHERE id = ?").run(id);
+  }
+
+  /** A round has one end: a new one takes the place of the old one. */
+  saveStudySession(input: StudySessionRecord): void {
+    this.inOneStep(() => {
+      this.database.prepare("DELETE FROM study_sessions WHERE started_at = ?").run(input.startedAt);
+      this.insertStudySession(input);
+    });
+  }
+
+  private insertStudySession(input: StudySessionRecord): void {
     this.database
       .prepare(
         `
@@ -1590,7 +1614,7 @@ export class SqliteContentLibraryRepository {
       this.saveReviewCard(card);
       this.saveReviewEvent(event);
       if (session) {
-        this.recordStudySession(session);
+        this.saveStudySession(session);
       }
     });
 

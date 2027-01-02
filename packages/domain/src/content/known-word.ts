@@ -1,3 +1,5 @@
+import type { RoundEnd } from './review-card.js'
+
 export type KnownWordSource = 'topik_seed' | 'manual' | 'review-promoted'
 export type CaptureEligibility = 'eligible' | 'already-in-deck' | 'known-word' | 'deferred'
 
@@ -45,17 +47,23 @@ export interface MarkKnownWordInput {
   source: KnownWordSource
   sourceDetail?: string | null
   reviewCardId?: string | null
+  /** When it was the last card of a round with ratings. */
+  sessionCompletion?: RoundEnd
 }
 
 export interface MarkKnownWordResult {
   canonicalForm: string
   source: KnownWordSource
   affectedReviewCardId: string | null
+  /** The saved end of the round, for Undo. */
+  studySessionId: string | null
 }
 
 export interface ClearKnownWordInput {
   canonicalForm: string
   reviewCardId?: string | null
+  /** The end of the round that goes away with it. */
+  studySessionId?: string
 }
 
 export interface ClearKnownWordResult {

@@ -63,6 +63,8 @@ import type {
   UndoReviewRatingInput,
   UndoReviewRatingResult,
   ReviewSentenceAudioAsset,
+  RoundEnd,
+  RoundEndResult,
   UpdateReviewCardDetailsInput,
   UpdateReviewCardDetailsResult,
   WordStudyStatus,
@@ -213,6 +215,8 @@ export interface WindowSona {
     ): Promise<SubmitReviewRatingResult>;
     /** Only the last rating of a card. The same request again changes nothing. */
     undoRating(input: UndoReviewRatingInput): Promise<UndoReviewRatingResult>;
+    /** For a round whose last card is gone, so no action can save its end. */
+    endRound(input: RoundEnd): Promise<RoundEndResult>;
     updateCardDetails(
       input: InLanguage<UpdateReviewCardDetailsInput>,
     ): Promise<UpdateReviewCardDetailsResult>;

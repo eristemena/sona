@@ -709,7 +709,7 @@ A round of cards. It opens from Today and has no place in the menu. In the app i
 - If the login ends and there is no new text on the page, the login page opens at once.
 - The word note in Reading uses the same texts for "Add to deck", "I know this word" and "Undo", above its buttons.
 
-**End of the round:** one filled red square for each card, "Five words done.", and the number of study days. Then three choices: read on, 5 more words, done for today. If no cards are left, hide "5 more words".
+**End of the round:** one filled red square for each card, "Five words done.", and the number of study days. Then three choices: read on, 5 more words, done for today. If no cards are left, hide "5 more words". The end page stays until the learner goes on: a card that is due after it comes with "1 more word", and only "Undo" opens the round again.
 
 **The line with "Undo" at the end of a round** is there only once. From 641 px it stands at the bottom of the sheet, as in a round. On a phone that place is below the edge of the screen, so there it stands directly under the study day, or under the text of "No words to review now.": at least 44 px high, with 6 px free above and below the text. The button under it then follows after 8 px, not 20 px. Without a line there is no empty place.
 

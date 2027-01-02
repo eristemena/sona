@@ -4,6 +4,7 @@ import type {
   ClearKnownWordInput,
   CompleteKnownWordOnboardingInput,
   MarkKnownWordInput,
+  RoundEnd,
   SubmitReviewRatingInput,
   UndoReviewRatingInput,
   UpdateReviewCardDetailsInput,
@@ -62,6 +63,7 @@ export function registerReviewRoutes(
         audioUrl,
       ),
   );
+  const roundEnd = object({ startedAt: number, cardsReviewed: integer });
   rpc<SubmitReviewRatingInput>(
     app,
     "review/submitRating",
@@ -70,18 +72,19 @@ export function registerReviewRoutes(
         reviewCardId: id,
         rating: oneOf("again", "hard", "good", "easy"),
         expectedDueAt: number,
-        sessionCompletion: object({
-          startedAt: number,
-          cardsReviewed: integer,
-        }),
+        sessionCompletion: roundEnd,
       },
       ["expectedDueAt", "sessionCompletion"],
     ),
     (input) => dailyReviewService.submitRating(input),
   );
-  rpc<UndoReviewRatingInput>(app, "review/undoRating", object({ reviewCardId: id, ratingId: id }), (input) =>
-    dailyReviewService.undoRating(input),
+  rpc<UndoReviewRatingInput>(
+    app,
+    "review/undoRating",
+    object({ reviewCardId: id, ratingId: id, studySessionId: id }, ["studySessionId"]),
+    (input) => dailyReviewService.undoRating(input),
   );
+  rpc<RoundEnd>(app, "review/endRound", roundEnd, (input) => dailyReviewService.endRound(input));
   const detail = nullable(text());
   rpc<UpdateReviewCardDetailsInput>(
     app,
@@ -126,16 +129,18 @@ export function registerReviewRoutes(
         source: text(100),
         sourceDetail: nullable(text()),
         reviewCardId: nullable(id),
+        sessionCompletion: roundEnd,
       },
-      ["sourceDetail", "reviewCardId"],
+      ["sourceDetail", "reviewCardId", "sessionCompletion"],
     ),
     (input) => knownWordService.markKnownWord(input),
   );
   rpc<ClearKnownWordInput>(
     app,
     "review/clearKnownWord",
-    object({ canonicalForm: text(500), reviewCardId: nullable(id) }, [
+    object({ canonicalForm: text(500), reviewCardId: nullable(id), studySessionId: id }, [
       "reviewCardId",
+      "studySessionId",
     ]),
     (input) => knownWordService.clearKnownWord(input),
   );

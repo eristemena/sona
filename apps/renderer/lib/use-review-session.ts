@@ -66,7 +66,7 @@ interface LastAction {
   /** As it was in the list. */
   card: ReviewQueueCard
   /** Null when the server gave no id for the rating. */
-  takeBack: ((reviewApi: WindowSona['review']) => Promise<unknown>) | null
+  takeBack: ((reviewApi: WindowSona['review'], end: { studySessionId?: string }) => Promise<unknown>) | null
 }
 
 interface Round {
@@ -75,12 +75,15 @@ interface Round {
   /** They can be due again soon, but not in this round. */
   ratedIds: string[]
   startedAt: number
+  /** Its end is saved. A card that is due after that belongs to the next round. Only Undo opens it again. */
+  isOver: boolean
 }
 
 const startRound = ({ cards, roundSize }: ReviewQueueSnapshot): Round => ({
   size: Math.min(roundSize, cards.length),
   ratedIds: [],
   startedAt: Date.now(),
+  isOver: false,
 })
 
 /** Rounds of cards. `firstOpenCardId` is a card that starts with its answer open. */
@@ -102,6 +105,8 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
   /** It stays until another card is rated or known, or the round is left. */
   const [lastAction, setLastAction] = useState<LastAction | null>(null)
   const isBusy = useRef(false)
+  /** The id of the end that was not saved with a rating. Undo takes it back. */
+  const savedEnd = useRef<Promise<string | null>>(Promise.resolve(null))
 
   useEffect(() => {
     if (snapshot && !round) {
@@ -112,13 +117,31 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
   const cards = snapshot?.cards.filter((card) => !round?.ratedIds.includes(card.front.id)) ?? []
   const cardsDone = round?.ratedIds.length ?? 0
   // A known word leaves the round. The next card takes its place, when there is one.
-  const cardsInRound = round ? Math.min(round.size, cardsDone + cards.length) : 0
+  const cardsInRound = !round ? 0 : round.isOver ? cardsDone : Math.min(round.size, cardsDone + cards.length)
   const find = (id: string | null) => cards.find((card) => card.front.id === id)
   // A card with an open answer stays, also when the new list starts with another card.
   const currentCard: ReviewQueueCard | null =
     cardsDone < cardsInRound ? (find(openCardId) ?? find(nextCardId) ?? cards[0] ?? null) : null
   const isFlipped = currentCard !== null && currentCard.front.id === openCardId
   const isEditing = isFlipped && currentCard.front.id === editingCardId
+  const isWorking = isSubmitting || isSavingDetails || isUpdatingKnownWord || isUndoing || isStartingRound
+
+  // The last card was rated or deleted in another tab, so no action saved the end. The learner does not notice this.
+  const startedAt = round?.startedAt
+  const isEndMissing = round !== null && !round.isOver && cardsDone > 0 && !currentCard && !isWorking
+  useEffect(() => {
+    if (!isEndMissing || startedAt === undefined) {
+      return
+    }
+
+    setRound((current) => current && { ...current, isOver: true })
+    savedEnd.current = getReviewApi()
+      .endRound({ startedAt, cardsReviewed: cardsDone })
+      .then(
+        ({ studySessionId }) => studySessionId,
+        () => null,
+      )
+  }, [cardsDone, isEndMissing, startedAt])
 
   function closeCard(reviewCardId: string) {
     changeCards((current) => current.filter((card) => card.front.id !== reviewCardId))
@@ -178,12 +201,14 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
               }
             : {}),
         })
-        setRound((current) => current && { ...current, ratedIds: [...current.ratedIds, reviewCardId] })
+        setRound(
+          (current) => current && { ...current, ratedIds: [...current.ratedIds, reviewCardId], isOver: isLastCard },
+        )
         closeCard(reviewCardId)
         setLastAction({
           text: describeReturn(surface, scheduledDays),
           card,
-          takeBack: ratingId ? (api) => api.undoRating({ reviewCardId, ratingId }) : null,
+          takeBack: ratingId ? (api, end) => api.undoRating({ reviewCardId, ratingId, ...end }) : null,
         })
         void refresh()
       },
@@ -242,22 +267,31 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
 
     const card = currentCard
     const { id: reviewCardId, canonicalForm, surface } = card.front
+    // Without a rating there is no end to save.
+    const isLastCard = round !== null && cardsDone > 0 && cards.length === 1
 
     await run(
       setIsUpdatingKnownWord,
       async (reviewApi) => {
-        await reviewApi.markKnownWord({
+        const { studySessionId } = await reviewApi.markKnownWord({
           canonicalForm,
           surface,
           source: 'manual',
           sourceDetail: 'Marked from review.',
           reviewCardId,
+          ...(isLastCard
+            ? { sessionCompletion: { startedAt: round.startedAt, cardsReviewed: cardsDone } }
+            : {}),
         })
+        if (isLastCard) {
+          savedEnd.current = Promise.resolve(studySessionId)
+          setRound((current) => current && { ...current, isOver: true })
+        }
         closeCard(reviewCardId)
         setLastAction({
           text: `You know ${surface}. It does not come back.`,
           card,
-          takeBack: (api) => api.clearKnownWord({ canonicalForm, reviewCardId }),
+          takeBack: (api, end) => api.clearKnownWord({ canonicalForm, reviewCardId, ...end }),
         })
         void refresh()
       },
@@ -277,9 +311,14 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     await run(
       setIsUndoing,
       async (reviewApi) => {
-        await takeBack(reviewApi)
+        const studySessionId = await savedEnd.current
+        await takeBack(reviewApi, studySessionId ? { studySessionId } : {})
+        savedEnd.current = Promise.resolve(null)
         setLastAction(null)
-        setRound((current) => current && { ...current, ratedIds: current.ratedIds.filter((id) => id !== reviewCardId) })
+        setRound(
+          (current) =>
+            current && { ...current, ratedIds: current.ratedIds.filter((id) => id !== reviewCardId), isOver: false },
+        )
         setNextCardId(reviewCardId)
         setOpenCardId(null)
         // After Again it can be in the list already.
@@ -312,6 +351,7 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     setHasRoundFailed(!next)
 
     if (next) {
+      savedEnd.current = Promise.resolve(null)
       setLastAction(null)
       setOpenCardId(null)
       setNextCardId(null)
@@ -341,7 +381,7 @@ export function useReviewSession(firstOpenCardId: string | null = null) {
     cardsInRound,
     isFlipped,
     isEditing,
-    isBusy: isSubmitting || isSavingDetails || isUpdatingKnownWord || isUndoing || isStartingRound,
+    isBusy: isWorking,
     isSavingDetails,
     isUpdatingKnownWord,
     isStartingRound,

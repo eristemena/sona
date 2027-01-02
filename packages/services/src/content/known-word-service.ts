@@ -13,6 +13,8 @@ import type {
 } from '@sona/domain/content/known-word'
 import type { SqliteContentLibraryRepository } from '@sona/data/sqlite/content-library-repository'
 
+import { saveRoundEnd } from './round-end.js'
+
 interface KnownWordServiceOptions {
   repository: SqliteContentLibraryRepository
   now?: () => number
@@ -29,7 +31,17 @@ export class KnownWordService {
       options.activeNewCardLimit ?? DEFAULT_ACTIVE_NEW_CARD_LIMIT
   }
 
+  /** With the end of the round when it was its last card. All of it, or nothing. */
   markKnownWord(input: MarkKnownWordInput): MarkKnownWordResult {
+    return this.options.repository.inOneStep(() => this.mark(input))
+  }
+
+  /** The same way back. */
+  clearKnownWord(input: ClearKnownWordInput): ClearKnownWordResult {
+    return this.options.repository.inOneStep(() => this.clear(input))
+  }
+
+  private mark(input: MarkKnownWordInput): MarkKnownWordResult {
     const canonicalForm = normalizeKnownWord(input.canonicalForm)
     const updatedAt = this.now()
     const existing = this.options.repository.getKnownWord(canonicalForm)
@@ -64,12 +76,16 @@ export class KnownWordService {
       canonicalForm,
       source: record.source,
       affectedReviewCardId: reviewCard?.id ?? null,
+      studySessionId: input.sessionCompletion ? saveRoundEnd(this.options.repository, input.sessionCompletion) : null,
     }
   }
 
-  clearKnownWord(input: ClearKnownWordInput): ClearKnownWordResult {
+  private clear(input: ClearKnownWordInput): ClearKnownWordResult {
     const canonicalForm = normalizeKnownWord(input.canonicalForm)
     this.options.repository.deleteKnownWord(canonicalForm)
+    if (input.studySessionId) {
+      this.options.repository.deleteStudySession(input.studySessionId)
+    }
 
     const reviewCard = input.reviewCardId
       ? this.options.repository.getReviewCard(input.reviewCardId)
