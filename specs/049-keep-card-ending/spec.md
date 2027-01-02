@@ -1,6 +1,6 @@
 # Feature Specification: Keep a Card When Only Its Ending Changes
 
-**Created**: 2027-01-02 | **Status**: The owner said yes on 2027-01-02, with the advice for A, B, C and D
+**Created**: 2027-01-02 | **Status**: Live since 2027-01-02, tested by the owner. The owner said yes to the spec on 2027-01-02, with the advice for A, B, C and D
 
 **Input**: choice C of [The right place of the red mark](../044-red-mark-place/spec.md), which was left out there. A small fix without a phase number, so there is only this file.
 
@@ -129,7 +129,7 @@ Only invented lines.
 
 1. **[YES]** This spec, with the choices A to D.
 2. **[YES]** The commit of the code, with `DESIGN.md`.
-3. **[ ]** The deploy.
+3. **[YES]** The deploy.
 
 ## Checked after the code
 
@@ -148,3 +148,4 @@ Only invented lines.
 - **Edge without a window, the built app, invented lessons, at 1440 x 900 and 390 x 844 px**: an ending changed in the text and in the list comes without a question. The card has its old dates
   and the new line. The mark is at the same letters on Today and on both sides, and it jumps over 우산꽂이. When a word is really gone, the question names only its card.
 - **The real code of the version before on the new data**: the card is there with its new sentence, a rating works, and the question comes again. Then the new version: the card stays.
+- **The owner, on the live site on 2027-01-02**: "Good".
