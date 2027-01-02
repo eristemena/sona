@@ -154,6 +154,23 @@ const guessNouns = (word: string): string[] =>
 const isNounWithHada = (noun: string, word: string) =>
   noun.length > 1 && word.length > noun.length && word.startsWith(noun) && isFormOf(`${noun}하다`, word)
 
+// ---------- words that only look like a verb ----------
+
+/**
+ * 사실 (actually) is also a rare form of 살다, and 안 (not) of 알다. Only a lookup makes them that verb. Words with two common
+ * meanings are not here: 사고 is an accident and "buy and", 가지 is a kind and "do not go", and 잘 is "well" and "when I sleep".
+ */
+const NO_VERB_FORMS = list(
+  `사실 자신 대신 거실 사진 편지 남자 나라 하나 하지만 그리고 가게 감기 바람 기름 피자 피곤 실수 절대 적어도 나름 내가 나는 저는
+  안 참 전 날 돈 문 팔 딸 땀 봄`,
+)
+
+/** 팔고 stays of 팔다, because that verb begins with the word. 하나요 is a common question with 하다. */
+const onlyLooksLike = (verb: string, word: string) =>
+  word !== '하나요' && NO_VERB_FORMS.some((own) => !verb.startsWith(own) && nounLength(own, word) > 0)
+
+const isFormOfVerb = (verb: string, word: string) => isFormOf(verb, word) && !onlyLooksLike(verb, word)
+
 // ---------- all lines ----------
 
 /** All lines, ready for many searches. */
@@ -222,7 +239,7 @@ function lengthByRule({ kind, name }: Reading, word: string): number {
     return word === name ? word.length : 0
   }
   if (kind === 'verb') {
-    return isFormOf(name, word) ? word.length : 0
+    return isFormOfVerb(name, word) ? word.length : 0
   }
   return nounLength(name, word) || (isNounWithHada(name, word) ? name.length : 0)
 }
@@ -303,14 +320,15 @@ function readWord(word: string, index: LineIndex): Reading[] {
   }
 
   // One syllable needs a clear particle: 종이 can be paper.
-  const isClear = (noun: string) => CLEAR_NOUN_ENDS.has(word.slice(noun.length))
+  const isClear = (noun: string) =>
+    CLEAR_NOUN_ENDS.has(word.slice(noun.length)) || (noun.length > 1 && NO_VERB_FORMS.includes(noun))
   const nouns = [word, ...guessNouns(word).filter((noun) => noun.length > 1 || isClear(noun) || index.kinds.get(noun) === 'noun')]
   const isNounWithIda = (verb: string) =>
     verb.at(-2) === '이' && nouns.includes(verb.slice(0, -2)) && !ENDS_IN_I.some((stem) => verb.endsWith(`${stem}다`)) && !index.kinds.has(verb)
   let guesses: Guess[] = [
     ...nouns.map((name) => ({ name, kind: 'noun' as const })),
     ...guessVerbs(word)
-      .filter((verb) => !isNounWithIda(verb))
+      .filter((verb) => !isNounWithIda(verb) && !onlyLooksLike(verb, word))
       .map((name) => ({ name, kind: 'verb' as const })),
   ].map((reading) => ({ ...reading, explains: explainedBy(reading, word, index) }))
 

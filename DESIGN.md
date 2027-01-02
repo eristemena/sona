@@ -406,6 +406,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 The search field finds lessons by name, and each line that has the word. The field says "Lesson or word". Changed on 2 January 2027.
 
 - **The word counts in all its forms**: 우산 finds 우산을, and 먹었어요 finds 먹다 in each form. When Sona is not sure between two words, it takes both.
+- **Common words that only look like a verb** are not in the lines of that verb: 살다 does not find 사실 (actually), and 알다 does not find 안 (not). When the learner looked the word up as that verb, it does.
 - First the lessons that fit by name, as normal rows. The word in the name has a straight 2 px line in `--red` under it.
 - Then the title "17 lines with 우산", in Gowun Batang 700, 27 px, on a phone 22 px, with a `--grid` line under it. It shows the basic form: "10 lines with 먹다", or "12 lines with 듣다 or 들다".
 - The title of the page counts the lessons that have a name or a line with the word: "4 of 13 lessons".
