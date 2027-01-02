@@ -1,6 +1,6 @@
 # Feature Specification: Word Search
 
-**Created**: 2027-01-02 | **Status**: Accepted by the owner on 2027-01-02, with the advice for the three choices. Not built yet
+**Created**: 2027-01-02 | **Status**: Live since 2027-01-02, tested by the owner. Accepted on 2027-01-02, with the advice for the three choices
 
 **Input**: Phase 26. The owner sees the same words again in different sentences, each time with another particle or ending. The owner wants to search for a word and see every line that has it.
 

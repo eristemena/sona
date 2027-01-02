@@ -54,9 +54,9 @@ All words, lines and lessons in tests are invented. Nothing in this phase is pai
 - [x] T027 Impeccable reviews the built page in the local copy. Only a report. Its files are not committed
 - [x] T028 The count of T007 once more, when the rule changed after it
 - [x] T029 Pictures to the owner, with what is different from the drawings
-- [ ] T030 **[YES]** Commit. Search it, then push. `0 0`
-- [ ] T031 **[YES]** Deploy. Look at the load of the Mac first
-- [ ] T032 The live release, and the page answers. Only numbers, no live texts
-- [ ] T033 The owner's test on the Mac and the phone, see the spec. In the same question: the last docs commit
-- [ ] T034 **[YES]** The docs commit, pushed, `0 0`, a clean folder
-- [ ] T035 The hand-over note `phase-26-word-search.md` in the shared folder. The vault is the work of the builder session
+- [x] T030 **[YES]** Commit. Search it, then push. `0 0` *`9f8c6ed`*
+- [x] T031 **[YES]** Deploy. Look at the load of the Mac first *Yes on 2027-01-02. Both versions opened a copy of the real data in the deploy*
+- [x] T032 The live release, and the page answers. Only numbers, no live texts *Live since 2027-01-02*
+- [x] T033 The owner's test on the Mac and the phone, see the spec. In the same question: the last docs commit *"Works, commit docs", 2027-01-03*
+- [x] T034 **[YES]** The docs commit, pushed, `0 0`, a clean folder
+- [x] T035 The hand-over note `phase-26-word-search.md` in the shared folder. The vault is the work of the builder session
