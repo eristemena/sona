@@ -1,6 +1,6 @@
 # Feature Specification: The End of a Round After a Known Word
 
-**Created**: 2027-01-02 | **Status**: Built on 2027-01-02, not live yet. Accepted on 2027-01-02
+**Created**: 2027-01-02 | **Status**: Live since 2027-01-02, tested by the owner. Accepted on 2027-01-02
 
 **Input**: a fault that was found while the spec of [Undo a rating](../046-undo-a-rating/spec.md) was written. A small fix without a phase number, so there is only
 this file.
@@ -125,8 +125,8 @@ Only invented words.
 ## Steps with their own yes
 
 1. **[YES]** This spec, with the choices A and B.
-2. The commit of the code, with `DESIGN.md`.
-3. The deploy.
+2. **[YES]** The commit of the code, with `DESIGN.md`.
+3. **[YES]** The deploy.
 
 ## Checked after the code
 
@@ -135,4 +135,4 @@ Only invented words.
   one end for each round. In "From your cards" all four words of the round are there. The last card rated in another tab: one end.
 - **The real code of the version before on the new data**: it opens, rates, takes back, and shows the right words. Then the new version again. The first limit above was seen too: nothing is
   saved then, and the page can go on.
-- Not tried: a real phone.
+- **The owner, on the live site on 2027-01-02**: "Good".
