@@ -1,6 +1,6 @@
 # Feature Specification: Words That Only Look Like a Verb
 
-**Created**: 2027-01-03 | **Status**: Accepted by the owner on 2027-01-03, with the advice for A, B and C. Built, not live yet
+**Created**: 2027-01-03 | **Status**: Live since 2027-01-03, tested by the owner. Accepted on 2027-01-03, with the advice for A, B and C
 
 **Input**: the owner searched for 살다 (to live), and a line with 사실 (actually) was in the results. A small fix of [the word search](../050-word-search/spec.md) without a phase number, so there is only this file.
 
@@ -95,7 +95,7 @@ Only invented lines.
 
 1. **[YES]** This spec, with the choices A to C, and the start of the code. *"Yes, start the code", 2027-01-03*
 2. **[YES]** The commit of the code, with this spec and `DESIGN.md`.
-3. **[ ]** The deploy.
+3. **[YES]** The deploy.
 
 ## Checked after the code
 
@@ -113,3 +113,4 @@ Only invented lines.
 | One search | 1.7 ms | 1.2 ms |
 
   23 results go away and not 25, because 하나요 stays. It was found while the code was written.
+- **The owner, on the live site on 2027-01-03**: "Works".
