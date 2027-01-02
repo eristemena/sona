@@ -84,14 +84,26 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, "all">, string> = {
   song: "No songs yet.",
 };
 
-export function getNothingFoundText(filter: LibraryFilter, search: string): string {
+/** `isElsewhere`: another tab has something. */
+export function getNothingFoundText(filter: LibraryFilter, search: string, isElsewhere = false): string {
   const searched = search.trim();
+  if (isElsewhere) {
+    const tab = CONTENT_LIBRARY_FILTER_OPTIONS.find(({ id }) => id === filter)!.label;
+    return `Nothing found in ${tab} for “${searched}”.`;
+  }
   if (searched || filter === "all") {
-    return `No lessons found for “${searched}”.`;
+    return `No lessons and no lines found for “${searched}”.`;
   }
 
   return EMPTY_FILTER_TEXT[filter];
 }
+
+/** "13 lessons", or "4 of 13 lessons". */
+export const getLessonCountText = (count: number, total: number): string =>
+  `${count === total ? "" : `${count} of `}${total} lesson${total === 1 ? "" : "s"}`;
+
+/** "17 lines". */
+export const getLineCountLabel = (count: number): string => `${count} line${count === 1 ? "" : "s"}`;
 
 /** A song has lines, and all other lessons have sentences. */
 export function getPartName({ isSong }: { isSong: boolean }, count = 1): string {
@@ -146,22 +158,17 @@ function getDateText(time: number): string {
 export function applyContentLibraryQuery(input: {
   items: LibraryLesson[];
   filter: LibraryFilter;
-  search: string;
+  /** The ids of the lessons that the search found. Without a search, all lessons fit. */
+  found?: { has(id: string): boolean } | null;
   sort: LibrarySortOption;
   /** It stays at its place, also when it does not fit the filter any more. */
   keptId?: string | null;
 }) {
-  const normalizedSearch = input.search.trim().toLocaleLowerCase();
-
   const filteredItems = input.items.filter((item) => {
     const matchesFilter =
       item.id === input.keptId || fitsFilter(item, input.filter);
-    const haystack =
-      `${item.title} ${item.provenanceLabel} ${item.provenanceDetail}`.toLocaleLowerCase();
-    const matchesSearch =
-      normalizedSearch.length === 0 || haystack.includes(normalizedSearch);
 
-    return matchesFilter && matchesSearch;
+    return matchesFilter && (input.found?.has(item.id) ?? true);
   });
 
   return [...filteredItems].sort((left, right) => {

@@ -137,6 +137,7 @@ export function createWebSonaApi(): WindowSona {
     },
     content: {
       listLibraryItems: () => call<Awaited<ReturnType<Content['listLibraryItems']>>>('content/listLibraryItems'),
+      listLines: (language) => call('content/listLines', { language }),
       getContentBlocks: (contentItemId) => call('content/getContentBlocks', contentItemId),
       importSrt: (input) => call('content/importSrt', input),
       createArticleFromPaste: (input) => call('content/createArticleFromPaste', input),

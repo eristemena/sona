@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { libraryLesson } from "../setup/library.js";
 import { endPretendServer, Refusal } from "../setup/pretend-server.js";
+import { named } from "../setup/text.js";
 import { address, arrow, back, forward, openWholeSona, settle, type WholeSona } from "../setup/whole-sona.js";
 
 afterEach(() => {
@@ -60,7 +61,7 @@ describe("the search, the order and the place are there again", () => {
     await (way === "Back" ? back() : sona.user.click(await arrow()));
     await settle();
     await isAsBefore();
-    await waitFor(() => expect(screen.getByRole("link", { name: "Open Rain number 15" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("link", { name: named("Open Rain number 15") })).toHaveFocus());
   });
 
   it("after Add a lesson", async () => {

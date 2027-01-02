@@ -23,6 +23,7 @@ function installReadingWindowSona() {
       subscribeThemeChanges: vi.fn(() => () => undefined),
     },
     content: {
+      listLines: vi.fn(async () => ({ language: 'en', lines: [], words: [] })),
       listLibraryItems: vi.fn(),
       getContentBlocks: vi.fn(),
       importSrt: vi.fn(),

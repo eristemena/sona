@@ -3,6 +3,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { currentLines, forgetLines, loadLines } from "../../apps/renderer/lib/lesson-lines.js";
 import { claudeFailure } from "../setup/claude.js";
 import { createMeanings, goodAnswer, goodCard, hold, wordsOf, type Meanings } from "../setup/meanings.js";
 import { closePages, openPages } from "../setup/real-pages.js";
@@ -43,6 +44,15 @@ describe("the switch", () => {
     expect(await server.api("settings/getStudyPreferences")).toMatchObject({ meaningLanguage: "id" });
     expect(calls.map(({ method }) => method)).not.toContain("review/startCardTexts");
     expect(server.requests).toEqual([]);
+  });
+
+  it("drops the lines of the word search, because their translations are in the other language", async () => {
+    forgetLines();
+    const { user } = await open("en");
+    act(() => loadLines());
+    await waitFor(() => expect(currentLines()).toMatchObject({ status: "ready", language: "en" }));
+    await user.click(choice("Bahasa Indonesia"));
+    await waitFor(() => expect(currentLines().status).toBe("none"));
   });
 
   it("goes back when it cannot be saved, and says so", async () => {

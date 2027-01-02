@@ -38,3 +38,7 @@ export function withFinal(syllable: string, final: string): string {
   const code = syllable.charCodeAt(0) - 0xac00
   return String.fromCharCode(0xac00 + code - (code % 28) + FINALS.indexOf(final))
 }
+
+/** One syllable of these letters. */
+export const joinLetters = (start: string, vowel: string, final = ''): string =>
+  String.fromCharCode(0xac00 + (STARTS.indexOf(start) * 21 + VOWELS.indexOf(vowel)) * 28 + FINALS.indexOf(final))

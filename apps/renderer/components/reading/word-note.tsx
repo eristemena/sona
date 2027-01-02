@@ -22,7 +22,7 @@ type WordLookup = ReturnType<typeof useWordLookup>
 /** The name of the button, and of the note that it opens. */
 export const MEANING_OF_LINE = 'Meaning of this line'
 
-const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 min-[1440px]:text-[16px]'
+const BUTTON = 'min-h-12 text-[15px] max-tablet:flex-1 max-[351px]:px-1 min-[1440px]:text-[16px]'
 
 /**
  * What a word means. On a computer it stands beside the text, behind the double red line of a Korean notebook. On a
@@ -38,7 +38,9 @@ export function WordNote({
   onCloseMeaning,
   onListen,
   onRemoveMeaning,
+  onShowOthers,
   ref,
+  savedLine,
   sound,
 }: {
   /** Stands under the meaning, outside of the part that is read aloud. */
@@ -52,7 +54,11 @@ export function WordNote({
   onCloseMeaning: () => void
   onListen: () => void
   onRemoveMeaning: () => void
+  /** Opens the Library with this word. */
+  onShowOthers: (word: string) => void
   ref: Ref<HTMLElement>
+  /** The saved place, while the learner looks at another line. */
+  savedLine: number | null
   sound: WordSound
 }) {
   const { dismissLookup, isLoadingLookup, result, target } = lookup
@@ -136,12 +142,18 @@ export function WordNote({
             {isLoadingLookup ? <p className="mt-3 text-(--soft)">Looking it up</p> : null}
             {result ? <WordAnswer language={language} lookup={lookup} /> : null}
           </div>
+          {lookup.others ? (
+            <Button className="mt-2.5 tablet:mt-3" onClick={() => onShowOthers(lookup.others!.word)} variant="more">
+              In {lookup.others.count} other {lookup.others.count === 1 ? 'line' : 'lines'}
+            </Button>
+          ) : null}
         </>
       ) : (
         <div className="space-y-1 pt-1 text-(--soft)">
           <p>Click a word to see what it means.</p>
           <p>Press E to see what the line means.</p>
           <p>Press B to break the line down.</p>
+          {savedLine === null ? null : <p className="pt-[18px]">Your place is still line {savedLine}.</p>}
         </div>
       )}
     </aside>
@@ -289,12 +301,12 @@ function DeckState({ lookup }: { lookup: WordLookup }) {
 
   return (
     <Button
-      className={cn(BUTTON, 'px-[18px]')}
+      className={cn('px-[18px]', BUTTON)}
       onClick={() => void lookup.addToDeck()}
       variant={lookup.lookupFailure ? 'secondary' : 'primary'}
       working={lookup.isAddingToDeck && 'Saving...'}
     >
-      {lookup.lookupFailure ? null : <Plus aria-hidden="true" className="size-[18px]" />}
+      {lookup.lookupFailure ? null : <Plus aria-hidden="true" className="size-[18px] max-[351px]:hidden" />}
       Add to deck
     </Button>
   )

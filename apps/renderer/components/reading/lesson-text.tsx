@@ -15,6 +15,8 @@ interface LessonTextProps {
   coveredHeight: number
   currentBlockId: string | null
   inSquares: boolean
+  /** The lesson was opened at this line, so it stands in the middle. */
+  isLook: boolean
   /** The note shows what the current line means. */
   isMeaningOpen: boolean
   onChoose: (blockId: string, shouldPlay: boolean) => void
@@ -33,6 +35,7 @@ export function LessonText({
   coveredHeight,
   currentBlockId,
   inSquares,
+  isLook,
   isMeaningOpen,
   onChoose,
   onOpenWord,
@@ -73,7 +76,12 @@ export function LessonText({
     const spoken = sentence.offsetHeight > height / 2 ? sentence.querySelector<HTMLElement>('[data-highlighted]') : null
     const area = scroller.getBoundingClientRect()
     const { bottom, top } = (spoken ?? sentence).getBoundingClientRect()
-    if (top - area.top < height / 4 || bottom - area.top > (height * 3) / 4) {
+    if (isLook) {
+      scroller.scrollTo?.({
+        top: scroller.scrollTop + top - area.top - Math.max(EDGE, (height - sentence.offsetHeight) / 2),
+        behavior: 'instant',
+      })
+    } else if (top - area.top < height / 4 || bottom - area.top > (height * 3) / 4) {
       scroller.scrollTo?.({
         top: scroller.scrollTop + top - area.top - height / 4,
         behavior: isFirstScroll.current ? 'instant' : 'auto',

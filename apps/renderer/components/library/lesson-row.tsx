@@ -3,6 +3,8 @@ import { useEffect, useId, useRef } from 'react'
 
 import type { LibraryLesson } from '@sona/domain/contracts/content-library'
 
+import type { FoundMark } from '@sona/domain/content/word-search'
+
 import { lessonAddress } from '../../lib/address'
 import { getKindLabel, getPartCountLabel } from '../../lib/content-library-filters'
 import { MOVE_FAILED_MESSAGE } from '../../lib/use-content-library'
@@ -25,6 +27,8 @@ interface LessonRowProps {
   /** "added 3 August", when another lesson has the same name. */
   addedText: string | undefined
   lesson: LibraryLesson
+  /** The found words in its name. */
+  marks?: FoundMark[] | undefined
   /** The place that gets the focus: its name when it was open until now, its menu after "Undo". */
   focus: 'name' | 'menu' | null
   /** It just came into Songs, or out of it. */
@@ -44,6 +48,7 @@ export function LessonRow({
   isMoved,
   isNotMoved,
   lesson,
+  marks,
   onDelete,
   onEdit,
   onFocused,
@@ -94,7 +99,7 @@ export function LessonRow({
           title={title}
         >
           <span className="sr-only">Open </span>
-          <KoreanText>{title}</KoreanText>
+          <KoreanText marks={marks}>{title}</KoreanText>
         </PageLink>
         {addedText ? (
           <span className="shrink-0 text-(--soft) max-tablet:pb-1.5 max-tablet:text-[14px]" id={`${id}-added`}>

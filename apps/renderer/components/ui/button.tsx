@@ -14,6 +14,8 @@ const buttonVariants = cva(
         secondary: 'border-[1.5px] border-(--ink) px-[18px] text-(--ink) not-disabled:hover:bg-(--gridlo)',
         /** Soft text is too weak on the hover colour, so it gets --ink there. */
         plain: 'min-w-11 px-2 text-(--ink) not-disabled:hover:bg-(--gridlo) not-disabled:hover:text-(--ink)',
+        /** Shows more lines. The line under it keeps it apart from a line of Korean. */
+        more: 'text-(--ink) underline decoration-1 underline-offset-4 [text-decoration-skip-ink:none] not-disabled:hover:decoration-2',
         /** Only Clear and Delete, and throwing away new text. */
         danger: 'border-[1.5px] border-(--red) px-[18px] text-(--red) not-disabled:hover:bg-(--red) not-disabled:hover:text-(--paper)',
       },

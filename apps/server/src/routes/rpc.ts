@@ -61,10 +61,17 @@ export function rpc<Input = undefined>(
   method: string,
   input: Schema | null,
   handler: (input: Input) => unknown,
+  /** With it, no other field can go out. */
+  result?: Schema,
 ) {
   app.post(
     `/api/${method}`,
-    { schema: { body: object(input ? { input } : {}) } },
+    {
+      schema: {
+        body: object(input ? { input } : {}),
+        ...(result && { response: { 200: object({ result }) } }),
+      },
+    },
     async (request) => ({
       result: await handler((request.body as { input: Input }).input),
     }),

@@ -45,6 +45,8 @@ export function libraryServer(lessons: LibraryLesson[], change: Record<string, (
   const list = { lessons };
   const server = pretendServer({
     "content/listLibraryItems": () => list.lessons,
+    /** Without Korean, so a search finds only names. A test of the lines gives its own. */
+    "content/listLines": () => ({ language: "en", lines: [], words: [] }),
     "content/getContentBlocks": () => sentences.map((korean, index) => sentence(index + 1, korean)),
     "content/deleteContent": (id: string) => {
       list.lessons = list.lessons.filter((lesson) => lesson.id !== id);

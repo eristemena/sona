@@ -127,7 +127,8 @@ describe("the way back", () => {
     let sona = await start();
     sona.rememberList({ search: "rain", sort: "title-asc", top: 400 });
     sona = await start();
-    expect(sona.rememberedList()).toEqual({ search: "rain", sort: "title-asc", top: 400 });
+    // The note can be from before the word search.
+    expect(sona.rememberedList()).toEqual({ search: "rain", sort: "title-asc", top: 400, open: [], opened: null });
     expect(path() + window.location.search).toBe("/library");
     sona.go("/settings");
     expect(sona.rememberedList()).toBeNull();

@@ -50,11 +50,22 @@ export interface AudioFailure {
 }
 
 /** Plays a lesson, one sentence after the other. */
-export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepPlaying, progress, speed: savedSpeed }: ReadingSessionSnapshot) {
+export function useLessonPlayer(
+  { blocks, contentItemId, keepPlaying: savedKeepPlaying, progress, speed: savedSpeed }: ReadingSessionSnapshot,
+  /** Opens at this line, only to look. The saved place stays until the learner plays or chooses a line. */
+  line: number | null = null,
+  onLookEnd?: () => void,
+) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { logWord, savePlace, saveWords } = useReadingLog(contentItemId)
 
+  const [isLook, setIsLook] = useState(() => line !== null && blocks[line - 1] !== undefined)
+  const isLookNow = useRef(isLook)
   const [state, setState] = useState<PlayerState>(() => {
+    const looked = isLook ? blocks[line! - 1] : undefined
+    if (looked) {
+      return { blockId: looked.id, status: 'idle', timeMs: 0, isHeard: false, failure: null }
+    }
     const saved = blocks.find(({ id }) => id === progress.activeBlockId)
     return {
       blockId: (saved ?? blocks[0])?.id ?? null,
@@ -99,6 +110,9 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
   }
 
   const save = useCallback(() => {
+    if (isLookNow.current) {
+      return
+    }
     if (now.current.status === 'playing' && audioRef.current) {
       // In a page that nobody sees, the small steps stand still.
       now.current = { ...now.current, timeMs: Math.round(audioRef.current.currentTime * 1000) }
@@ -222,7 +236,17 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
     audioRef.current?.pause()
   }
 
+  /** The next place that is saved is a real one. */
+  function endLook() {
+    if (isLookNow.current) {
+      isLookNow.current = false
+      setIsLook(false)
+      onLookEnd?.()
+    }
+  }
+
   function goTo(blockId: string, shouldPlay: boolean) {
+    endLook()
     hasUnsavedPlace.current = false
     silence({ blockId, status: shouldPlay ? 'waiting' : 'idle', timeMs: 0, isHeard: false, failure: null })
     wish.current = shouldPlay ? blockId : null
@@ -233,7 +257,7 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
   /** The learner chooses a sentence. When it was playing, it goes on there. */
   function choose(blockId: string, shouldPlay = false) {
     const isPlaying = isOn(now.current.status)
-    if (blockId !== now.current.blockId || shouldPlay || now.current.status === 'finished') {
+    if (blockId !== now.current.blockId || shouldPlay || now.current.status === 'finished' || isLookNow.current) {
       unlock()
       goTo(blockId, shouldPlay || isPlaying)
     }
@@ -266,6 +290,11 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
     unlock()
     wish.current = blockId
     update({ status: 'waiting', failure: null })
+    if (isLookNow.current) {
+      // At once, also when the sound does not come.
+      endLook()
+      save()
+    }
     serveWish()
   }
 
@@ -463,6 +492,8 @@ export function useLessonPlayer({ blocks, contentItemId, keepPlaying: savedKeepP
     ...state,
     audioProps: { onEnded, onError, onPause, onPlaying, ref: audioRef },
     index: indexOf(state.blockId),
+    /** Nothing is saved yet. */
+    isLook,
     isLast: indexOf(state.blockId) === blocks.length - 1,
     /** The learner wants to hear it: it plays, or it will soon. */
     isOn: isOn(state.status),

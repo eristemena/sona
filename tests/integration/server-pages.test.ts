@@ -25,6 +25,7 @@ const PAGES = [
   addAddress("file"),
   `/lessons/${LESSON}`,
   `/lessons/${LESSON}/edit`,
+  `/lessons/${LESSON}?line=24`,
   `/lessons/${lessonKey("an id: with (all) kinds/of 글!'*~")}`,
   "/review",
   "/listen",

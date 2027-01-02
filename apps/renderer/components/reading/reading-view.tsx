@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LessonCards, ReadingBlock, ReadingSessionSnapshot } from '@sona/domain/content'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 
+import { openLibraryWith, setLine } from '../../lib/address'
+import { addLineTexts, loadLines } from '../../lib/lesson-lines'
 import { isPageKey } from '../../lib/page-key'
 import { useCoveredHeight } from '../../lib/use-covered-height'
 import { useLessonPlayer, type LessonPlayer } from '../../lib/use-lesson-player'
@@ -24,15 +26,22 @@ import { LessonText } from './lesson-text'
 import { ReadingHeader } from './reading-header'
 import { WordNote } from './word-note'
 
+/** The text of the lesson is on the page by then. */
+const LINES_AFTER_MS = 300
+
 interface ReadingViewProps {
   contentItemId: string
+  /** Opens at this line, only to look. */
+  line?: number | null
+  /** The saved place, when the lesson was read and is not finished. */
+  savedLine?: number | null
   onEdit?: (() => void) | undefined
   /** What the Library knows already. */
   title?: string | undefined
   level?: string | undefined
 }
 
-export function ReadingView({ contentItemId, level, onEdit, title }: ReadingViewProps) {
+export function ReadingView({ contentItemId, level, line = null, onEdit, savedLine = null, title }: ReadingViewProps) {
   const { errorMessage, reloadSession, session } = useReadingSession(contentItemId)
   const [chosenSquares, setChosenSquares] = useState<boolean | null>(null)
 
@@ -49,7 +58,7 @@ export function ReadingView({ contentItemId, level, onEdit, title }: ReadingView
   }
 
   return session ? (
-    <PlayingLesson key={contentItemId} page={page} session={session} />
+    <PlayingLesson key={contentItemId} line={line} page={page} savedLine={savedLine} session={session} />
   ) : (
     <LessonPage
       {...page}
@@ -69,12 +78,46 @@ interface PageProps {
   onSquaresChange: (squares: boolean) => void
 }
 
-function PlayingLesson({ page, session }: { page: PageProps; session: ReadingSessionSnapshot }) {
-  const player = useLessonPlayer(session)
+const forgetLine = () => setLine(null)
+
+function PlayingLesson({
+  line,
+  page,
+  savedLine,
+  session,
+}: {
+  line: number | null
+  page: PageProps
+  savedLine: number | null
+  session: ReadingSessionSnapshot
+}) {
+  const player = useLessonPlayer(session, line, forgetLine)
+  const { isLook } = player
+
+  // The lesson has no such line any more, so it opened at the saved place.
+  useEffect(() => {
+    if (!isLook) {
+      forgetLine()
+    }
+  }, [isLook])
+
+  // The note says in how many other lines a word is. The lesson itself does not wait for that.
+  useEffect(() => {
+    const timer = window.setTimeout(loadLines, LINES_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   return (
     <>
-      <LessonPage {...page} blocks={session.blocks} cards={session.cards} language={session.language} player={player} />
+      <LessonPage
+        {...page}
+        blocks={session.blocks}
+        cards={session.cards}
+        contentItemId={session.contentItemId}
+        language={session.language}
+        player={player}
+        savedLine={isLook && savedLine !== player.index + 1 ? savedLine : null}
+      />
       <audio {...player.audioProps} preload="auto" />
     </>
   )
@@ -83,26 +126,40 @@ function PlayingLesson({ page, session }: { page: PageProps; session: ReadingSes
 function LessonPage({
   blocks,
   cards,
+  contentItemId = '',
   isLoading = false,
   language = 'en',
   loadError = null,
   player,
+  savedLine = null,
   ...page
 }: PageProps & {
   blocks: ReadingBlock[]
   cards?: LessonCards | undefined
+  contentItemId?: string
   isLoading?: boolean
   /** Of the meanings. The lesson keeps it while it is open. */
   language?: MeaningLanguage
   loadError?: { message: string; onRetry: () => void } | null
   player: LessonPlayer | null
+  /** The saved place, while the learner looks at another line. */
+  savedLine?: number | null
 }) {
   const currentBlockId = player?.blockId ?? null
-  const lineMeaning = useLineMeaning(blocks, currentBlockId, language)
+  const numberOf = (blockId: string) => blocks.findIndex(({ id }) => id === blockId) + 1
+  const lineMeaning = useLineMeaning(blocks, currentBlockId, language, {
+    // The results in the Library show them too.
+    onTexts: (texts) =>
+      addLineTexts(
+        contentItemId,
+        language,
+        texts.map(({ blockId, korean, text }) => ({ number: numberOf(blockId), korean, text })),
+      ),
+  })
   const meaning = lineMeaning.note
   const isMeaningOpen = meaning !== null
   const breakdown = useLineBreakdown(blocks, currentBlockId, language, lineMeaning)
-  const wordLookup = useWordLookup(language, lineMeaning.textOf)
+  const wordLookup = useWordLookup(language, lineMeaning.textOf, (blockId) => ({ lessonId: contentItemId, number: numberOf(blockId) }))
   const wordSound = useWordSound(wordLookup.target)
   const noteRef = useRef<HTMLElement | null>(null)
   const meaningButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -193,6 +250,14 @@ function LessonPage({
     void wordSound.play()
   }
 
+  /** Back opens the lesson at the line of this word again. */
+  function showOthers(word: string) {
+    if (wordLookup.target) {
+      setLine(numberOf(wordLookup.target.blockId))
+      openLibraryWith(word)
+    }
+  }
+
   const currentBlock = blocks.find(({ id }) => id === currentBlockId)
   const isFinished = player?.status === 'finished'
   const place = (separator: string) =>
@@ -213,6 +278,7 @@ function LessonPage({
           coveredHeight={coveredHeight}
           currentBlockId={currentBlockId}
           inSquares={page.squares}
+          isLook={player?.isLook ?? false}
           isMeaningOpen={isMeaningOpen}
           onChoose={(blockId, shouldPlay) => player?.choose(blockId, shouldPlay)}
           onOpenWord={(word) => {
@@ -268,7 +334,9 @@ function LessonPage({
           onCloseMeaning={lineMeaning.close}
           onListen={listenToWord}
           onRemoveMeaning={saveFocus}
+          onShowOthers={showOthers}
           ref={noteRef}
+          savedLine={savedLine}
           sound={wordSound}
         />
       </div>

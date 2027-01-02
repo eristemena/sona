@@ -8,8 +8,10 @@ import type { LibraryFilter } from '@sona/domain/contracts/content-library'
 import {
   CONTENT_LIBRARY_FILTER_OPTIONS,
   CONTENT_LIBRARY_SORT_OPTIONS,
+  getLessonCountText,
   type LibrarySortOption,
 } from '../../lib/content-library-filters'
+import { useIsPhone } from '../../lib/use-is-phone'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 
@@ -22,9 +24,25 @@ interface ContentLibraryToolbarProps {
   /** `null` when the lessons are not loaded. */
   totalCount: number | null
   onFilterChange: (filter: LibraryFilter) => void
+  /** Enter, or the search key of a phone. */
+  onSearch: (value: string) => void
   onSearchChange: (value: string) => void
   onSortChange: (sort: LibrarySortOption) => void
 }
+
+/** The keyboard takes half of a phone, so the field goes to the top. The menu is away then, see globals.css. */
+function startTyping(field: HTMLElement) {
+  const page = field.closest('main')!
+  requestAnimationFrame(() => {
+    page.scrollBy?.({ top: field.getBoundingClientRect().top - page.getBoundingClientRect().top - FIELD_TOP })
+  })
+  // A scroll by hand closes the keyboard. The one above does not.
+  const stop = () => field.blur()
+  page.addEventListener('touchmove', stop, { passive: true })
+  field.addEventListener('blur', () => page.removeEventListener('touchmove', stop), { once: true })
+}
+/** The space between the rows, so nothing of the row above is in view. */
+const FIELD_TOP = 4
 
 /** The top of the sheet: one line from 1300 px, two from 768 px and three from 641 px. On a phone, search and sort are behind a button. */
 export function ContentLibraryToolbar({
@@ -35,12 +53,13 @@ export function ContentLibraryToolbar({
   search,
   totalCount,
   onFilterChange,
+  onSearch,
   onSearchChange,
   onSortChange,
 }: ContentLibraryToolbarProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const isPhone = useIsPhone()
   const searchRef = useRef<HTMLInputElement | null>(null)
-  const lessons = totalCount === 1 ? 'lesson' : 'lessons'
 
   function openSearch() {
     setIsSearchOpen(!isSearchOpen)
@@ -50,23 +69,16 @@ export function ContentLibraryToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 tablet:gap-x-7 tablet:gap-y-3 tablet:pb-3 min-[1300px]:flex-nowrap min-[1300px]:pb-5 min-[1440px]:gap-x-8">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 max-[351px]:gap-x-0 tablet:gap-x-7 tablet:gap-y-3 tablet:pb-3 min-[1300px]:flex-nowrap min-[1300px]:pb-5 min-[1440px]:gap-x-8">
       {/* On a tablet it is so wide that only "Add a lesson" fits beside it. The filters start a new line. */}
-      <h1
-        aria-live="polite"
-        className="mr-auto whitespace-nowrap font-ko text-[28px] font-bold leading-[1.25] tablet:text-[32px] tablet:max-[1300px]:basis-[calc(100%-220px)] min-[1300px]:mr-0"
-      >
-        {totalCount === null
-          ? 'Lessons'
-          : resultCount === totalCount
-            ? `${totalCount} ${lessons}`
-            : `${resultCount} of ${totalCount} ${lessons}`}
+      <h1 className="mr-auto whitespace-nowrap font-ko text-[28px] font-bold leading-[1.25] tablet:text-[32px] tablet:max-[1300px]:basis-[calc(100%-220px)] min-[1300px]:mr-0">
+        {totalCount === null ? 'Lessons' : getLessonCountText(resultCount, totalCount)}
       </h1>
 
       <Button
         aria-expanded={isSearchOpen}
         aria-label="Search and sort"
-        className="tablet:hidden"
+        className="max-[351px]:-ml-2 tablet:hidden"
         onClick={openSearch}
         variant="plain"
       >
@@ -122,8 +134,23 @@ export function ContentLibraryToolbar({
           <input
             aria-label="Search library"
             className="min-h-11 w-full min-w-0 bg-transparent text-(--ink) outline-none"
+            data-search
+            enterKeyHint="search"
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search"
+            onFocus={(event) => isPhone && startTyping(event.currentTarget)}
+            onKeyDown={(event) => {
+              // While a Korean syllable is open, the browser can hide the name of the key.
+              if (event.key === 'Enter' || event.code === 'Enter') {
+                onSearch(event.currentTarget.value)
+                if (isPhone) {
+                  event.currentTarget.blur()
+                }
+              } else if (event.key === 'Escape' && search) {
+                event.preventDefault()
+                onSearchChange('')
+              }
+            }}
+            placeholder="Lesson or word"
             ref={searchRef}
             type="text"
             value={search}

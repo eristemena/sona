@@ -16,6 +16,7 @@ import {
   lessonKey,
   libraryAddress,
   openLesson,
+  openLine,
   usePage,
   useVisit,
   useWayBack,
@@ -25,13 +26,17 @@ import {
   CONTENT_LIBRARY_FILTER_OPTIONS,
   fitsFilter,
   getAddedTexts,
+  getLessonCountText,
+  getLineCountLabel,
   getNothingFoundText,
 } from '../../lib/content-library-filters'
+import { forgetLines, loadLines } from '../../lib/lesson-lines'
 import { useContentLibrary } from '../../lib/use-content-library'
 import { useIsPhone } from '../../lib/use-is-phone'
-import { savedSearch, savedSort, useListNote } from '../../lib/use-list-note'
+import { savedOpen, savedRow, savedSearch, savedSort, useListNote } from '../../lib/use-list-note'
 import { usePageTitle } from '../../lib/use-page-title'
 import { useFreshNumbers } from '../../lib/use-return'
+import { readField } from '../../lib/use-word-search'
 import { SERVER_UNREACHABLE_MESSAGE } from '../../lib/web-api'
 import { ReadingView } from '../reading/reading-view'
 import { Button } from '../ui/button'
@@ -45,7 +50,9 @@ import { ContentLibraryToolbar } from './content-library-toolbar'
 import { LessonEditor } from './lesson-editor'
 import { LessonFrame } from './lesson-frame'
 import { EmptyList, LessonList } from './lesson-list'
+import { EmptyLines, LineResults, rowKey } from './line-results'
 
+const NO_LESSONS: string[] = []
 const LIST: Page = { name: 'library', filter: 'all' }
 
 /** For the browser tab, and so for its history and bookmarks. */
@@ -69,8 +76,15 @@ function getTitle(page: Page, lessonName: string): string {
 export function ContentLibraryScreen() {
   const page = usePage() ?? LIST
   const filter = page.name === 'library' ? page.filter : 'all'
-  const library = useContentLibrary(filter)
-  const { errorMessage, isLoading, lessons, reload, save, search, setSearch, shownLessons, sort } = library
+  const isList = page.name === 'library'
+  const library = useContentLibrary(filter, isList)
+  const { errorMessage, isLoading, lessons, reload, save, search, shownLessons, sort } = library
+  /** The lessons with all their found lines, for one search. */
+  const [open, setOpen] = useState(() => ({ text: readField(savedSearch()), lessons: savedOpen() }))
+  const openGroups = open.text === search.shownText || search.shownText === '' ? open.lessons : NO_LESSONS
+  /** The found line that gets the focus. */
+  const [focusRow, setFocusRow] = useState<string | null>(null)
+  const forgetRow = useCallback(() => setFocusRow(null), [])
   const isPhone = useIsPhone()
   /** The row that gets the focus. */
   const [focus, setFocus] = useState<{ id: string; at: 'name' | 'menu' } | null>(null)
@@ -101,7 +115,8 @@ export function ContentLibraryScreen() {
     setPendingDelete(null)
     library.forgetMove()
     if (page.name === 'library' && 'key' in lastPage) {
-      focusName(lessons?.find(({ id }) => lessonKey(id) === lastPage.key)?.id)
+      setFocusRow(savedRow())
+      focusName(savedRow() ? undefined : lessons?.find(({ id }) => lessonKey(id) === lastPage.key)?.id)
       // The place of the lesson is another one now.
       reload()
     }
@@ -111,7 +126,8 @@ export function ContentLibraryScreen() {
     setLastVisit(visit)
     if (page.name === 'library') {
       library.forgetMove()
-      setSearch(savedSearch())
+      search.restore(savedSearch())
+      setOpen({ text: readField(savedSearch()), lessons: savedOpen() })
       library.setSort(savedSort())
     }
   }
@@ -119,7 +135,6 @@ export function ContentLibraryScreen() {
   // An open lesson, and the text of a form, stay as they are. The list is loaded when it shows again.
   const [isListOld, setIsListOld] = useState(false)
   const { refresh } = library
-  const isList = page.name === 'library'
   useFreshNumbers(() => setIsListOld(true))
   useEffect(() => {
     if (isListOld && isList) {
@@ -129,7 +144,14 @@ export function ContentLibraryScreen() {
   }, [isList, isListOld, refresh])
 
   const sectionRef = useRef<HTMLElement | null>(null)
-  useListNote({ areRowsThere: isListReady && library.isSearchDone, isList, search, sectionRef, sort })
+  const rememberRow = useListNote({
+    areRowsThere: isListReady && search.isDone,
+    isList,
+    open: openGroups,
+    search: search.typed,
+    sectionRef,
+    sort,
+  })
 
   const wayBack = useWayBack()
   usePageTitle(isMissing ? 'Lesson not found' : getTitle(page, openLessonItem?.title ?? 'Lesson'))
@@ -140,6 +162,7 @@ export function ContentLibraryScreen() {
         lessons={lessons ?? []}
         onAdded={(id, isOpen) => (isOpen ? openLesson(id, leaveFor) : library.refresh())}
         onCardLessonReady={(id) => {
+          forgetLines()
           reload()
           openLesson(id, leaveFor)
         }}
@@ -187,11 +210,16 @@ export function ContentLibraryScreen() {
   }
 
   if (openId) {
+    const place = openLessonItem?.place
     return (
       <ReadingView
         contentItemId={openId}
+        // Two steps in the history can have the same lesson, each at its own line.
+        key={visit}
         level={openLessonItem?.difficultyBadge}
+        line={page.name === 'lesson' ? page.line : null}
         onEdit={openLessonItem ? () => editLesson(openId) : undefined}
+        savedLine={place && !place.isFinished ? place.sentenceNumber : null}
         title={openLessonItem?.title}
       />
     )
@@ -215,9 +243,31 @@ export function ContentLibraryScreen() {
   }
   const showCardLesson = (id: string) => {
     if (!lessons?.some((lesson) => lesson.id === id)) {
+      forgetLines()
       library.refresh()
     }
   }
+  const openRow = (id: string, line: number) => {
+    rememberRow(rowKey(id, line))
+    if (line === 0) {
+      openLesson(id)
+    } else {
+      openLine(id, line)
+    }
+  }
+  const { found } = search
+  const lineCount = library.groups.reduce((sum, { lines }) => sum + lines.length, 0)
+  const isAfterLessons = shownLessons.length > 0
+  /** Another tab has a lesson or a line with it. */
+  const isElsewhere = found !== null && filter !== 'all' && found.names.size + found.lines.size > 0
+  const nothingText = getNothingFoundText(filter, search.shownText, isElsewhere)
+  const isNothing = !isAfterLessons && lineCount === 0 && !search.isLoading && !(search.failure && found)
+  const countText =
+    !lessons?.length || isLoading || search.isLoading
+      ? ''
+      : `${getLessonCountText(library.resultCount, lessons.length)}${
+          lineCount > 0 ? `, ${getLineCountLabel(lineCount)} with ${found!.words.join(' or ')}` : ''
+        }`
   const sheet =
     'sheet px-5 pb-10 pt-[26px] max-tablet:flex-1 max-tablet:shadow-none tablet:px-8 tablet:py-7 desktop:px-12 desktop:py-8'
 
@@ -246,13 +296,18 @@ export function ContentLibraryScreen() {
         activeSort={sort}
         onFilterChange={(next) => go(libraryAddress(next), { replace: true })}
         onOpenAddContent={add}
-        onSearchChange={setSearch}
+        onSearch={search.enter}
+        onSearchChange={search.type}
         onSortChange={library.setSort}
         resultCount={library.resultCount}
-        search={search}
+        search={search.typed}
         totalCount={lessons?.length || null}
       />
 
+      {/* Once after each search or tab, and not after each key. */}
+      <p className="sr-only" data-count role="status">
+        <KoreanText>{countText}</KoreanText>
+      </p>
       <p className="sr-only" data-move role="status">
         {library.lastMove?.message}
       </p>
@@ -284,19 +339,51 @@ export function ContentLibraryScreen() {
               focus={focus}
               lastMove={library.lastMove}
               lessons={shownLessons}
+              marks={search.names}
               onDelete={setPendingDelete}
               onEdit={editLesson}
               onFocused={forgetFocus}
               onMove={(lesson, undo) => void move(lesson, undo)}
-              onOpen={(id) => openLesson(id)}
+              onOpen={(id) => {
+                rememberRow(null)
+                openLesson(id)
+              }}
             />
-          ) : lessons?.length ? (
+          ) : null}
+          {search.isLoading ? (
+            <EmptyLines isAfterLessons={isAfterLessons} />
+          ) : search.failure && found ? (
+            <LoadError
+              className="border-t border-(--grid) py-7"
+              help="You can still search by lesson name."
+              message={search.failure}
+              onRetry={() => loadLines()}
+            />
+          ) : lineCount > 0 ? (
+            <LineResults
+              addedTexts={addedTexts}
+              focus={focusRow}
+              groups={library.groups}
+              isAfterLessons={isAfterLessons}
+              language={search.language}
+              onFocused={forgetRow}
+              onOpen={openRow}
+              onShowAll={(id) => setOpen({ text: search.shownText, lessons: [...openGroups, id] })}
+              open={openGroups}
+              words={found!.words}
+            />
+          ) : null}
+          {isNothing && lessons?.length ? (
             <div className="border-t border-(--grid) py-7">
               <p className="text-[19px]">
-                <KoreanText>{getNothingFoundText(filter, search)}</KoreanText>
+                <KoreanText>{nothingText}</KoreanText>
               </p>
-              {search.trim() ? (
-                <Button className="mt-5" onClick={() => setSearch('')}>
+              {isElsewhere ? (
+                <Button className="mt-5" onClick={() => go(libraryAddress(), { replace: true })}>
+                  Search all lessons
+                </Button>
+              ) : found ? (
+                <Button className="mt-5" onClick={() => search.type('')}>
                   Clear search
                 </Button>
               ) : filter === 'song' ? (

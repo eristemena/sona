@@ -12,7 +12,8 @@ export type Page =
   | { name: 'library'; filter: LibraryFilter }
   /** On a phone, the ways come first. Then `way` is `null`. */
   | { name: 'add'; way: Way | null }
-  | { name: 'lesson'; key: string }
+  /** With a line, it is only a look there. The saved place stays. */
+  | { name: 'lesson'; key: string; line: number | null }
   | { name: 'edit'; key: string }
   | { name: 'review' }
   | { name: 'listen' }
@@ -50,6 +51,9 @@ export const addAddress = (way: Way | null = null) => `/library/add${way ? `/${W
 /** The id of a lesson ends with the moment that it was added. That is enough, and it is short. */
 export const lessonKey = (id: string) => /:(\d+)$/.exec(id)?.[1] ?? encodeURIComponent(id)
 
+/** The server knows this rule too. */
+const readLine = (text: string | null) => (text && /^[1-9]\d{0,4}$/.test(text) ? Number(text) : null)
+
 export function readPage(address: string): Page {
   const { pathname, searchParams } = new URL(address, 'http://sona')
   const [first = '', second, third, ...rest] = pathname.replace(/\/$/, '').split('/').slice(1)
@@ -68,7 +72,7 @@ export function readPage(address: string): Page {
   }
   if (first === 'lessons' && second) {
     return third === undefined
-      ? { name: 'lesson', key: second }
+      ? { name: 'lesson', key: second, line: readLine(searchParams.get('line')) }
       : third === 'edit'
         ? { name: 'edit', key: second }
         : unknown
@@ -98,6 +102,10 @@ export interface ListNote {
   sort: string
   /** The place in the list, in px. */
   top: number
+  /** The lessons with all their found lines. */
+  open: string[]
+  /** The found line that was opened from here. */
+  opened: string | null
 }
 
 let address = TODAY
@@ -140,7 +148,8 @@ type Entry = {
   sonaBefore?: string | null
   sonaForm?: boolean
   sonaWay?: { address: string; step: number; at: number } | null
-  sonaList?: (ListNote & { at: number }) | null
+  /** A version from before the word search saved less in it. */
+  sonaList?: (Omit<ListNote, 'open' | 'opened'> & Partial<ListNote> & { at: number }) | null
 } | null
 
 function readEntry(state: Entry, ownStep: number) {
@@ -154,7 +163,16 @@ function readEntry(state: Entry, ownStep: number) {
       : before !== null && !isForm && placeName(before)
         ? { address: before, step: step - 1 }
         : null
-  list = savedList?.at === step ? { search: savedList.search, sort: savedList.sort, top: savedList.top } : null
+  list =
+    savedList?.at === step
+      ? {
+          search: savedList.search,
+          sort: savedList.sort,
+          top: savedList.top,
+          open: savedList.open ?? [],
+          opened: savedList.opened ?? null,
+        }
+      : null
   visit += 1
   window.history.replaceState(entry(), '')
 }
@@ -204,8 +222,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
 const isLibrary = (of: string) => readPage(of).name === 'library'
 
-/** Opens a page. With `replace`, Back in the browser does not come here again. */
-export function go(next: string, { replace = false } = {}) {
+/** Opens a page. `note` is for a Library that opens with a search. With `replace`, Back in the browser does not come here again. */
+export function go(next: string, { note = null, replace = false }: { note?: ListNote | null; replace?: boolean } = {}) {
   if (next === address) {
     return
   }
@@ -217,7 +235,7 @@ export function go(next: string, { replace = false } = {}) {
     way = placeName(address) ? { address, step } : way
   }
   if (!(replace && isLibrary(address) && isLibrary(next))) {
-    list = null
+    list = note
     visit += 1
   }
   address = next
@@ -266,6 +284,12 @@ export function leavePage() {
 /** The Library that the learner came from, or a new one in the place of this page. */
 export const leaveForLibrary = () => (way && isLibrary(way.address) ? leavePage() : leaveFor(libraryAddress()))
 
+/** The same lesson, also with another line. */
+const isLessonAt = (of: string | null, key: string) => {
+  const page = of === null ? null : readPage(of)
+  return page?.name === 'lesson' && page.key === key
+}
+
 /** On a phone, the list of ways is the page before the form. */
 const isAfterWays = () => before === addAddress() && address !== before && readPage(address).name === 'add'
 
@@ -275,7 +299,7 @@ const isAfterWays = () => before === addAddress() && address !== before && readP
  */
 export function leaveFor(next: string) {
   const page = readPage(address)
-  const isPartOfPageBefore = isForm || isAfterWays() || (page.name === 'edit' && before === `/lessons/${page.key}`)
+  const isPartOfPageBefore = isForm || isAfterWays() || (page.name === 'edit' && isLessonAt(before, page.key))
   if (isPartOfPageBefore || before === next) {
     leavingFor = next
     stepBack()
@@ -316,12 +340,30 @@ export const useIsFormStep = () => useSyncExternalStore(subscribe, () => isForm,
 const lessonIds = new Map<string, string>()
 export const knownLessonId = (key: string) => lessonIds.get(key)
 
-export const lessonAddress = (id: string) => `/lessons/${lessonKey(id)}`
+export const lessonAddress = (id: string, line: number | null = null) =>
+  `/lessons/${lessonKey(id)}${line === null ? '' : `?line=${line}`}`
 
 /** `open` is another way to leave the page of now. */
 export function openLesson(id: string, open: (next: string) => void = go) {
   lessonIds.set(lessonKey(id), id)
   open(lessonAddress(id))
+}
+
+/** A look at one line. */
+export function openLine(id: string, line: number) {
+  lessonIds.set(lessonKey(id), id)
+  go(lessonAddress(id, line))
+}
+
+/** Only the number in the address of this step. The lesson stays open as it is. */
+export function setLine(line: number | null) {
+  const page = readPage(address)
+  const next = page.name === 'lesson' ? `/lessons/${page.key}${line === null ? '' : `?line=${line}`}` : address
+  if (next !== address) {
+    address = next
+    window.history.replaceState(entry(), '', address)
+    changed()
+  }
 }
 
 export const editLesson = (id: string) => go(`${lessonAddress(id)}/edit`)
@@ -355,6 +397,11 @@ export function rememberList(note: ListNote) {
     list = note
     window.history.replaceState(entry(), '')
   }
+}
+
+/** A new Library that looks for this word in all lessons. The word is only in the note of the step. */
+export function openLibraryWith(search: string) {
+  go(libraryAddress(), { note: { search, sort: 'last-read', top: 0, open: [], opened: null } })
 }
 
 /** `save` is called before the learner opens the next page. */

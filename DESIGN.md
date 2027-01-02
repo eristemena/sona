@@ -216,6 +216,8 @@ M18 14C48 -2 92 4 98 42C103 82 62 102 32 97C4 92 -6 50 8 26C16 10 42 2 66 5
 M1 6C22 3 47 7 70 5C82 4 92 4 99 6
 ```
 
+**The word that you looked for** has no pen line. It has a straight 2 px line in `--red` directly under its letters, only in the [Library](#word-search). The pen line stays for your cards.
+
 **Marks for the four ratings.** `viewBox="0 0 48 48"`, shown at 46 px, line 3.2, round ends.
 
 | Rating | Key (NEW) | Mark | Path |
@@ -377,7 +379,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 - A row shows: name, kind and level, progress squares **(NEW)**, "7 of 30" **(NEW)**, and a menu with three dots.
 - **Finished lesson:** all squares are red, and "finished" stands in `--red`, weight 600, in the place of "7 of 30". **New lesson:** all squares are empty, and it says "30 sentences" in `--soft`. (NOT DRAWN)
 - **Two lessons with the same name:** each of them shows its date in small `--soft` text after the name: "added 3 August". Add the year if it is not this year. Other rows show no date.
-- **The Library keeps its search, its order and its place** for Back, Forward, the arrow and a refresh. After a lesson its row has the focus, and the list moves only when that row is not on the screen.
+- **The Library keeps its search, its order and its place** for Back, Forward, the arrow and a refresh. After a lesson the row that was clicked has the focus, a lesson or a [line](#word-search), and the list moves only when that row is not on the screen.
 - **A click on the row opens the lesson at once.** There is no side panel. The source of the lesson, which is in the panel today, moves to Edit lesson.
 - The three dots hold Edit, Move to Songs and Delete, see [Songs](#songs). Delete asks first.
 - If the list cannot load, the title is "Lessons" without a number, and there is no "add your first lesson" text.
@@ -394,10 +396,43 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 
 - Each tab is a button 44 px high. On a phone its area reaches to the middle of the space beside it, and "All" and "Songs" reach to the edge of the screen.
 - Sort: Last read **(NEW)**, Newest first, Oldest first, Name A to Z, Name Z to A. It starts with "Last read".
-- No lessons: "No lessons yet", what a lesson can be, and "Add a lesson". Nothing found: "No lessons found for …" with "Clear search". The search box keeps its text. An empty tab says "No subtitles yet." (or articles, or generated lessons) and has no "Clear search".
+- No lessons: "No lessons yet", what a lesson can be, and "Add a lesson". Nothing found: see [Word search](#word-search). The search box keeps its text. An empty tab says "No subtitles yet." (or articles, or generated lessons) and has no "Clear search".
 - Phone: name, "7 of 30" and the three dots on one line, progress squares below. "Add" is a plus button.
 - **A lesson from your cards** is a normal row. While Sona makes it, "Sona is making a lesson from your cards." is the first row of the list, in `--ink` and as high as a lesson, and the lesson then comes by itself. When it failed, the row is 92 px high: "The lesson from your cards was not saved." in `--red`, the reason in `--soft`, "Try again" and "Close" on the right, or under the text on a phone. It stays until one of them is clicked. After "Close", the focus goes to the first lesson.
 - These two rows show with every filter and search, and also above "No lessons yet". The number of lessons does not count them.
+
+#### Word search
+
+The search field finds lessons by name, and each line that has the word. The field says "Lesson or word". Changed on 2 January 2027.
+
+- **The word counts in all its forms**: 우산 finds 우산을, and 먹었어요 finds 먹다 in each form. When Sona is not sure between two words, it takes both.
+- First the lessons that fit by name, as normal rows. The word in the name has a straight 2 px line in `--red` under it.
+- Then the title "17 lines with 우산", in Gowun Batang 700, 27 px, on a phone 22 px, with a `--grid` line under it. It shows the basic form: "10 lines with 먹다", or "12 lines with 듣다 or 들다".
+- The title of the page counts the lessons that have a name or a line with the word: "4 of 13 lessons".
+- Then one group for each lesson, in the order of the list, with a thin `--gridlo` line between. Left, 400 px: the name, and under it the kind and level. Right: the number of the line in 48 px, the line in Gowun Batang 22 px, and its translation in `--soft`. Without a saved translation the row is lower. Sona never asks Claude for one here.
+- Below 1200 px the kind and level stand on the right of the name, or under it when there is no room. On a phone there is no number, and the line is 20 px. A screen reader still hears "Line 7".
+- **The same line more than once in a lesson** is one row, with "2 times in this lesson" after it. A click opens the first one.
+- **Five lines or more in a lesson:** the first three, then "9 more lines". It opens all of them, and the focus goes to the first new one. They stay open until the search changes.
+- A row is at least 44 px high. Under the mouse it is `--gridlo`, and all its text is `--ink`. Its whole area opens [the lesson at this line](#a-lesson-at-a-line).
+- The typed word is never sent to the server and never stands in the address. All lines come to the browser once, and the search runs there.
+
+| While the learner types | What happens |
+|---|---|
+| Each letter | The lessons that fit by name show at once |
+| 0.5 seconds after the last letter, or Enter | The lines show |
+| A half syllable, such as ㅇ | It does not count yet. The page stays as it was |
+| Nothing fits, but it can still become a word of the lessons | The page stays as it was |
+| Nothing fits, for 1 second | "No lessons and no lines found for “기린”." |
+| Esc, or the X | The whole list, at once |
+
+| State | What the learner sees |
+|---|---|
+| The lines are on their way, after 0.2 seconds | Blocks in `--gridlo` in the place of the title and three lines |
+| No server | The lessons by name stay. In the place of the lines: the message, "You can still search by lesson name." and "Try again" |
+| Nothing in this tab, but in another one | "Nothing found in Songs for “수건”." and "Search all lessons" |
+| Nothing at all | "No lessons and no lines found for “기린”." and "Clear search" |
+
+**On a phone while typing**, the field goes to the top and the bottom menu is away, because the keyboard takes half of the screen. Enter or a scroll closes the keyboard.
 
 #### Songs
 
@@ -486,6 +521,7 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
 5. The grammar explanation, after "Explain grammar"
 6. What the whole sentence means
 7. Add to deck, and Explain grammar or Hide grammar
+8. "In 5 other lines", when the word is in other lines of any lesson
 
 - **The kind of the word** is one line of normal text in `--ink`, not bold, in the language of the meaning. The basic form is in Gowun Batang 400 with `line-height: 1`, so the row stays 24 px high, and it is never divided.
   - When the word is already its basic form, only the kind shows: "kata keterangan". The brackets do not show when they say the same as the meaning above.
@@ -494,6 +530,8 @@ The logo and the short date ("Fri 25 December") stand at the top, because there 
   - For a word from before this line, it comes a moment later. Its place is free from the start, so the buttons do not move: two rows from 1200 px, one row below that. On a narrow phone it can need two rows. Then the note grows at the top, up to its most.
 - **The hyphens** follow the sound: 읽어요 is "il-geo-yo". A long word goes on in the next line only after a hyphen. When the letters do not fit the word, they stand there as they were saved.
 - **Listen** plays only this word, always slow. A new word needs about a second, because it is the cleanest of three clips. A line that plays pauses at its place, and Play stops the word. After 500 ms of waiting: "Loading..." under the word. When there is no audio, the reason stands there in `--red`.
+- **"In 5 other lines"** is a small button: 600, `--ink`, with a thin line under it, as "9 more lines" in the Library. It counts the word in all its forms, without the line that is open. One line: "In 1 other line". None: nothing stands there. It comes together with the meaning, so nothing moves. A click opens the Library with this word, and Back opens the lesson at the line of the word.
+- On 320 px "Add to deck" has no plus, so the text of both buttons stays on one line.
 - The note stays open when audio plays. Only the X, the Esc key or another word changes it.
 - All states:
 
@@ -606,6 +644,15 @@ After a reload during audio, the lesson opens at the same place, paused, with Pl
 - From 1200 px only the note scrolls. On a sheet, the note is up to 60% of the screen high while the breakdown is open, and the row with the X stays at the top. After a tap on the button the note is at its top.
 
 Edit opens [Edit lesson](#edit-lesson).
+
+#### A lesson at a line
+
+A line of the [word search](#word-search) opens the lesson there. It is only a look.
+
+- The line is the current one and stands in the middle of the screen. It does not play by itself.
+- **The saved place does not change**, and also not "Last read" or "finished". When the saved place is another line, the empty word note says "Your place is still line 28." in `--soft`. On a phone it does not show.
+- The look ends with the first step of the learner: Play, previous, next, or a click on a number or a square. From then on the lesson saves its place as always.
+- The address is `/lessons/1008?line=24`. A refresh, Forward, and Edit lesson and back open the same line. A number that the lesson does not have opens the saved place.
 
 ### Edit lesson
 
@@ -976,6 +1023,7 @@ The text is always: "Sona cannot reach the server. Check that it is running."
 |---|---|---|
 | Today, Library, Settings | In the place of the content, with "Try again" | Your lessons will show when the server runs again. (Library only) |
 | Review | A 64 px strip at the bottom of the open card, above the ratings | Then choose your rating again. |
+| Library, the lines of a word | In the place of the lines, with "Try again". The lessons by name stay | You can still search by lesson name. |
 | Reading, audio | The strip above the audio bar | |
 | Reading, word note | In the place of the meaning, with "Try again". No "Add to deck", because it cannot be saved now | |
 | Add and Edit a lesson | Above the main button. All text stays. | |
@@ -1098,6 +1146,7 @@ Keep it small and short.
 | Review | Space shows the meaning. 1 to 4 rate the card. |
 | Listen and build | 1 to 9 and 0 place a word. Backspace takes the last placed word back. H is the voice button, also with a Korean keyboard (ㅗ). Enter is always the large button, also from a word and from the voice button. Space presses the button with the focus. |
 | Build from meaning | 1 to 9 and 0 place a piece: first the words, then the particles. A, S and D choose the form, also with a Korean keyboard (ㅁ, ㄴ, ㅇ). Left and right move the red line. Backspace takes back the piece before it. Enter is the large button. H is the voice, B the breakdown, and R "Build this line again" (ㄱ), all only after "Check". Command and R still loads the page again. |
+| Library | Enter in the search field shows the lines at once. Esc there clears it. Each lesson and each line is one Tab stop. |
 | Lesson text | The whole text is one Tab stop, or a lesson would have more than 100 stops. Left and right go to the next word, up and down to the next sentence. Enter opens the word note. |
 | Word note | Focus stays on the word, so you can go on. Tab goes to the buttons. Esc closes the note. |
 | Meaning of a line | E opens and closes it, also when a button or a word has the focus, and also with a Korean keyboard (ㄷ). Focus stays where it was. When it was in the note, it goes to the button. For a screen reader, the button is on or off: "Meaning of this line". |
@@ -1151,6 +1200,7 @@ Sona could not do these before the redesign.
 | Build from meaning | Home, its own page | Yes, on 29 December 2026. Claude prepares each line once. How it went is not saved |
 | Lesson from your cards | Review, Add a lesson, Library, Reading | Yes, on 26 December 2026. The mark is the pen line |
 | Songs | Library, Add a lesson | Yes, on 27 December 2026. Each line stays one line |
+| Word search | Library, Reading | Yes, on 2 January 2027. Each line with a word, in all its forms. The word stays in the browser |
 
 ## Changes that are not in the list above
 

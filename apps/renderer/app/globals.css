@@ -288,3 +288,14 @@
     transition-duration: 0s !important;
   }
 }
+
+/* While the learner types on a phone, the lines get the room of the menu. The field can always go to the top. */
+@media (width < 641px) {
+  :has([data-search]:focus) > header {
+    display: none;
+  }
+
+  section:has([data-search]:focus) {
+    padding-bottom: 60dvh;
+  }
+}

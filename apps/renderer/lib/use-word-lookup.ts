@@ -9,10 +9,12 @@ import {
   type WordLookupResult,
 } from "@sona/domain/content";
 import type { MeaningLanguage } from "@sona/domain/content/meaning-language";
+import { countOthers, type KnownWord } from "@sona/domain/content/word-search";
 import type { WordType } from "@sona/domain/content/word-type";
 import type { WordStudyStatus } from "@sona/domain/contracts/content-review";
 import type { WindowSona } from "@sona/domain/contracts/window-sona";
 
+import { addKnownWord, currentLines } from "./lesson-lines";
 import { explainError, NOT_READY_MESSAGE } from "./web-api";
 
 const GRAMMAR_EXPLANATION_FALLBACK =
@@ -42,13 +44,23 @@ function getReviewApi(): WindowSona["review"] | null {
   return window.sona.review;
 }
 
+/** The other lines with a word, for "In 5 other lines". */
+export interface OtherLines {
+  /** What the Library looks for. */
+  word: string;
+  count: number;
+}
+
 /** `textOf` gives the saved translation of a line. The note then shows it, so one line has one text everywhere. */
 export function useWordLookup(
   language: MeaningLanguage,
   textOf: (blockId: string) => string | undefined = () => undefined,
+  lineOf?: (blockId: string) => KnownWord["lines"][number],
 ) {
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const [result, setResult] = useState<WordLookupResult | null>(null);
+  /** Counted once, with the answer. In an open note the number does not change. */
+  const [others, setOthers] = useState<OtherLines | null>(null);
   /** Null: the word has none. Undefined: it can still come, so its place stays free until the note closes. */
   const [wordType, setWordType] = useState<WordType | null | undefined>(null);
   /** The note opened without it. */
@@ -72,6 +84,26 @@ export function useWordLookup(
   const withLineText = (answer: WordLookupResult): WordLookupResult =>
     lineText.current && answer.modelId ? { ...answer, sentenceTranslation: lineText.current } : answer;
 
+  /** The word search knows this basic form from now on. */
+  function remember({ blockId, token }: LookupTarget, type: WordType) {
+    addKnownWord({
+      word: token,
+      basicForm: type.basicForm,
+      kind: type.kind,
+      lines: lineOf ? [lineOf(blockId)] : [],
+    });
+  }
+
+  function countOtherLines({ blockId, sentenceContext, token }: LookupTarget, type: WordType | null | undefined) {
+    const { index } = currentLines();
+    if (!index || !lineOf) {
+      return null;
+    }
+    const word = type?.basicForm ?? token;
+    const count = countOthers(word, { lessonId: lineOf(blockId).lessonId, korean: sentenceContext }, index);
+    return count > 0 ? { word, count } : null;
+  }
+
   async function openLookup(input: LookupTarget) {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
@@ -79,6 +111,7 @@ export function useWordLookup(
 
     setTarget(input);
     setResult(null);
+    setOthers(null);
     setWordType(null);
     setStudyStatus(null);
     setAddToDeckResult(null);
@@ -138,13 +171,20 @@ export function useWordLookup(
     if (requestIdRef.current !== requestId) {
       return;
     }
+    if (lookupResult.wordType) {
+      remember(input, lookupResult.wordType);
+    }
     setResult(withLineText(lookupResult));
+    setOthers(countOtherLines(input, lookupResult.wordType));
     setWordType(lookupResult.wordType);
     setIsWordTypeLate(lookupResult.wordType === undefined);
     setStudyStatus(nextStudyStatus);
     setIsLoadingLookup(false);
 
     const found = await lateWordType;
+    if (found) {
+      remember(input, found);
+    }
     if (found && requestIdRef.current === requestId) {
       setWordType(found);
     }
@@ -177,6 +217,9 @@ export function useWordLookup(
       });
       if (requestIdRef.current === requestId) {
         setResult(withLineText(grammarResult));
+        if (grammarResult.wordType) {
+          remember(target, grammarResult.wordType);
+        }
         // Only into a place that is still free.
         setWordType((current) => (current === undefined ? (grammarResult.wordType ?? undefined) : current));
       }
@@ -325,6 +368,7 @@ export function useWordLookup(
   return {
     target,
     result,
+    others,
     wordType,
     isWordTypeLate,
     /** Why there is no answer for this word. */

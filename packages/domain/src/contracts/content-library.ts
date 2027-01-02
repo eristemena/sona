@@ -1,4 +1,5 @@
 import type { MeaningLanguage } from '../content/meaning-language.js'
+import type { KnownWord, SearchLine } from '../content/word-search.js'
 import type {
   Annotation,
   CardLessonState,
@@ -82,6 +83,14 @@ export interface SaveContentSuccess {
       tokens: Token[] | null
     }
   >
+}
+
+/** All lines of all lessons, for the search in the browser. */
+export interface LessonLines {
+  /** Of the translations. */
+  language: MeaningLanguage
+  lines: SearchLine[]
+  words: KnownWord[]
 }
 
 /** Where the learner is in a lesson. */

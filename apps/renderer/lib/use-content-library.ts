@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type {
   LibraryFilter,
@@ -12,8 +12,10 @@ import type { WindowSona } from '@sona/domain/contracts/window-sona'
 
 import { currentAddress } from './address'
 import { applyContentLibraryQuery, fitsFilter } from './content-library-filters'
-import { savedSearch, savedSort } from './use-list-note'
+import { forgetLines } from './lesson-lines'
+import { savedSort } from './use-list-note'
 import { placesSaved } from './use-reading-session'
+import { useWordSearch } from './use-word-search'
 import { errorStatus, explainError, NOT_READY_MESSAGE } from './web-api'
 
 type ContentApi = WindowSona['content']
@@ -35,10 +37,9 @@ export interface LastMove {
   message: string
 }
 
-export function useContentLibrary(filter: LibraryFilter) {
+/** `isList`: the Library itself is open. */
+export function useContentLibrary(filter: LibraryFilter, isList: boolean) {
   const [sort, setSort] = useState(savedSort)
-  const [search, setSearch] = useState(savedSearch)
-  const deferredSearch = useDeferredValue(search)
   /** `null` until they are loaded once. After a failed reload the known ones stay. */
   const [lessons, setLessons] = useState<LibraryLesson[] | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -92,12 +93,32 @@ export function useContentLibrary(filter: LibraryFilter) {
     refresh()
   }, [refresh])
 
+  const fitsTab = useCallback((lesson: LibraryLesson) => fitsFilter(lesson, filter), [filter])
+  const search = useWordSearch({ fitsTab, isList, lessons })
   const keptId = lastMove?.isDone ? lastMove.id : null
   /** With the lesson that just left this filter. A line with "Undo" stands in its place. */
   const shownLessons = useMemo(
-    () => applyContentLibraryQuery({ items: lessons ?? [], filter, search: deferredSearch, sort, keptId }),
-    [lessons, deferredSearch, filter, keptId, sort],
+    () => applyContentLibraryQuery({ items: lessons ?? [], filter, found: search.names, sort, keptId }),
+    [lessons, search.names, filter, keptId, sort],
   )
+  /** The lines under the name of their lesson, in the order of the list. */
+  const groups = useMemo(() => {
+    const { found } = search
+    return found
+      ? applyContentLibraryQuery({ items: lessons ?? [], filter, found: found.lines, sort }).map((lesson) => ({
+          lesson,
+          lines: found.lines.get(lesson.id)!,
+        }))
+      : []
+  }, [filter, lessons, search.found, sort])
+  const nowCount = (lessons ?? []).filter(
+    (lesson) => fitsTab(lesson) && (!search.found || search.found.names.has(lesson.id) || search.found.lines.has(lesson.id)),
+  ).length
+  /** While the lines are on their way, the title says the count from before. */
+  const [resultCount, setResultCount] = useState(nowCount)
+  if (!search.isLoading && resultCount !== nowCount) {
+    setResultCount(nowCount)
+  }
   const forgetMove = useCallback(() => setLastMove(null), [])
 
   /** Into Songs, or out of it. `undo` takes the last move back. */
@@ -153,6 +174,7 @@ export function useContentLibrary(filter: LibraryFilter) {
       return explainError(error, 'The lesson was not deleted.')
     }
 
+    forgetLines()
     setLessons((current) => current?.filter((lesson) => lesson.id !== id) ?? null)
     refresh()
     return null
@@ -173,6 +195,7 @@ export function useContentLibrary(filter: LibraryFilter) {
       const result = await send(contentApi)
       if (result.ok) {
         const { item } = result
+        forgetLines()
         setLessons((current) => {
           const place = current?.find(({ id }) => id === item.id)?.place ?? null
           return current && [{ ...item, place }, ...current.filter(({ id }) => id !== item.id)]
@@ -196,12 +219,10 @@ export function useContentLibrary(filter: LibraryFilter) {
     reload,
     save,
     search,
-    setSearch,
     setSort,
-    /** The list follows the search a moment later. */
-    isSearchDone: search === deferredSearch,
-    /** How many fit the filter and the search. */
-    resultCount: shownLessons.filter((lesson) => fitsFilter(lesson, filter)).length,
+    groups,
+    /** How many lessons fit the tab and the search, by name or by a line. */
+    resultCount,
     shownLessons,
     sort,
   }

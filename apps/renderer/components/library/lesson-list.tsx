@@ -1,5 +1,7 @@
 import type { LibraryFilter, LibraryLesson } from '@sona/domain/contracts/content-library'
 
+import type { FoundMark } from '@sona/domain/content/word-search'
+
 import { fitsFilter } from '../../lib/content-library-filters'
 import type { LastMove } from '../../lib/use-content-library'
 import { cn } from '../../lib/utils'
@@ -13,6 +15,8 @@ interface LessonListProps {
   focus: { id: string; at: 'name' | 'menu' } | null
   lastMove: LastMove | null
   lessons: LibraryLesson[]
+  /** The found words in the names. */
+  marks: Map<string, FoundMark[]> | null
   onDelete: (lesson: LibraryLesson) => void
   onEdit: (id: string) => void
   onFocused: () => void
@@ -26,6 +30,7 @@ export function LessonList({
   focus,
   lastMove,
   lessons,
+  marks,
   onDelete,
   onEdit,
   onFocused,
@@ -46,6 +51,7 @@ export function LessonList({
             isNotMoved={move?.hasFailed ?? false}
             key={lesson.id}
             lesson={lesson}
+            marks={marks?.get(lesson.id)}
             onDelete={() => onDelete(lesson)}
             onEdit={() => onEdit(lesson.id)}
             onFocused={onFocused}

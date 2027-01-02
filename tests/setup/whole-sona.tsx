@@ -10,6 +10,7 @@ import { KOREAN, roundOf } from "./listen-page.js";
 import { pretendMedia } from "./media.js";
 import { reviewAnswers, reviewCard } from "./review-cards.js";
 import { setupUser } from "./taps.js";
+import { named } from "./text.js";
 
 /** Today and the end of a round open "l". The lines of both exercises are of "lesson:1". */
 export const SOME_LESSONS = [
@@ -68,7 +69,7 @@ export async function openWholeSona(from: string | null, { cards = 1, change = {
       await settle();
     },
     async open(title: string) {
-      await user.click(await screen.findByRole("link", { name: `Open ${title}` }));
+      await user.click(await screen.findByRole("link", { name: named(`Open ${title}`) }));
       await settle();
     },
   };

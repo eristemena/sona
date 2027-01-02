@@ -9,31 +9,56 @@ import type {
   StartCardLessonInput,
   UpdateContentInput,
 } from "@sona/domain/contracts/content-library";
+import type { AskedLanguage } from "@sona/domain/content/meaning-language";
 import { FEWEST_CARD_WORDS, MOST_CARD_WORDS } from "@sona/domain/content/card-lesson";
 import type { SonaServices } from "@sona/services/create-services";
 
 import {
+  askedLanguage,
   boolean,
   id,
   integer,
   list,
   meaningLanguage,
+  nullable,
   object,
   oneOf,
   rpc,
   rpcWithLanguage,
   text,
+  type Schema,
 } from "./rpc.js";
 
 const difficulty = oneOf(1, 2, 3);
 const title = text(500);
 
+/** What goes out with all lines. The schema only names the fields: a list can be as long as the lessons are. */
+const words: Schema = { type: "string" };
+const many = (items: Schema): Schema => ({ type: "array", items });
+const place = { lessonId: words, number: integer };
+const lessonLines = object({
+  language: meaningLanguage,
+  lines: many(object({ ...place, korean: words, text: nullable(words) })),
+  words: many(object({ word: words, basicForm: words, kind: words, lines: many(object(place)) })),
+});
+
 export function registerContentRoutes(
   app: FastifyInstance,
-  { cardLessonService, contentRepository, contentActions }: SonaServices,
+  { cardLessonService, contentRepository, contentActions, lessonLinesRepository, settingsRepository }: SonaServices,
 ) {
   rpc(app, "content/listLibraryItems", null, () =>
     contentRepository.listLibraryItems(),
+  );
+  rpc<{ language: AskedLanguage }>(
+    app,
+    "content/listLines",
+    object({ language: askedLanguage }),
+    (input) => {
+      const language = settingsRepository.findLanguage(input.language);
+      const lines = lessonLinesRepository.listLines(language);
+      return { language, lines, words: lessonLinesRepository.listKnownWords(lines) };
+    },
+    lessonLines,
   );
   rpc<string>(app, "content/getContentBlocks", id, (contentItemId) =>
     contentRepository.getContentBlocks(contentItemId),

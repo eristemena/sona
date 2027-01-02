@@ -44,7 +44,7 @@ export function LineRound({ audioRef, onDone, onRead, onStop, round }: LineRound
     () => round.lines.map(({ blockId, korean, translation }) => ({ id: blockId, korean, ...(translation ? { translation } : {}) })),
     [round],
   )
-  const meaning = useLineMeaning(lines, line?.blockId ?? null, round.language, 'This line was changed.')
+  const meaning = useLineMeaning(lines, line?.blockId ?? null, round.language, { changedMessage: 'This line was changed.' })
   useBuildKeys(now)
   useBuildFocus(sectionRef, now)
 

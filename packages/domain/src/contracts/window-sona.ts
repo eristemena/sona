@@ -26,6 +26,7 @@ import type {
   DeleteContentResult,
   GeneratePracticeSentencesInput,
   ImportSrtInput,
+  LessonLines,
   LibraryLesson,
   SaveContentSuccess,
   SetSongInput,
@@ -162,6 +163,7 @@ export interface WindowSona {
   };
   content: {
     listLibraryItems(): Promise<LibraryLesson[]>;
+    listLines(language: AskedLanguage): Promise<LessonLines>;
     getContentBlocks(
       contentItemId: string,
     ): Promise<SaveContentSuccess["blocks"]>;

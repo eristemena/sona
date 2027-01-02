@@ -8,6 +8,7 @@ import { PRICE_OF_CARD, type CardTextsSnapshot } from '@sona/domain/content/card
 import { describePrice, NOT_GOOD_ANSWER, type StoppedWork } from '@sona/domain/content/card-work'
 import { LANGUAGE_NAMES, otherLanguage, type MeaningLanguage } from '@sona/domain/content/meaning-language'
 
+import { forgetLines } from '../../lib/lesson-lines'
 import { useCardKinds, useCardTexts } from '../../lib/use-card-jobs'
 import { explainError } from '../../lib/web-api'
 import { Button } from '../ui/button'
@@ -34,6 +35,8 @@ export function MeaningRows({ saved }: { saved: MeaningLanguage }) {
     setFailure(null)
     try {
       await window.sona.settings.setMeaningLanguage(next)
+      // They have the translations of the other language.
+      forgetLines()
     } catch (error) {
       setLanguage(before)
       setFailure(explainError(error, 'This change was not saved.'))

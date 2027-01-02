@@ -105,8 +105,8 @@ describe("the filter Songs", () => {
     expect(screen.getByText("Paste a song, or open the menu of a lesson and choose “Move to Songs”.")).toBeVisible();
     expect(heading()).toHaveTextContent("0 of 3 lessons");
 
-    await user.type(screen.getByRole("textbox", { name: "Search library" }), "x");
-    expect(await screen.findByText("No lessons found for “x”.")).toBeVisible();
+    await user.type(screen.getByRole("textbox", { name: "Search library" }), "x{Enter}");
+    expect(await screen.findByText("No lessons and no lines found for “x”.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Paste a song" })).toBeNull();
     await user.clear(screen.getByRole("textbox", { name: "Search library" }));
 

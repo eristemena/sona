@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { ReadingBlock } from '@sona/domain/content'
+import type { LineText, ReadingBlock } from '@sona/domain/content'
 import type { MeaningLanguage } from '@sona/domain/content/meaning-language'
 import { hasKorean } from '@sona/domain/content/korean-text'
 
@@ -23,7 +23,10 @@ export function useLineMeaning(
   blocks: Array<Pick<ReadingBlock, 'id' | 'korean' | 'translation'>>,
   currentBlockId: string | null,
   language: MeaningLanguage,
-  changedMessage = 'This line was changed. Reload the page.',
+  {
+    changedMessage = 'This line was changed. Reload the page.',
+    onTexts,
+  }: { changedMessage?: string; onTexts?: (lines: LineText[]) => void } = {},
 ) {
   const [texts, setTexts] = useState(() => new Map(blocks.flatMap(({ id, translation }) => (translation ? [[id, translation]] : []))))
   const [openBlockId, setOpenBlockId] = useState<string | null>(null)
@@ -57,6 +60,7 @@ export function useLineMeaning(
       // The lesson can be edited on another page. The text of other Korean never shows here.
       const good = lines.filter((line) => blocks.some(({ id, korean }) => id === line.blockId && korean === line.korean))
       setTexts((before) => new Map([...before, ...good.map((line) => [line.blockId, line.text] as const)]))
+      onTexts?.(good)
       if (!good.some((line) => line.blockId === blockId)) {
         setChangedIds((before) => new Set([...before, blockId]))
       }
@@ -94,7 +98,10 @@ export function useLineMeaning(
     close: () => setOpenBlockId(null),
     open,
     /** The server made this one together with another answer. */
-    setText: (blockId: string, text: string) => setTexts((before) => new Map(before).set(blockId, text)),
+    setText(blockId: string, text: string) {
+      setTexts((before) => new Map(before).set(blockId, text))
+      onTexts?.(blocks.flatMap(({ id, korean }) => (id === blockId ? [{ blockId, korean, text }] : [])))
+    },
     textOf: (blockId: string) => texts.get(blockId),
   }
 }

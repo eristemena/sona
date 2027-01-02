@@ -50,7 +50,7 @@ function opensAt(id: string) {
   return blocks.findIndex((block) => block.id === progress.activeBlockId) + 1;
 }
 const inOrder = (sort: LibrarySortOption) =>
-  applyContentLibraryQuery({ items: repository.listLibraryItems(), filter: "all", search: "", sort }).map(({ id }) => id);
+  applyContentLibraryQuery({ items: repository.listLibraryItems(), filter: "all", sort }).map(({ id }) => id);
 
 describe("the place in the Library", () => {
   it("is the one where the lesson opens", () => {

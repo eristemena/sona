@@ -155,6 +155,7 @@ function installWindowSona() {
     },
     content: {
       listLibraryItems,
+      listLines: vi.fn(async () => ({ language: 'en', lines: [], words: [] })),
       getContentBlocks,
       importSrt: vi.fn(),
       createArticleFromPaste: vi.fn(),
@@ -219,7 +220,7 @@ describe('content library browse integration', () => {
     await user.type(screen.getByRole('textbox', { name: 'Search library' }), 'coffee')
 
     await waitFor(() => {
-      expect(within(results).getByText('Coffee Shop Practice')).toBeInTheDocument()
+      expect(within(results).getByTitle('Coffee Shop Practice')).toBeInTheDocument()
       expect(within(results).queryByText('Seoul Food Column')).not.toBeInTheDocument()
     })
   })

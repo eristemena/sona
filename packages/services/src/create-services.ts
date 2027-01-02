@@ -6,6 +6,7 @@ import { SqliteCardLessonRepository } from "@sona/data/sqlite/card-lesson-reposi
 import { SqliteContentLibraryRepository } from "@sona/data/sqlite/content-library-repository";
 import { SqliteExerciseRoundRepository } from "@sona/data/sqlite/exercise-round-repository";
 import { SqliteListenRoundRepository } from "@sona/data/sqlite/listen-round-repository";
+import { SqliteLessonLinesRepository } from "@sona/data/sqlite/lesson-lines-repository";
 import { SqliteLineBreakdownRepository } from "@sona/data/sqlite/line-breakdown-repository";
 import { SqliteLineExerciseRepository } from "@sona/data/sqlite/line-exercise-repository";
 import { SqliteLineTextRepository } from "@sona/data/sqlite/line-text-repository";
@@ -133,6 +134,7 @@ export function createServices({
     voiceSettingsService: new VoiceSettingsService({ provider: speechProvider, clips, getSpeed }),
     settingsRepository,
     contentRepository,
+    lessonLinesRepository: new SqliteLessonLinesRepository(database),
     readingProgressService,
     audioCacheService,
     buildLineService,
